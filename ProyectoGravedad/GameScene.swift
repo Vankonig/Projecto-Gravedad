@@ -2,10 +2,16 @@ import SpriteKit
 import UIKit
 import CoreMotion
 
-// Proyecto Gravedad — prototipo 0.1.0. Solo mecánica, sin RPG todavía.
-// La pregunta que este prototipo tiene que contestar es una: ¿el giro se
-// SIENTE brutal en la mano? Todo lo demás (arte, puntos, niveles) está al
-// servicio de eso.
+// Borikén: El Corazón Roto — beta 0.2.0 (Vankonig Studios).
+// El prototipo Proyecto Gravedad 0.1.0 contestó su pregunta: William lo
+// jugó y dijo "me parece una locura, me encanta". La mecánica NO se toca
+// en su esencia; esta beta le pone encima 3 niveles de combate (juey,
+// guabá, culebrón) y conserva el prototipo entero como MINA LIBRE.
+//
+// Reparto de archivos: este es el núcleo (tablero, giro, sensor, líneas,
+// cascadas, tacto); GameSceneMenus.swift son las pantallas y
+// GameSceneCombat.swift el combate y su HUD. La lógica pura vive en
+// BoardLogic.swift + CombatLogic.swift, con espejos y pruebas en tools/.
 //
 // Cómo funciona el giro, en corto:
 //  · La app nunca rota la interfaz (portrait bloqueado en iOS). El tablero
@@ -25,91 +31,152 @@ import CoreMotion
 
 final class GameScene: SKScene {
 
-    private enum GameState { case splash, title, playing, paused, gameOver }
+    enum GameState { case splash, title, map, intro, playing, paused, gameOver, combatEnd }
+
+    enum Mode: Equatable {
+        case mina          // el prototipo, con corazones y récord
+        case combat(Int)   // nivel 1...3
+    }
+
+    /// De dónde salió una cascada. Importa por una sola regla: solo la
+    /// cascada inmediata tras un cambio de gravedad es GOLPE DE GRAVEDAD
+    /// (definición completa en CombatLogic.swift).
+    enum ResolveCause { case swap, line, gravityTurn, power }
 
     // MARK: - Estado
 
-    private var state: GameState = .splash
-    private var board = Board()
-    private var gravity: Gravity = .down          // gravedad del juego
-    private var physicalGravity: Gravity = .down  // lo que dice el sensor
-    private var manualOffset = 0                  // cuartos de vuelta de ↺ ↻
-    private var pendingGravity: Gravity?          // giro encolado durante animación
-    private var busy = false                      // animando: input de tablero en espera
+    var state: GameState = .splash
+    var board = Board()
+    var gravity: Gravity = .down          // gravedad del juego
+    var physicalGravity: Gravity = .down  // lo que dice el sensor
+    var manualOffset = 0                  // cuartos de vuelta de ↺ ↻
+    var bossOffset = 0                    // viraje forzado del culebrón (temporal)
+    var mode: Mode = .mina
+    var combat: CombatState?
+    var levelSpec: LevelSpec?
+    var progress = GameProgress()
+    var attackTimer: TimeInterval = 0
+    var bossTimer: TimeInterval = 0       // hasta el próximo viraje
+    var bossWindow: TimeInterval = 0      // >0 = viraje del jefe en curso
+    var bossDirection = 1                 // alterna ↻ / ↺ en cada viraje
+    var attackTelegraphed = false
+    var bossTelegraphed = false
+    var rootsExplained = false
+    var centerRequestedInPause = false
+    var combatLayout = false              // celda algo menor: sitio para el combate
 
-    private var score = 0
-    private var hearts = 10   // cada gema expulsada cuesta uno; cadena x2+ devuelve uno
-    private var maxChain = 0
-    private var elapsed: TimeInterval = 0         // tiempo activo (sin animaciones)
-    private var lineTimer: TimeInterval = 0
-    private var lastLevel = 1
-    private var wasDanger = false
-    private var graceUsed = false   // gracia de línea tras girar, una por ciclo
-    private var lastUpdate: TimeInterval = 0
+    var inCombat: Bool { if case .combat(_) = mode { return true }; return false }
+    var pendingGravity: Gravity?          // giro encolado durante animación
+    var busy = false                      // animando: input de tablero en espera
+
+    var score = 0
+    var hearts = 10   // cada gema expulsada cuesta uno; cadena x2+ devuelve uno
+    var maxChain = 0
+    var elapsed: TimeInterval = 0         // tiempo activo (sin animaciones)
+    var lineTimer: TimeInterval = 0
+    var lastLevel = 1
+    var wasDanger = false
+    var graceUsed = false   // gracia de línea tras girar, una por ciclo
+    var lastUpdate: TimeInterval = 0
 
     // Ajustes (pausa)
-    private var sensibilidadAlta = false
-    private var vibracion = true
+    var sensibilidadAlta = false
+    var vibracion = true
 
     // Sensor
-    private let motion = CMMotionManager()
-    private var candidate: Gravity?
-    private var candidateSince: TimeInterval = 0
+    let motion = CMMotionManager()
+    var candidate: Gravity?
+    var candidateSince: TimeInterval = 0
 
     // MARK: - Nodos y medidas
 
-    private var cell: CGFloat = 50
-    private var boardCenter = CGPoint.zero
-    private let gemLayer = SKNode()
-    private let effectsLayer = SKNode()
-    private let hudNode = SKNode()                // rota para leerse derecho
-    private var overlay: SKNode?
-    private var backgroundNode: SKSpriteNode?
-    private var panelNode: SKSpriteNode?
-    private var frameNode: SKShapeNode?
-    private var cellNodes: [(Pos, SKShapeNode)] = []
-    private var didBuildLayout = false
-    private var nodesByID: [Int: SKSpriteNode] = [:]
-    private var gravityEdge = SKSpriteNode(color: .systemYellow, size: CGSize(width: 10, height: 6))
+    var cell: CGFloat = 50
+    var boardCenter = CGPoint.zero
+    let gemLayer = SKNode()
+    let effectsLayer = SKNode()
+    let hudNode = SKNode()                // rota para leerse derecho
+    var overlay: SKNode?
+    var backgroundNode: SKSpriteNode?
+    var panelNode: SKSpriteNode?
+    var frameNode: SKShapeNode?
+    var cellNodes: [(Pos, SKShapeNode)] = []
+    var didBuildLayout = false
+    var nodesByID: [Int: SKSpriteNode] = [:]
+    var gravityEdge = SKSpriteNode(color: .systemYellow, size: CGSize(width: 10, height: 6))
 
-    private let scoreLabel = SKLabelNode(fontNamed: "AvenirNext-Heavy")
-    private var progressBG = SKSpriteNode(color: UIColor.white.withAlphaComponent(0.15),
+    let scoreLabel = SKLabelNode(fontNamed: "AvenirNext-Heavy")
+    var progressBG = SKSpriteNode(color: UIColor.white.withAlphaComponent(0.15),
                                           size: CGSize(width: 220, height: 5))
-    private var progressBar = SKSpriteNode(color: UIColor(red: 1.0, green: 0.78, blue: 0.25, alpha: 1.0),
+    var progressBar = SKSpriteNode(color: UIColor(red: 1.0, green: 0.78, blue: 0.25, alpha: 1.0),
                                            size: CGSize(width: 220, height: 5))
-    private var btnCCW = SKNode()
-    private var btnCW = SKNode()
-    private var btnLine = SKNode()
-    private var btnPause = SKNode()
+    var btnCCW = SKNode()
+    var btnCW = SKNode()
+    var btnLine = SKNode()
+    var btnPause = SKNode()
 
-    private let gold = UIColor(red: 1.0, green: 0.82, blue: 0.35, alpha: 1.0)
-    private let ink = UIColor(red: 0.96, green: 0.93, blue: 0.86, alpha: 1.0)
-    private let scoreFormatter: NumberFormatter = {
+    // HUD de combate (se construye y coloca en GameSceneCombat.swift)
+    let combatNode = SKNode()
+    var enemyCard = SKShapeNode()
+    var enemyPortrait = SKSpriteNode()
+    let enemyNameLabel = SKLabelNode(fontNamed: "AvenirNext-Heavy")
+    let enemyHPLabel = SKLabelNode(fontNamed: "AvenirNext-Heavy")
+    let attackLabel = SKLabelNode(fontNamed: "AvenirNext-DemiBold")
+    let bossLabel = SKLabelNode(fontNamed: "AvenirNext-Heavy")
+    let playerHPLabel = SKLabelNode(fontNamed: "AvenirNext-Heavy")
+    let shieldLabel = SKLabelNode(fontNamed: "AvenirNext-Heavy")
+    var enemyHPBG = SKSpriteNode(color: UIColor.black.withAlphaComponent(0.55), size: CGSize(width: 160, height: 14))
+    var enemyHPFill = SKSpriteNode(color: UIColor(red: 0.85, green: 0.22, blue: 0.20, alpha: 1), size: CGSize(width: 160, height: 14))
+    var attackBG = SKSpriteNode(color: UIColor.black.withAlphaComponent(0.55), size: CGSize(width: 160, height: 7))
+    var attackFill = SKSpriteNode(color: UIColor(red: 1.0, green: 0.62, blue: 0.20, alpha: 1), size: CGSize(width: 160, height: 7))
+    var playerHPBG = SKSpriteNode(color: UIColor.black.withAlphaComponent(0.55), size: CGSize(width: 180, height: 15))
+    var playerHPFill = SKSpriteNode(color: UIColor(red: 0.25, green: 0.78, blue: 0.38, alpha: 1), size: CGSize(width: 180, height: 15))
+    var heartPowerBtn = SKNode()
+    var gravityPowerBtn = SKNode()
+    var heartPowerBG = SKShapeNode()
+    var gravityPowerBG = SKShapeNode()
+    var heartChargeBG = SKSpriteNode(color: UIColor.black.withAlphaComponent(0.55), size: CGSize(width: 64, height: 6))
+    var heartChargeFill = SKSpriteNode(color: UIColor(red: 1.0, green: 0.78, blue: 0.25, alpha: 1), size: CGSize(width: 64, height: 6))
+    var gravityChargeBG = SKSpriteNode(color: UIColor.black.withAlphaComponent(0.55), size: CGSize(width: 64, height: 6))
+    var gravityChargeFill = SKSpriteNode(color: UIColor(red: 0.66, green: 0.42, blue: 0.95, alpha: 1), size: CGSize(width: 64, height: 6))
+    let heartPowerLabel = SKLabelNode(fontNamed: "AvenirNext-Heavy")
+    let gravityPowerLabel = SKLabelNode(fontNamed: "AvenirNext-Heavy")
+
+    let gold = UIColor(red: 1.0, green: 0.82, blue: 0.35, alpha: 1.0)
+    let ink = UIColor(red: 0.96, green: 0.93, blue: 0.86, alpha: 1.0)
+    let scoreFormatter: NumberFormatter = {
         let f = NumberFormatter()
         f.numberStyle = .decimal
         return f
     }()
 
     // Tacto
-    private var touchStart: CGPoint?
-    private var touchCell: Pos?
-    private var didSwipe = false
-    private var selectedID: Int?
+    var touchStart: CGPoint?
+    var touchCell: Pos?
+    var didSwipe = false
+    var selectedID: Int?
 
     // MARK: - Ritmo / balance
 
-    private var level: Int { 1 + Int(elapsed / 55.0) }
+    var level: Int { 1 + Int(elapsed / 55.0) }
 
     /// Segundos entre líneas nuevas. Empieza tranquilo y aprieta poco a
     /// poco. Con gravedad lateral la profundidad baja de 8 a 6 y la línea
     /// trae 8 gemas en vez de 6, así que el intervalo se estira x1.5:
     /// girar de lado tiene que ser una decisión interesante, no una trampa.
-    private var lineInterval: TimeInterval {
-        let base = max(3.5, 9.0 - elapsed / 50.0)
+    var lineInterval: TimeInterval {
+        // En combate el ritmo es del nivel y no aprieta con el tiempo: la
+        // tensión la pone el animal, no un reloj que se acelera solo.
+        let base = levelSpec?.lineInterval ?? max(3.5, 9.0 - elapsed / 50.0)
         return gravity.isVertical ? base : base * 1.5
     }
 
-    private var effectiveGravity: Gravity { physicalGravity.rotated(by: manualOffset) }
+    /// Gravedad del juego = física (sensor) + manual (↺ ↻) + jefe.
+    /// El offset del culebrón es SEPARADO y temporal (6 s y vuelve solo):
+    /// si se quedara, el HUD nunca volvería a leerse derecho por mucho
+    /// que viraras el teléfono, y eso sería pelear con el sensor.
+    var effectiveGravity: Gravity {
+        physicalGravity.rotated(by: manualOffset + bossOffset)
+    }
 
     // MARK: - Arranque
 
@@ -128,6 +195,7 @@ final class GameScene: SKScene {
         SoundEngine.shared.enabled = defaults.bool(forKey: "sonido")
         vibracion = defaults.bool(forKey: "vibracion")
         sensibilidadAlta = defaults.bool(forKey: "sensibilidadAlta")
+        progress = GameProgress(liberated: Set(defaults.array(forKey: "borikenLiberados") as? [Int] ?? []))
 
         // Tablero fijo al centro del aparato. El ancho manda: tienen que
         // quedar márgenes laterales para el HUD cuando la gravedad es de
@@ -141,6 +209,7 @@ final class GameScene: SKScene {
         addChild(gemLayer)
         addChild(effectsLayer)
         buildHUD()
+        buildCombatHUD()
 
         if motion.isDeviceMotionAvailable {
             motion.deviceMotionUpdateInterval = 1.0 / 30.0
@@ -150,12 +219,34 @@ final class GameScene: SKScene {
         showSplash()
     }
 
-    private func updateBoardMetrics() {
-        let raw = min((size.width - 88) / CGFloat(Board.cols),
-                      (size.height - 240) / CGFloat(Board.rows))
-        // Clamp duro: ningún tamaño derivado cero/negativo llega a un nodo.
-        cell = max(40, min(58, raw.isFinite ? raw : 40))
+    func updateBoardMetrics() {
+        if combatLayout {
+            // Combate: la celda cede unos puntos para que quepan retrato,
+            // vidas y poderes SIN tapar el tablero en ninguna gravedad.
+            // En un iPhone de 390x844: celda 47.7 (la Mina usa 50.3),
+            // tablero 286x381, panel 314x409; quedan franjas de 217 pt en
+            // los extremos largos y 38 en los cortos. El HUD de combate se
+            // muda a los extremos largos según la gravedad (ver
+            // placeCombatHUD): ahí está el sitio de verdad.
+            let raw = min((size.width - 104) / CGFloat(Board.cols),
+                          (size.height - 300) / CGFloat(Board.rows))
+            cell = max(38, min(50, raw.isFinite ? raw : 38))
+        } else {
+            let raw = min((size.width - 88) / CGFloat(Board.cols),
+                          (size.height - 240) / CGFloat(Board.rows))
+            cell = max(40, min(58, raw.isFinite ? raw : 40))
+        }
+        // Clamp duro en los dos modos: ningún tamaño cero/negativo a un nodo.
         boardCenter = CGPoint(x: size.width / 2, y: size.height / 2)
+    }
+
+    /// Cambia entre celda de Mina y celda de combate recolocando el
+    /// mobiliario. Se llama solo entre partidas, nunca a mitad.
+    func setCombatLayout(_ on: Bool) {
+        guard combatLayout != on else { return }
+        combatLayout = on
+        updateBoardMetrics()
+        relayoutBoard()
     }
 
     override func didChangeSize(_ oldSize: CGSize) {
@@ -164,6 +255,10 @@ final class GameScene: SKScene {
               size != oldSize else { return }
         // Recolocar lo esencial sin tocar tablero lógico ni partida.
         updateBoardMetrics()
+        relayoutBoard()
+    }
+
+    func relayoutBoard() {
         if let bg = backgroundNode {
             let tex = bg.texture?.size() ?? size
             let tw = max(1, tex.width), th = max(1, tex.height)
@@ -200,23 +295,56 @@ final class GameScene: SKScene {
         updateGravityEdge()
     }
 
-    private func buildBackground() {
-        let bg = SKSpriteNode(imageNamed: "background")
+    /// Arte por contrato de nombres, pero el juego SOBREVIVE si falta un
+    /// asset: color plano en su sitio, nunca la X roja de SpriteKit ni un
+    /// crash. (El arte de la beta se hizo en paralelo contra este contrato.)
+    func safeSprite(_ name: String, fallback: UIColor = UIColor(red: 0.16, green: 0.13, blue: 0.28, alpha: 1)) -> SKSpriteNode {
+        if UIImage(named: name) != nil { return SKSpriteNode(imageNamed: name) }
+        return SKSpriteNode(color: fallback, size: CGSize(width: 64, height: 64))
+    }
+
+    func gemColor(_ type: Int) -> UIColor {
+        switch type {
+        case 0: return UIColor(red: 0.85, green: 0.22, blue: 0.20, alpha: 1)   // hematita
+        case 1: return UIColor(red: 0.20, green: 0.55, blue: 0.90, alpha: 1)   // crisocola
+        case 2: return UIColor(red: 0.25, green: 0.72, blue: 0.38, alpha: 1)   // serpentinita
+        case 3: return UIColor(red: 1.0, green: 0.78, blue: 0.25, alpha: 1)    // guanín
+        default: return UIColor(red: 0.66, green: 0.42, blue: 0.95, alpha: 1)  // amatista
+        }
+    }
+
+    func fitBackground(_ bg: SKSpriteNode) {
         let tex = bg.texture?.size() ?? size
         let tw = max(1, tex.width), th = max(1, tex.height)
         let scale = max(size.width / tw, size.height / th)
         bg.size = CGSize(width: max(1, tw * scale), height: max(1, th * scale))
         bg.position = CGPoint(x: size.width / 2, y: size.height / 2)
+    }
+
+    /// Cambia el fondo de pantalla; si ese arte no está, se queda el que
+    /// había (mejor un fondo repetido que un hueco).
+    func setBackground(_ name: String) {
+        guard let bg = backgroundNode, UIImage(named: name) != nil else { return }
+        bg.texture = SKTexture(imageNamed: name)
+        bg.color = .white
+        bg.colorBlendFactor = 0
+        fitBackground(bg)
+    }
+
+    func buildBackground() {
+        let bg = safeSprite("background",
+                            fallback: UIColor(red: 0.05, green: 0.07, blue: 0.13, alpha: 1))
+        fitBackground(bg)
         bg.zPosition = -10
         backgroundNode = bg
         addChild(bg)
     }
 
-    private func buildBoardFurniture() {
+    func buildBoardFurniture() {
         let w = cell * CGFloat(Board.cols)
         let h = cell * CGFloat(Board.rows)
 
-        let panel = SKSpriteNode(imageNamed: "panel")
+        let panel = safeSprite("panel")
         panel.size = CGSize(width: w + 28, height: h + 28)
         panel.position = boardCenter
         panel.zPosition = 0
@@ -254,7 +382,7 @@ final class GameScene: SKScene {
     /// Barra dorada en el borde hacia el que cae todo. Es el indicador de
     /// gravedad: sutil, pero siempre sabes dónde está el "abajo". En
     /// peligro se pone roja y pulsa.
-    private func updateGravityEdge() {
+    func updateGravityEdge() {
         let w = cell * CGFloat(Board.cols)
         let h = cell * CGFloat(Board.rows)
         switch gravity {
@@ -273,12 +401,12 @@ final class GameScene: SKScene {
         }
     }
 
-    private func cellCenter(_ p: Pos) -> CGPoint {
+    func cellCenter(_ p: Pos) -> CGPoint {
         CGPoint(x: boardCenter.x + (CGFloat(p.x) - 2.5) * cell,
                 y: boardCenter.y + (CGFloat(p.y) - 3.5) * cell)
     }
 
-    private func cellAt(_ point: CGPoint) -> Pos? {
+    func cellAt(_ point: CGPoint) -> Pos? {
         let x = Int(floor((point.x - boardCenter.x) / cell + 3.0))
         let y = Int(floor((point.y - boardCenter.y) / cell + 4.0))
         let p = Pos(x: x, y: y)
@@ -287,7 +415,7 @@ final class GameScene: SKScene {
 
     // MARK: - HUD que se reorienta
 
-    private func hudAngle(_ g: Gravity) -> CGFloat {
+    func hudAngle(_ g: Gravity) -> CGFloat {
         switch g {
         case .down: return 0
         case .right: return .pi / 2
@@ -296,7 +424,7 @@ final class GameScene: SKScene {
         }
     }
 
-    private func buildHUD() {
+    func buildHUD() {
         hudNode.position = boardCenter
         hudNode.zPosition = 20
         addChild(hudNode)
@@ -327,7 +455,14 @@ final class GameScene: SKScene {
     /// es en contra de la gravedad, abajo es hacia la gravedad. Al girar,
     /// hudNode rota y estos puestos se recalculan porque los márgenes
     /// laterales son mucho más estrechos que los de arriba/abajo.
-    private func placeHUD(animated: Bool) {
+    func placeHUD(animated: Bool) {
+        if inCombat {
+            placeCombatHUD(animated: animated)
+            return
+        }
+        // La barra de línea cambia de ancho en combate; aquí vuelve a la suya.
+        progressBG.size = CGSize(width: 220, height: 5)
+        progressBar.size = CGSize(width: 220, height: 5)
         let vertical = gravity.isVertical
         let half = (vertical ? size.height : size.width) / 2
         let scoreY = half - (vertical ? 62 : 21)
@@ -352,7 +487,20 @@ final class GameScene: SKScene {
         }
     }
 
-    private func updateHUD() {
+    /// Qué HUD se ve: puntos y +LÍNEA son de la Mina; retrato, vidas y
+    /// poderes, del combate. La barra de la próxima línea y los botones
+    /// de giro/pausa se comparten.
+    func refreshHUDMode() {
+        scoreLabel.isHidden = inCombat
+        btnLine.isHidden = inCombat
+        combatNode.isHidden = !inCombat
+    }
+
+    func updateHUD() {
+        if inCombat {
+            updateCombatHUD()
+            return
+        }
         let pts = scoreFormatter.string(from: NSNumber(value: score)) ?? "\(score)"
         let chain = maxChain > 1 ? "  ·  x\(maxChain)" : ""
         scoreLabel.text = "♥ \(hearts)  ·  \(pts) pts\(chain)  ·  nivel \(level)"
@@ -360,18 +508,23 @@ final class GameScene: SKScene {
 
     // MARK: - Botones y texto
 
-    private func makeLabel(_ text: String, size fontSize: CGFloat,
-                           color: UIColor? = nil, heavy: Bool = true) -> SKLabelNode {
+    func makeLabel(_ text: String, size fontSize: CGFloat,
+                           color: UIColor? = nil, heavy: Bool = true,
+                           wrapWidth: CGFloat = 0) -> SKLabelNode {
         let l = SKLabelNode(fontNamed: heavy ? "AvenirNext-Heavy" : "AvenirNext-DemiBold")
         l.text = text
         l.fontSize = fontSize
         l.fontColor = color ?? ink
         l.verticalAlignmentMode = .center
         l.horizontalAlignmentMode = .center
+        if wrapWidth > 0 {
+            l.numberOfLines = 0
+            l.preferredMaxLayoutWidth = wrapWidth
+        }
         return l
     }
 
-    private func makeButton(name: String, text: String, width: CGFloat,
+    func makeButton(name: String, text: String, width: CGFloat,
                             height: CGFloat = 46, fontSize: CGFloat = 18) -> SKNode {
         let node = SKNode()
         node.name = name
@@ -384,7 +537,7 @@ final class GameScene: SKScene {
         return node
     }
 
-    private func makeCircleButton(name: String, text: String) -> SKNode {
+    func makeCircleButton(name: String, text: String) -> SKNode {
         let node = SKNode()
         node.name = name
         let bg = SKShapeNode(circleOfRadius: 21)
@@ -396,7 +549,7 @@ final class GameScene: SKScene {
         return node
     }
 
-    private func buttonName(at point: CGPoint) -> String? {
+    func buttonName(at point: CGPoint) -> String? {
         // Si hay menú abierto, sus botones mandan: el HUD sigue debajo del
         // velo y no debe robar toques (de lado, los márgenes son estrechos
         // y alguna zona puede solaparse).
@@ -420,14 +573,14 @@ final class GameScene: SKScene {
 
     // MARK: - Pantallas
 
-    private func clearOverlay() {
+    func clearOverlay() {
         overlay?.removeFromParent()
         overlay = nil
     }
 
     /// Capa de menú centrada y rotada como el HUD, para que pausa y fin del
     /// juego se lean derechos aunque el teléfono esté de lado.
-    private func makeOverlay(dim: CGFloat = 0.72) -> SKNode {
+    func makeOverlay(dim: CGFloat = 0.72) -> SKNode {
         clearOverlay()
         let node = SKNode()
         node.position = boardCenter
@@ -441,160 +594,14 @@ final class GameScene: SKScene {
         return node
     }
 
-    private func showSplash() {
-        state = .splash
-        hudNode.isHidden = true
-        let node = makeOverlay(dim: 0.88)
-        node.zRotation = 0
-        let gem = SKSpriteNode(imageNamed: "gem4")
-        gem.size = CGSize(width: 92, height: 92)
-        gem.position = CGPoint(x: 0, y: 70)
-        node.addChild(gem)
-        let name = makeLabel("VANKONIG", size: 34, color: gold)
-        name.position = CGPoint(x: 0, y: -18)
-        node.addChild(name)
-        let studios = makeLabel("S T U D I O S", size: 17)
-        studios.position = CGPoint(x: 0, y: -52)
-        node.addChild(studios)
-        run(SKAction.sequence([SKAction.wait(forDuration: 1.15), SKAction.run { [weak self] in
-            guard let self = self, self.state == .splash else { return }
-            self.showTitle()
-        }]))
-    }
-
-    private func showTitle() {
-        state = .title
-        hudNode.isHidden = true
-        clearGems()
-        let node = makeOverlay(dim: 0.45)
-        node.zRotation = 0
-
-        let proyecto = makeLabel("PROYECTO", size: 30, color: ink)
-        proyecto.position = CGPoint(x: 0, y: 238)
-        node.addChild(proyecto)
-        let gravedad = makeLabel("GRAVEDAD", size: 54, color: gold)
-        gravedad.position = CGPoint(x: 0, y: 186)
-        node.addChild(gravedad)
-        let proto = makeLabel("prototipo de mecánica · 0.1.0", size: 14,
-                              color: ink.withAlphaComponent(0.7), heavy: false)
-        proto.position = CGPoint(x: 0, y: 146)
-        node.addChild(proto)
-
-        for i in 0..<Board.gemTypes {
-            let gem = SKSpriteNode(imageNamed: "gem\(i)")
-            gem.size = CGSize(width: 58, height: 58)
-            gem.position = CGPoint(x: CGFloat(i - 2) * 66, y: 82)
-            let bob = SKAction.sequence([
-                SKAction.wait(forDuration: Double(i) * 0.13),
-                SKAction.repeatForever(SKAction.sequence([
-                    SKAction.moveBy(x: 0, y: 7, duration: 0.9),
-                    SKAction.moveBy(x: 0, y: -7, duration: 0.9),
-                ])),
-            ])
-            gem.run(bob)
-            node.addChild(gem)
-        }
-
-        let lines = [
-            "Desliza las gemas de lado a lado",
-            "Vira el teléfono para cambiar la gravedad",
-            "Si una gema se sale, pierdes un corazón",
-        ]
-        for (i, text) in lines.enumerated() {
-            let l = makeLabel(text, size: 17, heavy: false)
-            l.position = CGPoint(x: 0, y: 6 - CGFloat(i) * 32)
-            node.addChild(l)
-        }
-
-        let record = UserDefaults.standard.integer(forKey: "record")
-        if record > 0 {
-            let r = makeLabel("Récord: \(scoreFormatter.string(from: NSNumber(value: record)) ?? "\(record)") pts",
-                              size: 16, color: gold)
-            r.position = CGPoint(x: 0, y: -116)
-            node.addChild(r)
-        }
-
-        let tap = makeLabel("TOCA PARA JUGAR", size: 24, color: gold)
-        tap.position = CGPoint(x: 0, y: -186)
-        tap.run(SKAction.repeatForever(SKAction.sequence([
-            SKAction.fadeAlpha(to: 0.25, duration: 0.65),
-            SKAction.fadeAlpha(to: 1.0, duration: 0.65),
-        ])))
-        node.addChild(tap)
-    }
-
-    private func showPause() {
-        state = .paused
-        let node = makeOverlay()
-        let panel = SKShapeNode(rectOf: CGSize(width: 322, height: 372), cornerRadius: 22)
-        panel.fillColor = UIColor(red: 0.09, green: 0.07, blue: 0.18, alpha: 0.97)
-        panel.strokeColor = gold.withAlphaComponent(0.7)
-        panel.lineWidth = 1.5
-        node.addChild(panel)
-
-        let title = makeLabel("PAUSA", size: 28, color: gold)
-        title.position = CGPoint(x: 0, y: 152)
-        node.addChild(title)
-
-        let items: [(String, String)] = [
-            ("btnResume", "Seguir jugando"),
-            ("btnRestart", "Reiniciar"),
-            ("btnSens", "Sensibilidad del giro: \(sensibilidadAlta ? "Alta" : "Normal")"),
-            ("btnSound", "Sonido: \(SoundEngine.shared.enabled ? "Sí" : "No")"),
-            ("btnHaptics", "Vibración: \(vibracion ? "Sí" : "No")"),
-            ("btnCenter", manualOffset == 0 ? "Sensor centrado" : "Centrar sensor"),
-        ]
-        for (i, item) in items.enumerated() {
-            let b = makeButton(name: item.0, text: item.1, width: 272, height: 42, fontSize: 16)
-            b.position = CGPoint(x: 0, y: 102 - CGFloat(i) * 50)
-            node.addChild(b)
-        }
-    }
-
-    private func showGameOver(newRecord: Bool) {
-        let node = makeOverlay(dim: 0.78)
-        let panel = SKShapeNode(rectOf: CGSize(width: 322, height: 330), cornerRadius: 22)
-        panel.fillColor = UIColor(red: 0.09, green: 0.07, blue: 0.18, alpha: 0.97)
-        panel.strokeColor = gold.withAlphaComponent(0.7)
-        panel.lineWidth = 1.5
-        node.addChild(panel)
-
-        let title = makeLabel("LA MINA NO AGUANTÓ", size: 26, color: gold)
-        title.position = CGPoint(x: 0, y: 128)
-        node.addChild(title)
-
-        let pts = scoreFormatter.string(from: NSNumber(value: score)) ?? "\(score)"
-        let big = makeLabel("\(pts) pts", size: 40)
-        big.position = CGPoint(x: 0, y: 76)
-        node.addChild(big)
-
-        let chain = makeLabel(maxChain > 1 ? "Cadena máxima: x\(maxChain)" : "Sin cadenas esta vez",
-                              size: 17, heavy: false)
-        chain.position = CGPoint(x: 0, y: 36)
-        node.addChild(chain)
-
-        let record = UserDefaults.standard.integer(forKey: "record")
-        let r = makeLabel(newRecord ? "¡NUEVO RÉCORD!" : "Récord: \(scoreFormatter.string(from: NSNumber(value: record)) ?? "\(record)") pts",
-                          size: 17, color: gold)
-        r.position = CGPoint(x: 0, y: 4)
-        node.addChild(r)
-
-        let again = makeButton(name: "btnAgain", text: "Otra vez", width: 240, height: 50, fontSize: 20)
-        again.position = CGPoint(x: 0, y: -62)
-        node.addChild(again)
-        let home = makeButton(name: "btnHome", text: "Título", width: 240, height: 44, fontSize: 17)
-        home.position = CGPoint(x: 0, y: -122)
-        node.addChild(home)
-    }
-
     // MARK: - Partida
 
-    private func clearGems() {
+    func clearGems() {
         for (_, node) in nodesByID { node.removeFromParent() }
         nodesByID = [:]
     }
 
-    private func randomLineTypes(count: Int) -> [Int] {
+    func randomLineTypes(count: Int) -> [Int] {
         // Sin 3 iguales seguidas dentro de la línea misma; los matches que
         // la línea forme contra la pila se quedan: son recompensa, no bug.
         var types: [Int] = []
@@ -607,8 +614,31 @@ final class GameScene: SKScene {
         return types
     }
 
-    private func startGame() {
-        clearOverlay()
+    /// Deja todo como al principio: orientación, relojes, offsets (también
+    /// el del jefe) y tablero sembrado. Lo comparten la Mina y el combate,
+    /// y salir a mitad de un nivel pasa por `resetOrientation()` para que
+    /// no quede ningún temporizador zombi ni un offset fantasma.
+    func resetOrientation() {
+        pendingGravity = nil
+        candidate = nil
+        manualOffset = 0
+        bossOffset = 0
+        bossWindow = 0
+        bossTimer = 0
+        attackTimer = 0
+        attackTelegraphed = false
+        bossTelegraphed = false
+        centerRequestedInPause = false
+        physicalGravity = .down
+        gravity = .down
+        hudNode.removeAllActions()
+        hudNode.zRotation = 0
+        updateGravityEdge()
+        gravityEdge.color = .systemYellow
+        gravityEdge.alpha = 1
+    }
+
+    func seedBoard() {
         clearGems()
         score = 0
         hearts = 10
@@ -617,18 +647,8 @@ final class GameScene: SKScene {
         lineTimer = 0
         lastLevel = 1
         wasDanger = false
-        pendingGravity = nil
-        candidate = nil
-        manualOffset = 0
-        physicalGravity = .down
-        gravity = .down
-        hudNode.zRotation = 0
-        hudNode.isHidden = false
-        placeHUD(animated: false)
-        updateGravityEdge()
-        gravityEdge.color = .systemYellow
-        gravityEdge.alpha = 1
-
+        graceUsed = false
+        rootsExplained = false
         // Cuatro líneas de arranque, sin matches ya hechos.
         // Acotado: en la práctica sale en pocos intentos; si el azar se
         // pusiera imposible, mejor arrancar con un match que colgarse.
@@ -639,8 +659,10 @@ final class GameScene: SKScene {
             }
             if board.findMatches().isEmpty { break }
         }
+    }
 
-        state = .playing
+    /// Las gemas de arranque caen desde arriba y entonces se juega.
+    func dropInBoard() {
         busy = true
         updateHUD()
         for entry in board.allGems {
@@ -655,7 +677,26 @@ final class GameScene: SKScene {
         }
     }
 
-    private func endGame() {
+    /// MINA LIBRE: el prototipo tal cual William lo jugó.
+    func startGame() {
+        clearOverlay()
+        mode = .mina
+        combat = nil
+        levelSpec = nil
+        setCombatLayout(false)
+        setBoardVisible(true)
+        setBackground("background")
+        resetOrientation()
+        seedBoard()
+        hudNode.isHidden = false
+        refreshHUDMode()
+        placeHUD(animated: false)
+        state = .playing
+        recalibrateSensorKeepingBoard()
+        dropInBoard()
+    }
+
+    func endGame() {
         state = .gameOver
         busy = false
         pendingGravity = nil
@@ -677,9 +718,11 @@ final class GameScene: SKScene {
     // MARK: - Nodos de gemas y animación
 
     @discardableResult
-    private func ensureNode(for gem: Gem, spawn: CGPoint) -> SKSpriteNode {
+    func ensureNode(for gem: Gem, spawn: CGPoint) -> SKSpriteNode {
         if let node = nodesByID[gem.id] { return node }
-        let node = SKSpriteNode(imageNamed: "gem\(gem.type)")
+        let node = gem.isRock
+            ? safeSprite("rock", fallback: UIColor(red: 0.42, green: 0.38, blue: 0.36, alpha: 1))
+            : safeSprite("gem\(gem.type)", fallback: gemColor(gem.type))
         node.size = CGSize(width: max(10, cell * 0.96), height: max(10, cell * 0.96))
         node.position = spawn
         node.color = .white
@@ -689,10 +732,30 @@ final class GameScene: SKScene {
         return node
     }
 
+    /// Pone y quita el overlay de raíces según la lógica. Se llama tras
+    /// enredar, girar, cobrar o limpiar: una sola fuente de verdad.
+    func refreshRootOverlays() {
+        for (id, node) in nodesByID {
+            let had = node.childNode(withName: "raices")
+            if board.isRooted(id) {
+                if had == nil {
+                    let r = safeSprite("roots",
+                                       fallback: UIColor(red: 0.30, green: 0.20, blue: 0.10, alpha: 0.75))
+                    r.name = "raices"
+                    r.size = CGSize(width: max(10, cell * 1.08), height: max(10, cell * 1.08))
+                    r.zPosition = 2
+                    node.addChild(r)
+                }
+            } else {
+                had?.removeFromParent()
+            }
+        }
+    }
+
     /// Lleva cada nodo a donde la lógica dice que está su gema. La caída
     /// acelera (easeIn), sale escalonada si se pide y aterriza con un
     /// aplastado corto: peso, no teletransporte.
-    private func syncGemNodes(duration: TimeInterval, stagger: Bool, landing: Bool,
+    func syncGemNodes(duration: TimeInterval, stagger: Bool, landing: Bool,
                               completion: @escaping () -> Void) {
         var longest: TimeInterval = 0.01
         for entry in board.allGems {
@@ -735,7 +798,7 @@ final class GameScene: SKScene {
         run(SKAction.sequence([SKAction.wait(forDuration: longest), SKAction.run { completion() }]))
     }
 
-    private func glow(_ ids: Set<Int>) {
+    func glow(_ ids: Set<Int>) {
         // Las que acaban de caer brillan un instante: telegrafía de cadena.
         for id in ids {
             guard let node = nodesByID[id] else { continue }
@@ -744,9 +807,9 @@ final class GameScene: SKScene {
         }
     }
 
-    private func sparks(at point: CGPoint, count: Int = 7) {
+    func sparks(at point: CGPoint, count: Int = 7) {
         for _ in 0..<count {
-            let s = SKSpriteNode(imageNamed: "spark")
+            let s = safeSprite("spark", fallback: gold)
             let side = CGFloat.random(in: 14...30)
             s.size = CGSize(width: side, height: side)
             s.position = point
@@ -767,8 +830,10 @@ final class GameScene: SKScene {
         }
     }
 
-    private func floatingText(_ text: String, at point: CGPoint, size fontSize: CGFloat = 30) {
-        let l = makeLabel(text, size: fontSize, color: gold)
+    func floatingText(_ text: String, at point: CGPoint, size fontSize: CGFloat = 30,
+                      color: UIColor? = nil) {
+        let l = makeLabel(text, size: fontSize, color: color ?? gold)
+        l.zPosition = 30
         l.position = point
         l.zRotation = hudNode.zRotation   // derecho para el jugador
         l.setScale(0.6)
@@ -786,7 +851,7 @@ final class GameScene: SKScene {
         ]))
     }
 
-    private func haptic(_ style: UIImpactFeedbackGenerator.FeedbackStyle) {
+    func haptic(_ style: UIImpactFeedbackGenerator.FeedbackStyle) {
         guard vibracion else { return }
         let g = UIImpactFeedbackGenerator(style: style)
         g.prepare()
@@ -795,74 +860,124 @@ final class GameScene: SKScene {
 
     // MARK: - Resolución de matches y cadenas
 
-    private func resolveMatches(chain: Int, completion: @escaping () -> Void) {
+    /// Resuelve la cascada entera, escalón a escalón. `cause` decide si
+    /// esto es un GOLPE DE GRAVEDAD (solo `.gravityTurn`); `charged` es la
+    /// Gravedad Cargada que había al empezar la cascada, para que doble
+    /// todos sus escalones y se consuma una sola vez al final si cobró
+    /// algo. El cierre recibe si hubo algún match.
+    func resolveMatches(chain: Int, cause: ResolveCause, charged: Bool = false,
+                        matched: Bool = false, completion: @escaping (Bool) -> Void) {
         let matches = board.findMatches()
         if matches.isEmpty {
-            completion()
+            completion(matched)
             return
         }
         maxChain = max(maxChain, chain)
-        if chain >= 2 { hearts = min(10, hearts + 1) }   // la cadena paga un corazón
-        let gained = matches.count * 100 * chain + max(0, matches.count - 3) * 150 * chain
-        score += gained
-        updateHUD()
+        let rocksHit = board.rocksAdjacent(to: matches)
         SoundEngine.shared.play("match\(min(chain, 5))")
         haptic(chain >= 2 ? .heavy : .medium)
 
         var cx: CGFloat = 0
         var cy: CGFloat = 0
+        var counts: [Int: Int] = [:]
         for p in matches {
             let c = cellCenter(p)
             cx += c.x
             cy += c.y
             sparks(at: c, count: chain >= 2 ? 10 : 7)
-            if let g = board.gem(at: p), let node = nodesByID[g.id] {
-                node.removeAllActions()
-                node.run(SKAction.group([
-                    SKAction.scale(to: 1.35, duration: 0.18),
-                    SKAction.fadeOut(withDuration: 0.18),
-                ]))
+            if let g = board.gem(at: p) {
+                counts[g.type, default: 0] += 1
+                if let node = nodesByID[g.id] {
+                    node.removeAllActions()
+                    node.run(SKAction.group([
+                        SKAction.scale(to: 1.35, duration: 0.18),
+                        SKAction.fadeOut(withDuration: 0.18),
+                    ]))
+                }
             }
         }
         let center = CGPoint(x: cx / CGFloat(matches.count), y: cy / CGFloat(matches.count))
-        if chain >= 2 {
-            floatingText("¡CADENA x\(chain)!", at: center, size: 32)
+
+        if inCombat {
+            let fx = MatchEffects.compute(countsByType: counts, chain: chain,
+                                          gravityHit: cause == .gravityTurn,
+                                          gravityCharged: charged)
+            let heartWasReady = combat?.heartReady ?? false
+            let gravityWasReady = combat?.gravityPowerReady ?? false
+            if let applied = combat?.apply(fx) {
+                showCombatEffects(applied, chain: chain, cause: cause, at: center)
+            }
+            if !heartWasReady && (combat?.heartReady ?? false) {
+                SoundEngine.shared.play("special")
+                floatingText("¡CORAZÓN LISTO!", at: boardCenter, size: 20, color: gold)
+            } else if !gravityWasReady && (combat?.gravityPowerReady ?? false) {
+                SoundEngine.shared.play("special")
+                floatingText("¡GRAVEDAD LISTA!", at: boardCenter, size: 20,
+                             color: gemColor(4))
+            }
         } else {
-            floatingText("+\(gained)", at: center, size: 20)
+            if chain >= 2 { hearts = min(10, hearts + 1) }   // la cadena paga un corazón
+            let gained = matches.count * 100 * chain + max(0, matches.count - 3) * 150 * chain
+            score += gained
+            if chain >= 2 {
+                floatingText("¡CADENA x\(chain)!", at: center, size: 32)
+            } else {
+                floatingText("+\(gained)", at: center, size: 20)
+            }
+        }
+        updateHUD()
+
+        if !rocksHit.isEmpty {
+            SoundEngine.shared.play("rock")
+            for p in rocksHit {
+                sparks(at: cellCenter(p), count: 9)
+                if let g = board.gem(at: p), let node = nodesByID[g.id] {
+                    node.removeAllActions()
+                    node.run(SKAction.group([
+                        SKAction.scale(to: 1.25, duration: 0.18),
+                        SKAction.rotate(byAngle: 0.7, duration: 0.18),
+                        SKAction.fadeOut(withDuration: 0.18),
+                    ]))
+                }
+            }
         }
 
         run(SKAction.sequence([SKAction.wait(forDuration: 0.20), SKAction.run { [weak self] in
             guard let self = self else { return }
-            for p in matches {
+            for p in matches.union(rocksHit) {
                 if let g = self.board.gem(at: p) {
                     self.nodesByID[g.id]?.removeFromParent()
                     self.nodesByID[g.id] = nil
                 }
             }
             self.board.clear(matches)
+            self.board.breakRocks(at: rocksHit)
+            self.refreshRootOverlays()
             let moved = self.board.settle(self.gravity)
             self.glow(moved)
             self.syncGemNodes(duration: 0.20, stagger: true, landing: true) { [weak self] in
                 guard let self = self else { return }
                 if !moved.isEmpty { SoundEngine.shared.play("thud", volume: 0.55) }
-                self.resolveMatches(chain: chain + 1, completion: completion)
+                self.resolveMatches(chain: chain + 1, cause: cause, charged: charged,
+                                    matched: true, completion: completion)
             }
         }]))
     }
 
     /// Cierre de cualquier acción: se suelta el input, se revisa el peligro
     /// y si había un giro encolado, se aplica ahora.
-    private func finishAction() {
+    func finishAction() {
         busy = false
         updateHUD()
         updateDanger()
+        if inCombat && checkCombatEnd() { return }
         if state == .playing, let pending = pendingGravity {
             pendingGravity = nil
             if pending != gravity { applyGravity(pending) }
         }
     }
 
-    private func updateDanger() {
+    func updateDanger() {
         let danger = state == .playing && board.maxHeight(gravity) >= board.depth(gravity)
         if danger && !wasDanger {
             SoundEngine.shared.play("warning")
@@ -884,7 +999,7 @@ final class GameScene: SKScene {
 
     // MARK: - El giro
 
-    private func applyGravity(_ newGravity: Gravity) {
+    func applyGravity(_ newGravity: Gravity) {
         guard state == .playing else { return }
         if busy {
             pendingGravity = newGravity   // el último giro manda
@@ -911,6 +1026,16 @@ final class GameScene: SKScene {
         placeHUD(animated: true)
         updateGravityEdge()
 
+        // Cambiar la gravedad suelta las raíces de la guabá, venga el giro
+        // del sensor, de los botones o del culebrón.
+        let freed = board.onGravityChanged()
+        if !freed.isEmpty {
+            refreshRootOverlays()
+            SoundEngine.shared.play("roots")
+            floatingText("¡Raíces sueltas!", at: boardCenter, size: 20,
+                         color: gemColor(2))
+        }
+        let charged = combat?.gravityCharged ?? false
         let moved = board.settle(gravity)
         glow(moved)
         // Un instante de "se despegan" y luego la caída con peso.
@@ -924,21 +1049,29 @@ final class GameScene: SKScene {
                     // Polvito de aterrizaje en el borde nuevo.
                     self.sparks(at: self.gravityEdge.position, count: 12)
                 }
-                // Y lo importante: si el giro creó matches, se cobran.
-                self.resolveMatches(chain: 1) { [weak self] in
-                    self?.finishAction()
+                // Y lo importante: si el giro creó matches, se cobran —
+                // en combate eso es el GOLPE DE GRAVEDAD, y si la Gravedad
+                // Cargada cobró algo, se consume aquí y solo aquí.
+                self.resolveMatches(chain: 1, cause: .gravityTurn,
+                                    charged: charged) { [weak self] matched in
+                    guard let self = self else { return }
+                    if matched && charged {
+                        self.combat?.gravityCharged = false
+                        self.updateHUD()
+                    }
+                    self.finishAction()
                 }
             }
         }]))
     }
 
-    private func pollSensor(now: TimeInterval) {
-        guard let data = motion.deviceMotion else { return }
+    /// Lo que el sensor dice AHORA, con umbral e histéresis, o `nil` si el
+    /// teléfono está plano o en diagonal. Sin efectos: lo usan el sondeo
+    /// de cada frame y la recalibración al volver de pausa.
+    func sensedGravity() -> Gravity? {
+        guard let data = motion.deviceMotion else { return nil }
         let g = data.gravity   // x: derecha del aparato, y: arriba, z: hacia ti
-        if abs(g.z) > 0.78 {
-            candidate = nil    // teléfono plano: no hay "abajo" que valga
-            return
-        }
+        if abs(g.z) > 0.78 { return nil }   // plano: no hay "abajo" que valga
         let ax = abs(g.x)
         let ay = abs(g.y)
         let dominant = max(ax, ay)
@@ -948,13 +1081,17 @@ final class GameScene: SKScene {
         // y el rebote entre dos direcciones.
         let threshold = sensibilidadAlta ? 0.60 : 0.74
         let ratio = sensibilidadAlta ? 1.18 : 1.40
-        guard dominant > threshold, dominant > other * ratio else {
+        guard dominant > threshold, dominant > other * ratio else { return nil }
+        return ax > ay
+            ? (g.x > 0 ? .right : .left)
+            : (g.y > 0 ? .up : .down)
+    }
+
+    func pollSensor(now: TimeInterval) {
+        guard let sensed = sensedGravity() else {
             candidate = nil
             return
         }
-        let sensed: Gravity = ax > ay
-            ? (g.x > 0 ? .right : .left)
-            : (g.y > 0 ? .up : .down)
         if sensed == physicalGravity {
             candidate = nil
             return
@@ -973,9 +1110,23 @@ final class GameScene: SKScene {
         }
     }
 
+    /// Al empezar una partida o volver de pausa: el tablero se queda EXACTO
+    /// como estaba y el sensor se re-sincroniza por debajo (se adopta la
+    /// orientación física actual y el offset manual se recalcula para que
+    /// la gravedad efectiva siga siendo la de pantalla). Sin esto, virar
+    /// el teléfono en pausa encolaría un giro sorpresa al volver. Si en
+    /// pausa pediste "Centrar sensor", eso manda y no se llama a esto.
+    func recalibrateSensorKeepingBoard() {
+        if let sensed = sensedGravity() { physicalGravity = sensed }
+        let want = gravity.rawValue - physicalGravity.rawValue - bossOffset
+        manualOffset = ((want % 4) + 4) % 4
+        candidate = nil
+        pendingGravity = nil
+    }
+
     // MARK: - Líneas nuevas
 
-    private func insertLine(manual: Bool) {
+    func insertLine(manual: Bool) {
         guard state == .playing, !busy else { return }
         busy = true
         lineTimer = 0
@@ -989,11 +1140,14 @@ final class GameScene: SKScene {
         SoundEngine.shared.play("line", volume: 0.8)
         haptic(.light)
 
-        // Las expulsadas salen volando por el borde contrario y cuestan
-        // un corazón cada una. Ver la nota de diseño en BoardLogic.swift:
-        // muerte instantánea por lane llena haría que girar fuera trampa.
+        // Las expulsadas salen volando por el borde contrario. En la Mina
+        // cuestan un corazón cada una; en combate, 6 de daño (el escudo
+        // absorbe primero). Una roca expulsada no cuesta nada: hasta
+        // alegra verla salir. Ver la nota en BoardLogic.swift: muerte
+        // instantánea por lane llena haría que girar fuera trampa.
+        let gemsOut = result.expelled.filter { !$0.gem.isRock }.count
         if !result.expelled.isEmpty {
-            hearts = max(0, hearts - result.expelled.count)
+            if !inCombat { hearts = max(0, hearts - gemsOut) }
             SoundEngine.shared.play("warning")
             haptic(.heavy)
             shakeBoard()
@@ -1015,7 +1169,17 @@ final class GameScene: SKScene {
                 }
                 sparks(at: cellCenter(entry.pos), count: 9)
             }
-            floatingText("-\(result.expelled.count) ♥", at: boardCenter, size: 30)
+            if inCombat {
+                if gemsOut > 0 {
+                    let hit = combat?.hurtPlayer(gemsOut * CombatBalance.expelledDamage)
+                    showPlayerDamage(hit, at: boardCenter)
+                } else {
+                    floatingText("¡Roca fuera!", at: boardCenter, size: 19)
+                }
+            } else {
+                floatingText("-\(gemsOut) ♥", at: boardCenter, size: 30)
+            }
+            refreshRootOverlays()
             updateHUD()
         }
 
@@ -1029,18 +1193,20 @@ final class GameScene: SKScene {
         }
         syncGemNodes(duration: 0.24, stagger: false, landing: true) { [weak self] in
             guard let self = self else { return }
-            self.resolveMatches(chain: 1) { [weak self] in
+            // La cascada de una línea NO es Golpe de Gravedad, y puede
+            // rescatarte: el fin se comprueba después de cobrarla.
+            self.resolveMatches(chain: 1, cause: .line) { [weak self] _ in
                 guard let self = self else { return }
-                if self.hearts <= 0 {
+                if !self.inCombat && self.hearts <= 0 {
                     self.endGame()
                 } else {
-                    self.finishAction()
+                    self.finishAction()   // en combate, aquí se mira el fin
                 }
             }
         }
     }
 
-    private func shakeBoard() {
+    func shakeBoard() {
         let layers = [gemLayer, effectsLayer]
         for layer in layers {
             layer.removeAction(forKey: "shake")
@@ -1059,6 +1225,9 @@ final class GameScene: SKScene {
     override func update(_ currentTime: TimeInterval) {
         let dt = lastUpdate == 0 ? 0 : min(0.1, currentTime - lastUpdate)
         lastUpdate = currentTime
+        // Pausa, menús y fin de combate congelan TODO: ni líneas, ni
+        // ataques, ni sensor. No hay temporizadores sueltos que puedan
+        // disparar después de salir al mapa.
         guard state == .playing else { return }
 
         pollSensor(now: currentTime)   // también durante animaciones: se encola
@@ -1066,17 +1235,23 @@ final class GameScene: SKScene {
         if !busy {
             elapsed += dt
             lineTimer += dt
-            if level != lastLevel {
+            if inCombat {
+                // Ataques y viraje del jefe van antes que la línea si todo
+                // vence a la vez; los relojes solo corren con el tablero
+                // quieto, así una cadena larga nunca te castiga dos veces.
+                updateCombatTimers(dt)
+            } else if level != lastLevel {
                 lastLevel = level
                 floatingText("NIVEL \(level)", at: boardCenter, size: 28)
                 SoundEngine.shared.play("warning", volume: 0.5)
                 updateHUD()
             }
-            if lineTimer >= lineInterval {
+            if !busy && state == .playing && lineTimer >= lineInterval {
                 insertLine(manual: false)
             }
         }
-        progressBar.xScale = CGFloat(min(1.0, lineTimer / lineInterval))
+        progressBar.xScale = CGFloat(min(1.0, lineTimer / max(0.1, lineInterval)))
+        if inCombat { refreshCombatTimerBars() }
     }
 
     // MARK: - Tacto
@@ -1088,10 +1263,7 @@ final class GameScene: SKScene {
         switch state {
         case .splash:
             showTitle()
-        case .title:
-            SoundEngine.shared.play("click")
-            startGame()
-        case .paused, .gameOver:
+        case .title, .map, .intro, .paused, .gameOver, .combatEnd:
             if let name = buttonName(at: point) { handleMenuButton(name) }
         case .playing:
             if let name = buttonName(at: point), handleHUDButton(name) { return }
@@ -1130,7 +1302,7 @@ final class GameScene: SKScene {
         endTouch()
     }
 
-    private func endTouch() {
+    func endTouch() {
         if let id = selectedID, !busy {
             nodesByID[id]?.run(SKAction.scale(to: 1.0, duration: 0.08))
         }
@@ -1140,15 +1312,25 @@ final class GameScene: SKScene {
         didSwipe = false
     }
 
-    private func attemptSwap(from: Pos, to: Pos) {
+    func attemptSwap(from: Pos, to: Pos) {
         // Nada que mover: ni gema de salida ni de llegada.
         if board.gem(at: from) == nil && board.gem(at: to) == nil { return }
 
-        guard board.isLegalSwap(from, to, gravity: gravity) else {
-            // Eje de la gravedad o fuera del tablero: feedback claro,
-            // nunca silencio. Sacudida corta hacia donde intentaste.
-            SoundEngine.shared.play("denied", volume: 0.8)
+        if let block = board.swapBlock(from, to, gravity: gravity) {
+            // Feedback claro, nunca silencio — y distinto según el porqué.
             haptic(.rigid)
+            switch block {
+            case .geometry:
+                SoundEngine.shared.play("denied", volume: 0.8)
+            case .rock:
+                SoundEngine.shared.play("rock", volume: 0.7)
+                floatingText("Roca: rómpela con un match pegado",
+                             at: cellCenter(from), size: 15, color: ink)
+            case .roots:
+                SoundEngine.shared.play("roots", volume: 0.8)
+                floatingText("Enredada: vira el teléfono",
+                             at: cellCenter(from), size: 15, color: gemColor(2))
+            }
             if let g = board.gem(at: from), let node = nodesByID[g.id] {
                 let nudge = CGVector(dx: CGFloat(to.x - from.x) * 9,
                                      dy: CGFloat(to.y - from.y) * 9)
@@ -1171,12 +1353,14 @@ final class GameScene: SKScene {
             // Tras el intercambio todo cae a su sitio (clave al mover una
             // gema sobre un hueco) y se cobran matches y cadenas. Si no
             // hubo match, el intercambio se queda: así se acomoda la pila.
+            // Ojo: que las gemas caigan tras un swap NO lo convierte en
+            // Golpe de Gravedad; el golpe es de virar.
             let moved = self.board.settle(self.gravity)
             self.glow(moved)
             self.syncGemNodes(duration: 0.18, stagger: true, landing: true) { [weak self] in
                 guard let self = self else { return }
                 if !moved.isEmpty { SoundEngine.shared.play("thud", volume: 0.5) }
-                self.resolveMatches(chain: 1) { [weak self] in
+                self.resolveMatches(chain: 1, cause: .swap) { [weak self] _ in
                     self?.finishAction()
                 }
             }
@@ -1185,7 +1369,7 @@ final class GameScene: SKScene {
 
     // MARK: - Botones
 
-    private func handleHUDButton(_ name: String) -> Bool {
+    func handleHUDButton(_ name: String) -> Bool {
         switch name {
         case "btnCCW":
             manualOffset -= 1
@@ -1196,7 +1380,13 @@ final class GameScene: SKScene {
             applyGravity(effectiveGravity)
             return true
         case "btnLine":
-            insertLine(manual: true)
+            if !inCombat { insertLine(manual: true) }
+            return true
+        case "btnHeartPower":
+            useHeartPower()
+            return true
+        case "btnGravityPower":
+            useGravityPower()
             return true
         case "btnPause":
             if !busy {
@@ -1209,47 +1399,4 @@ final class GameScene: SKScene {
         }
     }
 
-    private func handleMenuButton(_ name: String) {
-        let defaults = UserDefaults.standard
-        switch name {
-        case "btnResume":
-            SoundEngine.shared.play("click")
-            clearOverlay()
-            state = .playing
-            candidate = nil
-            applyGravity(effectiveGravity)   // por si centraste el sensor en pausa
-        case "btnRestart", "btnAgain":
-            SoundEngine.shared.play("click")
-            startGame()
-        case "btnHome":
-            SoundEngine.shared.play("click")
-            gravity = .down
-            physicalGravity = .down
-            manualOffset = 0
-            hudNode.zRotation = 0
-            updateGravityEdge()
-            showTitle()
-        case "btnSens":
-            sensibilidadAlta.toggle()
-            defaults.set(sensibilidadAlta, forKey: "sensibilidadAlta")
-            SoundEngine.shared.play("click")
-            showPause()
-        case "btnSound":
-            SoundEngine.shared.enabled.toggle()
-            defaults.set(SoundEngine.shared.enabled, forKey: "sonido")
-            SoundEngine.shared.play("click")
-            showPause()
-        case "btnHaptics":
-            vibracion.toggle()
-            defaults.set(vibracion, forKey: "vibracion")
-            haptic(.medium)
-            showPause()
-        case "btnCenter":
-            manualOffset = 0
-            SoundEngine.shared.play("click")
-            showPause()
-        default:
-            break
-        }
-    }
 }

@@ -1,4 +1,6 @@
-"""Espejo en Python de la lógica pura del tablero de «Proyecto Gravedad».
+"""Espejo en Python de la lógica pura del tablero de «Borikén».
+
+(Nació como Proyecto Gravedad; la beta 0.2.0 suma rocas y raíces.)
 
 IMPORTANTE — SINCRONÍA:
     Este archivo espeja función por función ``BoardLogic.swift`` (la lógica
@@ -86,6 +88,7 @@ class Gem:
 
     id: int
     type: int
+    is_rock: bool = False  # roca del juey: tipo -1, cae y la empuja la línea
 
 
 @dataclass(frozen=True)
@@ -154,6 +157,7 @@ class Board:
         self.cells: list[list[Gem | None]] = [
             [None] * HEIGHT for _ in range(WIDTH)
         ]
+        self.rooted_ids: set[int] = set()  # gemas enredadas (guabá)
 
     # ------------------------------------------------------------------
     # Acceso básico (ayudas; en Swift serían el subscript del tablero)
@@ -178,6 +182,15 @@ class Board:
 
     def gem_count(self) -> int:
         return len(self.all_gems())
+
+    def rock_count(self) -> int:
+        return sum(1 for _, g in self.all_gems() if g.is_rock)
+
+    def playable_gem_count(self) -> int:
+        return self.gem_count() - self.rock_count()
+
+    def is_rooted(self, gem_id: int) -> bool:
+        return gem_id in self.rooted_ids
 
     def snapshot(self) -> tuple:
         """Foto inmutable del tablero, para comparar «antes / después»."""
@@ -247,6 +260,8 @@ class Board:
             run_type: int | None = None
             for pos in line + [None]:  # None final: cierra la última racha
                 gem = self.gem_at(pos) if pos is not None else None
+                if gem is not None and gem.is_rock:
+                    gem = None  # la roca rompe la racha, nunca hace match
                 if gem is not None and gem.type == run_type:
                     run.append(pos)
                     continue
@@ -264,7 +279,82 @@ class Board:
     def clear(self, positions) -> None:
         """Vacía las celdas indicadas (las gemas que hubiera desaparecen)."""
         for pos in positions:
+            gem = self.gem_at(pos)
+            if gem is not None:
+                self.rooted_ids.discard(gem.id)
             self.set_gem(pos, None)
+
+    # ------------------------------------------------------------------
+    # Rocas (juey) y raíces (guabá) — espejo de BoardLogic.swift
+    # La roca CAE con la gravedad y la empuja la línea; no se intercambia
+    # ni hace match; se rompe con match pegado o poder; expulsada no
+    # cuesta nada. Las raíces van con la gema, bloquean el dedo y se
+    # sueltan todas al cambiar la gravedad.
+    # ------------------------------------------------------------------
+
+    def add_rocks(self, gravity, lane_indices, max_rocks, next_id):
+        """Rocas sobre la pila en las lanes pedidas. Ids desde ``next_id``
+        (en Swift los pone el tablero). Devuelve [(pos, roca), ...]."""
+        self.settle(gravity)
+        board_lanes = lanes(gravity)
+        placed = []
+        used = set()
+        for i in lane_indices:
+            if self.rock_count() >= max_rocks or not (0 <= i < len(board_lanes)) or i in used:
+                continue
+            used.add(i)
+            spot = next((q for q in board_lanes[i] if self.gem_at(q) is None), None)
+            if spot is None:
+                continue
+            rock = Gem(id=next_id + len(placed), type=-1, is_rock=True)
+            self.set_gem(spot, rock)
+            placed.append((spot, rock))
+        return placed
+
+    def rocks_adjacent(self, positions) -> set:
+        out = set()
+        for x, y in positions:
+            for q in ((x+1,y),(x-1,y),(x,y+1),(x,y-1)):
+                if in_bounds(q):
+                    g = self.gem_at(q)
+                    if g is not None and g.is_rock:
+                        out.add(q)
+        return out
+
+    def break_rocks(self, positions):
+        broken = []
+        for pos in positions:
+            g = self.gem_at(pos)
+            if g is not None and g.is_rock:
+                broken.append((pos, g))
+                self.set_gem(pos, None)
+        return broken
+
+    def break_all_rocks(self):
+        return self.break_rocks({pos for pos, g in self.all_gems() if g.is_rock})
+
+    def root_gems(self, ids, max_rooted, min_free):
+        by_id = {g.id: g for _, g in self.all_gems()}
+        added = []
+        for gem_id in ids:
+            g = by_id.get(gem_id)
+            if g is None or g.is_rock or gem_id in self.rooted_ids:
+                continue
+            if len(self.rooted_ids) >= max_rooted:
+                break
+            if self.playable_gem_count() - len(self.rooted_ids) <= min_free:
+                break
+            self.rooted_ids.add(gem_id)
+            added.append(gem_id)
+        return added
+
+    def release_all_roots(self) -> set:
+        had = set(self.rooted_ids)
+        self.rooted_ids = set()
+        return had
+
+    def on_gravity_changed(self) -> set:
+        return self.release_all_roots()
 
     # ------------------------------------------------------------------
     # Intercambios
@@ -290,6 +380,22 @@ class Board:
         if gravity.is_vertical:
             return ay == by and abs(ax - bx) == 1
         return ax == bx and abs(ay - by) == 1
+
+    def swap_block(self, a, b, gravity):
+        """None si se puede; 'geometry' | 'rock' | 'roots' si no."""
+        if not self.is_legal_swap(a, b, gravity):
+            return "geometry"
+        for pos in (a, b):
+            g = self.gem_at(pos)
+            if g is not None:
+                if g.is_rock:
+                    return "rock"
+                if g.id in self.rooted_ids:
+                    return "roots"
+        return None
+
+    def can_swap(self, a, b, gravity) -> bool:
+        return self.swap_block(a, b, gravity) is None
 
     def swap(self, a: Position, b: Position) -> None:
         """Intercambia el contenido de dos celdas, sin validar nada.
@@ -353,6 +459,7 @@ class Board:
             if (sum(1 for pos in lane if self.gem_at(pos) is not None) >= len(lane)
                     and far_gem is not None):
                 expelled.append((lane[-1], far_gem))
+                self.rooted_ids.discard(far_gem.id)
             # Desplazar en contra de la gravedad: la posición i recibe lo
             # que había en la i-1. Se recorre desde el fondo para no pisar
             # gemas aún sin mover. Si la lane estaba llena, este

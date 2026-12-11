@@ -22,6 +22,7 @@ import sys
 from collections import Counter
 from statistics import mean, median
 
+import combat_logic_mirror as C
 from board_logic_mirror import (
     CLOCKWISE_ORDER,
     HEIGHT,
@@ -933,8 +934,288 @@ def test_rotation_expulsion_edge_case() -> None:
               (1, 0): (1, 0), (2, 0): (2, 1), (3, 0): (3, 2),
               (4, 0): (4, 3), (5, 0): (5, 4), (1, 1): (6, 0)})
 
+# ======================================================================
+# 11. Rocas del juey (beta 0.2.0): caen, no se cambian, se rompen
+# ======================================================================
+
+def rock_board() -> Board:
+    """Pila sencilla: 3 rojas en el suelo de las columnas 0-2 ya serían
+    match, así que tipos mezclados; roca id 90 encima de la columna 1."""
+    b = make_board((0, 0, 1, 0), (1, 0, 2, 1), (2, 0, 3, 0), (0, 1, 4, 2))
+    b.set_gem((1, 1), Gem(id=90, type=-1, is_rock=True))
+    return b
+
+
+def test_rocks() -> None:
+    section("11. Rocas: settle en 4 gravedades, líneas, desborde, ruptura")
+
+    # La roca CAE con la gravedad, preservando el orden de su lane.
+    for g, expected in ((DOWN, (1, 1)), (UP, (1, 7)), (LEFT, (1, 1)), (RIGHT, (5, 1))):
+        b = rock_board()
+        b.settle(g)
+        check_eq(f"roca cae con gravedad {g.name} (orden de lane intacto)",
+                 positions_by_id(b)[90], expected)
+    b = rock_board(); b.settle(UP)
+    check_eq("hacia arriba la roca, que estaba encima, llega primero al techo",
+             (positions_by_id(b)[2], positions_by_id(b)[90]), ((1, 6), (1, 7)))
+
+    # Nunca hace match: ni 3 rocas juntas, ni parte de una racha roja.
+    b = Board()
+    for i, x in enumerate((0, 1, 2)):
+        b.set_gem((x, 0), Gem(id=90 + i, type=-1, is_rock=True))
+    check_eq("tres rocas en fila no son match", b.find_matches(), set())
+    b = make_board((0, 0, 1, 0), (1, 0, 2, 0), (3, 0, 3, 0))
+    b.set_gem((2, 0), Gem(id=90, type=-1, is_rock=True))
+    check_eq("la roca rompe la racha roja", b.find_matches(), set())
+
+    # No se intercambia, ni como salida ni como destino; el hueco sí.
+    b = rock_board()
+    check_eq("swap hacia la roca: bloqueado por roca",
+             b.swap_block((0, 1), (1, 1), DOWN), "rock")
+    check_eq("swap desde la roca: bloqueado por roca",
+             b.swap_block((1, 1), (2, 1), DOWN), "rock")
+    check("gema libre con hueco sigue legal", b.can_swap((0, 1), (0, 1), DOWN) is False
+          and b.can_swap((2, 0), (3, 0), DOWN))
+    check_eq("contra la gravedad manda la geometría, no la roca",
+             b.swap_block((1, 0), (1, 1), DOWN), "geometry")
+
+    # add_rocks: encima de la pila, tope, lanes repetidas y llenas.
+    b = make_board((0, 0, 1, 0), (0, 1, 2, 1), (1, 0, 3, 2))
+    placed = b.add_rocks(DOWN, [0, 1, 1, 5], max_rocks=6, next_id=50)
+    check_eq("rocas caen encima de cada pila (lane repetida no duplica)",
+             [(p, g.id) for p, g in placed], [((0, 2), 50), ((1, 1), 51), ((5, 0), 52)])
+    check_eq("tope de rocas en tablero se respeta",
+             len(b.add_rocks(DOWN, [2, 3, 4], max_rocks=4, next_id=60)), 1)
+    b = Board()
+    for y in range(8):
+        b.set_gem((0, y), Gem(id=y + 1, type=y % 5))
+    check_eq("lane llena: esa roca no entra",
+             b.add_rocks(DOWN, [0], max_rocks=6, next_id=50), [])
+    placed = b.add_rocks(LEFT, [3], max_rocks=6, next_id=50)
+    check_eq("de lado, la roca cae contra el borde izquierdo",
+             [p for p, _ in placed], [(1, 3)])
+
+    # Ruptura por match pegado: ortogonal sí, diagonal no, gemas jamás.
+    b = make_board((0, 0, 1, 0), (1, 0, 2, 0), (2, 0, 3, 0))
+    b.set_gem((1, 1), Gem(id=90, type=-1, is_rock=True))   # pegada
+    b.set_gem((3, 1), Gem(id=91, type=-1, is_rock=True))   # diagonal de (2,0)
+    b.set_gem((5, 5), Gem(id=92, type=-1, is_rock=True))   # lejos
+    m = b.find_matches()
+    check_eq("solo la roca ortogonal al match está en peligro",
+             b.rocks_adjacent(m), {(1, 1)})
+    broken = b.break_rocks({(1, 1), (0, 0)})
+    check_eq("break_rocks rompe la roca y no se come la gema",
+             ([g.id for _, g in broken], b.gem_at((0, 0)).id), ([90], 1))
+    check_eq("break_all_rocks limpia el resto (poder del Corazón)",
+             sorted(g.id for _, g in b.break_all_rocks()), [91, 92])
+
+    # La línea empuja la roca como a una gema pesada...
+    b = make_board((0, 0, 1, 0))
+    b.set_gem((0, 1), Gem(id=90, type=-1, is_rock=True))
+    b.insert_line(DOWN, [1, 2, 3, 4, 1, 2], next_id=10)
+    check_eq("la línea empuja la roca en contra de la gravedad",
+             positions_by_id(b)[90], (0, 2))
+    # ...y si la lane llena la expulsa, sale identificada como roca
+    # (la escena no cobra daño por ella).
+    b = Board()
+    for y in range(7):
+        b.set_gem((0, y), Gem(id=y + 1, type=y % 5))
+    b.set_gem((0, 7), Gem(id=90, type=-1, is_rock=True))
+    r = b.insert_line(DOWN, [1, 2, 3, 4, 1, 2], next_id=10)
+    check_eq("roca expulsada por desborde, marcada is_rock",
+             [(p, g.id, g.is_rock) for p, g in r.expelled], [((0, 7), 90, True)])
+    check_eq("y el tablero queda sin esa roca", b.rock_count(), 0)
+
+
+# ======================================================================
+# 12. Raíces de la guabá: el dedo no, el giro sí
+# ======================================================================
+
+def test_roots() -> None:
+    section("12. Raíces: swap bloqueado, topes, liberación al girar")
+
+    b = make_board(*[(x, y, y * 6 + x + 1, (x + y) % 5)
+                     for y in range(3) for x in range(6)])  # 18 gemas
+    b.set_gem((0, 3), Gem(id=90, type=-1, is_rock=True))
+    added = b.root_gems([1, 2, 90, 999, 2, 3], max_rooted=8, min_free=8)
+    check_eq("enreda gemas de verdad; roca, fantasma y repetida fuera",
+             added, [1, 2, 3])
+    check_eq("gema enredada no se intercambia",
+             b.swap_block((0, 0), (1, 0), DOWN), "roots")
+    check("las libres se siguen moviendo", b.can_swap((3, 0), (4, 0), DOWN))
+
+    # Topes: ni más de max_rooted ni dejar menos de min_free libres.
+    b.root_gems(list(range(4, 19)), max_rooted=8, min_free=8)
+    check_eq("tope de 8 enredadas", len(b.rooted_ids), 8)
+    b2 = make_board(*[(x, 0, x + 1, x % 5) for x in range(6)]
+                    + [(x, 1, x + 7, (x + 1) % 5) for x in range(4)])  # 10
+    b2.root_gems(list(range(1, 11)), max_rooted=8, min_free=8)
+    check_eq("con 10 gemas solo enreda 2: siempre quedan 8 libres",
+             (len(b2.rooted_ids), b2.playable_gem_count() - len(b2.rooted_ids)), (2, 8))
+
+    # La raíz va CON la gema si cae; no la clava a la celda.
+    b = make_board((2, 5, 1, 0), (2, 0, 2, 1))
+    b.root_gems([1], max_rooted=8, min_free=0)
+    b.settle(DOWN)
+    check_eq("la enredada cae con sus raíces puestas",
+             (positions_by_id(b)[1], b.is_rooted(1)), ((2, 1), True))
+
+    # Girar suelta TODO, y devuelve qué había (para el efecto).
+    had = b.on_gravity_changed()
+    check_eq("cambiar la gravedad suelta las raíces",
+             (had, b.rooted_ids, b.can_swap((2, 1), (3, 1), DOWN)), ({1}, set(), True))
+
+    # Una enredada SÍ se cobra en un match (las raíces no la protegen),
+    # y su id no se queda fantasma en rooted_ids.
+    b = make_board((0, 0, 1, 0), (1, 0, 2, 0), (2, 0, 3, 0))
+    b.root_gems([2], max_rooted=8, min_free=0)
+    b.clear(b.find_matches())
+    check_eq("match cobra la enredada y limpia su raíz",
+             (b.gem_count(), b.rooted_ids), (0, set()))
+
+    # Expulsada enredada: sale sin dejar raíz fantasma.
+    b = Board()
+    for y in range(8):
+        b.set_gem((0, y), Gem(id=y + 1, type=y % 5))
+    b.root_gems([8], max_rooted=8, min_free=0)
+    b.insert_line(DOWN, [1, 2, 3, 4, 1, 2], next_id=10)
+    check_eq("la expulsada se lleva su raíz con ella", b.rooted_ids, set())
+
+
+# ======================================================================
+# 13. Efectos de combate: colores, 4+, cadenas, Golpe de Gravedad
+# ======================================================================
+
+def test_combat_effects() -> None:
+    section("13. Combate: colores, bonus 4+, cadenas y Golpe de Gravedad")
+    fx = C.MatchEffects.compute
+
+    e = fx({0: 3}, 1, False, False)
+    check_eq("3 rojas = 18 de daño normal", (e.damage, e.damage_kind), (18, C.NORMAL))
+    e = fx({1: 3, 2: 3, 3: 3, 4: 3}, 1, False, False)
+    check_eq("azul 12 escudo · verde 9 cura · dorada 3 · violeta 3",
+             (e.shield, e.heal, e.heart_charge, e.gravity_charge, e.damage),
+             (12, 9, 3, 3, 0))
+    check_eq("bonus 4+: la gema extra vale doble (4 rojas=30, 5=42, 6=54)",
+             [fx({0: n}, 1, False, False).damage for n in (4, 5, 6)], [30, 42, 54])
+    check_eq("cadena x2 dobla entero y x3 triplica (daño y escudo)",
+             [(fx({0: 3, 1: 3}, k, False, False).damage,
+               fx({0: 3, 1: 3}, k, False, False).shield) for k in (1, 2, 3)],
+             [(18, 12), (36, 24), (54, 36)])
+    check_eq("las cargas también encadenan (3 doradas en x2 = 6)",
+             fx({3: 3}, 2, False, False).heart_charge, 6)
+
+    # Golpe de Gravedad: +4 por CADA gema, sea del color que sea, y todo
+    # el daño del escalón es de gravedad.
+    e = fx({2: 3}, 1, True, False)
+    check_eq("golpe con verdes: cura 9 Y 12 de daño de gravedad",
+             (e.heal, e.damage, e.damage_kind), (9, 12, C.GRAVITY))
+    e = fx({0: 3}, 1, True, False)
+    check_eq("golpe con rojas: 18+12=30, todo de gravedad",
+             (e.damage, e.damage_kind), (30, C.GRAVITY))
+    check_eq("golpe en cadena x2: (18+12) x2 = 60",
+             fx({0: 3}, 2, True, False).damage, 60)
+    e = fx({0: 3, 1: 3}, 1, True, True)
+    check_eq("Gravedad Cargada dobla solo el daño del golpe",
+             (e.damage, e.shield), ((18 + 24) * 2, 12))
+    check_eq("cargada sin golpe no hace nada (un swap no la gasta ni la usa)",
+             fx({0: 3}, 1, False, True).damage, 18)
+    check_eq("escalón vacío no inventa golpe",
+             fx({}, 1, True, True).damage, 0)
+
+
+# ======================================================================
+# 14. Estado: topes, escudo primero, poderes y cristal del culebrón
+# ======================================================================
+
+def test_combat_state() -> None:
+    section("14. Estado de combate: topes, poderes, cristal del jefe")
+
+    st = C.CombatState(C.spec(1))
+    st.player_hp, st.shield = 95, 35
+    done = st.apply(C.MatchEffects.compute({1: 3, 2: 3, 3: 6, 4: 6}, 2, False, False))
+    check_eq("topes: escudo 40, vida 100, cargas a su costo; se anuncia lo real",
+             (st.shield, st.player_hp, st.heart_charge, st.gravity_charge,
+              done.shield_gained, done.healed),
+             (40, 100, C.HEART_COST, C.GRAVITY_POWER_COST, 5, 5))
+
+    st = C.CombatState(C.spec(1)); st.shield = 10
+    check_eq("el escudo absorbe primero (14 de daño: 10 escudo + 4 vida)",
+             (st.hurt_player(14), st.shield, st.player_hp), ((10, 4), 0, 96))
+    check_eq("expulsadas: 6 cada una, sin escudo duele entero",
+             st.hurt_player(2 * C.EXPELLED_DAMAGE), (0, 12))
+    st.hurt_player(999)
+    check_eq("la vida no baja de cero", (st.player_hp, st.player_down), (0, True))
+
+    # Poderes
+    st = C.CombatState(C.spec(1))
+    check_eq("Corazón sin carga no se puede", st.use_heart(), None)
+    st.heart_charge = C.HEART_COST
+    check_eq("Corazón: 42 y carga a cero",
+             (st.use_heart(), st.heart_charge, st.enemy_hp), (42, 0, 150 - 42))
+    check_eq("Gravedad sin carga no se puede", st.use_gravity_power(), False)
+    st.gravity_charge = C.GRAVITY_POWER_COST
+    check_eq("Gravedad Cargada: +10 escudo y encendida",
+             (st.use_gravity_power(), st.shield, st.gravity_charged), (True, 10, True))
+    st.gravity_charge = C.GRAVITY_POWER_COST
+    check_eq("no se re-enciende encima de sí misma", st.use_gravity_power(), False)
+
+    # Cristal del culebrón
+    check_eq("sin cristal todo entra entero",
+             [C.damage_taken(18, k, False) for k in (C.NORMAL, C.GRAVITY, C.HEART)],
+             [18, 18, 18])
+    check_eq("cristal: normal 18->8 (40% hacia arriba), nunca cero",
+             (C.damage_taken(18, C.NORMAL, True), C.damage_taken(1, C.NORMAL, True),
+              C.damage_taken(0, C.NORMAL, True)), (8, 1, 0))
+    check_eq("cristal: Golpe de Gravedad 30->60 y Corazón 42 entero",
+             (C.damage_taken(30, C.GRAVITY, True), C.damage_taken(42, C.HEART, True)),
+             (60, 42))
+    st = C.CombatState(C.spec(3))
+    golpe = C.MatchEffects.compute({0: 3}, 1, True, False)
+    normal = C.MatchEffects.compute({0: 3}, 1, False, False)
+    check_eq("contra el jefe, virar pega 7.5 veces más que el mismo match quieto",
+             (st.apply(normal).damage_dealt, st.apply(golpe).damage_dealt), (8, 60))
+    st.enemy_hp = 10
+    check_eq("el daño no se pasa de la vida que quedaba (liberado, no muerto)",
+             (st.hurt_enemy(999, C.GRAVITY), st.enemy_hp, st.enemy_liberated),
+             (10, 0, True))
+
+
+# ======================================================================
+# 15. Niveles y progreso
+# ======================================================================
+
+def test_levels_and_progress() -> None:
+    section("15. Los 3 niveles y el desbloqueo secuencial")
+
+    check_eq("tres niveles, ni uno más en esta beta",
+             [(s.number, s.place, s.enemy_hp) for s in C.LEVELS],
+             [(1, "La Vereda Mojada", 150), (2, "Las Raíces de la Ceiba", 200),
+              (3, "La Boca de la Cueva", 280)])
+    check("juey tira rocas, guabá enreda, culebrón vira y tiene cristal",
+          C.spec(1).rocks_per_attack == 2 and C.spec(2).roots_per_attack == 4
+          and C.spec(3).boss_turn_interval == 20.0 and C.spec(3).boss_shield
+          and not C.spec(1).boss_shield and C.spec(2).boss_turn_interval == 0)
+    check("ritmo amable: líneas 9-10 s, ataques 11-12 s, daño 8/10/12",
+          [s.line_interval for s in C.LEVELS] == [10.0, 9.5, 9.0]
+          and [s.attack_damage for s in C.LEVELS] == [8, 10, 12])
+
+    p = C.GameProgress()
+    check_eq("de entrada solo el 1", [p.can_play(n) for n in (1, 2, 3)],
+             [True, False, False])
+    check_eq("liberar el 1 abre el 2 y se puede rejugar el 1",
+             (p.liberate(1), p.can_play(1), p.can_play(2), p.can_play(3)),
+             (True, True, True, False))
+    check_eq("liberar dos veces no da fragmento nuevo", p.liberate(1), False)
+    p.liberate(2); p.liberate(3)
+    check_eq("los tres fragmentos", (p.all_liberated, p.can_play(3)), (True, True))
+    p = C.GameProgress({1, 7, 0, -2})
+    check_eq("un guardado raro no desbloquea niveles que no existen",
+             (p.liberated, p.can_play(7), p.can_play(0)), ({1}, False, False))
+
+
 def main() -> int:
-    print("Proyecto Gravedad — pruebas de la lógica pura (espejo de BoardLogic.swift)")
+    print("Borikén — pruebas de la lógica pura (BoardLogic + CombatLogic)")
     test_fundamentals()
     test_settle()
     test_matches()
@@ -946,6 +1227,11 @@ def main() -> int:
     test_swap_with_empty()
     test_stress()
     test_rotation_expulsion_edge_case()
+    test_rocks()
+    test_roots()
+    test_combat_effects()
+    test_combat_state()
+    test_levels_and_progress()
 
     print(f"\n{'=' * 70}")
     if _failed:

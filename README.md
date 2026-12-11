@@ -1,115 +1,206 @@
-# Proyecto Gravedad — prototipo 0.1.0
+# Borikén: El Corazón Roto — beta 0.2.0 (build 3)
 
 Vankonig Studios. Match-3 original donde **virar el teléfono cambia la
-gravedad del tablero**. Esto es un prototipo de mecánica, sin RPG todavía:
-la pregunta que tiene que contestar es si el giro se siente brutal en la
-mano. Todo el arte, los sonidos y el código son nuestros.
+gravedad del tablero**. El corazón de cuarzo de la isla se partió y los
+fragmentos tienen a los animales poseídos: no se mata a nadie, se
+**liberan**. Esta beta son 3 niveles de combate y nada más — la historia
+no se apresura, no hay protagonista con nombre todavía — más el prototipo
+entero conservado como **Mina Libre**. Todo el arte, los sonidos y el
+código son nuestros.
 
-Repo: `Vankonig/Projecto-Gravedad` (privado). Swift + SpriteKit +
-CoreMotion, iPhone, iOS 16+, bundle `com.vankonig.proyectogravedad`.
-IPA sin firmar por GitHub Actions, igual que los otros juegos.
+Repo: `Vankonig/Projecto-Gravedad` (privado; el proyecto y el bundle
+`com.vankonig.proyectogravedad` conservan el nombre del prototipo para no
+borrar la app instalada). Swift + SpriteKit + CoreMotion, iPhone, iOS 16+,
+nombre visible **Borikén**. IPA sin firmar por GitHub Actions.
 
-## Cómo se juega
+El prototipo 0.1.0 lo jugó William: "me parece una locura, me encanta". La
+mecánica no se tocó en su esencia: tablero 6x8 fijo al aparato, CoreMotion
+en 4 direcciones (funciona con el bloqueo de rotación), swaps solo
+perpendiculares que se quedan aunque no hagan match, cadenas, líneas con
+gracia de 4 s tras girar, botones ↺ ↻ como offset manual y HUD que se
+reorienta.
 
-- **Desliza una gema de lado a lado** para intercambiarla con la celda de
-  al lado (también con un hueco). Solo se puede en el eje perpendicular a
-  la gravedad: intentar mover hacia arriba/abajo sacude la gema y suena
-  grave. Un intercambio sin match **se queda**, como en Panel de Pon: así
-  se acomoda la pila.
-- **Vira el teléfono** y la gravedad cambia de verdad: las gemas se
-  despegan, caen hacia el borde nuevo y se cobran los matches y cadenas
-  que el giro haya creado. Cuatro direcciones. Funciona con el bloqueo de
-  rotación puesto, porque la app nunca rota la interfaz: lee CoreMotion
-  directo.
-- Cada cierto tiempo entra una **línea nueva** empujando la pila (la barra
-  dorada bajo los puntos es el reloj). El botón **+ LÍNEA** la trae ya y
-  da +75. El ritmo aprieta con los niveles, y de lado la línea tarda x1.5
-  porque la profundidad baja de 8 a 6 y la línea trae 8 gemas.
-- **Corazones:** empiezas con 10. Si una lane estaba llena cuando entra la
-  línea, la gema del borde contrario sale expulsada y pierdes un corazón.
-  Una **cadena x2 o más devuelve un corazón** (hasta 10). A cero, fin.
-- Botones **↺ ↻** giran la gravedad sin sensor (para jugar acostado).
-  Pausa: sensibilidad del giro, sonido, vibración y centrar sensor.
+## Cómo se juega el combate
 
-## Decisiones de diseño
+Desliza gemas de lado a lado y vira el teléfono para que todo caiga hacia
+otro borde. Cada color hace una cosa:
 
-- **Tablero fijo al aparato (6x8), interfaz bloqueada en portrait.** Lo
-  único que cambia es la dirección de la gravedad dentro del tablero. Sin
-  animación lenta de iOS, y el bloqueo de rotación no estorba.
-- **Sensor con umbral + histéresis + confirmación breve.** El eje nuevo
-  tiene que ganar por margen (x1.40 en normal, x1.18 en alta) y mantenerse
-  0.13 s (0.07 en alta). Teléfono plano (gravedad en z) no hace nada. Si
-  giras a mitad de una animación, el giro se encola y se aplica al quedar
-  quieto el tablero; manda el último giro.
-- **Botones = offset manual, no sensor apagado.** Gravedad del juego =
-  gravedad física + cuartos de vuelta de ↺ ↻. Predecible siempre, y
-  "Centrar sensor" en pausa vuelve el offset a cero.
-- **Desborde por corazones, no muerte instantánea.** Esto lo cazaron las
-  pruebas de lógica: la fila del suelo casi siempre está completa, y al
-  girar 90° se convierte en una lane llena por definición. Con muerte
-  instantánea morirías en la siguiente línea con el tablero casi vacío, y
-  girar —la mecánica estrella— sería una trampa. Con corazones, girar con
-  la pila alta es arriesgado pero es una decisión: tienes el intervalo de
-  la línea para hacer matches o virar de vuelta, con una gracia de 4 s
-  tras girar (una por ciclo de línea) para que la línea no te caiga encima
-  justo al virar. Detalle en
-  `BoardLogic.swift`.
-- **HUD en coordenadas del jugador.** Puntos/corazones/nivel, barra de la
-  próxima línea y botones rotan con la gravedad para leerse derechos en
-  cualquier orientación; los puestos se recalculan porque los márgenes
-  laterales son estrechos. La barra dorada en el borde del tablero marca
-  dónde está el "abajo" (roja y pulsante si la próxima línea va a costar
-  corazones). Pausa y fin del juego también se leen derechos.
-- **5 gemas por color Y forma** (hexágono, gota, cuadrado, triángulo,
-  rombo), pensando en daltonismo.
-- **Lógica pura separada** (`BoardLogic.swift`, sin SpriteKit) con espejo
-  en Python (`tools/board_logic_mirror.py`) y pruebas ejecutables
-  (`python3 tools/test_logic.py`), porque en la máquina de desarrollo no
-  hay Swift. Si cambia una regla, cambian los dos archivos.
+| Gema | Efecto por gema | Match de 3 |
+|---|---|---|
+| Hematita roja (hexágono) | 6 de daño | 18 |
+| Crisocola azul (gota) | 4 de escudo (tope 40) | 12 |
+| Serpentinita verde (cuadrado) | 3 de cura | 9 |
+| Guanín dorado (triángulo) | 1 carga del Corazón (cuesta 9) | 3 |
+| Amatista violeta (rombo) | 1 carga de Gravedad (cuesta 8) | 3 |
+
+- **Cadenas:** el escalón x2 vale doble entero, el x3 triple — daño,
+  escudo, cura y cargas.
+- **4 o más del mismo color** en un escalón: cada gema extra vale **doble**
+  (4 rojas = 30, 5 = 42). No hay gema especial de 4+ en esta beta; ver
+  límites.
+- **GOLPE DE GRAVEDAD:** los matches de la cascada *inmediata* tras un
+  cambio de gravedad — sensor, botones ↺ ↻, el viraje forzado del culebrón
+  y la vuelta de la gravedad a su sitio — pegan **+4 por cada gema cobrada,
+  del color que sea**, y todo el daño del escalón cuenta como daño de
+  gravedad. No cuentan los matches de un swap (aunque las gemas caigan
+  después), ni los que trae una línea, ni los que deje un poder. Tres rojas
+  quietas = 18; las mismas tres virando = 30. Tiene texto, sonido y
+  vibración propios.
+- **Dos poderes, dos botones.** **Corazón** (doradas, 9): 42 de daño que
+  atraviesa el cristal del jefe, rompe todas las rocas y suelta todas las
+  raíces. **Gravedad Cargada** (violetas, 8): +10 de escudo ya y el próximo
+  Golpe de Gravedad que cobre algo pega **doble** (girar sin cobrar no la
+  gasta).
+- **Vida 100.** El escudo absorbe primero, siempre. Una gema expulsada por
+  desborde hace **6 de daño**; una roca expulsada, nada. El ataque enemigo
+  se ve venir: barra de reloj, cuenta atrás y 2.5 s de aviso con el retrato
+  pulsando. Los relojes solo corren con el tablero quieto, así una cadena
+  larga nunca te castiga dos veces. Si la cascada que te deja a cero también
+  libera al animal, lo liberaste: la victoria manda.
+
+## Los 3 niveles
+
+1. **La Vereda Mojada — Juey Enredado.** Fragmento 150, ataca cada 12 s
+   por 8 y tira **2 rocas** (tope 6 en tablero), líneas cada 10 s. La roca
+   **cae con la gravedad y la empuja la línea**, como una gema pesada: virar
+   recoloca el problema en vez de dejarlo clavado, y settle/líneas/desborde
+   siguen con una sola regla por lane. No se intercambia ni hace match; se
+   rompe con un match pegado (ortogonal) o con el Corazón.
+2. **Las Raíces de la Ceiba — Guabá de las Raíces.** Fragmento 200, ataca
+   cada 11 s por 10 y enreda **4 gemas en raíces** (tope 8, siempre quedan
+   al menos 8 libres: el tablero no se puede morir), líneas cada 9.5 s. La
+   enredada no se mueve con el dedo pero cae con sus raíces y sí se cobra en
+   un match. **Cambiar la gravedad suelta todas las raíces** — el nivel te
+   enseña a virar.
+3. **La Boca de la Cueva — El Culebrón.** Fragmento 280, ataca cada 11 s
+   por 12, líneas cada 9 s, y dos trucos. **Escudo de cristal:** el daño
+   normal entra al 40% (hacia arriba, mínimo 1: reducido, nunca cero), el
+   Golpe de Gravedad pega **doble** y el Corazón atraviesa entero. El mismo
+   match de 3 rojas: 8 quieto, 60 virando. **Viraje forzado:** cada 20 s,
+   con 3 s de aviso ("se enrosca…"), suma un cuarto de vuelta a la gravedad
+   (alterna ↻ y ↺) y a los 6 s lo suelta solo; mientras tanto no ataca
+   además. Gravedad = física + manual + jefe, con el offset del jefe
+   separado y temporal a propósito: si se quedara, el HUD nunca volvería a
+   leerse derecho por mucho que viraras el teléfono. Puedes jugar de lado
+   unos segundos, contrarrestarlo con ↺ ↻ o esperar la vuelta — y las dos
+   cascadas son Golpes de Gravedad, así que el culebrón se puede pegar a sí
+   mismo.
+
+Líneas: x1.5 de intervalo con gravedad lateral (la profundidad baja de 8 a
+6), gracia de 4 s tras girar una vez por ciclo, 4 líneas de arranque sin
+matches hechos. En combate no hay botón +LÍNEA: el ritmo lo manda el nivel
+y los botones son los poderes. Progreso secuencial en UserDefaults
+(`borikenLiberados`), los liberados se rejuegan, derrota con reintento
+inmediato sin pasar por la intro.
+
+De dónde salen los HP: simulación sobre los espejos de `tools/` con un bot
+que ve todos los swaps y giros posibles. Con 110/150/220 ganaba en 60-85 s
+casi sin perder vida; 150/200/280 le da ~1.5-2 min óptimos, que virando un
+teléfono de verdad es una pelea de 2-3 min. William es el playtester: todos
+los números viven en `CombatBalance` y `LevelSpec` (CombatLogic.swift).
+
+## Mina Libre
+
+El prototipo tal cual: 10 corazones, una gema expulsada cuesta uno, cadena
+x2+ devuelve uno, +LÍNEA da +75, el ritmo aprieta con los niveles, récord
+guardado. Las decisiones de diseño del prototipo (tablero fijo al aparato,
+sensor con umbral + histéresis + confirmación, botones como offset,
+desborde por corazones y no muerte instantánea, 5 gemas por color Y forma)
+están comentadas en `GameScene.swift` y `BoardLogic.swift`.
+
+## El layout en las 4 gravedades
+
+El problema central. En coordenadas del jugador hay dos mundos (iPhone de
+390x844, celda de combate 47.7 pt, tablero 286x381, panel 314x409):
+
+- **Vertical:** pantalla 390x844, franjas de 217 pt arriba/abajo y 38 a los
+  lados. Animal arriba (retrato a la izquierda, vida, reloj de ataque y
+  avisos a la derecha), tú abajo: vida y escudo pegados al tablero y una
+  sola fila de manos ↺ · Corazón · Gravedad · ↻, pausa en la esquina.
+- **Lateral:** pantalla 844x390, 217 pt a **cada lado** y 38 arriba/abajo.
+  El HUD se muda: animal a la izquierda del jugador, vida, poderes apilados
+  y botones a la derecha. La barra de la próxima línea es lo único que vive
+  en la franja corta, pegada al tablero.
+
+En un iPhone corto (375x667, celda 45.2, panel 299x389) las franjas largas
+son de 139 pt: tarjeta y retrato se encogen con la franja, los botones
+conservan tamaño de dedo (poderes 88x82, giro Ø42). Los insets seguros se
+traducen a coordenadas del jugador en cada gravedad, porque la Dynamic
+Island está clavada al aparato igual que el tablero: cuando cae en una
+franja, la tarjeta se estrecha en vez de meterse debajo. Compromiso: la
+celda de combate es ~3 pt menor que la de la Mina (47.7 contra 50.3) y el
+retrato lateral puede ser más pequeño según el lado. Nada tapa el tablero
+en ninguna gravedad.
+
+Pausa congela todo (líneas, ataques, viraje, sensor) y cabe de lado. Al
+volver, el tablero se queda exacto y el sensor se re-sincroniza por debajo
+— salvo que pidieras "Centrar sensor", que sí se aplica. Salir al mapa
+resetea offsets (también el del jefe) y relojes: no hay temporizadores
+sueltos en todo el juego, todo vive en `update()`.
+
+## Código y pruebas
+
+- `BoardLogic.swift` + `CombatLogic.swift`: lógica pura sin SpriteKit
+  (tablero con rocas/raíces; números, efectos, cristal, progreso).
+  `GameScene.swift` es el núcleo (giro, sensor, cascadas, tacto),
+  `GameSceneCombat.swift` el combate y su HUD, `GameSceneMenus.swift` las
+  pantallas.
+- Espejos en Python (`tools/board_logic_mirror.py`,
+  `tools/combat_logic_mirror.py`) y **171 casos ejecutables** con
+  `python3 tools/test_logic.py` (108 del prototipo + 63 de la beta: rocas
+  en 4 gravedades, raíces y sus topes, colores, 4+, cadenas, Golpe de
+  Gravedad, cristal, poderes, desbloqueo). En la máquina de desarrollo no
+  hay Swift; si cambia una regla, cambian el Swift y su espejo.
+- Arte y sonidos por contrato de nombres (`gem0-4`, `heart`, `rock`,
+  `roots`, `enemy1-3`, `bg_title`, `bg_map`, `bg_n1-3`, `background`,
+  `panel`, `spark`; efectos `.wav` + `ambience.wav` opcional). El código
+  sobrevive si falta un asset: color plano en su sitio, silencio si no hay
+  ambiente, nunca crash ni X roja.
 
 ## Qué probar en el iPhone (en este orden)
 
-1. **El giro en la mano:** ¿responde cuando tú quieres, ni antes ni
-   después? Prueba sensibilidad Normal y Alta. ¿Algún giro accidental
-   jugando normal, o al acostarte?
-2. **Girar para provocar matches:** acomoda gemas y vira a propósito.
-   ¿Se siente recompensado? ¿El peso, el aterrizaje, el sonido y la
-   vibración convencen?
-3. **Corazones y ritmo:** ¿10 corazones y una línea cada ~9 s (apretando)
-   dan partidas de buen largo, o se muere muy rápido/lento? ¿Girar de
-   lado se siente útil o castigado?
-4. **Lectura:** HUD y botones de lado y boca abajo; tamaño de gemas para
-   el dedo; la barra dorada/roja se entiende sin explicación.
-5. Cadenas, + LÍNEA, pausa, récord, y jugar con el bloqueo de rotación
-   puesto (debe funcionar igual).
+1. **El layout de lado:** vira a las 4 gravedades en combate. ¿Se lee todo
+   derecho, los botones caen bajo los dedos, el retrato no se mete bajo la
+   isla? ¿La celda un pelo menor se nota en el dedo?
+2. **El Golpe de Gravedad:** ¿se entiende a la primera que virar pega más?
+   ¿El número violeta y el texto se leen sin parar el juego?
+3. **N1 en 1-2 intentos** aprendiendo; ¿las rocas molestan lo justo o
+   tapan demasiado? **N2:** ¿las raíces te hacen virar o te frustran?
+4. **N3:** el aviso de 3 s, jugar 6 s de lado, la vuelta. ¿Se siente jefe o
+   se siente pelea con el sensor? ¿280 con cristal se gana sin perfección?
+5. Ritmo: líneas 9-10 s, ataques 11-12 s, ¿peleas de buen largo? Pausa de
+   lado, salir al mapa a mitad, reintento, Mina Libre intacta.
 
 ## Límites conocidos
 
-- **El run #1 compiló el Swift a la primera, pero sin assets:** el
-  workflow que quedó en la web decodifica `assets-b64/`, no
-  `AssetsBase64/`. Arreglado adaptando los assets a ese formato (ver
-  abajo), sin tocar el workflow. Si un build falla,
+- **Sin gema especial de 4+** (recorte deliberado): una pieza nueva con su
+  arte, su swap y su explosión arriesgaba la beta entera. En su sitio, el
+  bonus de gema extra doble, dicho en la intro de cada nivel.
+- **No compilado localmente:** no hay toolchain de Swift en la máquina de
+  desarrollo. La lógica está probada por los espejos y el Swift revisado a
+  mano (tipos, opcionales, APIs iOS 16, sin force unwraps), pero la primera
+  compilación de verdad es la de GitHub Actions; si falla,
   `ci-output/error-log.txt` trae el log.
-- **El sensor no está probado en aparato:** umbrales, histéresis y tiempos
-  de confirmación son valores razonados, no medidos. Es exactamente lo
-  que este prototipo viene a medir.
-- Sin RPG, sin música (solo efectos sintetizados), sin iPad, sin online.
-- El tablero es más pequeño de lo que podría en portrait porque necesita
-  márgenes laterales para el HUD cuando la gravedad es de lado.
+- **El balance es de bot, no de mano:** tiempos y HP salen de simulación
+  con visión perfecta. El playtest de William manda.
+- El retrato del animal se trata como medallón de combate (cuadrado con su
+  marco), no como sprite transparente sobre el fondo.
+- Sin música (efectos + ambiente opcional), sin iPad, sin online, sin más
+  historia que la que cabe en una línea por nivel.
 - **Formato de assets que el workflow remoto realmente lee:
   `assets-b64/<nombre>/chunk-000` con SOLO la ruta destino, y
   `chunk-001`, `chunk-002`... con el base64 en trozos** (orden de
   `sorted()`). `AssetsBase64/*.b64` (primera línea = ruta destino) queda
   como fuente; `python3 tools/make_assets_b64.py` regenera `assets-b64/`
-  desde ahí. Si cambias arte o sonidos con `tools/generate_assets.py`,
-  corre después `make_assets_b64.py` o el build saldrá con los viejos.
+  desde ahí. Si cambias arte o sonidos, corre después `make_assets_b64.py`
+  o el build saldrá con los viejos.
 
 ## Build
 
 `workflow-build-ipa.yml.txt` es la copia exacta e inerte del workflow que
 vive en el repo (la GitHub App no puede escribir en `.github/workflows/`;
-el remoto se creó desde la web y su paso de assets difiere del borrador
-original: manda el remoto, ver formato de assets arriba). El workflow
-decodifica `assets-b64/`, genera el proyecto con XcodeGen,
+manda el remoto, ver formato de assets arriba). El workflow decodifica
+`assets-b64/`, genera el proyecto con XcodeGen — las fuentes son la carpeta
+`ProyectoGravedad` entera, así que los archivos nuevos entran solos —,
 compila sin firmar y deja en `ci-output/` el estado, el IPA en trozos
 base64 o el log de error.

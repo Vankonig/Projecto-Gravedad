@@ -2,8 +2,10 @@ import SwiftUI
 import SpriteKit
 import UIKit
 
-// Proyecto Gravedad — prototipo de mecánica 0.1.0 (Vankonig Studios)
+// Borikén: El Corazón Roto — beta 0.2.0 (Vankonig Studios)
 // Match-3 original donde virar el teléfono cambia la gravedad del tablero.
+// (El proyecto y el bundle conservan el nombre del prototipo, Proyecto
+// Gravedad: cambiar el bundle le borraría la app instalada a William.)
 //
 // CLAVE DEL DISEÑO: la app está BLOQUEADA en portrait a nivel iOS y nunca
 // rota la interfaz. El tablero está fijo al aparato y el juego lee

@@ -1,7 +1,7 @@
 import AVFoundation
 import Foundation
 
-// Sonidos cortos sintetizados por nosotros (tools/generate_assets.py),
+// Borikén — sonidos cortos sintetizados por nosotros,
 // sin música ni samples de nadie. Reproductor mínimo: cada efecto crea su
 // AVAudioPlayer y se limpia solo; en un prototipo eso es más robusto que
 // un pool con estados que se pueden quedar pegados.
@@ -11,6 +11,7 @@ final class SoundEngine {
 
     var enabled = true
     private var active: [AVAudioPlayer] = []
+    private var ambience: AVAudioPlayer?
 
     private init() {
         // .ambient: respeta el interruptor de silencio y no pelea con
@@ -28,5 +29,24 @@ final class SoundEngine {
         player.prepareToPlay()
         player.play()
         active.append(player)
+    }
+
+    /// Ambiente de monte en bucle, bajito. OPCIONAL de verdad: si
+    /// ambience.wav no está en el bundle, silencio y ya — ningún error,
+    /// ningún reintento por frame.
+    func startAmbience() {
+        guard enabled, ambience == nil,
+              let url = Bundle.main.url(forResource: "ambience", withExtension: "wav"),
+              let player = try? AVAudioPlayer(contentsOf: url) else { return }
+        player.numberOfLoops = -1
+        player.volume = 0.55   // pico del wav 0.62: se oye el monte sin tapar efectos
+        player.prepareToPlay()
+        player.play()
+        ambience = player
+    }
+
+    func stopAmbience() {
+        ambience?.stop()
+        ambience = nil
     }
 }

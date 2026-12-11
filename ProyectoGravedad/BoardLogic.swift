@@ -1,6 +1,8 @@
 import Foundation
 
-// Proyecto Gravedad — lógica pura del tablero.
+// Borikén: El Corazón Roto — lógica pura del tablero.
+// (Nació como Proyecto Gravedad; la beta 0.2.0 le suma rocas y raíces de
+// combate sin tocar la mecánica que William ya probó y le encantó.)
 // Sin SpriteKit ni UIKit a propósito: esta es la parte que tiene que ser
 // correcta sí o sí, y así se puede probar fuera del juego.
 // Espejo de pruebas en Python: tools/board_logic_mirror.py
@@ -18,12 +20,24 @@ struct Pos: Hashable, Equatable {
 }
 
 struct Gem: Equatable {
-    let id: Int      // único por gema, para animar el nodo correcto
-    let type: Int    // 0...4
+    let id: Int      // único por pieza, para animar el nodo correcto
+    let type: Int    // 0...4 en gemas; -1 en rocas
+    var isRock = false
 }
 
-/// Resultado de meter una línea: las gemas que entraron y las que salieron
-/// expulsadas por el borde contrario (cada una cuesta un corazón).
+/// Por qué un intercambio no se puede, para que la escena dé el feedback
+/// correcto (no es lo mismo empujar contra la gravedad que tirar de una
+/// gema enredada en raíces).
+enum SwapBlock: Equatable {
+    case geometry   // eje de la gravedad o fuera del tablero
+    case rock       // las rocas no se intercambian
+    case roots      // una gema enredada no se mueve con el dedo
+}
+
+/// Resultado de meter una línea: las gemas que entraron y las piezas que
+/// salieron expulsadas por el borde contrario. En Mina Libre cada gema
+/// expulsada cuesta un corazón; en combate hace daño (el escudo absorbe
+/// primero). Una ROCA expulsada no cuesta nada en ningún modo.
 struct LineResult {
     let newIDs: [Int]
     let expelled: [(pos: Pos, gem: Gem)]
@@ -72,6 +86,12 @@ final class Board {
 
     private(set) var cells: [Gem?]
     private(set) var nextID = 1
+    /// Ids de gemas enredadas en raíces (guabá, nivel 2). Las raíces van
+    /// CON la gema si cae o la empuja una línea — no la clavan a la celda,
+    /// porque clavar piezas partiría las lanes y la línea nueva dejaría
+    /// de tener una regla limpia — pero el dedo no la puede intercambiar.
+    /// Se sueltan todas al cambiar la gravedad (ver onGravityChanged).
+    private(set) var rootedIDs: Set<Int> = []
 
     init() {
         cells = Array(repeating: nil, count: Board.cols * Board.rows)
@@ -113,6 +133,19 @@ final class Board {
     }
 
     var gemCount: Int { cells.compactMap { $0 }.count }
+
+    var rockCount: Int { cells.compactMap { $0 }.filter { $0.isRock }.count }
+
+    /// Gemas de verdad (sin rocas): lo que el jugador puede cobrar.
+    var playableGemCount: Int { gemCount - rockCount }
+
+    func isRooted(_ id: Int) -> Bool { rootedIDs.contains(id) }
+
+    func makeRock() -> Gem {
+        let r = Gem(id: nextID, type: -1, isRock: true)
+        nextID += 1
+        return r
+    }
 
     // MARK: - Lanes (columnas según la gravedad)
 
@@ -188,7 +221,9 @@ final class Board {
                 runType = nil
             }
             for p in line {
-                if let g = gem(at: p) {
+                // Una roca rompe la racha igual que un hueco: nunca hace
+                // match, ni siquiera con otras dos rocas.
+                if let g = gem(at: p), !g.isRock {
                     if g.type == runType {
                         run.append(p)
                     } else {
@@ -209,8 +244,110 @@ final class Board {
     }
 
     func clear(_ positions: Set<Pos>) {
-        for p in positions { set(nil, at: p) }
+        for p in positions {
+            if let g = gem(at: p) { rootedIDs.remove(g.id) }
+            set(nil, at: p)
+        }
     }
+
+    // MARK: - Rocas (juey, nivel 1) y raíces (guabá, nivel 2)
+    //
+    // DECISIÓN ROCAS: la roca CAE con la gravedad y la empuja la línea,
+    // igual que una gema pesada. Es lo divertido (virar el teléfono
+    // recoloca el problema, no lo deja clavado en una esquina muerta) y
+    // lo consistente: settle, líneas y desborde siguen teniendo UNA regla
+    // por lane, sin casos especiales que puedan corromper el tablero.
+    // Lo que no hace: intercambiarse ni hacer match. Se rompe si un match
+    // le queda pegado (ortogonal) o con un poder. Si una línea la expulsa,
+    // sale del tablero y ya: la escena no cobra daño por una roca.
+
+    /// Deja caer rocas sobre la pila en las lanes pedidas (índices en el
+    /// orden de `lanes(gravity)`, sin repetir). Cada roca ocupa la primera
+    /// celda libre desde el borde de la gravedad — con el tablero
+    /// asentado eso es justo encima de la pila — y se respeta el tope de
+    /// rocas en tablero. Lane llena = esa roca no entra. Devuelve las que
+    /// entraron, para animarlas cayendo.
+    func addRocks(gravity: Gravity, laneIndices: [Int], maxRocks: Int) -> [(pos: Pos, gem: Gem)] {
+        settle(gravity)
+        let allLanes = lanes(gravity)
+        var placed: [(pos: Pos, gem: Gem)] = []
+        var used: Set<Int> = []
+        for i in laneIndices {
+            guard rockCount < maxRocks, i >= 0, i < allLanes.count, !used.contains(i) else { continue }
+            used.insert(i)
+            guard let spot = allLanes[i].first(where: { gem(at: $0) == nil }) else { continue }
+            let rock = makeRock()
+            set(rock, at: spot)
+            placed.append((pos: spot, gem: rock))
+        }
+        return placed
+    }
+
+    /// Posiciones de rocas pegadas (ortogonal, no diagonal) a alguna de
+    /// estas celdas: así se rompen con el match de al lado.
+    func rocksAdjacent(to positions: Set<Pos>) -> Set<Pos> {
+        var out: Set<Pos> = []
+        for p in positions {
+            for d in [(1, 0), (-1, 0), (0, 1), (0, -1)] {
+                let q = Pos(x: p.x + d.0, y: p.y + d.1)
+                if let g = gem(at: q), g.isRock { out.insert(q) }
+            }
+        }
+        return out
+    }
+
+    /// Rompe las rocas de esas celdas y devuelve las rotas (para el
+    /// efecto). Celdas sin roca se ignoran: nunca se come una gema.
+    @discardableResult
+    func breakRocks(at positions: Set<Pos>) -> [(pos: Pos, gem: Gem)] {
+        var broken: [(pos: Pos, gem: Gem)] = []
+        for p in positions {
+            if let g = gem(at: p), g.isRock {
+                broken.append((pos: p, gem: g))
+                set(nil, at: p)
+            }
+        }
+        return broken
+    }
+
+    @discardableResult
+    func breakAllRocks() -> [(pos: Pos, gem: Gem)] {
+        breakRocks(at: Set(allGems.filter { $0.gem.isRock }.map { $0.pos }))
+    }
+
+    /// Enreda en raíces las gemas pedidas (la escena elige cuáles al azar;
+    /// aquí mandan los topes). Solo gemas de verdad, sin repetir, nunca
+    /// más de `maxRooted` en total y SIEMPRE dejando al menos `minFree`
+    /// gemas libres: el tablero no se puede quedar injugable ni aunque la
+    /// guabá ataque con la pila baja. Devuelve las que se enredaron ahora.
+    func rootGems(ids: [Int], maxRooted: Int, minFree: Int) -> [Int] {
+        let byID = Dictionary(uniqueKeysWithValues: allGems.map { ($0.gem.id, $0.gem) })
+        var added: [Int] = []
+        for id in ids {
+            guard let g = byID[id], !g.isRock, !rootedIDs.contains(id) else { continue }
+            guard rootedIDs.count < maxRooted else { break }
+            let free = playableGemCount - rootedIDs.count
+            guard free > minFree else { break }
+            rootedIDs.insert(id)
+            added.append(id)
+        }
+        return added
+    }
+
+    /// Suelta todas las raíces. Devuelve las que había, para el efecto.
+    @discardableResult
+    func releaseAllRoots() -> Set<Int> {
+        let had = rootedIDs
+        rootedIDs = []
+        return had
+    }
+
+    /// Regla del nivel 2, en un solo sitio: cambiar la gravedad —sensor,
+    /// botones ↺ ↻ o el viraje forzado del culebrón— suelta las raíces.
+    /// La escena lo llama cuando la gravedad cambia DE VERDAD, antes del
+    /// settle, así las gemas liberadas caen con todo el mundo.
+    @discardableResult
+    func onGravityChanged() -> Set<Int> { releaseAllRoots() }
 
     // MARK: - Intercambio
 
@@ -227,6 +364,24 @@ final class Board {
         } else {
             return a.x == b.x && abs(a.y - b.y) == 1
         }
+    }
+
+    /// Legalidad completa con contenido: geometría de siempre + ni rocas
+    /// ni gemas enredadas en ninguno de los dos lados. `nil` = se puede.
+    /// Intercambiar una gema libre con un hueco sigue siendo legal.
+    func swapBlock(_ a: Pos, _ b: Pos, gravity: Gravity) -> SwapBlock? {
+        guard isLegalSwap(a, b, gravity: gravity) else { return .geometry }
+        for p in [a, b] {
+            if let g = gem(at: p) {
+                if g.isRock { return .rock }
+                if rootedIDs.contains(g.id) { return .roots }
+            }
+        }
+        return nil
+    }
+
+    func canSwap(_ a: Pos, _ b: Pos, gravity: Gravity) -> Bool {
+        swapBlock(a, b, gravity: gravity) == nil
     }
 
     func swap(_ a: Pos, _ b: Pos) {
@@ -268,6 +423,7 @@ final class Board {
             if lane.filter({ gem(at: $0) != nil }).count >= lane.count,
                let far = lane.last, let g = gem(at: far) {
                 expelled.append((pos: far, gem: g))
+                rootedIDs.remove(g.id)   // la que sale, sale sin raíces
             }
             // Desplazar en contra de la gravedad, de atrás hacia adelante
             // para no pisar gemas que todavía no se han movido. Si la lane
