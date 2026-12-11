@@ -85,6 +85,20 @@ final class GameScene: SKScene {
     var kukuNode: SKSpriteNode?
     var pendingLevel = 1          // nivel elegido en el mapa, a la espera de dificultad
     var deleteArmed = false       // borrar progreso: primer toque arma, segundo borra
+    // 0.6.0: trucos de jefe (oscuridad/lodo), cemí por pelea y Desarrollador.
+    var trickTimer: TimeInterval = 0
+    var fightLines = 0
+    var darknessNode: SKShapeNode?
+    var devLock = DeveloperLock()
+    var devCodeMode = false       // Ajustes muestra el teclado de 4 dígitos
+    var devWipeArmed = false      // borrar TODO: primer toque arma, segundo borra
+    var mapSegment = 0            // tramo del mapa de 55 (0...4)
+    var bestiaryPage = 1          // Bestiario, 1...5
+    var lastStars = 1             // estrellas de la última victoria (las calcula checkCombatEnd)
+    // 0.6.0, HUD DE 10 CORAZONES: una fila de sprites (lleno/vacío).
+    var heartsRow: [SKSpriteNode] = []
+    var heartFullTexture: SKTexture?
+    var heartEmptyTexture: SKTexture?
     var pendingGravity: Gravity?          // giro encolado durante animación
     var busy = false                      // animando: input de tablero en espera
 
@@ -273,11 +287,18 @@ final class GameScene: SKScene {
         SoundEngine.shared.enabled = defaults.bool(forKey: "sonido")
         vibracion = defaults.bool(forKey: "vibracion")
         sensibilidadAlta = defaults.bool(forKey: "sensibilidadAlta")
+        // 0.6.0: se cargan también los nodos 55 (borikenNodos/Hard) y
+        // las sombras (borikenSombras); las claves viejas se leen igual.
         progress = GameProgress(
             liberated: Set(defaults.array(forKey: "borikenLiberados") as? [Int] ?? []),
             hardLiberated: Set(defaults.array(forKey: "borikenHardLiberados") as? [Int] ?? []),
             stars: (defaults.dictionary(forKey: "borikenEstrellas") as? [String: Int]) ?? [:],
-            dailyDone: Set(defaults.array(forKey: "borikenDaily") as? [String] ?? []))
+            dailyDone: Set(defaults.array(forKey: "borikenDaily") as? [String] ?? []),
+            nodesLiberated: Set(defaults.array(forKey: "borikenNodos") as? [Int] ?? []),
+            nodesHardLiberated: Set(defaults.array(forKey: "borikenNodosHard") as? [Int] ?? []),
+            shadowsLiberated: defaults.integer(forKey: "borikenSombras"))
+        // 0.6.0: Desarrollador desbloqueado persiste en borikenDevUnlocked.
+        devLock.unlocked = defaults.bool(forKey: GameKeys.developerUnlocked)
 
         // Tablero fijo al centro del aparato. El ancho manda: tienen que
         // quedar márgenes laterales para el HUD cuando la gravedad es de
@@ -610,6 +631,20 @@ final class GameScene: SKScene {
         btnPause = makeCircleButton(name: "btnPause", text: "❚❚")
         [btnCCW, btnCW, btnLine, btnPause].forEach { hudNode.addChild($0) }
 
+        // 0.6.0, OSCURIDAD DEL MÚCARO: velo negro sobre el tablero (z 15:
+        // por encima del tablero y los efectos, por debajo del HUD —que
+        // vive en hudNode, z 20— y de los menús, z 50). Nunca tapa el
+        // botón de pausa ni bloquea el tacto (no tiene nombre de botón).
+        let velo = SKShapeNode(rectOf: CGSize(width: 1600, height: 1600))
+        velo.fillColor = .black
+        velo.strokeColor = .clear
+        velo.alpha = 0
+        velo.isHidden = true
+        velo.zPosition = 15
+        velo.position = boardCenter
+        addChild(velo)
+        darknessNode = velo
+
         hudNode.isHidden = true
         placeHUD(animated: false)
         updateHUD()
@@ -701,16 +736,16 @@ final class GameScene: SKScene {
 
     /// Texto estático con sombra de verdad (SKLabelNode no trae): una
     /// copia oscura 1.5 pt abajo, hija de la etiqueta, así rota y se
-    /// mueve con ella. `display` usa Georgia-Bold —serifa tallada, viene
-    /// con iOS, cero fuentes descargadas— para títulos; el resto sigue en
-    /// Avenir Next, que se lee mejor en números pequeños. OJO: solo para
-    /// texto que no cambia; las etiquetas vivas del HUD se configuran
-    /// aparte y no llevan copia que se quede con el texto viejo.
+    /// mueve con ella. 0.6.0, MENÚ DE VERDAD: UNA sola familia de fuente
+    /// (Avenir Next, ver MenuStyle): `display` ya no usa Georgia-Bold,
+    /// que peleaba con el resto de la UI. OJO: solo para texto que no
+    /// cambia; las etiquetas vivas del HUD se configuran aparte y no
+    /// llevan copia que se quede con el texto viejo.
     func makeLabel(_ text: String, size fontSize: CGFloat,
                            color: UIColor? = nil, heavy: Bool = true,
                            wrapWidth: CGFloat = 0, display: Bool = false) -> SKLabelNode {
-        let font = display ? "Georgia-Bold"
-            : (heavy ? "AvenirNext-Heavy" : "AvenirNext-DemiBold")
+        let font = display ? MenuStyle.fontHeavy
+            : (heavy ? MenuStyle.fontHeavy : MenuStyle.fontMedium)
         func una(_ c: UIColor) -> SKLabelNode {
             let l = SKLabelNode(fontNamed: font)
             l.text = text
@@ -923,6 +958,10 @@ final class GameScene: SKScene {
         attackTimer = 0
         attackTelegraphed = false
         bossTelegraphed = false
+        trickTimer = 0
+        darknessNode?.removeAction(forKey: "oscuridad")
+        darknessNode?.isHidden = true
+        darknessNode?.alpha = 0
         centerRequestedInPause = false
         physicalGravity = .down
         gravity = .down
@@ -1018,9 +1057,12 @@ final class GameScene: SKScene {
     @discardableResult
     func ensureNode(for gem: Gem, spawn: CGPoint) -> SKSpriteNode {
         if let node = nodesByID[gem.id] { return node }
+        // 0.6.0, CEMÍ: el tipo 5 es la piedra de tres puntas
+        // (gema-cemi.png); "gem5" no existe y saldría un cuadrado de color.
         let node = gem.isRock
             ? safeSprite("rock", fallback: UIColor(red: 0.42, green: 0.38, blue: 0.36, alpha: 1))
-            : safeSprite("gem\(gem.type)", fallback: gemColor(gem.type))
+            : safeSprite(gem.type == Board.cemiType ? "gema-cemi" : "gem\(gem.type)",
+                         fallback: gemColor(gem.type))
         node.size = CGSize(width: max(10, cell * 0.96), height: max(10, cell * 0.96))
         node.position = spawn
         node.zRotation = uprightAngle(gravity)   // nace derecha, siempre
@@ -1029,6 +1071,27 @@ final class GameScene: SKScene {
         gemLayer.addChild(node)
         nodesByID[gem.id] = node
         return node
+    }
+
+    /// Pone y quita el overlay de lodo según la lógica. Se llama tras
+    /// embarrar, girar, cobrar o limpiar: una sola fuente de verdad.
+    func refreshMudOverlays() {
+        for (id, node) in nodesByID {
+            let had = node.childNode(withName: "lodo")
+            if board.isMuddy(id) {
+                if had == nil {
+                    let lodo = SKShapeNode(circleOfRadius: max(10, cell * 0.44))
+                    lodo.name = "lodo"
+                    lodo.fillColor = UIColor(red: 0.32, green: 0.23, blue: 0.11, alpha: 0.82)
+                    lodo.strokeColor = UIColor(red: 0.20, green: 0.13, blue: 0.05, alpha: 1)
+                    lodo.lineWidth = 2
+                    lodo.zPosition = 2
+                    node.addChild(lodo)
+                }
+            } else {
+                had?.removeFromParent()
+            }
+        }
     }
 
     /// Pone y quita el overlay de raíces según la lógica. Se llama tras
@@ -1550,14 +1613,18 @@ final class GameScene: SKScene {
         placeHUD(animated: true)
         updateGravityEdge()
 
-        // Cambiar la gravedad suelta las raíces de la guabá, venga el giro
-        // del sensor, de los botones o del culebrón.
+        // Cambiar la gravedad suelta las raíces de la guabá y el lodo
+        // del sapo, venga el giro del sensor, de los botones o del
+        // culebrón.
+        let habiaLodo = !board.muddyIDs.isEmpty
         let freed = board.onGravityChanged()
-        if !freed.isEmpty {
+        if !freed.isEmpty || habiaLodo {
             refreshRootOverlays()
+            refreshMudOverlays()
             SoundEngine.shared.play("roots")
-            floatingText("¡Raíces sueltas!", at: boardCenter, size: 20,
-                         color: gemColor(2))
+            floatingText(!freed.isEmpty && habiaLodo ? "¡Raíces y lodo sueltos!"
+                            : (!freed.isEmpty ? "¡Raíces sueltas!" : "¡Lodo suelto!"),
+                         at: boardCenter, size: 20, color: gemColor(2))
         }
         // El multiplicador de amatista se aparta ANTES de asentar: la
         // amatista que caiga durante este Golpe carga el siguiente, no
@@ -1668,6 +1735,23 @@ final class GameScene: SKScene {
         graceUsed = false
         let count = board.lanes(gravity).count
         let result = board.insertLine(gravity: gravity, types: randomLineTypes(count: count))
+        // 0.6.0, CEMÍ: una por pelea en spawns, dos en jefes; nunca en la
+        // primera línea. Si la línea se llevó una sin romper, su nodo
+        // muere aquí (la lógica ya la quitó del tablero).
+        fightLines += 1
+        for id in result.cemiRemoved {
+            nodesByID[id]?.removeFromParent()
+            nodesByID[id] = nil
+        }
+        refreshMudOverlays()
+        if inCombat,
+           let placed = board.spawnCemi(gravity: gravity,
+               laneIndex: Int.random(in: 0..<count), firstLine: fightLines <= 1) {
+            let target = cellCenter(placed.pos)
+            let spawn = CGPoint(x: target.x + CGFloat(gravity.dx) * cell * 1.25,
+                                y: target.y + CGFloat(gravity.dy) * cell * 1.25)
+            _ = ensureNode(for: placed.gem, spawn: spawn)
+        }
         if manual {
             score += 75
             floatingText("+75", at: gravityEdge.position, size: 19)
@@ -1676,10 +1760,11 @@ final class GameScene: SKScene {
         haptic(.light)
 
         // Las expulsadas salen volando por el borde contrario. En la Mina
-        // cuestan un corazón cada una; en combate, 4 de daño (el escudo
-        // absorbe primero). Una roca expulsada no cuesta nada: hasta
-        // alegra verla salir. Ver la nota en BoardLogic.swift: muerte
-        // instantánea por lane llena haría que girar fuera trampa.
+        // cuestan un corazón cada una; en combate, 1 corazón cada una
+        // (0.6.0: el escudo absorbe primero, tope 5 escudos). Una roca
+        // expulsada no cuesta nada: hasta alegra verla salir. Ver la nota
+        // en BoardLogic.swift: muerte instantánea por lane llena haría que
+        // girar fuera trampa.
         let gemsOut = result.expelled.filter { !$0.gem.isRock }.count
         if !result.expelled.isEmpty {
             if !inCombat { hearts = max(0, hearts - gemsOut) }
@@ -1925,6 +2010,10 @@ final class GameScene: SKScene {
                 SoundEngine.shared.play("roots", volume: 0.8)
                 floatingText("Enredada: vira el teléfono",
                              at: cellCenter(from), size: 15, color: gemColor(2))
+            case .mud:
+                SoundEngine.shared.play("denied", volume: 0.8)
+                floatingText("Embarrada: haz match al lado o vira",
+                             at: cellCenter(from), size: 15, color: ink)
             }
             if let g = board.gem(at: from), let node = nodesByID[g.id] {
                 let nudge = CGVector(dx: CGFloat(to.x - from.x) * 9,

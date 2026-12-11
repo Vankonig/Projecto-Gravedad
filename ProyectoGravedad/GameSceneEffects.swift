@@ -77,6 +77,10 @@ extension GameScene {
                          color: chain >= 3 ? gemColor(4) : gold)
         }
 
+        if step.cemiCleared > 0 {
+            SoundEngine.shared.play("special")
+            floatingText("¡CEMÍ! 40 perforante", at: centro, size: 26, color: gold)
+        }
         mostrarEspeciales(step)
         // Las gemas cobradas: las del match estallan ya, las que barrió el
         // rayo o explotó el corazón un pelo después, para que se lea qué
@@ -132,7 +136,11 @@ extension GameScene {
                     self.nodesByID[roca.gem.id] = nil
                 }
                 self.board.applyMatchStep(step)
+                // 0.6.0, LODO: el match suelta el lodo adyacente (la
+                // cemí ya soltó el de su lane en applyMatchStep).
+                let _ = self.board.releaseMudAdjacent(to: step.clearedPositions)
                 self.refreshRootOverlays()
+                self.refreshMudOverlays()
                 let moved = self.board.settle(self.gravity)
                 self.glow(moved)
                 self.syncGemNodes(duration: 0.20, stagger: true, landing: true) { [weak self] in
@@ -580,7 +588,8 @@ extension GameScene {
                 self.floatingText("-\(evento.damageDealt)", at: cristal, size: 38,
                                   color: self.gold)
                 // La limpieza es de la escena, como dice el contrato: todas
-                // las rocas fuera y todas las raíces sueltas.
+                // las rocas fuera y todas las raíces sueltas. 0.6.0: el
+                // Corazón también suelta el lodo del sapo.
                 let rocas = self.board.breakAllRocks()
                 if !rocas.isEmpty { SoundEngine.shared.play("rock") }
                 for roca in rocas {
@@ -591,7 +600,11 @@ extension GameScene {
                 if !self.board.releaseAllRoots().isEmpty {
                     SoundEngine.shared.play("roots")
                 }
+                if !self.board.releaseAllMud().isEmpty {
+                    SoundEngine.shared.play("roots")
+                }
                 self.refreshRootOverlays()
+                self.refreshMudOverlays()
                 self.refreshCrystal(celebrate: true)
                 self.updateCombatHUD()
                 let moved = self.board.settle(self.gravity)

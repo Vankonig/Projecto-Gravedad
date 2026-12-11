@@ -21,7 +21,7 @@ struct Pos: Hashable, Equatable {
 
 struct Gem: Equatable {
     let id: Int      // único por pieza, para animar el nodo correcto
-    let type: Int    // 0...4 en gemas; -1 en rocas
+    let type: Int    // 0...4 en gemas; 5 = cemí (0.6.0); -1 en rocas
     var isRock = false
 }
 
@@ -32,6 +32,7 @@ enum SwapBlock: Equatable {
     case geometry   // eje de la gravedad o fuera del tablero
     case rock       // las rocas no se intercambian
     case roots      // una gema enredada no se mueve con el dedo
+    case mud        // 0.6.0 (sapo concho): una gema embarrada no se mueve
 }
 
 /// Resultado de meter una línea: las gemas que entraron y las piezas que
@@ -41,6 +42,16 @@ enum SwapBlock: Equatable {
 struct LineResult {
     let newIDs: [Int]
     let expelled: [(pos: Pos, gem: Gem)]
+    /// Cemís que se fueron CON esta línea sin romperse (0.6.0: no
+    /// farmeable; salir con la línea no cuesta corazón, a diferencia de
+    /// una gema expulsada por desborde).
+    let cemiRemoved: [Int]
+
+    init(newIDs: [Int], expelled: [(pos: Pos, gem: Gem)], cemiRemoved: [Int] = []) {
+        self.newIDs = newIDs
+        self.expelled = expelled
+        self.cemiRemoved = cemiRemoved
+    }
 }
 
 // MARK: - 0.4.0: formas reales y especiales automáticos
@@ -101,6 +112,13 @@ struct MatchStep {
     let specials: [MatchSpecial]
     let cleared: [ClearedGem]                  // orden (y, x), sin repetidas
     let rocksBroken: [(pos: Pos, gem: Gem)]    // orden (y, x)
+    /// 0.6.0, CEMÍ: cuántas cemís se cobraron en este escalón (0 o 1,
+    /// nunca más: hay como mucho una en el tablero).
+    let cemiCleared: Int
+    /// Raíces y lodo que la cemí suelta EN SU LANE (gemas que se quedan,
+    /// solo se liberan). Vacío si no se cobró ninguna cemí.
+    let cemiLaneRoots: Set<Int>
+    let cemiLaneMud: Set<Int>
 
     var isEmpty: Bool { matched.isEmpty }
     var clearedPositions: Set<Pos> { Set(cleared.map { $0.pos }) }
@@ -157,6 +175,13 @@ final class Board {
     static let cols = 6
     static let rows = 8
     static let gemTypes = 5
+    /// 0.6.0, CEMÍ: tipo 5, piedra de tres puntas. NO sale en las líneas
+    /// (randomLineTypes es 0..<5); solo la siembra la escena con
+    /// `spawnCemi`, con sus límites por pelea.
+    static let cemiType = 5
+    static let maxCemiOnBoard = 1
+    static let maxMuddied = 8
+    static let minFreeGemsMud = 8
 
     private(set) var cells: [Gem?]
     private(set) var nextID = 1
@@ -166,6 +191,14 @@ final class Board {
     /// de tener una regla limpia — pero el dedo no la puede intercambiar.
     /// Se sueltan todas al cambiar la gravedad (ver onGravityChanged).
     private(set) var rootedIDs: Set<Int> = []
+    /// 0.6.0 (sapo concho): ids de gemas embarradas de lodo. Como las
+    /// raíces, van CON la gema si cae y el dedo no las mueve; se sueltan
+    /// con un match adyacente o al cambiar la gravedad.
+    private(set) var muddyIDs: Set<Int> = []
+    /// 0.6.0, CEMÍ: cuántas cemís se han sembrado en ESTA pelea y si es
+    /// pelea de jefe (límite 1 por pelea en spawns, 2 en bosses).
+    private(set) var cemiSpawnedThisFight = 0
+    private(set) var cemiIsBossFight = false
 
     init() {
         cells = Array(repeating: nil, count: Board.cols * Board.rows)
@@ -209,6 +242,42 @@ final class Board {
     var gemCount: Int { cells.compactMap { $0 }.count }
 
     var rockCount: Int { cells.compactMap { $0 }.filter { $0.isRock }.count }
+
+    var cemiCount: Int { cells.compactMap { $0 }.filter { $0.type == Board.cemiType }.count }
+
+    func isMuddy(_ id: Int) -> Bool { muddyIDs.contains(id) }
+
+    /// Empieza una pelea: a cero el contador de cemís de la pelea y el
+    /// tipo de pelea (manda el límite 1/2). La escena lo llama en
+    /// `startCombat`, después de sembrar el tablero.
+    func beginFight(isBoss: Bool) {
+        cemiSpawnedThisFight = 0
+        cemiIsBossFight = isBoss
+    }
+
+    /// Límite de cemís sembradas en esta pelea: 1 en spawns, 2 en bosses.
+    var cemiSpawnLimitThisFight: Int { cemiIsBossFight ? 2 : 1 }
+
+    /// Siembra UNA cemí en la lane pedida (primera celda libre desde el
+    /// borde de la gravedad, como una roca), o `nil` si no se puede:
+    /// nunca en la primera línea, nunca si ya hay una en el tablero,
+    /// nunca si se acabó el cupo de la pelea, nunca si la lane está llena.
+    /// La escena elige la lane al azar; aquí solo mandan los topes.
+    func spawnCemi(gravity: Gravity, laneIndex: Int, firstLine: Bool) -> (pos: Pos, gem: Gem)? {
+        guard !firstLine,
+              cemiCount < Board.maxCemiOnBoard,
+              cemiSpawnedThisFight < cemiSpawnLimitThisFight else { return nil }
+        settle(gravity)
+        let allLanes = lanes(gravity)
+        guard laneIndex >= 0, laneIndex < allLanes.count else { return nil }
+        guard let spot = allLanes[laneIndex].first(where: { gem(at: $0) == nil }) else { return nil }
+        let cemi = makeGem(type: Board.cemiType)
+        set(cemi, at: spot)
+        cemiSpawnedThisFight += 1
+        return (pos: spot, gem: cemi)
+    }
+
+    func makeCemi() -> Gem { makeGem(type: Board.cemiType) }
 
     /// Gemas de verdad (sin rocas): lo que el jugador puede cobrar.
     var playableGemCount: Int { gemCount - rockCount }
@@ -287,23 +356,35 @@ final class Board {
         var matched: Set<Pos> = []
 
         func scan(_ line: [Pos]) {
+            // 0.6.0, CEMÍ COMODÍN: la cemí (tipo 5) adopta el tipo de la
+            // racha que toca: [X, X, cemí] y [cemí, X, X] son match de X
+            // con la cemí dentro. Una racha vale si tiene 3+ celdas, al
+            // menos 2 gemas de verdad del mismo tipo, y la cemí no pone
+            // el tipo (una racha de solo cemís no existe: hay 1 máximo).
             var run: [Pos] = []
             var runType: Int? = nil
+            var runReal = 0
             func flush() {
-                if run.count >= 3 { matched.formUnion(run) }
+                if run.count >= 3 && runReal >= 2 { matched.formUnion(run) }
                 run = []
                 runType = nil
+                runReal = 0
             }
             for p in line {
                 // Una roca rompe la racha igual que un hueco: nunca hace
                 // match, ni siquiera con otras dos rocas.
                 if let g = gem(at: p), !g.isRock {
-                    if g.type == runType {
+                    if g.type == Board.cemiType {
                         run.append(p)
+                    } else if runType == nil || g.type == runType {
+                        runType = g.type
+                        run.append(p)
+                        runReal += 1
                     } else {
                         flush()
                         run = [p]
                         runType = g.type
+                        runReal = 1
                     }
                 } else {
                     flush()
@@ -319,7 +400,10 @@ final class Board {
 
     func clear(_ positions: Set<Pos>) {
         for p in positions {
-            if let g = gem(at: p) { rootedIDs.remove(g.id) }
+            if let g = gem(at: p) {
+                rootedIDs.remove(g.id)
+                muddyIDs.remove(g.id)
+            }
             set(nil, at: p)
         }
     }
@@ -331,6 +415,9 @@ final class Board {
         other.cells = cells
         other.nextID = nextID
         other.rootedIDs = rootedIDs
+        other.muddyIDs = muddyIDs
+        other.cemiSpawnedThisFight = cemiSpawnedThisFight
+        other.cemiIsBossFight = cemiIsBossFight
         return other
     }
 
@@ -342,24 +429,34 @@ final class Board {
         var runs: [MatchRun] = []
 
         func scan(_ line: [Pos], horizontal: Bool) {
+            // Como en findMatches: la cemí adopta el tipo de la racha.
+            // El MatchRun lleva el tipo ADOPTADO (la cemí cobra como X,
+            // y su daño perforante lo cobra CombatLogic por tipo 5).
             var run: [Pos] = []
             var runType: Int? = nil
+            var runReal = 0
             func flush() {
-                if run.count >= 3, let t = runType {
+                if run.count >= 3, runReal >= 2, let t = runType {
                     runs.append(MatchRun(type: t, cells: run,
                                          isHorizontal: horizontal))
                 }
                 run = []
                 runType = nil
+                runReal = 0
             }
             for p in line {
                 if let g = gem(at: p), !g.isRock {
-                    if g.type == runType {
+                    if g.type == Board.cemiType {
                         run.append(p)
+                    } else if runType == nil || g.type == runType {
+                        runType = g.type
+                        run.append(p)
+                        runReal += 1
                     } else {
                         flush()
                         run = [p]
                         runType = g.type
+                        runReal = 1
                     }
                 } else {
                     flush()
@@ -504,8 +601,34 @@ final class Board {
         }
         let rocks: [(pos: Pos, gem: Gem)] = rockPositions.sorted(by: byYX)
             .compactMap { p in gem(at: p).map { (pos: p, gem: $0) } }
+        // 0.6.0, CEMÍ: si se cobró una cemí, rompe las rocas DE SU LANE
+        // y suelta las raíces y el lodo DE SU LANE (las gemas se quedan).
+        // La lane es la de la gravedad, como el rayo.
+        let cemiPositions = cleared.filter { $0.gem.type == Board.cemiType }.map { $0.pos }
+        var cemiLaneRoots: Set<Int> = []
+        var cemiLaneMud: Set<Int> = []
+        if !cemiPositions.isEmpty {
+            var cemiRockPositions = rockPositions
+            for cemiPos in cemiPositions {
+                guard let lane = boardLanes.first(where: { $0.contains(cemiPos) }) else { continue }
+                for q in lane {
+                    if let g = gem(at: q) {
+                        if g.isRock { cemiRockPositions.insert(q) }
+                        if rootedIDs.contains(g.id) { cemiLaneRoots.insert(g.id) }
+                        if muddyIDs.contains(g.id) { cemiLaneMud.insert(g.id) }
+                    }
+                }
+            }
+            let allRocks = cemiRockPositions.sorted(by: byYX)
+                .compactMap { q in gem(at: q).map { (pos: q, gem: $0) } }
+            return MatchStep(runs: runs, matched: matched, specials: specials,
+                             cleared: cleared, rocksBroken: allRocks,
+                             cemiCleared: cemiPositions.count,
+                             cemiLaneRoots: cemiLaneRoots, cemiLaneMud: cemiLaneMud)
+        }
         return MatchStep(runs: runs, matched: matched, specials: specials,
-                         cleared: cleared, rocksBroken: rocks)
+                         cleared: cleared, rocksBroken: rocks,
+                         cemiCleared: 0, cemiLaneRoots: [], cemiLaneMud: [])
     }
 
     /// Limpia lo que el escalón ya cobró en papel: gemas (con sus raíces)
@@ -513,6 +636,24 @@ final class Board {
     func applyMatchStep(_ step: MatchStep) {
         clear(step.clearedPositions)
         breakRocks(at: Set(step.rocksBroken.map { $0.pos }))
+        releaseRoots(step.cemiLaneRoots)
+        releaseMud(step.cemiLaneMud)
+    }
+
+    /// Suelta las raíces de estos ids (sin tocar las gemas).
+    @discardableResult
+    func releaseRoots(_ ids: Set<Int>) -> Set<Int> {
+        let had = rootedIDs.intersection(ids)
+        rootedIDs.subtract(had)
+        return had
+    }
+
+    /// Suelta el lodo de estos ids (sin tocar las gemas).
+    @discardableResult
+    func releaseMud(_ ids: Set<Int>) -> Set<Int> {
+        let had = muddyIDs.intersection(ids)
+        muddyIDs.subtract(had)
+        return had
     }
 
     /// Un swap legal que produce match, o `nil` si no hay ninguno.
@@ -661,7 +802,56 @@ final class Board {
     /// La escena lo llama cuando la gravedad cambia DE VERDAD, antes del
     /// settle, así las gemas liberadas caen con todo el mundo.
     @discardableResult
-    func onGravityChanged() -> Set<Int> { releaseAllRoots() }
+    func onGravityChanged() -> Set<Int> {
+        // 0.6.0: el cambio de gravedad suelta raíces (guabá) Y lodo (sapo).
+        _ = releaseAllMud()
+        return releaseAllRoots()
+    }
+
+    /// Suelta todo el lodo. Devuelve lo que había, para el efecto.
+    @discardableResult
+    func releaseAllMud() -> Set<Int> {
+        let had = muddyIDs
+        muddyIDs = []
+        return had
+    }
+
+    /// 0.6.0 (sapo concho): el lodo se suelta con un match ADYACENTE
+    /// (ortogonal) a la gema embarrada. La escena lo llama al cerrar cada
+    /// escalón con las posiciones cobradas; la gema embarrada que SE
+    /// cobra sale con `clear` y no necesita esto.
+    @discardableResult
+    func releaseMudAdjacent(to positions: Set<Pos>) -> Set<Int> {
+        var freed: Set<Int> = []
+        for q in positions {
+            for d in [(1, 0), (-1, 0), (0, 1), (0, -1)] {
+                let p = Pos(x: q.x + d.0, y: q.y + d.1)
+                if let g = gem(at: p), muddyIDs.contains(g.id) {
+                    freed.insert(g.id)
+                }
+            }
+        }
+        return releaseMud(freed)
+    }
+
+    /// Embarra de lodo las gemas pedidas (la escena elige cuáles al azar;
+    /// aquí mandan los topes, igual que `rootGems`). Solo gemas de verdad,
+    /// sin repetir, nunca más de `maxMuddied` en total y SIEMPRE dejando
+    /// al menos `minFree` gemas libres: el tablero no se puede quedar
+    /// injugable ni aunque el sapo ataque con la pila baja.
+    func mudGems(ids: [Int], maxMuddied: Int, minFree: Int) -> [Int] {
+        let byID = Dictionary(uniqueKeysWithValues: allGems.map { ($0.gem.id, $0.gem) })
+        var added: [Int] = []
+        for id in ids {
+            guard let g = byID[id], !g.isRock, !muddyIDs.contains(id) else { continue }
+            guard muddyIDs.count < maxMuddied else { break }
+            let free = playableGemCount - rootedIDs.count - muddyIDs.count
+            guard free > minFree else { break }
+            muddyIDs.insert(id)
+            added.append(id)
+        }
+        return added
+    }
 
     // MARK: - Intercambio
 
@@ -689,6 +879,7 @@ final class Board {
             if let g = gem(at: p) {
                 if g.isRock { return .rock }
                 if rootedIDs.contains(g.id) { return .roots }
+                if muddyIDs.contains(g.id) { return .mud }
             }
         }
         return nil
@@ -731,6 +922,16 @@ final class Board {
         guard types.count == allLanes.count else {
             return LineResult(newIDs: [], expelled: [])
         }
+        // 0.6.0, CEMÍ NO FARMEABLE: la cemí que no se rompió se va CON
+        // esta línea, antes de que entre: no cuesta corazón, no se
+        // expulsa por desborde y no bloquea la lane (la lane pierde una
+        // gema antes de juzgar si estaba llena).
+        let removedCemi = allGems.filter { $0.gem.type == Board.cemiType }
+        for entry in removedCemi {
+            rootedIDs.remove(entry.gem.id)
+            muddyIDs.remove(entry.gem.id)
+            set(nil, at: entry.pos)
+        }
         var newIDs: [Int] = []
         var expelled: [(pos: Pos, gem: Gem)] = []
         for (i, lane) in allLanes.enumerated() {
@@ -750,6 +951,7 @@ final class Board {
             set(g, at: lane[0])
             newIDs.append(g.id)
         }
-        return LineResult(newIDs: newIDs, expelled: expelled)
+        return LineResult(newIDs: newIDs, expelled: expelled,
+                          cemiRemoved: removedCemi.map { $0.gem.id })
     }
 }

@@ -143,7 +143,56 @@ extension GameScene {
         gravityChip = gravedad
         combatNode.addChild(corazon)
         combatNode.addChild(gravedad)
+        // 0.6.0, 10 CORAZONES ROJOS: la vida ya no es una barra verde con
+        // número, es una fila de corazones (lleno/vacío). La píldora verde
+        // se queda en el árbol pero oculta: showPlayerDamage sigue usando
+        // su posición para los números flotantes.
+        heartFullTexture = safeTexture("corazon-rojo")
+        heartEmptyTexture = safeTexture("corazon-rojo-vacio")
+        for _ in 0..<MenuStyle.maxHeartsShown {
+            let h = safeSprite("corazon-rojo",
+                               fallback: UIColor(red: 0.85, green: 0.15, blue: 0.20, alpha: 1))
+            h.zPosition = 3
+            combatNode.addChild(h)
+            heartsRow.append(h)
+        }
+        playerHPPill.isHidden = true
         combatNode.isHidden = true
+    }
+
+    /// Fila de 10 corazones: una fila en vertical, dos de 5 de lado.
+    /// `porFila` manda el salto de fila; el centro es el de la zona de vida.
+    func layoutHeartsRow(centerX: CGFloat, y: CGFloat, ancho: CGFloat,
+                         size: CGFloat, porFila: Int, animated: Bool) {
+        let paso = min(size + 1, ancho / CGFloat(max(1, porFila)))
+        let total = paso * CGFloat(porFila - 1)
+        for (i, h) in heartsRow.enumerated() {
+            let fila = i / porFila
+            let col = i % porFila
+            h.size = CGSize(width: size, height: size)
+            moveHUD(h, to: CGPoint(x: centerX - total / 2 + CGFloat(col) * paso,
+                                   y: y - CGFloat(fila) * (size + 2)),
+                    animated: animated)
+        }
+    }
+
+    /// Corazón lleno por punto de vida, vacío por punto perdido.
+    func refreshHeartsRow(vida: Int) {
+        for (i, h) in heartsRow.enumerated() {
+            let lleno = i < vida
+            if let tex = lleno ? heartFullTexture : heartEmptyTexture {
+                h.texture = tex
+                h.color = .white
+                h.colorBlendFactor = 0
+            } else {
+                h.texture = nil
+                h.color = lleno
+                    ? UIColor(red: 0.85, green: 0.15, blue: 0.20, alpha: 1)
+                    : UIColor(red: 0.25, green: 0.20, blue: 0.25, alpha: 1)
+                h.colorBlendFactor = 1
+            }
+            h.alpha = lleno ? 1 : 0.9
+        }
     }
 
     func setSpriteImage(_ node: SKSpriteNode, _ name: String, fallback: UIColor) {
@@ -300,9 +349,9 @@ extension GameScene {
         let fila2 = propiaY - propiaH / 2 + 27
         let x0 = -cardW / 2 + 12
         let vidaW = cardW - 24 - 78 - 42 - 16
-        playerHPPill.resize(width: vidaW, height: 24)
-        playerHPPill.label.fontSize = 13
-        moveHUD(playerHPPill, to: CGPoint(x: x0 + vidaW / 2, y: fila1), animated: animated)
+        // 0.6.0: la vida son 10 corazones en fila, no la píldora verde.
+        layoutHeartsRow(centerX: x0 + vidaW / 2, y: fila1, ancho: vidaW,
+                        size: 20, porFila: 10, animated: animated)
         shieldPill.resize(width: 78, height: 24)
         shieldPill.label.fontSize = 13
         moveHUD(shieldPill, to: CGPoint(x: x0 + vidaW + 8 + 39, y: fila1), animated: animated)
@@ -368,19 +417,20 @@ extension GameScene {
         playerCard.resize(width: propiaW, height: cardH)
         moveHUD(playerCard, to: CGPoint(x: propiaX, y: 0), animated: animated)
         moveHUD(btnPause, to: CGPoint(x: propiaX, y: cardH / 2 - 32), animated: animated)
-        playerHPPill.resize(width: propiaW - 18, height: 24)
-        playerHPPill.label.fontSize = propiaW < 112 ? 11.5 : 13
-        moveHUD(playerHPPill, to: CGPoint(x: propiaX, y: cardH / 2 - 76), animated: animated)
+        // 0.6.0: de lado, los 10 corazones van en dos filas de 5 y el
+        // escudo baja un poco; los chips bajan con él para no pisarse.
+        layoutHeartsRow(centerX: propiaX, y: cardH / 2 - 76, ancho: propiaW - 18,
+                        size: 17, porFila: 5, animated: animated)
         shieldPill.resize(width: propiaW - 18, height: 22)
         shieldPill.label.fontSize = 12.5
-        moveHUD(shieldPill, to: CGPoint(x: propiaX, y: cardH / 2 - 110), animated: animated)
+        moveHUD(shieldPill, to: CGPoint(x: propiaX, y: cardH / 2 - 128), animated: animated)
         heartChip?.layout(width: propiaW - 16, height: 56, stacked: true)
         if let chip = heartChip {
-            moveHUD(chip, to: CGPoint(x: propiaX, y: cardH / 2 - 162), animated: animated)
+            moveHUD(chip, to: CGPoint(x: propiaX, y: cardH / 2 - 168), animated: animated)
         }
         gravityChip?.layout(width: propiaW - 16, height: 56, stacked: true)
         if let chip = gravityChip {
-            moveHUD(chip, to: CGPoint(x: propiaX, y: cardH / 2 - 226), animated: animated)
+            moveHUD(chip, to: CGPoint(x: propiaX, y: cardH / 2 - 232), animated: animated)
         }
         moveHUD(btnCCW, to: CGPoint(x: propiaX - 25, y: -cardH / 2 + 34), animated: animated)
         moveHUD(btnCW, to: CGPoint(x: propiaX + 25, y: -cardH / 2 + 34), animated: animated)
@@ -403,19 +453,28 @@ extension GameScene {
 
     func updateCombatHUD() {
         guard let c = combat, let spec = levelSpec else { return }
-        enemyNameLabel.text = spec.enemy
+        // 0.6.0: en grupo, el nombre lleva cuántas sombras quedan vivas.
+        let vivas = c.shadowGroup?.aliveCount ?? 0
+        enemyNameLabel.text = spec.enemy + (vivas > 1 ? " ×\(vivas)" : "")
         let enemigo = max(0, shownEnemyHP ?? c.enemyHP)
         enemyHPPill.setFraction(CGFloat(enemigo) / CGFloat(max(1, c.enemyMaxHP)))
-        enemyHPPill.setText("\(enemigo) / \(c.enemyMaxHP)")
+        // 0.6.0, GRUPO DE SOMBRAS: una cifra por sombra viva, mismo
+        // temporizador para todo el grupo ("34+33 / 67").
+        if let g = c.shadowGroup, g.hp.count > 1 {
+            enemyHPPill.setText("\(g.hp.map { "\($0)" }.joined(separator: "+")) / \(c.enemyMaxHP)")
+        } else {
+            enemyHPPill.setText("\(enemigo) / \(c.enemyMaxHP)")
+        }
         let vida = max(0, shownPlayerHP ?? c.playerHP)
         playerHPPill.setFraction(CGFloat(vida) / CGFloat(CombatBalance.playerMaxHP))
-        playerHPPill.fillColor = vida <= 30
+        playerHPPill.fillColor = vida <= 3
             ? UIColor(red: 0.88, green: 0.30, blue: 0.22, alpha: 1)
             : UIColor(red: 0.25, green: 0.78, blue: 0.38, alpha: 1)
         playerHPPill.setText("♥ \(vida) / \(CombatBalance.playerMaxHP)")
+        refreshHeartsRow(vida: vida)
         let escudo = max(0, shownShield ?? c.shield)
         shieldPill.setFraction(CGFloat(escudo) / CGFloat(CombatBalance.shieldMax))
-        shieldPill.setText("🛡 \(escudo)")
+        shieldPill.setText("🛡 \(escudo)/\(CombatBalance.shieldMax)")
         shieldPill.alpha = escudo > 0 ? 1 : 0.62
         // Los automáticos: cuentas acotadas (la carga puede pasar de 6 en
         // una cascada y el excedente dispara el siguiente Corazón) y el
@@ -516,15 +575,31 @@ extension GameScene {
 
     func startCombat(level: Int, hard: Bool = false, daily: DailyChallenge? = nil) {
         let spec: LevelSpec?
-        if hard {
+        var sombra: ShadowFight?
+        if let daily = daily {
+            // 0.6.0: el diario es un SPAWN (nodo), no un jefe: su
+            // desbloqueo se mira por nodo, no por nivel.
+            guard progress.canPlayNode(level) else { return }
+            sombra = daily.spawnFight()
+            spec = daily.modifiedSpec()
+        } else if level > GameProgress.levelCount {
+            // 0.6.0: NODO del loop de 55 (6...55): pelea de sombras en
+            // grupo. El tamaño del grupo es azar de la escena (pareja el
+            // 35% en Normal; en Hard, pareja hasta 65% y trío el 30%).
+            guard progress.canPlayNode(level) else { return }
+            if hard { guard progress.canPlayHardNode(level) else { return } }
+            let tamano = ShadowFight.groupSizeFor(node: level, hard: hard,
+                                                  roll: Double.random(in: 0...1))
+            sombra = ShadowFight.forNode(level, hard: hard, groupSize: tamano)
+            spec = sombra?.asLevelSpec()
+        } else if hard {
             guard progress.canPlayHard(level) else { return }
             spec = LevelSpec.hardSpec(level)
-        } else if let daily = daily {
-            spec = daily.modifiedSpec()
         } else {
+            guard progress.canPlay(level) else { return }
             spec = LevelSpec.spec(level)
         }
-        guard let spec = spec, progress.canPlay(level) else { return }
+        guard let spec = spec else { return }
         combatHard = hard
         dailyChallenge = daily
         if let daily = daily {
@@ -537,11 +612,16 @@ extension GameScene {
             _ = daily
         }
         partidaID += 1   // ninguna luz de la pelea anterior toca este HUD
+        trickTimer = 0
+        fightLines = 0
         clearHint()
         clearOverlay()
         mode = .combat(level)
         levelSpec = spec
-        combat = CombatState(spec: spec)
+        combat = spec.number > 100
+            ? CombatState(shadow: sombra
+                ?? ShadowFight.forNode(level, hard: hard, groupSize: 1))
+            : CombatState(spec: spec)
         bossDirection = 1
         shownCrystalStage = .intact
         cracksNode.isHidden = true
@@ -550,7 +630,13 @@ extension GameScene {
         setBackground(spec.backgroundImage)
         resetOrientation()
         seedBoard()
-        setSpriteImage(enemyPortrait, spec.enemyImage,
+        // 0.6.0: la cemí sabe si esta pelea es de jefe (cupo 2) o de
+        // spawn (cupo 1); el tablero se siembra aquí, en cada pelea.
+        board.beginFight(isBoss: spec.number <= 5)
+        // 0.6.0: las sombras usan su arte nuevo (sombra-spawn), no el
+        // medallón viejo del Quebrantador.
+        setSpriteImage(enemyPortrait,
+                       spec.number > 100 ? "sombra-spawn" : spec.enemyImage,
                        fallback: UIColor(red: 0.25, green: 0.18, blue: 0.35, alpha: 1))
         // Hard visible desde la intro: marco violeta + cristal grande.
         hardMarcoNode.isHidden = !hard
@@ -622,6 +708,66 @@ extension GameScene {
         } else if attackTimer >= spec.attackInterval {
             enemyAttack()
         }
+
+        // 0.6.0, TRUCOS: el Múcaro apaga la luz y el Sapo embarra gemas.
+        updateBossTrick(dt)
+    }
+
+    /// Truco del jefe en curso, si lo tiene. Solo corre con el tablero
+    /// quieto (updateCombatTimers ya solo se llama ahí): nunca embarra ni
+    /// apaga a mitad de una cascada.
+    func updateBossTrick(_ dt: TimeInterval) {
+        guard let spec = levelSpec, inCombat, state == .playing else { return }
+        switch spec.trick {
+        case .none:
+            return
+        case .darkness(let interval, let duration):
+            trickTimer += dt
+            guard trickTimer >= interval else { return }
+            trickTimer = 0
+            showDarkness(duration: duration)
+        case .mud(let interval, let count):
+            trickTimer += dt
+            guard trickTimer >= interval else { return }
+            trickTimer = 0
+            throwMud(count: count)
+        }
+    }
+
+    /// Oscuridad del Múcaro: el tablero se pone tenue `duration` s pero
+    /// sigue siendo jugable. Solo visual: el HUD y la pausa están por
+    /// encima del velo (z 20 contra 15) y el input no se bloquea.
+    func showDarkness(duration: TimeInterval) {
+        guard let velo = darknessNode else { return }
+        velo.removeAction(forKey: "oscuridad")
+        velo.isHidden = false
+        velo.alpha = 0
+        velo.run(SKAction.sequence([
+            SKAction.fadeAlpha(to: 0.55, duration: 0.4),
+            SKAction.wait(forDuration: max(0.5, duration - 0.8)),
+            SKAction.fadeOut(withDuration: 0.4),
+            SKAction.run { [weak velo] in velo?.isHidden = true },
+        ]), withKey: "oscuridad")
+        SoundEngine.shared.play("warning", volume: 0.4)
+        avisoDelJefe("El múcaro apaga la luz…", size: 17)
+    }
+
+    /// Lodo del Sapo Concho: embarra `count` gemas al azar. Los topes
+    /// los pone la lógica (máx 8 embarradas, mín 8 libres).
+    func throwMud(count: Int) {
+        let candidatos = board.allGems
+            .filter { !$0.gem.isRock && !board.isMuddy($0.gem.id) }
+            .map { $0.gem.id }
+            .shuffled()
+        let embarradas = board.mudGems(ids: Array(candidatos.prefix(count)),
+                                       maxMuddied: Board.maxMuddied,
+                                       minFree: Board.minFreeGemsMud)
+        guard !embarradas.isEmpty else { return }
+        refreshMudOverlays()
+        SoundEngine.shared.play("roots")
+        haptic(.medium)
+        floatingText("¡Lodo! Haz match al lado o vira",
+                     at: boardCenter, size: 19, color: ink)
     }
 
     /// Los avisos del jefe salen de SU tarjeta, no del centro del tablero:
@@ -814,7 +960,8 @@ extension GameScene {
     func showPlayerDamage(_ hit: (absorbed: Int, hpLost: Int)?, at point: CGPoint) {
         guard let hit = hit else { return }
         if hit.hpLost > 0 {
-            floatingText("-\(hit.hpLost) vida", at: point, size: 24,
+            floatingText(hit.hpLost == 1 ? "-1 corazón" : "-\(hit.hpLost) corazones",
+                         at: point, size: 24,
                          color: UIColor(red: 0.95, green: 0.35, blue: 0.30, alpha: 1))
         }
         if hit.absorbed > 0 {
@@ -843,16 +990,45 @@ extension GameScene {
             // 0.5.0: estrellas por vida restante y tiempo de pelea
             // (`elapsed` es el tiempo activo de este combate), Hard
             // separado, mismo fragmento (no se duplica la historia).
-            let estrellas = starsFor(playerHP: c.playerHP, seconds: elapsed,
+            // 0.6.0, PELEA DE NODO: objetivo de estrellas 45 s (Normal)
+            // / 60 s (Hard): la pelea de spawn es corta a propósito.
+            let estrellas: Int
+            if spec.number > 100 {
+                let objetivo = combatHard ? 60.0 : 45.0
+                estrellas = c.playerHP >= 7 && elapsed <= objetivo * 1.15 ? 3
+                    : c.playerHP >= 4 && elapsed <= objetivo * 1.6 ? 2 : 1
+            } else {
+                estrellas = starsFor(playerHP: c.playerHP, seconds: elapsed,
                                      level: spec.number, hard: combatHard)
-            progress.recordStars(level: spec.number, hard: combatHard, stars: estrellas)
+            }
+            lastStars = estrellas
             let isNew: Bool
-            if combatHard {
+            if spec.number > 100 {
+                // 0.6.0, PELEA DE NODO (spawn del loop 55): estrellas por
+                // nodo, se libera el nodo y se suman las sombras del
+                // grupo (pareja = 2, trío = 3). No hay fragmento aquí.
+                let node = spec.number - 100
+                progress.recordNodeStars(node: node, hard: combatHard, stars: estrellas)
+                if combatHard {
+                    isNew = false
+                    _ = progress.liberateHardNode(node)
+                    UserDefaults.standard.set(Array(progress.nodesHardLiberated).sorted(),
+                                              forKey: "borikenNodosHard")
+                } else {
+                    isNew = progress.liberateNode(node)
+                    UserDefaults.standard.set(Array(progress.nodesLiberated).sorted(),
+                                              forKey: "borikenNodos")
+                }
+                let freed = progress.addShadowsLiberated(c.shadowGroup?.hp.count ?? 1)
+                UserDefaults.standard.set(freed, forKey: "borikenSombras")
+            } else if combatHard {
+                progress.recordStars(level: spec.number, hard: combatHard, stars: estrellas)
                 isNew = false
                 _ = progress.liberateHard(spec.number)
                 UserDefaults.standard.set(Array(progress.hardLiberated).sorted(),
                                           forKey: "borikenHardLiberados")
             } else {
+                progress.recordStars(level: spec.number, hard: combatHard, stars: estrellas)
                 isNew = progress.liberate(spec.number)
                 UserDefaults.standard.set(Array(progress.liberated).sorted(),
                                           forKey: "borikenLiberados")

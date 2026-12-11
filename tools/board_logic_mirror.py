@@ -39,7 +39,11 @@ from enum import Enum
 # Dimensiones del tablero, en coordenadas del aparato.
 WIDTH = 6    # columnas: x = 0..5
 HEIGHT = 8   # filas:    y = 0..7
-GEM_TYPES = 5  # tipos de gema válidos: 0..4
+GEM_TYPES = 5  # tipos de gema válidos: 0..4 (la cemí es el tipo 5, 0.6.0)
+CEMI_TYPE = 5
+MAX_CEMI_ON_BOARD = 1
+MAX_MUDDIED = 8
+MIN_FREE_GEMS_MUD = 8
 
 # Una posición del tablero: (x, y).
 Position = tuple[int, int]
@@ -104,6 +108,11 @@ class LineResult:
 
     new_ids: list[int]
     expelled: list[tuple[Position, Gem]]
+    cemi_removed: list[int] = None  # cemís que se fueron con la línea (0.6.0)
+
+    def __post_init__(self):
+        if self.cemi_removed is None:
+            object.__setattr__(self, "cemi_removed", [])
 
 
 # --- 0.4.0: formas reales, especiales automáticos y hint ---
@@ -162,6 +171,9 @@ class MatchStep:
     specials: tuple
     cleared: tuple       # ClearedGem, orden (y, x), sin repetidas
     rocks_broken: tuple  # (pos, roca), orden (y, x)
+    cemi_cleared: int = 0
+    cemi_lane_roots: frozenset = frozenset()
+    cemi_lane_mud: frozenset = frozenset()
 
     @property
     def is_empty(self) -> bool:
@@ -241,6 +253,45 @@ class Board:
             [None] * HEIGHT for _ in range(WIDTH)
         ]
         self.rooted_ids: set[int] = set()  # gemas enredadas (guabá)
+        self.muddy_ids: set[int] = set()   # gemas embarradas (sapo, 0.6.0)
+        self.cemi_spawned_this_fight: int = 0
+        self.cemi_is_boss_fight: bool = False
+
+    def cemi_count(self) -> int:
+        return sum(1 for _, g in self.all_gems() if g.type == CEMI_TYPE)
+
+    def is_muddy(self, gem_id: int) -> bool:
+        return gem_id in self.muddy_ids
+
+    def begin_fight(self, is_boss: bool) -> None:
+        self.cemi_spawned_this_fight = 0
+        self.cemi_is_boss_fight = is_boss
+
+    @property
+    def cemi_spawn_limit_this_fight(self) -> int:
+        return 2 if self.cemi_is_boss_fight else 1
+
+    def spawn_cemi(self, gravity, lane_index: int, first_line: bool,
+                   next_id: int):
+        """Siembra una cemí en la lane pedida, o None si no se puede:
+        nunca en la primera línea, nunca si ya hay una, nunca si se acabó
+        el cupo de la pelea (1 en spawns, 2 en bosses), nunca en lane llena.
+        Id desde ``next_id`` (en Swift lo pone el tablero)."""
+        if (first_line or self.cemi_count() >= MAX_CEMI_ON_BOARD
+                or self.cemi_spawned_this_fight >= self.cemi_spawn_limit_this_fight):
+            return None
+        self.settle(gravity)
+        board_lanes = lanes(gravity)
+        if not (0 <= lane_index < len(board_lanes)):
+            return None
+        spot = next((q for q in board_lanes[lane_index]
+                     if self.gem_at(q) is None), None)
+        if spot is None:
+            return None
+        cemi = Gem(id=next_id, type=CEMI_TYPE)
+        self.set_gem(spot, cemi)
+        self.cemi_spawned_this_fight += 1
+        return (spot, cemi)
 
     # ------------------------------------------------------------------
     # Acceso básico (ayudas; en Swift serían el subscript del tablero)
@@ -339,19 +390,29 @@ class Board:
         matched: set[Position] = set()
 
         def scan(line: list[Position]) -> None:
+            # 0.6.0, CEMÍ COMODÍN: la cemí (tipo 5) adopta el tipo de la
+            # racha. Vale con 3+ celdas y al menos 2 gemas de verdad iguales.
             run: list[Position] = []
             run_type: int | None = None
+            run_real = 0
             for pos in line + [None]:  # None final: cierra la última racha
                 gem = self.gem_at(pos) if pos is not None else None
                 if gem is not None and gem.is_rock:
                     gem = None  # la roca rompe la racha, nunca hace match
-                if gem is not None and gem.type == run_type:
+                if gem is not None and gem.type == CEMI_TYPE:
                     run.append(pos)
                     continue
-                if len(run) >= 3:
+                if gem is not None and (run_type is None or gem.type == run_type):
+                    run_type = gem.type
+                    run.append(pos)
+                    run_real += 1
+                    continue
+                if len(run) >= 3 and run_real >= 2:
                     matched.update(run)
-                run = [pos] if gem is not None else []
-                run_type = gem.type if gem is not None else None
+                if gem is not None:
+                    run, run_type, run_real = [pos], gem.type, 1
+                else:
+                    run, run_type, run_real = [], None, 0
 
         for y in range(HEIGHT):  # horizontales, fila a fila
             scan([(x, y) for x in range(WIDTH)])
@@ -365,13 +426,17 @@ class Board:
             gem = self.gem_at(pos)
             if gem is not None:
                 self.rooted_ids.discard(gem.id)
+                self.muddy_ids.discard(gem.id)
             self.set_gem(pos, None)
 
     def copy(self) -> "Board":
-        """Copia independiente (celdas y raíces), para simular sin tocar."""
+        """Copia independiente (celdas, raíces, lodo y cemí), para simular."""
         other = Board()
         other.cells = [list(column) for column in self.cells]
         other.rooted_ids = set(self.rooted_ids)
+        other.muddy_ids = set(self.muddy_ids)
+        other.cemi_spawned_this_fight = self.cemi_spawned_this_fight
+        other.cemi_is_boss_fight = self.cemi_is_boss_fight
         return other
 
     def find_runs(self) -> list:
@@ -383,18 +448,25 @@ class Board:
         runs = []
 
         def scan(line, horizontal):
-            run, run_type = [], None
+            run, run_type, run_real = [], None, 0
             for pos in line + [None]:
                 gem = self.gem_at(pos) if pos is not None else None
                 if gem is not None and gem.is_rock:
                     gem = None
-                if gem is not None and gem.type == run_type:
+                if gem is not None and gem.type == CEMI_TYPE:
                     run.append(pos)
                     continue
-                if len(run) >= 3:
+                if gem is not None and (run_type is None or gem.type == run_type):
+                    run_type = gem.type
+                    run.append(pos)
+                    run_real += 1
+                    continue
+                if len(run) >= 3 and run_real >= 2:
                     runs.append(MatchRun(run_type, tuple(run), horizontal))
-                run = [pos] if gem is not None else []
-                run_type = gem.type if gem is not None else None
+                if gem is not None:
+                    run, run_type, run_real = [pos], gem.type, 1
+                else:
+                    run, run_type, run_real = [], None, 0
 
         for y in range(HEIGHT):
             scan([(x, y) for x in range(WIDTH)], True)
@@ -502,6 +574,30 @@ class Board:
                                if (g := self.gem_at(p)) is not None and g.is_rock}
         rocks = tuple((p, self.gem_at(p))
                       for p in sorted(rock_positions, key=lambda p: (p[1], p[0])))
+        # 0.6.0, CEMÍ: rompe rocas de su lane y suelta raíces/lodo de su lane.
+        cemi_positions = [c.pos for c in cleared if c.gem.type == CEMI_TYPE]
+        cemi_roots: set = set()
+        cemi_mud: set = set()
+        if cemi_positions:
+            all_rock_positions = set(rock_positions)
+            for cemi_pos in cemi_positions:
+                lane = next(l for l in board_lanes if cemi_pos in l)
+                for q in lane:
+                    g = self.gem_at(q)
+                    if g is None:
+                        continue
+                    if g.is_rock:
+                        all_rock_positions.add(q)
+                    if g.id in self.rooted_ids:
+                        cemi_roots.add(g.id)
+                    if g.id in self.muddy_ids:
+                        cemi_mud.add(g.id)
+            rocks = tuple((p, self.gem_at(p))
+                          for p in sorted(all_rock_positions,
+                                          key=lambda p: (p[1], p[0])))
+            return MatchStep(tuple(runs), matched, tuple(specials), cleared,
+                             rocks, len(cemi_positions),
+                             frozenset(cemi_roots), frozenset(cemi_mud))
         return MatchStep(tuple(runs), matched, tuple(specials), cleared, rocks)
 
     def apply_match_step(self, step: MatchStep) -> None:
@@ -511,6 +607,18 @@ class Board:
         """
         self.clear(step.cleared_positions)
         self.break_rocks({p for p, _ in step.rocks_broken})
+        self.release_roots(step.cemi_lane_roots)
+        self.release_mud(step.cemi_lane_mud)
+
+    def release_roots(self, ids) -> set:
+        had = set(self.rooted_ids) & set(ids)
+        self.rooted_ids -= had
+        return had
+
+    def release_mud(self, ids) -> set:
+        had = set(self.muddy_ids) & set(ids)
+        self.muddy_ids -= had
+        return had
 
     def find_hint(self, gravity: Gravity):
         """Un swap legal que produce match, o None si no hay ninguno.
@@ -622,7 +730,43 @@ class Board:
         return had
 
     def on_gravity_changed(self) -> set:
+        # 0.6.0: el cambio de gravedad suelta raíces (guabá) Y lodo (sapo).
+        self.release_all_mud()
         return self.release_all_roots()
+
+    def release_all_mud(self) -> set:
+        had = set(self.muddy_ids)
+        self.muddy_ids = set()
+        return had
+
+    def release_mud_adjacent(self, positions) -> set:
+        """El lodo se suelta con un match ADYACENTE (ortogonal) a la gema
+        embarrada. La escena lo llama al cerrar cada escalón."""
+        freed: set = set()
+        for x, y in positions:
+            for q in ((x+1, y), (x-1, y), (x, y+1), (x, y-1)):
+                if in_bounds(q):
+                    g = self.gem_at(q)
+                    if g is not None and g.id in self.muddy_ids:
+                        freed.add(g.id)
+        return self.release_mud(freed)
+
+    def mud_gems(self, ids, max_muddied, min_free):
+        by_id = {g.id: g for _, g in self.all_gems()}
+        added = []
+        for gem_id in ids:
+            g = by_id.get(gem_id)
+            if g is None or g.is_rock or gem_id in self.muddy_ids:
+                continue
+            if len(self.muddy_ids) >= max_muddied:
+                break
+            free = (self.playable_gem_count() - len(self.rooted_ids)
+                    - len(self.muddy_ids))
+            if free <= min_free:
+                break
+            self.muddy_ids.add(gem_id)
+            added.append(gem_id)
+        return added
 
     # ------------------------------------------------------------------
     # Intercambios
@@ -661,6 +805,8 @@ class Board:
                     return "rock"
                 if g.id in self.rooted_ids:
                     return "roots"
+                if g.id in self.muddy_ids:
+                    return "mud"
         return None
 
     def can_swap(self, a, b, gravity) -> bool:
@@ -719,6 +865,15 @@ class Board:
         if len(types) != len(board_lanes):
             return LineResult(new_ids=[], expelled=[])
 
+        # 0.6.0, CEMÍ NO FARMEABLE: la cemí que no se rompió se va CON
+        # esta línea, antes de que entre: no cuesta corazón ni se expulsa.
+        removed_cemi = [g for _, g in self.all_gems() if g.type == CEMI_TYPE]
+        for g in removed_cemi:
+            self.rooted_ids.discard(g.id)
+            self.muddy_ids.discard(g.id)
+            pos = next(p for p, gem in self.all_gems() if gem.id == g.id)
+            self.set_gem(pos, None)
+
         new_ids: list[int] = []
         expelled: list[tuple[Position, Gem]] = []
         for index, (lane, gem_type) in enumerate(zip(board_lanes, types)):
@@ -738,7 +893,8 @@ class Board:
             new_gem = Gem(id=next_id + index, type=gem_type)
             self.set_gem(lane[0], new_gem)
             new_ids.append(new_gem.id)
-        return LineResult(new_ids=new_ids, expelled=expelled)
+        return LineResult(new_ids=new_ids, expelled=expelled,
+                          cemi_removed=[g.id for g in removed_cemi])
 
     # ------------------------------------------------------------------
     # Resolución de cadenas (referencia para pruebas)

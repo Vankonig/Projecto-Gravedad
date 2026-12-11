@@ -1,12 +1,55 @@
-# Borikén: El Corazón Roto — beta 0.5.0 (build 7)
+# Borikén: El Corazón Roto — beta 0.6.0 (build 8)
 
 Vankonig Studios. Match-3 original donde **virar el teléfono cambia la
 gravedad del tablero**. El corazón de cuarzo de la isla se partió y los
 fragmentos tienen a los animales poseídos: no se mata a nadie, se
-**liberan**. Esta beta son 3 niveles de combate y nada más — la historia
+**liberan**. Esta beta son 5 niveles de combate con loop de Aventura de 55
+nodos (50 sombras + 5 jefes) y Bestiario — la historia
 no se apresura, no hay protagonista con nombre todavía — más el prototipo
 entero conservado como **Mina Libre**. Todo el arte, los sonidos y el
 código son nuestros.
+
+## Qué cambió en la 0.6.0
+
+- **Ritmo.** Líneas de combate 5.5/5.0/4.5 → **4.5/4.0/3.5/3.5/3.5 s**
+  (lateral ×1.5), Hard 3.5/3.0/2.5/3.0/2.5 s; la Mina sale a **6.0 s**
+  (suelo 3.0). Modelo en `tools/balance_060.py` (80 partidas por celda):
+  el medio gana el juey en ~35 s (63/80), la guabá en ~42 s (43/80), el
+  culebrón en ~43 s (43/80), el múcaro en ~40 s (38/80) y el sapo en
+  ~36 s (38/80); el bueno gana 76/72/71/71/74 de 80. Si en la mano se
+  siente castigo, la primera perilla es el HP enemigo, nunca la línea.
+- **10 corazones.** La vida de 100 pasa a **10 corazones rojos**:
+  expulsada = 1 corazón, ataque telegrafiado = 1 corazón (también en
+  Hard; Hard ataca más seguido, no más fuerte). Al ganar se restauran
+  los 10. **La verde ya no cura**: da escudo (1 por cada 3 verdes) + un
+  poco de carga de Corazón, con **tope de 5 escudos** (HUD escudo n/5).
+- **Gema cemí.** Piedra de tres puntas, máx 1 en tablero y 1–2 por
+  pelea: match con ella = **40 de daño perforante** (pasa escudo y
+  cristal), rompe rocas y suelta raíces en su lane, +2 cargas de
+  Corazón. Si no se rompe, se va con la siguiente línea.
+- **2 jefes nuevos.** **Múcaro** (4º, "El Árbol Hueco"): cada 25 s
+  apaga la luz 4 s (tablero tenue, jugable). **Sapo Concho** (5º, "La
+  Charca Escondida"): cada 20 s embarra 3 gemas de lodo (no
+  intercambiables hasta match adyacente o cambio de gravedad). HP
+  Normal 200/270/340/330/260, Hard 500/420/520/400/350.
+- **Loop Aventura de 55 nodos.** 10 sombras → jefe, 5 veces. Sombras
+  del Quebrantador sin truco, HP 60/80/100 por tramo (Hard ×2); en
+  Normal a veces en parejas, en Hard hasta en tríos (HP repartido, mismo
+  temporizador). Desbloqueo secuencial, estrellas y Hard por nodo.
+  Contador "Sombras liberadas: X/50" en el mapa.
+- **Desafío Diario = spawn aleatorio** con regla rara por fecha (líneas
+  ×0.65 / Golpes ×2 / ataques ×1.5).
+- **Bestiario de 5.** Al liberar cada jefe: dos imágenes por animal
+  (corrupta siempre, sana con candado hasta liberarlo), una línea de
+  info real sobre el animal (verificada) y una pista de misterio que
+  insinúa al siguiente sin nombrarlo.
+- **Menú de verdad.** Menú principal, mapa, pausa, Ajustes, Bestiario,
+  victoria y derrota con el mismo lenguaje visual (piedra tallada +
+  oro, una sola familia de fuente, botones grandes). Ajustes incluye una
+  sección Desarrollador que se desbloquea con un código de 4 dígitos y
+  permite borrar todo el progreso y empezar de cero (doble
+  confirmación). Detalle en `NOTAS-0.6.0.md` y
+  `tools/INTEGRACION-060.md`.
 
 Repo: `Vankonig/Projecto-Gravedad` (privado; el proyecto y el bundle
 `com.vankonig.proyectogravedad` conservan el nombre del prototipo para no

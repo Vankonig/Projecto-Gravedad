@@ -13,9 +13,10 @@ llenarse, la amatista carga un multiplicador que se gasta solo en el
 próximo Golpe de Gravedad que cobre, y la forma real manda (4/cruce =
 rayo de lane, 5+ = corazón que explota; ver board_logic_mirror).
 
-Colores: 0 roja pega duro · 1 azul escudo y pega · 2 verde cura y pega ·
+Colores (0.6.0): 0 roja pega duro · 1 azul solo pega · 2 verde pega +
+escudo (1 por cada 3 verdes) + un poco de carga de Corazón, YA NO CURA ·
 3 guanín pega atravesando el cristal y carga el Corazón · 4 amatista pega
-y carga el multiplicador de gravedad.
+y carga el multiplicador de gravedad · 5 cemí: 40 perforante + 2 cargas.
 """
 
 from __future__ import annotations
@@ -23,13 +24,15 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 
 # --- CombatBalance (TODOS los números; espejo exacto del Swift) ---
-PLAYER_MAX_HP = 100
-SHIELD_MAX = 40
+PLAYER_MAX_HP = 10  # 0.6.0: 10 CORAZONES ROJOS (el nombre se queda por la escena)
+SHIELD_MAX = 5  # 0.6.0 (William): máximo 5 escudos; cada uno absorbe 1 golpe
 
 # Daño base por gema cobrada, sea match, barrida por el rayo o explotada.
 DAMAGE_PER_GEM = {0: 7, 1: 3, 2: 3, 3: 5, 4: 4}
-SHIELD_PER_BLUE_GEM = 4
-HEAL_PER_GREEN_GEM = 3
+GREEN_GEMS_PER_SHIELD = 3     # 1 escudo por cada 3 verdes (cadena incluida)
+GREEN_GEMS_PER_HEART_CHARGE = 3  # 1 carga de Corazón por cada 3 verdes
+CEMI_DAMAGE = 40  # 0.6.0: William la bajó de 60; fijo, sin cadena ni multiplicador
+CEMI_HEART_CHARGE = 2
 CHARGE_PER_GEM = 1              # guanín y amatista, 1 por gema
 
 GRAVITY_HIT_PER_GEM = 4         # extra por CADA gema en un Golpe
@@ -44,7 +47,7 @@ HEART_DAMAGE = 38               # atraviesa el cristal; rompe rocas y raíces
 GRAVITY_CHARGE_MAX = 9
 GRAVITY_MULTIPLIER_STEPS = ((9, 25), (6, 20), (3, 15))  # (cargas, décimas)
 
-EXPELLED_DAMAGE = 4             # era 6: líneas más rápidas, ritmo no castigo
+EXPELLED_DAMAGE = 1             # 0.6.0: 1 CORAZÓN por gema expulsada (era 4 de 100)
 LINE_GRACE_SECONDS = 3.0        # gracia Normal tras girar (era 3.5)
 HARD_LINE_GRACE_SECONDS = 2.5   # gracia Hard tras girar
 TURN_TRANSITION_SECONDS = 0.42  # giro fluido visual, 0.35-0.5 s, easing
@@ -65,7 +68,7 @@ BOSS_TURN_WARNING_SECONDS = 3.0
 BOSS_TURN_WINDOW_SECONDS = 6.0
 
 # --- Mina Libre: un pelo más viva, misma forma y mismo récord ---
-MINA_LINE_START = 7.0           # 0.5.0: era 8.0
+MINA_LINE_START = 6.0           # 0.6.0: era 7.0
 MINA_LINE_FLOOR = 3.0           # 0.5.0: era 3.5
 MINA_LINE_TIGHTEN_SECONDS = 60.0  # -1 s por minuto (era /50)
 
@@ -125,6 +128,26 @@ def crystal_stage(enemy_hp: int, max_hp: int) -> str:
     return "shattering"
 
 
+class BossTrick:
+    """Truco de jefe 0.6.0: ('none',) | ('darkness', intervalo, duración)
+    | ('mud', intervalo, cantidad)."""
+    def __init__(self, kind="none", interval=0.0, duration=0.0, count=0):
+        self.kind, self.interval, self.duration, self.count = kind, interval, duration, count
+    def __eq__(self, other):
+        return isinstance(other, BossTrick) and (self.kind, self.interval, self.duration, self.count) == (other.kind, other.interval, other.duration, other.count)
+    def __repr__(self):
+        return f"BossTrick({self.kind}, {self.interval}, {self.duration}, {self.count})"
+    @staticmethod
+    def none():
+        return BossTrick("none")
+    @staticmethod
+    def darkness(interval, duration):
+        return BossTrick("darkness", interval, duration)
+    @staticmethod
+    def mud(interval, count):
+        return BossTrick("mud", interval, 0.0, count)
+
+
 @dataclass(frozen=True)
 class LevelSpec:
     number: int
@@ -142,6 +165,11 @@ class LevelSpec:
     grace_seconds: float = LINE_GRACE_SECONDS
     tutorial: tuple = ()
     freed_line: str = ""
+    trick: object = None  # BossTrick; None = .none (los 3 primeros jefes)
+
+    def __post_init__(self):
+        if self.trick is None:
+            object.__setattr__(self, "trick", BossTrick.none())
 
     @property
     def mystery_line(self) -> str:
@@ -152,21 +180,29 @@ class LevelSpec:
 # 0.5.0: líneas 5.5/5.0/4.5 s (eran 7.5/7.0/6.5); una sola línea de
 # misterio por nivel, sin párrafos; el truco se descubre jugando.
 LEVELS = [
-    LevelSpec(1, "La Vereda Mojada", "Juey Enredado", 200, 12.0, 8, 2, 0, 5.5, 0, False,
+    LevelSpec(1, "La Vereda Mojada", "Juey Enredado", 200, 12.0, 1, 2, 0, 4.5, 0, False,
               "normal", LINE_GRACE_SECONDS, ("Algo brilla bajo el agua.",),
               "El juey se sacude el cristal y se va de lado, libre."),
-    LevelSpec(2, "Las Raíces de la Ceiba", "Guabá de las Raíces", 325, 11.0, 10, 0, 4, 5.0, 0, False,
+    LevelSpec(2, "Las Raíces de la Ceiba", "Guabá de las Raíces", 270, 11.0, 1, 0, 4, 4.0, 0, False,
               "normal", LINE_GRACE_SECONDS, ("Las raíces se mueven solas.",),
               "La guabá se pierde entre las raíces de la ceiba, libre."),
-    LevelSpec(3, "La Boca de la Cueva", "El Culebrón", 480, 11.0, 12, 0, 0, 4.5, 20.0, True,
+    LevelSpec(3, "La Boca de la Cueva", "El Culebrón", 340, 11.0, 1, 0, 0, 3.5, 20.0, True,
               "normal", LINE_GRACE_SECONDS, ("Algo respira dentro de la cueva.",),
               "El culebrón suelta el fragmento y duerme en la cueva, libre."),
+    LevelSpec(4, "El Árbol Hueco", "Múcaro", 330, 10.0, 1, 0, 0, 3.5, 0, False,
+              "normal", LINE_GRACE_SECONDS, ("Algo parpadea en la oscuridad.",),
+              "El múcaro abre los ojos, libre, y la noche se aclara.",
+              BossTrick.darkness(25.0, 4.0)),
+    LevelSpec(5, "La Charca Escondida", "Sapo Concho", 260, 10.0, 1, 0, 0, 3.5, 0, False,
+              "normal", LINE_GRACE_SECONDS, ("Algo se mueve bajo el lodo.",),
+              "El sapo concho se hunde en la charca, libre, sin dejar rastro.",
+              BossTrick.mud(20.0, 3)),
 ]
 
-HARD_HP = {1: 500, 2: 800, 3: 1100}
+HARD_HP = {1: 500, 2: 420, 3: 520, 4: 400, 5: 350}
 STAR_TARGETS = {  # objetivo de tiempo para estrellas, por dificultad
-    "normal": {1: 60.0, 2: 90.0, 3: 120.0},
-    "hard": {1: 120.0, 2: 150.0, 3: 180.0},
+    "normal": {1: 60.0, 2: 90.0, 3: 120.0, 4: 150.0, 5: 180.0},
+    "hard": {1: 120.0, 2: 150.0, 3: 180.0, 4: 210.0, 5: 240.0},
 }
 
 
@@ -178,14 +214,22 @@ def hard_spec(number: int):
     base = spec(number)
     if base is None:
         return None
+    if base.trick.kind == "darkness":
+        hard_trick = BossTrick.darkness(18.0, base.trick.duration)
+    elif base.trick.kind == "mud":
+        hard_trick = BossTrick.mud(14.0, base.trick.count)
+    else:
+        hard_trick = BossTrick.none()
+    hard_line = {4: 3.0, 5: 2.5}.get(number, base.line_interval - 1.0)
     return replace(base, enemy_hp=HARD_HP[number],
                    attack_interval=base.attack_interval - 1.5,
-                   attack_damage=base.attack_damage + 2,
+                   attack_damage=1,
                    rocks_per_attack=base.rocks_per_attack + 1,
                    roots_per_attack=base.roots_per_attack + 2,
-                   line_interval=base.line_interval - 1.0,
+                   line_interval=hard_line,
                    boss_turn_interval=15.0 if base.boss_turn_interval else 0,
-                   difficulty="hard", grace_seconds=HARD_LINE_GRACE_SECONDS)
+                   difficulty="hard", grace_seconds=HARD_LINE_GRACE_SECONDS,
+                   trick=hard_trick)
 
 
 def star_target_seconds(level: int, hard: bool) -> float:
@@ -193,42 +237,137 @@ def star_target_seconds(level: int, hard: bool) -> float:
 
 
 def stars_for(player_hp: int, seconds: float, level: int, hard: bool) -> int:
+    # 0.6.0: player_hp son CORAZONES (0..10): 3 con 7+, 2 con 4+.
     target = star_target_seconds(level, hard)
-    if player_hp >= 70 and seconds <= target * 1.15:
+    if player_hp >= 7 and seconds <= target * 1.15:
         return 3
-    if player_hp >= 40 and seconds <= target * 1.6:
+    if player_hp >= 4 and seconds <= target * 1.6:
         return 2
     return 1
 
 
+class AdventureLoop:
+    """Loop de 55 nodos (0.6.0): jefes en 11/22/33/44/55, resto spawns."""
+    NODE_COUNT = 55
+    BOSS_NODES = [11, 22, 33, 44, 55]
+
+    @staticmethod
+    def spawn_nodes():
+        return [n for n in range(1, 56) if n not in AdventureLoop.BOSS_NODES]
+
+    @staticmethod
+    def is_boss_node(node: int) -> bool:
+        return node in AdventureLoop.BOSS_NODES
+
+    @staticmethod
+    def kind(node: int) -> str:
+        return "boss" if AdventureLoop.is_boss_node(node) else "spawn"
+
+    @staticmethod
+    def segment(node: int) -> int:
+        return max(0, min(4, (node - 1) // 11))
+
+    @staticmethod
+    def boss_level(for_node: int) -> int:
+        return AdventureLoop.segment(for_node) + 1
+
+    @staticmethod
+    def boss_node(for_level: int):
+        return for_level * 11 if 1 <= for_level <= 5 else None
+
+
+@dataclass(frozen=True)
+class ShadowFight:
+    """Pelea contra Sombras del Quebrantador (0.6.0)."""
+    node: int
+    segment: int
+    hard: bool
+    group_size: int
+    hp_per_shadow: tuple
+    line_interval: float
+    attack_interval: float
+    attack_damage: int = 1
+
+    HP_BY_SEGMENT = (60, 80, 100, 100, 100)
+    LINE_BY_SEGMENT = (4.5, 4.25, 4.0, 3.75, 3.5)
+
+    @property
+    def total_hp(self) -> int:
+        return sum(self.hp_per_shadow)
+
+    @staticmethod
+    def split_hp(total: int, count: int) -> tuple:
+        if count <= 0:
+            return ()
+        base, rest = total // count, total % count
+        return tuple(base + 1 if i < rest else base for i in range(count))
+
+    @staticmethod
+    def group_size_for(node: int, hard: bool, roll: float) -> int:
+        if not (1 <= node <= AdventureLoop.NODE_COUNT):
+            return 1
+        if hard:
+            return 3 if roll < 0.30 else 2 if roll < 0.65 else 1
+        return 2 if roll < 0.35 else 1
+
+    @staticmethod
+    def for_node(node: int, hard: bool, group_size: int) -> "ShadowFight":
+        seg = AdventureLoop.segment(node)
+        total = ShadowFight.HP_BY_SEGMENT[seg] * (2 if hard else 1)
+        size = max(1, min(3 if hard else 2, group_size))
+        return ShadowFight(node, seg, hard, size,
+                           ShadowFight.split_hp(total, size),
+                           ShadowFight.LINE_BY_SEGMENT[seg] - (0.5 if hard else 0),
+                           10.5 if hard else 12.0, 1)
+
+    def as_level_spec(self) -> LevelSpec:
+        return LevelSpec(100 + self.node, "Aventura",
+                         "Sombras del Quebrantador" if self.group_size > 1
+                         else "Sombra del Quebrantador",
+                         self.total_hp, self.attack_interval, self.attack_damage,
+                         0, 0, self.line_interval, 0, False,
+                         "hard" if self.hard else "normal",
+                         HARD_LINE_GRACE_SECONDS if self.hard else LINE_GRACE_SECONDS,
+                         ("Sombras en la oscuridad.",),
+                         "Las sombras se deshacen en luz, libres." if self.group_size > 1
+                         else "La sombra se deshace en luz, libre.")
+
+
 @dataclass(frozen=True)
 class DailyChallenge:
-    level: int
+    """0.6.0: spawn aleatorio del loop con regla rara por fecha."""
+    node: int
     rule: str  # rapid_lines | double_gravity | slow_attacks
+
+    @property
+    def level(self) -> int:
+        return AdventureLoop.boss_level(self.node)
 
     @property
     def rule_text(self) -> str:
         return {"rapid_lines": "Líneas rapidísimas hoy",
                 "double_gravity": "Golpes de Gravedad ×2 hoy",
-                "slow_attacks": "El animal ataca más despacio hoy"}[self.rule]
+                "slow_attacks": "La sombra ataca más despacio hoy"}[self.rule]
 
     @staticmethod
     def for_date(day_of_year: int, day_of_month: int) -> "DailyChallenge":
-        level = ((day_of_year - 1) % 3) + 1
+        spawns = AdventureLoop.spawn_nodes()
+        node = spawns[(max(1, day_of_year) - 1) % len(spawns)]
         rule = ("rapid_lines" if day_of_month % 3 == 0 else
                 "double_gravity" if day_of_month % 3 == 1 else "slow_attacks")
-        return DailyChallenge(level, rule)
+        return DailyChallenge(node, rule)
+
+    def spawn_fight(self) -> ShadowFight:
+        fight = ShadowFight.for_node(self.node, False, 1)
+        from dataclasses import replace
+        if self.rule == "rapid_lines":
+            return replace(fight, line_interval=fight.line_interval * 0.65)
+        if self.rule == "slow_attacks":
+            return replace(fight, attack_interval=fight.attack_interval * 1.5)
+        return fight  # double_gravity: el x2 lo aplica la escena al Golpe
 
     def modified_spec(self):
-        from dataclasses import replace
-        base = spec(self.level)
-        if base is None:
-            return None
-        if self.rule == "rapid_lines":
-            return replace(base, line_interval=base.line_interval * 0.65)
-        if self.rule == "slow_attacks":
-            return replace(base, attack_interval=base.attack_interval * 1.5)
-        return base  # double_gravity: el x2 lo aplica la escena al Golpe
+        return self.spawn_fight().as_level_spec()
 
 
 def spec(number: int) -> LevelSpec | None:
@@ -265,7 +404,8 @@ class MatchEffects:
     @staticmethod
     def compute(cleared_types, lane_clears: int, heart_blasts: int,
                 chain: int, gravity_hit: bool,
-                gravity_multiplier_tenths_value: int = 10) -> "MatchEffects":
+                gravity_multiplier_tenths_value: int = 10,
+                cemi_count: int = 0) -> "MatchEffects":
         """Un escalón entero.
 
         ``cleared_types``: tipo de CADA gema cobrada (match + barridas +
@@ -295,6 +435,9 @@ class MatchEffects:
             per_gem = DAMAGE_PER_GEM[t] + (GRAVITY_HIT_PER_GEM if gravity_hit else 0)
             kind = GRAVITY if gravity_hit else (PIERCING if t == 3 else NORMAL)
             packets.append(DamagePacket(t, kind, GEMS, scaled(counts[t] * per_gem)))
+        if cemi_count > 0:
+            # 0.6.0, CEMÍ: 40 perforante fijo por cemí, sin cadena ni multiplicador.
+            packets.append(DamagePacket(5, PIERCING, GEMS, cemi_count * CEMI_DAMAGE))
         if lane_clears > 0:
             packets.append(DamagePacket(
                 None, GRAVITY if gravity_hit else NORMAL, LANE,
@@ -303,11 +446,15 @@ class MatchEffects:
             packets.append(DamagePacket(
                 None, GRAVITY if gravity_hit else HEART, BLAST,
                 scaled(heart_blasts * HEART_BLAST_DAMAGE)))
+        # 0.6.0: el AZUL ya no da escudo; la VERDE da 1 escudo por cada 3
+        # verdes y 1 carga de Corazón por cada 3 verdes; YA NO CURA (heal=0).
         return MatchEffects(
             packets=tuple(packets),
-            shield=counts[1] * SHIELD_PER_BLUE_GEM * k,
-            heal=counts[2] * HEAL_PER_GREEN_GEM * k,
-            heart_charge=counts[3] * CHARGE_PER_GEM * k,
+            shield=(counts[2] * k) // GREEN_GEMS_PER_SHIELD,
+            heal=0,
+            heart_charge=(counts[3] * CHARGE_PER_GEM * k
+                          + (counts[2] * k) // GREEN_GEMS_PER_HEART_CHARGE
+                          + cemi_count * CEMI_HEART_CHARGE),
             gravity_charge=counts[4] * CHARGE_PER_GEM * k,
             gems=len(types),
         )
@@ -318,7 +465,7 @@ class MatchEffects:
         return MatchEffects.compute(
             [c.gem.type for c in step.cleared], step.lane_clears,
             step.heart_blasts, chain, gravity_hit,
-            gravity_multiplier_tenths_value)
+            gravity_multiplier_tenths_value, step.cemi_cleared)
 
 
 @dataclass(frozen=True)
@@ -357,6 +504,33 @@ class AutoHeartEvent:
 
 
 @dataclass
+class ShadowGroup:
+    """0.6.0: HP repartido entre las sombras; el daño pega a la primera
+    viva y el exceso de un paquete no se derrama."""
+    hp: list
+
+    @property
+    def total(self) -> int:
+        return sum(self.hp)
+
+    @property
+    def liberated(self) -> bool:
+        return self.total <= 0
+
+    @property
+    def alive_count(self) -> int:
+        return sum(1 for h in self.hp if h > 0)
+
+    def hurt(self, raw: int, kind: str, boss_shield: bool) -> int:
+        for i, h in enumerate(self.hp):
+            if h > 0:
+                dealt = min(max(0, h), damage_taken(raw, kind, boss_shield))
+                self.hp[i] -= dealt
+                return dealt
+        return 0
+
+
+@dataclass
 class CombatState:
     level: LevelSpec
     player_hp: int = PLAYER_MAX_HP
@@ -364,9 +538,20 @@ class CombatState:
     enemy_hp: int = 0
     heart_charge: int = 0      # SIN tope: el excedente no se pierde
     gravity_charge: int = 0    # tope 9 (x2.5)
+    shadow_group: object = None  # ShadowGroup solo en peleas de sombras
 
     def __post_init__(self):
         self.enemy_hp = self.level.enemy_hp
+
+    @classmethod
+    def from_shadow(cls, fight: "ShadowFight") -> "CombatState":
+        st = cls(fight.as_level_spec())
+        st.shadow_group = ShadowGroup(list(fight.hp_per_shadow))
+        return st
+
+    def restore_full_hearts(self) -> None:
+        """0.6.0: al ganar un nivel se restauran los 10 corazones."""
+        self.player_hp = PLAYER_MAX_HP
 
     @property
     def enemy_max_hp(self):
@@ -397,6 +582,10 @@ class CombatState:
         return crystal_stage(self.enemy_hp, self.enemy_max_hp)
 
     def hurt_enemy(self, raw: int, kind: str) -> int:
+        if self.shadow_group is not None:
+            dealt = self.shadow_group.hurt(raw, kind, self.boss_shield)
+            self.enemy_hp = self.shadow_group.total
+            return dealt
         dealt = min(max(0, self.enemy_hp), damage_taken(raw, kind, self.boss_shield))
         self.enemy_hp -= dealt
         return dealt
@@ -471,17 +660,77 @@ class CombatState:
 
 
 @dataclass
+class BestiaryEntry:
+    level: int
+    name: str
+    trick_line: str
+    fragment_line: str
+    next_hint: str
+    corrupt_image: str = ""   # poseída (siempre visible)
+    healthy_image: str = ""   # sana (solo tras liberar; antes, candado)
+    # 0.6.0, LÍNEA DE INFO (verificada en la web 2026-12-11): un dato
+    # REAL y sencillo por animal. Solo existe en la entrada, y la
+    # entrada solo existe tras liberar (bestiary_entry -> None antes),
+    # así que la escena NO la enseña antes de liberar al animal.
+    info_line: str = ""
+
+    @staticmethod
+    def images_for(level: int):
+        return {1: ("bestiario-juey", "juey-sano"),
+                2: ("bestiario-guaba", "guaba-sana"),
+                3: ("bestiario-culebron", "culebron-sano"),
+                4: ("bestiario-mucaro", "mucaro-sano")}.get(
+            level, ("bestiario-sapo", "sapo-sano"))
+
+    @staticmethod
+    def info_line_for(level: int) -> str:
+        return {1: "Cangrejo de tierra que vive en cuevas que excava "
+                   "en la costa y sale de noche a comer.",
+                2: "Araña látigo inofensiva, sin veneno, que vive en "
+                   "cuevas y palpa la oscuridad con sus patas largas.",
+                3: "Boa endémica de Puerto Rico que crece hasta casi "
+                   "2 metros y caza por constricción, sin veneno.",
+                4: "El único búho endémico de Puerto Rico; caza de "
+                   "noche y su nombre significa «pies desnudos».",
+                5: "El único sapo nativo de Puerto Rico, en peligro "
+                   "de extinción, con crestas marcadas sobre los ojos."}.get(level, "")
+
+    @staticmethod
+    def trick_line_for(level: int) -> str:
+        return {1: "Tira rocas.",
+                2: "Enreda gemas en raíces.",
+                3: "Vira la gravedad y se esconde tras un cristal.",
+                4: "Apaga la luz.",
+                5: "Embarra gemas de lodo."}.get(level, "")
+
+    @staticmethod
+    def next_hint_after(level: int) -> str:
+        return {1: "Algo se enreda entre las raíces, esperando.",
+                2: "Algo respira hondo dentro de la cueva.",
+                3: "De noche, unos ojos se abren en el árbol hueco.",
+                4: "Bajo el lodo, algo espera con la boca llena de barro."}.get(
+            level, "El corazón late entero. Borikén respira.")
+
+
+@dataclass
 class GameProgress:
     liberated: set = field(default_factory=set)
     hard_liberated: set = field(default_factory=set)
-    stars: dict = field(default_factory=dict)  # "nivel-dificultad" -> 1..3
+    stars: dict = field(default_factory=dict)  # "nivel-dificultad" y "nN-dificultad"
     daily_done: set = field(default_factory=set)  # "yyyy-MM-dd"
-    LEVEL_COUNT = 3
+    nodes_liberated: set = field(default_factory=set)       # 1..55, Normal
+    nodes_hard_liberated: set = field(default_factory=set)  # 1..55, Hard
+    shadows_liberated: int = 0  # 0..50
+    LEVEL_COUNT = 5
+    NODE_COUNT = 55
 
     def __post_init__(self):
         self.liberated = {n for n in self.liberated if 1 <= n <= self.LEVEL_COUNT}
         self.hard_liberated = {n for n in self.hard_liberated if 1 <= n <= self.LEVEL_COUNT}
         self.stars = {k: v for k, v in self.stars.items() if 1 <= v <= 3}
+        self.nodes_liberated = {n for n in self.nodes_liberated if 1 <= n <= self.NODE_COUNT}
+        self.nodes_hard_liberated = {n for n in self.nodes_hard_liberated if 1 <= n <= self.NODE_COUNT}
+        self.shadows_liberated = max(0, min(50, self.shadows_liberated))
 
     @staticmethod
     def star_key(level: int, hard: bool) -> str:
@@ -528,4 +777,148 @@ class GameProgress:
         return True
 
     def bestiary_unlocked(self, level: int) -> bool:
-        return level in self.liberated
+        node = AdventureLoop.boss_node(level)
+        return node is not None and node in self.nodes_liberated
+
+    def bestiary_entry(self, level: int):
+        if not self.bestiary_unlocked(level):
+            return None
+        level_spec = spec(level)
+        if level_spec is None:
+            return None
+        corrupt, healthy = BestiaryEntry.images_for(level)
+        return BestiaryEntry(level, level_spec.enemy,
+                             BestiaryEntry.trick_line_for(level),
+                             f"Fragmento {level} de 5",
+                             BestiaryEntry.next_hint_after(level),
+                             corrupt, healthy,
+                             BestiaryEntry.info_line_for(level))
+
+    # -- Nodos 0.6.0 --
+    def can_play_node(self, node: int) -> bool:
+        if not (1 <= node <= self.NODE_COUNT):
+            return False
+        return node == 1 or (node - 1) in self.nodes_liberated
+
+    def is_node_liberated(self, node: int) -> bool:
+        return node in self.nodes_liberated
+
+    def can_play_hard_node(self, node: int) -> bool:
+        if not (1 <= node <= self.NODE_COUNT):
+            return False
+        return node in self.nodes_liberated
+
+    def is_node_hard_liberated(self, node: int) -> bool:
+        return node in self.nodes_hard_liberated
+
+    def liberate_node(self, node: int) -> bool:
+        if not (1 <= node <= self.NODE_COUNT) or node in self.nodes_liberated:
+            return False
+        self.nodes_liberated.add(node)
+        if AdventureLoop.is_boss_node(node):
+            self.liberated.add(AdventureLoop.boss_level(node))
+        return True
+
+    def liberate_hard_node(self, node: int) -> bool:
+        if not (1 <= node <= self.NODE_COUNT) or node in self.nodes_hard_liberated:
+            return False
+        self.nodes_hard_liberated.add(node)
+        if AdventureLoop.is_boss_node(node):
+            self.hard_liberated.add(AdventureLoop.boss_level(node))
+        return True
+
+    @staticmethod
+    def node_star_key(node: int, hard: bool) -> str:
+        return f"n{node}-{'hard' if hard else 'normal'}"
+
+    def node_stars_for(self, node: int, hard: bool) -> int:
+        return self.stars.get(self.node_star_key(node, hard), 0)
+
+    def record_node_stars(self, node: int, hard: bool, new_stars: int) -> None:
+        key = self.node_star_key(node, hard)
+        self.stars[key] = max(self.stars.get(key, 0), min(3, max(1, new_stars)))
+
+    def add_shadows_liberated(self, count: int) -> int:
+        self.shadows_liberated = max(0, min(50, self.shadows_liberated + max(0, count)))
+        return self.shadows_liberated
+
+    @property
+    def shadows_freed_text(self) -> str:
+        return f"Sombras liberadas: {self.shadows_liberated}/50"
+
+    @property
+    def all_nodes_liberated(self) -> bool:
+        return len(self.nodes_liberated) >= self.NODE_COUNT
+
+
+# --- Claves de UserDefaults y borrado (0.6.0) ---
+class GameKeys:
+    LIBERATED = "borikenLiberados"
+    HARD_LIBERATED = "borikenHardLiberados"
+    STARS = "borikenEstrellas"
+    DAILY = "borikenDaily"
+    NODES = "borikenNodos"
+    NODES_HARD = "borikenNodosHard"
+    SHADOWS = "borikenSombras"
+    MINA_RECORD = "record"
+    MINA_RECORD_CHAIN = "recordCadena"
+    SOUND = "sonido"
+    HAPTICS = "vibracion"
+    SENSITIVITY = "sensibilidadAlta"
+    DEVELOPER_UNLOCKED = "borikenDevUnlocked"
+    # Borrado normal: progreso, sin récord de Mina ni ajustes.
+    NORMAL_WIPE_KEYS = [LIBERATED, HARD_LIBERATED, STARS, DAILY,
+                        NODES, NODES_HARD, SHADOWS]
+    # Borrado de desarrollador: TODO, incluido récord y ajustes.
+    ALL_KEYS = [LIBERATED, HARD_LIBERATED, STARS, DAILY,
+                NODES, NODES_HARD, SHADOWS,
+                MINA_RECORD, MINA_RECORD_CHAIN,
+                SOUND, HAPTICS, SENSITIVITY, DEVELOPER_UNLOCKED]
+
+
+@dataclass
+class DeveloperLock:
+    """Opción Desarrollador: se desbloquea tecleando el código en Ajustes.
+    El código solo vive aquí, en el Swift y en las pruebas: nunca en un
+    texto visible del juego ni en el README."""
+    CODE = "2860"
+    CODE_LENGTH = 4
+    unlocked: bool = False
+    buffer: str = ""
+
+    def enter_digit(self, digit: str) -> bool:
+        if self.unlocked or not digit.isdigit() or len(digit) != 1:
+            return self.unlocked
+        self.buffer += digit
+        if len(self.buffer) < self.CODE_LENGTH:
+            return False
+        ok = self.buffer == self.CODE
+        self.buffer = ""
+        if ok:
+            self.unlocked = True
+        return ok
+
+    def enter_digits(self, digits: str) -> bool:
+        ok = False
+        for d in digits:
+            ok = self.enter_digit(d) or ok
+        return ok
+
+    def lock(self) -> None:
+        self.unlocked = False
+        self.buffer = ""
+
+
+class DeveloperWipe:
+    CONFIRMATION_TEXT = ("¿Seguro? Se borra todo: niveles, estrellas, fragmentos, "
+                         "Bestiario y récord de Mina Libre")
+    KEYS_TO_DELETE = GameKeys.ALL_KEYS
+
+    @staticmethod
+    def wipe(store: dict) -> list:
+        """Borra TODAS las claves del juego de un almacén (dict que espeja
+        UserDefaults) y devuelve las claves borradas."""
+        deleted = [k for k in GameKeys.ALL_KEYS if k in store]
+        for k in deleted:
+            del store[k]
+        return deleted
