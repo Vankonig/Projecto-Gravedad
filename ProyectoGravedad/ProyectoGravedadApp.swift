@@ -38,8 +38,15 @@ struct GameContainerView: UIViewControllerRepresentable {
 
 final class GameViewController: UIViewController {
 
+    private var didPresentScene = false
+
     override func loadView() {
-        view = SKView()
+        // OJO (lección del crash de Cluck or Die Alpha 2): un SKView sin
+        // frame nace con bounds CERO, y con .resizeFill SpriteKit encoge
+        // la escena a 0x0 al presentarla. Aquí eso dejaba el tablero en
+        // (0,0) y la pantalla inutilizable. La vista nace con tamaño real
+        // y la escena solo se presenta cuando hay bounds de verdad.
+        view = SKView(frame: UIScreen.main.bounds)
     }
 
     override var prefersStatusBarHidden: Bool { true }
@@ -59,7 +66,21 @@ final class GameViewController: UIViewController {
         skView.isMultipleTouchEnabled = false   // un dedo: deslizar gemas
         skView.shouldCullNonVisibleNodes = true
 
-        let scene = GameScene(size: UIScreen.main.bounds.size)
+        presentGameIfNeeded()
+    }
+
+    override func viewDidLayoutSubviews() {
+        super.viewDidLayoutSubviews()
+        presentGameIfNeeded()
+    }
+
+    private func presentGameIfNeeded() {
+        if didPresentScene { return }
+        guard let skView = view as? SKView else { return }
+        let bounds = skView.bounds.size
+        if bounds.width < 100 || bounds.height < 100 { return }
+        didPresentScene = true
+        let scene = GameScene(size: bounds)
         scene.scaleMode = .resizeFill
         skView.presentScene(scene)
     }

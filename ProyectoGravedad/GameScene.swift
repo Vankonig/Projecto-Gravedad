@@ -64,6 +64,11 @@ final class GameScene: SKScene {
     private let effectsLayer = SKNode()
     private let hudNode = SKNode()                // rota para leerse derecho
     private var overlay: SKNode?
+    private var backgroundNode: SKSpriteNode?
+    private var panelNode: SKSpriteNode?
+    private var frameNode: SKShapeNode?
+    private var cellNodes: [(Pos, SKShapeNode)] = []
+    private var didBuildLayout = false
     private var nodesByID: [Int: SKSpriteNode] = [:]
     private var gravityEdge = SKSpriteNode(color: .systemYellow, size: CGSize(width: 10, height: 6))
 
@@ -110,6 +115,12 @@ final class GameScene: SKScene {
 
     override func didMove(to view: SKView) {
         super.didMove(to: view)
+        if didBuildLayout { return }
+        // Última línea de defensa: nunca construir layout con tamaño cero.
+        if size.width < 100 || size.height < 100 {
+            size = UIScreen.main.bounds.size
+        }
+        didBuildLayout = true
         backgroundColor = UIColor(red: 0.04, green: 0.03, blue: 0.08, alpha: 1.0)
 
         let defaults = UserDefaults.standard
@@ -121,10 +132,7 @@ final class GameScene: SKScene {
         // Tablero fijo al centro del aparato. El ancho manda: tienen que
         // quedar márgenes laterales para el HUD cuando la gravedad es de
         // lado (ahí el "arriba" del jugador es un borde lateral estrecho).
-        cell = min((size.width - 88) / CGFloat(Board.cols),
-                   (size.height - 240) / CGFloat(Board.rows))
-        cell = max(40, min(58, cell))
-        boardCenter = CGPoint(x: size.width / 2, y: size.height / 2)
+        updateBoardMetrics()
 
         buildBackground()
         buildBoardFurniture()
@@ -142,13 +150,65 @@ final class GameScene: SKScene {
         showSplash()
     }
 
+    private func updateBoardMetrics() {
+        let raw = min((size.width - 88) / CGFloat(Board.cols),
+                      (size.height - 240) / CGFloat(Board.rows))
+        // Clamp duro: ningún tamaño derivado cero/negativo llega a un nodo.
+        cell = max(40, min(58, raw.isFinite ? raw : 40))
+        boardCenter = CGPoint(x: size.width / 2, y: size.height / 2)
+    }
+
+    override func didChangeSize(_ oldSize: CGSize) {
+        super.didChangeSize(oldSize)
+        guard didBuildLayout, size.width >= 100, size.height >= 100,
+              size != oldSize else { return }
+        // Recolocar lo esencial sin tocar tablero lógico ni partida.
+        updateBoardMetrics()
+        if let bg = backgroundNode {
+            let tex = bg.texture?.size() ?? size
+            let tw = max(1, tex.width), th = max(1, tex.height)
+            let scale = max(size.width / tw, size.height / th)
+            bg.size = CGSize(width: max(1, tw * scale), height: max(1, th * scale))
+            bg.position = boardCenter
+        }
+        let w = cell * CGFloat(Board.cols), h = cell * CGFloat(Board.rows)
+        panelNode?.size = CGSize(width: w + 28, height: h + 28)
+        panelNode?.position = boardCenter
+        frameNode?.path = CGPath(roundedRect: CGRect(x: -(w + 28) / 2, y: -(h + 28) / 2,
+                                                     width: w + 28, height: h + 28),
+                                 cornerWidth: 18, cornerHeight: 18, transform: nil)
+        frameNode?.position = boardCenter
+        let side = max(10, cell - 5)
+        for (pos, node) in cellNodes {
+            node.path = CGPath(roundedRect: CGRect(x: -side / 2, y: -side / 2,
+                                                   width: side, height: side),
+                               cornerWidth: 9, cornerHeight: 9, transform: nil)
+            node.position = cellCenter(pos)
+        }
+        for entry in board.allGems {
+            if let node = nodesByID[entry.gem.id] {
+                node.removeAllActions()
+                node.setScale(1)
+                node.alpha = 1
+                node.size = CGSize(width: max(10, cell * 0.96), height: max(10, cell * 0.96))
+                node.position = cellCenter(entry.pos)
+            }
+        }
+        hudNode.position = boardCenter
+        overlay?.position = boardCenter
+        placeHUD(animated: false)
+        updateGravityEdge()
+    }
+
     private func buildBackground() {
         let bg = SKSpriteNode(imageNamed: "background")
         let tex = bg.texture?.size() ?? size
-        let scale = max(size.width / tex.width, size.height / tex.height)
-        bg.size = CGSize(width: tex.width * scale, height: tex.height * scale)
+        let tw = max(1, tex.width), th = max(1, tex.height)
+        let scale = max(size.width / tw, size.height / th)
+        bg.size = CGSize(width: max(1, tw * scale), height: max(1, th * scale))
         bg.position = CGPoint(x: size.width / 2, y: size.height / 2)
         bg.zPosition = -10
+        backgroundNode = bg
         addChild(bg)
     }
 
@@ -160,16 +220,19 @@ final class GameScene: SKScene {
         panel.size = CGSize(width: w + 28, height: h + 28)
         panel.position = boardCenter
         panel.zPosition = 0
+        panelNode = panel
         addChild(panel)
 
         for y in 0..<Board.rows {
             for x in 0..<Board.cols {
-                let c = SKShapeNode(rectOf: CGSize(width: cell - 5, height: cell - 5), cornerRadius: 9)
+                let side = max(10, cell - 5)
+                let c = SKShapeNode(rectOf: CGSize(width: side, height: side), cornerRadius: 9)
                 c.fillColor = UIColor.black.withAlphaComponent(0.38)
                 c.strokeColor = UIColor.white.withAlphaComponent(0.07)
                 c.lineWidth = 1
                 c.position = cellCenter(Pos(x: x, y: y))
                 c.zPosition = 1
+                cellNodes.append((Pos(x: x, y: y), c))
                 addChild(c)
             }
         }
@@ -180,6 +243,7 @@ final class GameScene: SKScene {
         frame.lineWidth = 2
         frame.position = boardCenter
         frame.zPosition = 2
+        frameNode = frame
         addChild(frame)
 
         gravityEdge.zPosition = 3
@@ -566,12 +630,15 @@ final class GameScene: SKScene {
         gravityEdge.alpha = 1
 
         // Cuatro líneas de arranque, sin matches ya hechos.
-        repeat {
+        // Acotado: en la práctica sale en pocos intentos; si el azar se
+        // pusiera imposible, mejor arrancar con un match que colgarse.
+        for _ in 0..<200 {
             board = Board()
             for _ in 0..<4 {
                 _ = board.insertLine(gravity: .down, types: randomLineTypes(count: Board.cols))
             }
-        } while !board.findMatches().isEmpty
+            if board.findMatches().isEmpty { break }
+        }
 
         state = .playing
         busy = true
@@ -613,7 +680,7 @@ final class GameScene: SKScene {
     private func ensureNode(for gem: Gem, spawn: CGPoint) -> SKSpriteNode {
         if let node = nodesByID[gem.id] { return node }
         let node = SKSpriteNode(imageNamed: "gem\(gem.type)")
-        node.size = CGSize(width: cell * 0.96, height: cell * 0.96)
+        node.size = CGSize(width: max(10, cell * 0.96), height: max(10, cell * 0.96))
         node.position = spawn
         node.color = .white
         node.colorBlendFactor = 0
