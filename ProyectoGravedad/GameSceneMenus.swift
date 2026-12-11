@@ -236,8 +236,8 @@ extension GameScene {
         let nombre = makeLabel("CAONA", size: 24, color: gold, display: true)
         nombre.position = CGPoint(x: 16, y: 290)
         node.addChild(nombre)
-        let rol = makeLabel("La que cose el corazón", size: 14, heavy: false,
-                            color: ink.withAlphaComponent(0.85))
+        let rol = makeLabel("La que cose el corazón", size: 14,
+                            color: ink.withAlphaComponent(0.85), heavy: false)
         rol.position = CGPoint(x: 16, y: 260)
         node.addChild(rol)
         fragmentRow(into: node, at: CGPoint(x: 16, y: 226), size: 28)
