@@ -8,6 +8,15 @@ import UIKit
 // guanín, ciba, jagüey, coquí, juey, guabá, culebrón. Sin protagonista con
 // nombre, sin palabras inventadas y sin matar animales: se liberan.
 
+/// INTERRUPTOR DEL SPLASH (0.3.0). William pidió quitar el splash de
+/// Vankonig Studios "por el momento": el juego abre directo al título.
+/// El splash sigue entero en `showSplash()` aquí abajo, dormido. Para
+/// traerlo de vuelta cuando William lo pida: `true` y ya — el arranque
+/// (GameScene.didMove) y el toque para saltarlo siguen conectados.
+enum Arranque {
+    static let splashVankonigActivo = false
+}
+
 extension GameScene {
 
     /// El mobiliario del tablero se esconde en título y mapa para que el
@@ -21,13 +30,28 @@ extension GameScene {
 
     func makeMenuPanel(width: CGFloat, height: CGFloat) -> SKShapeNode {
         let panel = SKShapeNode(rectOf: CGSize(width: width, height: height), cornerRadius: 22)
-        panel.fillColor = UIColor(red: 0.08, green: 0.07, blue: 0.16, alpha: 0.97)
-        panel.strokeColor = gold.withAlphaComponent(0.7)
-        panel.lineWidth = 1.5
+        panel.fillColor = UIColor(red: 0.08, green: 0.07, blue: 0.15, alpha: 0.97)
+        panel.strokeColor = gold.withAlphaComponent(0.8)
+        panel.lineWidth = 2
+        // Filo interior de luz tallada, como los botones.
+        let filo = SKShapeNode(rectOf: CGSize(width: max(10, width - 10),
+                                              height: max(10, height - 10)),
+                               cornerRadius: 18)
+        filo.fillColor = .clear
+        filo.strokeColor = UIColor.white.withAlphaComponent(0.10)
+        filo.lineWidth = 1
+        panel.addChild(filo)
+        let sombra = SKShapeNode(rectOf: CGSize(width: width, height: height),
+                                 cornerRadius: 22)
+        sombra.fillColor = piedraSombra
+        sombra.strokeColor = .clear
+        sombra.position = CGPoint(x: 0, y: -5)
+        sombra.zPosition = -1
+        panel.addChild(sombra)
         return panel
     }
 
-    // MARK: - Splash y título
+    // MARK: - Splash (dormido en la 0.3.0, ver Arranque) y título
 
     func showSplash() {
         state = .splash
@@ -65,21 +89,23 @@ extension GameScene {
         SoundEngine.shared.play("coqui", volume: 0.45)   // un coquí, bajito
         let node = makeOverlay(dim: 0.30)
         node.zRotation = 0
+        addFireflies(to: node)
         let half = size.height / 2
 
         let heart = safeSprite("heart", fallback: gemColor(0))
         heart.size = CGSize(width: 104, height: 104)
         heart.position = CGPoint(x: 0, y: half * 0.74)
-        heart.run(SKAction.repeatForever(SKAction.sequence([
-            SKAction.scale(to: 1.06, duration: 0.9),
-            SKAction.scale(to: 1.0, duration: 0.9),
-        ])))
+        let late = SKAction.scale(to: 1.07, duration: 0.42)
+        late.timingMode = .easeOut
+        let calma = SKAction.scale(to: 1.0, duration: 1.1)
+        calma.timingMode = .easeInEaseOut
+        heart.run(SKAction.repeatForever(SKAction.sequence([late, calma])))
         node.addChild(heart)
 
-        let title = makeLabel("BORIKÉN", size: 56, color: gold)
+        let title = makeLabel("BORIKÉN", size: 54, color: gold, display: true)
         title.position = CGPoint(x: 0, y: half * 0.50)
         node.addChild(title)
-        let sub = makeLabel("El Corazón Roto", size: 25)
+        let sub = makeLabel("El Corazón Roto", size: 24, display: true)
         sub.position = CGPoint(x: 0, y: half * 0.50 - 50)
         node.addChild(sub)
         let line = makeLabel("El corazón de cuarzo se partió y los fragmentos tienen a los animales poseídos. Libéralos virando el mundo.",
@@ -109,7 +135,7 @@ extension GameScene {
         hint.position = CGPoint(x: 0, y: -half * 0.16 - 140)
         node.addChild(hint)
 
-        let beta = makeLabel("beta 0.2.0 · 3 niveles · Vankonig Studios", size: 13,
+        let beta = makeLabel("beta 0.3.0 · 3 niveles · Vankonig Studios", size: 13,
                              color: ink.withAlphaComponent(0.65), heavy: false)
         beta.position = CGPoint(x: 0, y: -half + 34)
         node.addChild(beta)
@@ -127,11 +153,15 @@ extension GameScene {
         resetOrientation()
         setBoardVisible(false)
         setBackground("bg_map")
-        let node = makeOverlay(dim: 0.26)
+        // 0.3.0: el mapa nuevo es de día (verde y vereda clara); con el
+        // velo viejo de 0.26 el oro y la tinta peleaban con el fondo.
+        // 0.38 + la sombra que ya trae makeLabel se lee sin apagar el arte.
+        let node = makeOverlay(dim: 0.38)
         node.zRotation = 0
+        addFireflies(to: node)
         let half = size.height / 2
 
-        let title = makeLabel("BORIKÉN", size: 34, color: gold)
+        let title = makeLabel("BORIKÉN", size: 33, color: gold, display: true)
         title.position = CGPoint(x: 0, y: half - 76)
         node.addChild(title)
         let sub = makeLabel(progress.allLiberated
@@ -141,16 +171,35 @@ extension GameScene {
         sub.position = CGPoint(x: 0, y: half - 112)
         node.addChild(sub)
 
-        // La vereda: del jagüey a la ceiba, y de la ceiba a la cueva.
-        let spots = [CGPoint(x: -88, y: -half * 0.37),
-                     CGPoint(x: 86, y: -half * 0.02),
-                     CGPoint(x: -66, y: half * 0.40)]
+        // La vereda, EN EL ORDEN DEL ARTE NUEVO (0.3.0): bg_map baja
+        // catarata y jagüey arriba -> la ceiba al centro -> la cueva
+        // abajo, así que el juey va ARRIBA y el culebrón ABAJO (la 0.2.0
+        // los tenía al revés porque su mapa subía). Colocados mirando el
+        // arte real, sin tapar el sitio que nombran: el juey sobre la
+        // vereda que baja del jagüey, a la izquierda; el guabá a la
+        // derecha del tronco, con las raíces de la ceiba a la vista; el
+        // culebrón a la izquierda de la boca, con la cueva encendida al
+        // lado. En 390x844 los centros caen a 205 / 408 / 642 pt desde
+        // arriba: título y subtítulo quedan libres (acaban ~132 aun con
+        // el subtítulo de dos líneas), las etiquetas del culebrón acaban
+        // ~760 y el botón de título empieza en 777. Los topes de ±200
+        // son para iPhones cortos (375x667: 200 / 323 / 467), donde la
+        // fracción sola metería el primer anillo en el subtítulo y las
+        // etiquetas del tercero en el botón; el zigzag en x es lo que
+        // evita que etiquetas y anillos vecinos se pisen en corto.
+        // La línea de puntos, las etiquetas, el candado y el tacto salen
+        // todos de `spots` y del nodo, así que se mueven con esto.
+        let spots = [CGPoint(x: -82, y: min(half * 0.514, half - 200)),
+                     CGPoint(x: 88, y: half * 0.033),
+                     CGPoint(x: -60, y: max(-half * 0.521, -half + 200))]
         for i in 0..<2 {
             for step in 1...7 {
                 let f = CGFloat(step) / 8
                 let dot = SKShapeNode(circleOfRadius: 3.5)
-                dot.fillColor = gold.withAlphaComponent(0.75)
-                dot.strokeColor = .clear
+                dot.fillColor = gold.withAlphaComponent(0.90)
+                // Halo oscuro: oro solo se perdía sobre la vereda clara.
+                dot.strokeColor = UIColor.black.withAlphaComponent(0.45)
+                dot.lineWidth = 1.5
                 dot.position = CGPoint(
                     x: spots[i].x + (spots[i + 1].x - spots[i].x) * f,
                     y: spots[i].y + (spots[i + 1].y - spots[i].y) * f)

@@ -12,6 +12,7 @@ final class SoundEngine {
     var enabled = true
     private var active: [AVAudioPlayer] = []
     private var ambience: AVAudioPlayer?
+    private var dataCache: [String: Data] = [:]   // 0.3.0: el wav se lee del disco una vez
 
     private init() {
         // .ambient: respeta el interruptor de silencio y no pelea con
@@ -23,8 +24,15 @@ final class SoundEngine {
     func play(_ name: String, volume: Float = 0.9) {
         guard enabled else { return }
         active.removeAll { !$0.isPlaying }
-        guard let url = Bundle.main.url(forResource: name, withExtension: "wav") else { return }
-        guard let player = try? AVAudioPlayer(contentsOf: url) else { return }
+        // Crear el player desde archivo en cada match era lectura de
+        // disco en el peor momento; desde Data en memoria, no.
+        if dataCache[name] == nil {
+            guard let url = Bundle.main.url(forResource: name, withExtension: "wav"),
+                  let data = try? Data(contentsOf: url) else { return }
+            dataCache[name] = data
+        }
+        guard let data = dataCache[name],
+              let player = try? AVAudioPlayer(data: data) else { return }
         player.volume = volume
         player.prepareToPlay()
         player.play()

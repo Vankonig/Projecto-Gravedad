@@ -52,8 +52,22 @@ extension GameScene {
         enemyCard.zPosition = 0
         combatNode.addChild(enemyCard)
 
-        enemyPortrait.zPosition = 2
-        combatNode.addChild(enemyPortrait)
+        enemyPortraitWrap.zPosition = 2
+        enemyPortraitWrap.addChild(enemyReactNode)
+        enemyReactNode.addChild(enemyPortrait)
+        combatNode.addChild(enemyPortraitWrap)
+        // Idle: respira. Solo escala Y un 2.5% y X un 1%, lento; vive en
+        // el retrato para no pelear con el layout ni con los golpes.
+        let inhala = SKAction.group([
+            SKAction.scaleY(to: 1.025, duration: 1.5),
+            SKAction.scaleX(to: 1.01, duration: 1.5),
+        ])
+        let exhala = SKAction.group([
+            SKAction.scaleY(to: 1.0, duration: 1.7),
+            SKAction.scaleX(to: 1.0, duration: 1.7),
+        ])
+        enemyPortrait.run(SKAction.repeatForever(SKAction.sequence([inhala, exhala])),
+                          withKey: "respira")
 
         configCombatLabel(enemyNameLabel, size: 18, color: gold)
         enemyNameLabel.numberOfLines = 0
@@ -71,10 +85,16 @@ extension GameScene {
         for (bg, fill) in [(enemyHPBG, enemyHPFill), (attackBG, attackFill),
                            (playerHPBG, playerHPFill)] {
             bg.zPosition = 2
+            bg.color = UIColor(red: 0.07, green: 0.06, blue: 0.10, alpha: 0.95)
             fill.zPosition = 3
             fill.anchorPoint = CGPoint(x: 0, y: 0.5)
             combatNode.addChild(bg)
             combatNode.addChild(fill)
+        }
+        for ghost in [enemyHPGhost, playerHPGhost] {
+            ghost.zPosition = 2.5   // entre el fondo y la vida de verdad
+            ghost.anchorPoint = CGPoint(x: 0, y: 0.5)
+            combatNode.addChild(ghost)
         }
 
         heartPowerBtn = makePowerButton(name: "btnHeartPower", icon: "heart",
@@ -100,10 +120,20 @@ extension GameScene {
         node.zPosition = 4
         bg.path = CGPath(roundedRect: CGRect(x: -44, y: -41, width: 88, height: 82),
                          cornerWidth: 16, cornerHeight: 16, transform: nil)
-        bg.fillColor = UIColor(red: 0.10, green: 0.08, blue: 0.20, alpha: 0.94)
+        bg.fillColor = piedra
         bg.strokeColor = ink.withAlphaComponent(0.35)
         bg.lineWidth = 1.5
+        let sombra = SKShapeNode(rectOf: CGSize(width: 88, height: 82), cornerRadius: 16)
+        sombra.fillColor = piedraSombra
+        sombra.strokeColor = .clear
+        sombra.position = CGPoint(x: 0, y: -3)
+        node.addChild(sombra)
         node.addChild(bg)
+        let filo = SKShapeNode(rectOf: CGSize(width: 81, height: 75), cornerRadius: 13)
+        filo.fillColor = .clear
+        filo.strokeColor = UIColor.white.withAlphaComponent(0.12)
+        filo.lineWidth = 1
+        node.addChild(filo)
         let sprite = safeSprite(icon, fallback: fallback)
         sprite.size = CGSize(width: 40, height: 40)
         sprite.position = CGPoint(x: 0, y: 15)
@@ -157,12 +187,45 @@ extension GameScene {
     }
 
     func layoutBar(_ bg: SKSpriteNode, _ fill: SKSpriteNode, center: CGPoint,
-                   width: CGFloat, height: CGFloat, animated: Bool) {
+                   width: CGFloat, height: CGFloat, animated: Bool,
+                   ghost: SKSpriteNode? = nil) {
         let w = max(30, width)
         bg.size = CGSize(width: w, height: height)
         fill.size = CGSize(width: w, height: height)
         moveHUD(bg, to: center, animated: animated)
         moveHUD(fill, to: CGPoint(x: center.x - w / 2, y: center.y), animated: animated)
+        if let ghost = ghost {
+            ghost.size = CGSize(width: w, height: height)
+            moveHUD(ghost, to: CGPoint(x: center.x - w / 2, y: center.y), animated: animated)
+        }
+    }
+
+    /// Una barra que se mueve como barra de juego: el relleno llega en
+    /// 0.22 s y el fantasma de daño se queda 0.35 s enseñando lo que
+    /// acabas de quitar antes de encogerse. Curar no deja fantasma.
+    /// Llaves fijas: dos golpes seguidos no dejan acciones peleando, y el
+    /// estado final es siempre la fracción lógica.
+    func setBar(_ fill: SKSpriteNode, ghost: SKSpriteNode? = nil, to fraction: CGFloat) {
+        let f = min(1, max(0, fraction.isFinite ? fraction : 0))
+        let llega = SKAction.scaleX(to: f, duration: 0.22)
+        llega.timingMode = .easeOut
+        fill.run(llega, withKey: "barra")
+        guard let ghost = ghost else { return }
+        if f >= ghost.xScale - 0.001 {
+            ghost.removeAction(forKey: "fantasma")
+            ghost.xScale = f
+        } else {
+            let encoge = SKAction.scaleX(to: f, duration: 0.40)
+            encoge.timingMode = .easeInEaseOut
+            ghost.run(SKAction.sequence([SKAction.wait(forDuration: 0.35), encoge]),
+                      withKey: "fantasma")
+        }
+    }
+
+    /// SKLabelNode regenera su textura al tocar `text`: en el camino de
+    /// cada frame solo se escribe si cambió de verdad.
+    func setText(_ label: SKLabelNode, _ text: String) {
+        if label.text != text { label.text = text }
     }
 
     func placeCombatHUD(animated: Bool) {
@@ -196,9 +259,9 @@ extension GameScene {
                              animated: Bool) {
         let zoneH = max(80, (playerH - panelD) / 2)
         let mTop = max(10, ins.top + 6)
-        let cardH = max(84, min(166, zoneH - 20 - mTop))
+        let cardH = max(84, min(176, zoneH - 14 - mTop))
         let cardW = min(playerW - 24, 360)
-        let cardY = panelD / 2 + 20 + cardH / 2
+        let cardY = panelD / 2 + 14 + cardH / 2
 
         enemyCard.path = CGPath(roundedRect: CGRect(x: -cardW / 2, y: -cardH / 2,
                                                     width: cardW, height: cardH),
@@ -206,10 +269,10 @@ extension GameScene {
         moveHUD(enemyCard, to: CGPoint(x: 0, y: cardY), animated: animated)
 
         // Retrato a la izquierda, datos a la derecha.
-        let portrait = max(56, min(142, cardH - 20))
+        let portrait = max(56, min(158, cardH - 12))   // 0.3.0: más animal, misma tarjeta
         enemyPortrait.size = CGSize(width: portrait, height: portrait)
         let portraitX = -cardW / 2 + 12 + portrait / 2
-        moveHUD(enemyPortrait, to: CGPoint(x: portraitX, y: cardY), animated: animated)
+        moveHUD(enemyPortraitWrap, to: CGPoint(x: portraitX, y: cardY), animated: animated)
         let rightX0 = portraitX + portrait / 2 + 14
         let rightW = max(90, cardW / 2 - 12 - rightX0)
         let rightX = rightX0 + rightW / 2
@@ -218,7 +281,7 @@ extension GameScene {
         enemyNameLabel.fontSize = cardH < 110 ? 16 : 19
         moveHUD(enemyNameLabel, to: CGPoint(x: rightX, y: cardY + cardH * 0.33), animated: animated)
         layoutBar(enemyHPBG, enemyHPFill, center: CGPoint(x: rightX, y: cardY + cardH * 0.12),
-                  width: rightW, height: 15, animated: animated)
+                  width: rightW, height: 15, animated: animated, ghost: enemyHPGhost)
         moveHUD(enemyHPLabel, to: CGPoint(x: rightX, y: cardY + cardH * 0.12), animated: animated)
         layoutBar(attackBG, attackFill, center: CGPoint(x: rightX, y: cardY - cardH * 0.04),
                   width: rightW, height: 7, animated: animated)
@@ -229,7 +292,7 @@ extension GameScene {
         // manos — ↺, Corazón, Gravedad, ↻ — con la pausa en la esquina.
         let hpY = -panelD / 2 - 27
         layoutBar(playerHPBG, playerHPFill, center: CGPoint(x: -52, y: hpY),
-                  width: 182, height: 16, animated: animated)
+                  width: 182, height: 16, animated: animated, ghost: playerHPGhost)
         moveHUD(playerHPLabel, to: CGPoint(x: -52, y: hpY), animated: animated)
         moveHUD(shieldLabel, to: CGPoint(x: 86, y: hpY), animated: animated)
         moveHUD(btnPause, to: CGPoint(x: playerW / 2 - 30, y: hpY), animated: animated)
@@ -257,10 +320,10 @@ extension GameScene {
                                 cornerWidth: 18, cornerHeight: 18, transform: nil)
         moveHUD(enemyCard, to: CGPoint(x: cardX, y: 0), animated: animated)
 
-        let portrait = max(70, min(152, cardW - 18))
+        let portrait = max(70, min(168, cardW - 10))
         enemyPortrait.size = CGSize(width: portrait, height: portrait)
         var y = cardH / 2 - 12 - portrait / 2
-        moveHUD(enemyPortrait, to: CGPoint(x: cardX, y: y), animated: animated)
+        moveHUD(enemyPortraitWrap, to: CGPoint(x: cardX, y: y), animated: animated)
         enemyNameLabel.preferredMaxLayoutWidth = cardW - 12
         bossLabel.preferredMaxLayoutWidth = cardW - 12
         enemyNameLabel.fontSize = 17
@@ -268,7 +331,7 @@ extension GameScene {
         moveHUD(enemyNameLabel, to: CGPoint(x: cardX, y: y), animated: animated)
         y -= 30
         layoutBar(enemyHPBG, enemyHPFill, center: CGPoint(x: cardX, y: y),
-                  width: cardW - 20, height: 15, animated: animated)
+                  width: cardW - 20, height: 15, animated: animated, ghost: enemyHPGhost)
         moveHUD(enemyHPLabel, to: CGPoint(x: cardX, y: y), animated: animated)
         y -= 24
         layoutBar(attackBG, attackFill, center: CGPoint(x: cardX, y: y),
@@ -284,7 +347,7 @@ extension GameScene {
         let x = panelW / 2 + 12 + contentW / 2
         let topY = playerH / 2 - 34
         layoutBar(playerHPBG, playerHPFill, center: CGPoint(x: x, y: topY),
-                  width: contentW - 6, height: 16, animated: animated)
+                  width: contentW - 6, height: 16, animated: animated, ghost: playerHPGhost)
         moveHUD(playerHPLabel, to: CGPoint(x: x, y: topY), animated: animated)
         moveHUD(shieldLabel, to: CGPoint(x: x, y: topY - 27), animated: animated)
         moveHUD(heartPowerBtn, to: CGPoint(x: x, y: 62), animated: animated)
@@ -301,9 +364,11 @@ extension GameScene {
     func updateCombatHUD() {
         guard let c = combat, let spec = levelSpec else { return }
         enemyNameLabel.text = spec.enemy
-        enemyHPFill.xScale = CGFloat(max(0, c.enemyHP)) / CGFloat(max(1, c.enemyMaxHP))
+        setBar(enemyHPFill, ghost: enemyHPGhost,
+               to: CGFloat(max(0, c.enemyHP)) / CGFloat(max(1, c.enemyMaxHP)))
         enemyHPLabel.text = "\(max(0, c.enemyHP)) / \(c.enemyMaxHP)"
-        playerHPFill.xScale = CGFloat(max(0, c.playerHP)) / CGFloat(CombatBalance.playerMaxHP)
+        setBar(playerHPFill, ghost: playerHPGhost,
+               to: CGFloat(max(0, c.playerHP)) / CGFloat(CombatBalance.playerMaxHP))
         playerHPFill.color = c.playerHP <= 30
             ? UIColor(red: 0.88, green: 0.30, blue: 0.22, alpha: 1)
             : UIColor(red: 0.25, green: 0.78, blue: 0.38, alpha: 1)
@@ -311,11 +376,11 @@ extension GameScene {
         shieldLabel.text = "🛡 \(c.shield)"
         shieldLabel.alpha = c.shield > 0 ? 1 : 0.45
 
-        heartChargeFill.xScale = CGFloat(c.heartCharge) / CGFloat(CombatBalance.heartCost)
+        setBar(heartChargeFill, to: CGFloat(c.heartCharge) / CGFloat(CombatBalance.heartCost))
         heartPowerLabel.text = c.heartReady
             ? "¡CORAZÓN!" : "CORAZÓN \(c.heartCharge)/\(CombatBalance.heartCost)"
-        gravityChargeFill.xScale = c.gravityCharged
-            ? 1 : CGFloat(c.gravityCharge) / CGFloat(CombatBalance.gravityPowerCost)
+        setBar(gravityChargeFill, to: c.gravityCharged
+            ? 1 : CGFloat(c.gravityCharge) / CGFloat(CombatBalance.gravityPowerCost))
         gravityPowerLabel.text = c.gravityCharged
             ? "¡CARGADA x2!"
             : (c.gravityPowerReady ? "¡GRAVEDAD!"
@@ -350,25 +415,25 @@ extension GameScene {
         attackFill.xScale = CGFloat(fraction)
         let left = max(0, spec.attackInterval - attackTimer)
         if bossWindow > 0 {
-            attackLabel.text = "El culebrón manda…"
+            setText(attackLabel, "El culebrón manda…")
             attackFill.color = gemColor(4)
         } else if left <= CombatBalance.telegraphSeconds {
-            attackLabel.text = "¡AHÍ VIENE!"
+            setText(attackLabel, "¡AHÍ VIENE!")
             attackFill.color = UIColor(red: 0.92, green: 0.22, blue: 0.18, alpha: 1)
         } else {
             let extra = spec.rocksPerAttack > 0 ? " · rocas"
                 : (spec.rootsPerAttack > 0 ? " · raíces" : "")
-            attackLabel.text = "Ataca: \(Int(ceil(left))) s\(extra)"
+            setText(attackLabel, "Ataca: \(Int(ceil(left))) s\(extra)")
             attackFill.color = UIColor(red: 1.0, green: 0.62, blue: 0.20, alpha: 1)
         }
         if spec.bossTurnInterval > 0 {
             if bossWindow > 0 {
-                bossLabel.text = "¡Viraje! La gravedad vuelve en \(Int(ceil(bossWindow))) s"
+                setText(bossLabel, "¡Viraje! La gravedad vuelve en \(Int(ceil(bossWindow))) s")
             } else {
                 let turnLeft = max(0, spec.bossTurnInterval - bossTimer)
-                bossLabel.text = turnLeft <= CombatBalance.bossTurnWarningSeconds
+                setText(bossLabel, turnLeft <= CombatBalance.bossTurnWarningSeconds
                     ? "⚠ Se enrosca… ¡va a virar la gravedad!"
-                    : "Cristal: vira para pegar · viraje en \(Int(ceil(turnLeft))) s"
+                    : "Cristal: vira para pegar · viraje en \(Int(ceil(turnLeft))) s")
             }
         }
     }
@@ -388,8 +453,11 @@ extension GameScene {
         seedBoard()
         setSpriteImage(enemyPortrait, spec.enemyImage,
                        fallback: UIColor(red: 0.25, green: 0.18, blue: 0.35, alpha: 1))
-        enemyPortrait.setScale(1)
+        enemyReactNode.removeAllActions()
+        enemyReactNode.setScale(1)
+        enemyReactNode.position = .zero
         enemyPortrait.alpha = 1
+        enemyPortrait.colorBlendFactor = 0
         hudNode.isHidden = false
         refreshHUDMode()
         placeHUD(animated: false)
@@ -449,21 +517,51 @@ extension GameScene {
     }
 
     func pulsePortrait() {
-        enemyPortrait.removeAction(forKey: "aviso")
-        enemyPortrait.setScale(1)
-        enemyPortrait.run(SKAction.repeat(SKAction.sequence([
-            SKAction.scale(to: 1.09, duration: 0.20),
-            SKAction.scale(to: 1.0, duration: 0.20),
-        ]), count: 4), withKey: "aviso")
+        // Aviso pulsante que se acelera: se ve venir sin leer la barra.
+        enemyReactNode.removeAction(forKey: "aviso")
+        enemyReactNode.setScale(1)
+        enemyReactNode.position = .zero
+        var pasos: [SKAction] = []
+        for i in 0..<5 {
+            let t = 0.24 - Double(i) * 0.025
+            pasos.append(SKAction.scale(to: 1.07 + CGFloat(i) * 0.012, duration: t))
+            pasos.append(SKAction.scale(to: 1.0, duration: t))
+        }
+        enemyReactNode.run(SKAction.sequence(pasos), withKey: "aviso")
     }
 
     func lungePortrait() {
-        enemyPortrait.removeAction(forKey: "aviso")
-        enemyPortrait.setScale(1)
-        enemyPortrait.run(SKAction.sequence([
-            SKAction.scale(to: 1.20, duration: 0.14),
-            SKAction.scale(to: 0.96, duration: 0.12),
-            SKAction.scale(to: 1.0, duration: 0.16),
+        enemyReactNode.removeAction(forKey: "aviso")
+        enemyReactNode.setScale(1)
+        enemyReactNode.position = .zero
+        let embiste = SKAction.scale(to: 1.22, duration: 0.13)
+        embiste.timingMode = .easeIn
+        enemyReactNode.run(SKAction.sequence([
+            embiste,
+            SKAction.scale(to: 0.95, duration: 0.11),
+            easeOutBackSuave(SKAction.scale(to: 1.0, duration: 0.20)),
+        ]), withKey: "aviso")
+    }
+
+    /// Recibió el golpe: destello, retroceso y temblor corto. Vive en el
+    /// nodo de reacción y acaba en (0,0) escala 1 exactos.
+    func reactToHit(strength: CGFloat = 1) {
+        flashPortrait()
+        enemyReactNode.removeAction(forKey: "aviso")
+        enemyReactNode.setScale(1)
+        enemyReactNode.position = .zero
+        let k = min(1.8, max(0.5, strength))
+        enemyReactNode.run(SKAction.group([
+            SKAction.sequence([
+                SKAction.moveBy(x: 0, y: 7 * k, duration: 0.06),
+                SKAction.moveBy(x: -5 * k, y: -9 * k, duration: 0.06),
+                SKAction.moveBy(x: 8 * k, y: 3 * k, duration: 0.06),
+                SKAction.move(to: .zero, duration: 0.09),
+            ]),
+            SKAction.sequence([
+                SKAction.scale(to: 0.94, duration: 0.07),
+                easeOutBackSuave(SKAction.scale(to: 1.0, duration: 0.22)),
+            ]),
         ]), withKey: "aviso")
     }
 
@@ -594,7 +692,8 @@ extension GameScene {
         let enemyPoint = scenePosition(of: enemyPortrait)
         sparks(at: enemyPoint, count: 18)
         floatingText("-\(dealt)", at: enemyPoint, size: 36, color: gold)
-        flashPortrait()
+        reactToHit(strength: 1.6)
+        shakeBoard(strength: 0.7)
         for entry in board.breakAllRocks() {
             sparks(at: cellCenter(entry.pos), count: 9)
             nodesByID[entry.gem.id]?.removeFromParent()
@@ -663,18 +762,22 @@ extension GameScene {
     func showCombatEffects(_ done: AppliedEffects, chain: Int,
                            cause: ResolveCause, at center: CGPoint) {
         let golpe = cause == .gravityTurn
+        if golpe {
+            gravityHitImpact(chain: chain)   // flash del suelo + sacudida + háptico
+        }
         if golpe && chain == 1 {
             SoundEngine.shared.play("special")
-            haptic(.heavy)
             floatingText("¡GOLPE DE GRAVEDAD!", at: offsetPoint(boardCenter, up: 34),
                          size: 25, color: gemColor(4))
         }
         if chain >= 2 {
-            floatingText("¡CADENA x\(chain)!", at: center, size: 28)
+            floatingText("¡CADENA x\(chain)!", at: center,
+                         size: min(40, 26 + CGFloat(chain) * 3),
+                         color: chain >= 3 ? gemColor(4) : gold)
         }
         if done.damageDealt > 0 {
             SoundEngine.shared.play("hit", volume: golpe ? 1.0 : 0.8)
-            flashPortrait()
+            reactToHit(strength: golpe ? 1.4 : 0.8 + CGFloat(chain - 1) * 0.25)
             let p = scenePosition(of: enemyPortrait)
             sparks(at: p, count: golpe ? 14 : 8)
             floatingText("-\(done.damageDealt)", at: p, size: golpe ? 36 : 25,

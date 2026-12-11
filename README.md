@@ -1,4 +1,4 @@
-# Borikén: El Corazón Roto — beta 0.2.0 (build 3)
+# Borikén: El Corazón Roto — beta 0.3.0 (build 4)
 
 Vankonig Studios. Match-3 original donde **virar el teléfono cambia la
 gravedad del tablero**. El corazón de cuarzo de la isla se partió y los
@@ -19,6 +19,86 @@ en 4 direcciones (funciona con el bloqueo de rotación), swaps solo
 perpendiculares que se quedan aunque no hagan match, cadenas, líneas con
 gracia de 4 s tras girar, botones ↺ ↻ como offset manual y HUD que se
 reorienta.
+
+## Qué cambió en la 0.3.0
+
+William jugó la 0.2.0 y pidió tres cosas: gráficos más fluidos, que las
+gemas cambiaran de dirección al voltear el celular, y quitar el splash por
+el momento. Balance, reglas, niveles, alcance y guardado **intactos**:
+progreso y récord sobreviven. El arte (misma piedra tallada, un poco más
+moderna, mismos nombres de asset) va por su lado.
+
+- **Sin splash:** abre directo al título. El splash de Vankonig Studios
+  sigue entero y dormido en `showSplash()`; **el interruptor es
+  `Arranque.splashVankonigActivo` al principio de
+  `GameSceneMenus.swift`** — `true` y vuelve, con su toque para saltarlo.
+- **Las gemas se reorientan (el arreglo estrella).** «Si caen pero no
+  cambian de dirección en base a la dirección del celular»: la caída era
+  correcta, el sprite no. Ahora cada gema, roca y raíz aterriza derecha
+  según la gravedad **efectiva** (sensor, ↺ ↻ y viraje del culebrón por
+  igual; durante los 6 s del jefe el mundo está virado a propósito, gemas
+  incluidas, y vuelve solo), con el **mismo ángulo del HUD**
+  (`uprightAngle == hudAngle`, un solo sistema). SpriteKit es y-up y
+  `zRotation` positivo es antihorario; el arriba local del arte (+y: la
+  punta de la gota, el vértice del triángulo) rotado θ queda en
+  (-sin θ, cos θ):
+
+  | Gravedad (aparato) | zRotation | Arriba local → | Base → |
+  |---|---|---|---|
+  | abajo (0,-1) | 0° | (0, 1) | (0,-1) |
+  | derecha (1,0) | +90° | (-1, 0) | (1, 0) |
+  | arriba (0,1) | +180° | (0,-1) | (0, 1) |
+  | izquierda (-1,0) | -90° | (1, 0) | (-1, 0) |
+
+  En los 4 casos la punta apunta contra la caída y la base hacia el suelo.
+  La reorientación es animada: ruedan sobre sí mismas mientras viajan
+  (camino corto, overshoot de ~4%), las que no cambian de celda ruedan en
+  su sitio (0.32 s el cuarto de vuelta, 0.44 el medio), las nuevas nacen
+  derechas. Sin contenedor extra: SpriteKit compone posición · rotación ·
+  escala, así que la escala del sprite ya es local y el squash va a lo
+  largo de la gravedad en las 4 direcciones (nota completa en
+  `syncGemNodes`). `tools/test_orientacion.py` lee los ángulos y los
+  vectores **del propio Swift** y verifica tabla, squash, las 16
+  transiciones y los tiempos: 30 casos.
+- **Fluidez con criterio, y más rápido que la 0.2.0, no más lento.**
+  Caídas con aceleración real (posición = t²) y duración según la raíz de
+  la distancia (cascada de 1 celda ~0.17 s de viaje, 3 celdas ~0.24, giro
+  de 6 ~0.44, tope 0.52), stagger por lane y profundidad con tope de
+  ~0.06 s (antes hasta 0.11 al azar), estirón en el aire, aplastado de
+  0.055 s y rebote corto. Una cascada típica bloquea el input 0.39-0.45 s
+  contra 0.52-0.60 de la 0.2.0 (medido en la prueba de orientación); los
+  relojes siguen corriendo solo con el tablero quieto. Swaps con arco
+  (la que agarraste pasa por encima), ilegal con empujón y temblor,
+  selección con anillo dorado que respira. Matches con destello y
+  fragmentos de su color (pool con tope de 110), cadenas que escalan
+  texto y brillo, Golpe de Gravedad con flash del suelo, sacudida y
+  háptico. El animal respira, el aviso pulsa acelerando, los golpes lo
+  echan para atrás; barras de vida con fantasma de daño y cargas
+  animadas; retrato algo más grande en su misma tarjeta (vertical hasta
+  158 pt, lateral hasta 168, sin tapar tablero ni isla). Transiciones de
+  0.18 s, botones que se hunden bajo el dedo, cucubanos en título y mapa,
+  piedra oscura + filo de oro en botones y paneles, Georgia-Bold (de iOS)
+  para los títulos y sombra de verdad en el texto.
+- **El mapa baja, como su arte.** El `bg_map` nuevo va catarata y jagüey
+  arriba, la ceiba al centro y la cueva abajo, así que los nodos se
+  voltearon con él: juey arriba sobre la vereda que baja del jagüey,
+  guabá a la derecha del tronco con las raíces a la vista, culebrón a la
+  izquierda de la boca con la cueva encendida al lado (centros a
+  205/408/642 pt desde arriba en 390x844, con topes para iPhones cortos;
+  detalle en `showMap()`). Como el mapa ahora es de día, el velo subió de
+  0.26 a 0.38 y los puntos de la vereda llevan halo oscuro, para que el
+  oro se lea. El fondo de combate sigue clavado al aparato en las 4
+  gravedades (aspect-fill centrado, nunca se rota ni deja bordes): lo que
+  vira es el mundo — tablero, gemas y HUD —, no la isla.
+- **Rendimiento:** `preferredFramesPerSecond` = el máximo de la pantalla
+  (120 en ProMotion, 60 si no; sin cap tonto), texturas cacheadas una vez,
+  pool de chispas con tope, cero nodos por frame, las etiquetas de reloj
+  solo se reescriben si el texto cambió, los `.wav` se leen del disco una
+  vez y los generadores hápticos se reusan. Toda animación acaba en un
+  estado determinista: `snapGemsToLogic()` clava cada pieza a su celda,
+  ángulo, escala y alfa al cerrar cada sincronización, los giros a mitad
+  de cascada se siguen encolando y se aplican con el tablero quieto, y la
+  pausa solo abre sin animación en curso.
 
 ## Cómo se juega el combate
 
@@ -149,7 +229,9 @@ sueltos en todo el juego, todo vive en `update()`.
   `tools/combat_logic_mirror.py`) y **171 casos ejecutables** con
   `python3 tools/test_logic.py` (108 del prototipo + 63 de la beta: rocas
   en 4 gravedades, raíces y sus topes, colores, 4+, cadenas, Golpe de
-  Gravedad, cristal, poderes, desbloqueo). En la máquina de desarrollo no
+  Gravedad, cristal, poderes, desbloqueo), más **30 de orientación y
+  tiempos** con `python3 tools/test_orientacion.py` (0.3.0; lee los
+  ángulos del Swift, no una copia). En la máquina de desarrollo no
   hay Swift; si cambia una regla, cambian el Swift y su espejo.
 - Arte y sonidos por contrato de nombres (`gem0-4`, `heart`, `rock`,
   `roots`, `enemy1-3`, `bg_title`, `bg_map`, `bg_n1-3`, `background`,
@@ -157,19 +239,29 @@ sueltos en todo el juego, todo vive en `update()`.
   sobrevive si falta un asset: color plano en su sitio, silencio si no hay
   ambiente, nunca crash ni X roja.
 
-## Qué probar en el iPhone (en este orden)
+## Qué probar en el iPhone (en este orden, 0.3.0)
 
-1. **El layout de lado:** vira a las 4 gravedades en combate. ¿Se lee todo
-   derecho, los botones caen bajo los dedos, el retrato no se mete bajo la
-   isla? ¿La celda un pelo menor se nota en el dedo?
-2. **El Golpe de Gravedad:** ¿se entiende a la primera que virar pega más?
-   ¿El número violeta y el texto se leen sin parar el juego?
-3. **N1 en 1-2 intentos** aprendiendo; ¿las rocas molestan lo justo o
-   tapan demasiado? **N2:** ¿las raíces te hacen virar o te frustran?
-4. **N3:** el aviso de 3 s, jugar 6 s de lado, la vuelta. ¿Se siente jefe o
-   se siente pelea con el sensor? ¿280 con cristal se gana sin perfección?
-5. Ritmo: líneas 9-10 s, ataques 11-12 s, ¿peleas de buen largo? Pausa de
-   lado, salir al mapa a mitad, reintento, Mina Libre intacta.
+1. **Arranque:** ¿abre directo al título, sin splash? ¿Tu progreso y tu
+   récord de la Mina siguen ahí?
+2. **Las gemas derechas, en las 4:** vira despacio a cada lado y también
+   boca abajo. ¿La punta de la gota azul apunta siempre en contra de la
+   caída y la base del triángulo dorado queda hacia el suelo, igual que
+   se lee el HUD? ¿Ruedan mientras caen, y las que no se mueven de celda
+   ruedan en su sitio? Prueba también ↺ ↻ sin virar el teléfono, y el
+   viraje del culebrón (6 s virado a propósito y vuelta sola).
+3. **Giro a mitad de cascada:** vira justo cuando estén cayendo o
+   explotando, varias veces seguidas y en sentidos contrarios. Nada debe
+   quedar a mitad de rotación, duplicado, estirado ni fuera de su celda.
+4. **Fluidez y ritmo:** ¿las caídas se sienten con peso pero el juego no
+   se siente más lento? Swap con arco, swap ilegal (contra la gravedad,
+   roca, raíces), gema agarrada que respira, cadena x2/x3, Golpe de
+   Gravedad con su flash. ¿Algún tirón en cascadas grandes?
+5. **El animal:** ¿respira, se ve venir el ataque, el golpe lo echa para
+   atrás y la barra enseña el daño en claro un instante? ¿El retrato más
+   grande tapa algo de lado o se mete bajo la isla?
+6. Lo de siempre: pausa de lado, salir al mapa a mitad, reintento, Mina
+   Libre intacta, y si el balance de la 0.2.0 te sigue pareciendo justo
+   (no se tocó ni un número).
 
 ## Límites conocidos
 

@@ -2,7 +2,7 @@ import SpriteKit
 import UIKit
 import CoreMotion
 
-// Borikén: El Corazón Roto — beta 0.2.0 (Vankonig Studios).
+// Borikén: El Corazón Roto — beta 0.3.0 (Vankonig Studios).
 // El prototipo Proyecto Gravedad 0.1.0 contestó su pregunta: William lo
 // jugó y dijo "me parece una locura, me encanta". La mecánica NO se toca
 // en su esencia; esta beta le pone encima 3 niveles de combate (juey,
@@ -102,6 +102,15 @@ final class GameScene: SKScene {
     var cellNodes: [(Pos, SKShapeNode)] = []
     var didBuildLayout = false
     var nodesByID: [Int: SKSpriteNode] = [:]
+    // 0.3.0 rendimiento: texturas una sola vez y pool de chispas con tope.
+    // Nada de crear nodos por frame ni de que una cascada grande suelte
+    // 150 sprites nuevos de golpe.
+    var textureCache: [String: SKTexture] = [:]
+    var missingTextures: Set<String> = []
+    var sparkPool: [SKSpriteNode] = []
+    var sparksVivas = 0
+    var menuTapEnCurso = false
+    var hapticGenerators: [Int: UIImpactFeedbackGenerator] = [:]
     var gravityEdge = SKSpriteNode(color: .systemYellow, size: CGSize(width: 10, height: 6))
 
     let scoreLabel = SKLabelNode(fontNamed: "AvenirNext-Heavy")
@@ -117,6 +126,11 @@ final class GameScene: SKScene {
     // HUD de combate (se construye y coloca en GameSceneCombat.swift)
     let combatNode = SKNode()
     var enemyCard = SKShapeNode()
+    // Tres niveles a propósito: el wrap lo mueve el layout, el nodo de
+    // reacción pulsa/embiste y el retrato respira. Si todo viviera en un
+    // nodo, el idle y el aviso se pelearían por la escala cada frame.
+    let enemyPortraitWrap = SKNode()
+    let enemyReactNode = SKNode()
     var enemyPortrait = SKSpriteNode()
     let enemyNameLabel = SKLabelNode(fontNamed: "AvenirNext-Heavy")
     let enemyHPLabel = SKLabelNode(fontNamed: "AvenirNext-Heavy")
@@ -126,6 +140,10 @@ final class GameScene: SKScene {
     let shieldLabel = SKLabelNode(fontNamed: "AvenirNext-Heavy")
     var enemyHPBG = SKSpriteNode(color: UIColor.black.withAlphaComponent(0.55), size: CGSize(width: 160, height: 14))
     var enemyHPFill = SKSpriteNode(color: UIColor(red: 0.85, green: 0.22, blue: 0.20, alpha: 1), size: CGSize(width: 160, height: 14))
+    // Fantasma de daño: la vida que acabas de quitar se queda en claro un
+    // instante y luego se encoge. Se lee el golpe sin mirar el número.
+    var enemyHPGhost = SKSpriteNode(color: UIColor(red: 1.0, green: 0.75, blue: 0.55, alpha: 0.9), size: CGSize(width: 160, height: 14))
+    var playerHPGhost = SKSpriteNode(color: UIColor(red: 1.0, green: 0.60, blue: 0.45, alpha: 0.9), size: CGSize(width: 180, height: 15))
     var attackBG = SKSpriteNode(color: UIColor.black.withAlphaComponent(0.55), size: CGSize(width: 160, height: 7))
     var attackFill = SKSpriteNode(color: UIColor(red: 1.0, green: 0.62, blue: 0.20, alpha: 1), size: CGSize(width: 160, height: 7))
     var playerHPBG = SKSpriteNode(color: UIColor.black.withAlphaComponent(0.55), size: CGSize(width: 180, height: 15))
@@ -216,7 +234,10 @@ final class GameScene: SKScene {
             motion.startDeviceMotionUpdates()
         }
 
-        showSplash()
+        // 0.3.0: William pidió quitar el splash de Vankonig Studios por
+        // el momento. El código sigue entero y dormido: el interruptor
+        // es Arranque.splashVankonigActivo (GameSceneMenus.swift).
+        if Arranque.splashVankonigActivo { showSplash() } else { showTitle() }
     }
 
     func updateBoardMetrics() {
@@ -283,8 +304,11 @@ final class GameScene: SKScene {
         for entry in board.allGems {
             if let node = nodesByID[entry.gem.id] {
                 node.removeAllActions()
+                node.childNode(withName: "anillo")?.removeFromParent()
                 node.setScale(1)
                 node.alpha = 1
+                node.colorBlendFactor = 0
+                node.zRotation = uprightAngle(gravity)
                 node.size = CGSize(width: max(10, cell * 0.96), height: max(10, cell * 0.96))
                 node.position = cellCenter(entry.pos)
             }
@@ -298,8 +322,20 @@ final class GameScene: SKScene {
     /// Arte por contrato de nombres, pero el juego SOBREVIVE si falta un
     /// asset: color plano en su sitio, nunca la X roja de SpriteKit ni un
     /// crash. (El arte de la beta se hizo en paralelo contra este contrato.)
+    func safeTexture(_ name: String) -> SKTexture? {
+        if let t = textureCache[name] { return t }
+        if missingTextures.contains(name) { return nil }
+        guard UIImage(named: name) != nil else {
+            missingTextures.insert(name)
+            return nil
+        }
+        let t = SKTexture(imageNamed: name)
+        textureCache[name] = t
+        return t
+    }
+
     func safeSprite(_ name: String, fallback: UIColor = UIColor(red: 0.16, green: 0.13, blue: 0.28, alpha: 1)) -> SKSpriteNode {
-        if UIImage(named: name) != nil { return SKSpriteNode(imageNamed: name) }
+        if let t = safeTexture(name) { return SKSpriteNode(texture: t) }
         return SKSpriteNode(color: fallback, size: CGSize(width: 64, height: 64))
     }
 
@@ -324,8 +360,8 @@ final class GameScene: SKScene {
     /// Cambia el fondo de pantalla; si ese arte no está, se queda el que
     /// había (mejor un fondo repetido que un hueco).
     func setBackground(_ name: String) {
-        guard let bg = backgroundNode, UIImage(named: name) != nil else { return }
-        bg.texture = SKTexture(imageNamed: name)
+        guard let bg = backgroundNode, let tex = safeTexture(name) else { return }
+        bg.texture = tex
         bg.color = .white
         bg.colorBlendFactor = 0
         fitBackground(bg)
@@ -424,6 +460,54 @@ final class GameScene: SKScene {
         }
     }
 
+    /// 0.3.0, EL ARREGLO ESTRELLA. William: "si caen pero no cambian de
+    /// dirección en base a la dirección del celular" — las gemas caían
+    /// bien pero el sprite miraba siempre para el mismo lado del aparato.
+    ///
+    /// La orientación derecha de una gema es EXACTAMENTE el ángulo del
+    /// HUD, sin segundo sistema de ángulos que se pueda desincronizar.
+    /// Derivación (SpriteKit es y-up, zRotation positivo = antihorario;
+    /// el "arriba" local del arte —la punta de la gota, el vértice del
+    /// triángulo— es +y, y rotado θ queda en (-sin θ, cos θ)):
+    ///
+    ///   gravedad (aparato)   θ        arriba local ->   punta / base
+    ///   abajo     ( 0,-1)    0        ( 0, 1)           contra la gravedad
+    ///   derecha   ( 1, 0)   +pi/2     (-1, 0)           contra la gravedad
+    ///   arriba    ( 0, 1)    pi       ( 0,-1)           contra la gravedad
+    ///   izquierda (-1, 0)   -pi/2     ( 1, 0)           contra la gravedad
+    ///
+    /// En los 4 casos el arriba local es -gravedad: la punta de la
+    /// crisocola apunta en contra de la caída y la base del guanín queda
+    /// hacia el suelo, igual que se lee el HUD. Verificado ejecutando la
+    /// tabla (y las 16 transiciones) en tools/test_orientacion.py, que
+    /// además lee estos valores de ESTE archivo para que código y prueba
+    /// no se separen. Vale para gemas, rocas y raíces (las raíces son
+    /// hijas del sprite: heredan el giro), y como se usa la gravedad
+    /// EFECTIVA, los botones ↺ ↻ y el viraje del culebrón reorientan el
+    /// mundo igual que el sensor — durante los 6 s del jefe el mundo está
+    /// virado a propósito, gemas incluidas, y vuelve solo.
+    func uprightAngle(_ g: Gravity) -> CGFloat { hudAngle(g) }
+
+    /// Delta de giro por el camino corto, en (-pi, pi]. Un 180 exacto se
+    /// queda en +pi: dirección consistente, nunca un giro de 270.
+    func shortestAngleDelta(from: CGFloat, to: CGFloat) -> CGFloat {
+        var d = to - from
+        while d > .pi { d -= 2 * .pi }
+        while d <= -.pi { d += 2 * .pi }
+        return d
+    }
+
+    /// Ease-out con overshoot sutil (s=1.15, ~4% pasado de largo): la
+    /// gema rueda, se pasa un pelo y se asienta. En t=1 vale 1 exacto.
+    func easeOutBackSuave(_ action: SKAction) -> SKAction {
+        action.timingFunction = { t in
+            let s: Float = 1.15
+            let u = t - 1
+            return 1 + (s + 1) * u * u * u + s * u * u
+        }
+        return action
+    }
+
     func buildHUD() {
         hudNode.position = boardCenter
         hudNode.zPosition = 20
@@ -508,31 +592,66 @@ final class GameScene: SKScene {
 
     // MARK: - Botones y texto
 
+    /// Texto estático con sombra de verdad (SKLabelNode no trae): una
+    /// copia oscura 1.5 pt abajo, hija de la etiqueta, así rota y se
+    /// mueve con ella. `display` usa Georgia-Bold —serifa tallada, viene
+    /// con iOS, cero fuentes descargadas— para títulos; el resto sigue en
+    /// Avenir Next, que se lee mejor en números pequeños. OJO: solo para
+    /// texto que no cambia; las etiquetas vivas del HUD se configuran
+    /// aparte y no llevan copia que se quede con el texto viejo.
     func makeLabel(_ text: String, size fontSize: CGFloat,
                            color: UIColor? = nil, heavy: Bool = true,
-                           wrapWidth: CGFloat = 0) -> SKLabelNode {
-        let l = SKLabelNode(fontNamed: heavy ? "AvenirNext-Heavy" : "AvenirNext-DemiBold")
-        l.text = text
-        l.fontSize = fontSize
-        l.fontColor = color ?? ink
-        l.verticalAlignmentMode = .center
-        l.horizontalAlignmentMode = .center
-        if wrapWidth > 0 {
-            l.numberOfLines = 0
-            l.preferredMaxLayoutWidth = wrapWidth
+                           wrapWidth: CGFloat = 0, display: Bool = false) -> SKLabelNode {
+        let font = display ? "Georgia-Bold"
+            : (heavy ? "AvenirNext-Heavy" : "AvenirNext-DemiBold")
+        func una(_ c: UIColor) -> SKLabelNode {
+            let l = SKLabelNode(fontNamed: font)
+            l.text = text
+            l.fontSize = fontSize
+            l.fontColor = c
+            l.verticalAlignmentMode = .center
+            l.horizontalAlignmentMode = .center
+            if wrapWidth > 0 {
+                l.numberOfLines = 0
+                l.preferredMaxLayoutWidth = wrapWidth
+            }
+            return l
         }
+        let l = una(color ?? ink)
+        let sombra = una(UIColor.black.withAlphaComponent(0.62))
+        sombra.position = CGPoint(x: 0, y: -1.5)
+        sombra.zPosition = -1
+        l.addChild(sombra)
         return l
     }
+
+    // Piedra oscura + filo de oro, acorde al arte nuevo: sombra debajo,
+    // cuerpo casi negro azulado, borde dorado y un filo interior claro
+    // que hace de luz tallada. Todo SKShapeNode creado una vez por botón.
+    let piedra = UIColor(red: 0.10, green: 0.09, blue: 0.16, alpha: 0.96)
+    let piedraSombra = UIColor.black.withAlphaComponent(0.55)
 
     func makeButton(name: String, text: String, width: CGFloat,
                             height: CGFloat = 46, fontSize: CGFloat = 18) -> SKNode {
         let node = SKNode()
         node.name = name
+        let sombra = SKShapeNode(rectOf: CGSize(width: width, height: height),
+                                 cornerRadius: height / 2)
+        sombra.fillColor = piedraSombra
+        sombra.strokeColor = .clear
+        sombra.position = CGPoint(x: 0, y: -3)
+        node.addChild(sombra)
         let bg = SKShapeNode(rectOf: CGSize(width: width, height: height), cornerRadius: height / 2)
-        bg.fillColor = UIColor(red: 0.13, green: 0.10, blue: 0.24, alpha: 0.92)
-        bg.strokeColor = gold.withAlphaComponent(0.8)
-        bg.lineWidth = 1.5
+        bg.fillColor = piedra
+        bg.strokeColor = gold.withAlphaComponent(0.85)
+        bg.lineWidth = 1.8
         node.addChild(bg)
+        let filo = SKShapeNode(rectOf: CGSize(width: max(8, width - 7), height: max(8, height - 7)),
+                               cornerRadius: max(4, (height - 7) / 2))
+        filo.fillColor = .clear
+        filo.strokeColor = UIColor.white.withAlphaComponent(0.13)
+        filo.lineWidth = 1
+        node.addChild(filo)
         node.addChild(makeLabel(text, size: fontSize))
         return node
     }
@@ -540,26 +659,36 @@ final class GameScene: SKScene {
     func makeCircleButton(name: String, text: String) -> SKNode {
         let node = SKNode()
         node.name = name
+        let sombra = SKShapeNode(circleOfRadius: 21)
+        sombra.fillColor = piedraSombra
+        sombra.strokeColor = .clear
+        sombra.position = CGPoint(x: 0, y: -3)
+        node.addChild(sombra)
         let bg = SKShapeNode(circleOfRadius: 21)
-        bg.fillColor = UIColor(red: 0.13, green: 0.10, blue: 0.24, alpha: 0.92)
-        bg.strokeColor = gold.withAlphaComponent(0.8)
-        bg.lineWidth = 1.5
+        bg.fillColor = piedra
+        bg.strokeColor = gold.withAlphaComponent(0.85)
+        bg.lineWidth = 1.8
         node.addChild(bg)
+        let filo = SKShapeNode(circleOfRadius: 17.5)
+        filo.fillColor = .clear
+        filo.strokeColor = UIColor.white.withAlphaComponent(0.13)
+        filo.lineWidth = 1
+        node.addChild(filo)
         node.addChild(makeLabel(text, size: 19))
         return node
     }
 
-    func buttonName(at point: CGPoint) -> String? {
+    func buttonHit(at point: CGPoint) -> (name: String, node: SKNode)? {
         // Si hay menú abierto, sus botones mandan: el HUD sigue debajo del
         // velo y no debe robar toques (de lado, los márgenes son estrechos
         // y alguna zona puede solaparse).
-        var fallback: String?
+        var fallback: (name: String, node: SKNode)?
         for node in nodes(at: point) {
             var current: SKNode? = node
-            var found: String?
+            var found: (name: String, node: SKNode)?
             var inOverlay = false
             while let c = current {
-                if found == nil, let name = c.name, name.hasPrefix("btn") { found = name }
+                if found == nil, let name = c.name, name.hasPrefix("btn") { found = (name: name, node: c) }
                 if c === overlay { inOverlay = true }
                 current = c.parent
             }
@@ -569,6 +698,59 @@ final class GameScene: SKScene {
             }
         }
         return overlay == nil ? fallback : nil
+    }
+
+    func buttonName(at point: CGPoint) -> String? { buttonHit(at: point)?.name }
+
+    /// El botón se hunde bajo el dedo. En menús se espera a que suelte
+    /// (60 ms) antes de actuar, para que el gesto se VEA; en el HUD no se
+    /// espera nada: virar y pegar tienen que ser al instante.
+    func pressFeedback(_ node: SKNode, then: (() -> Void)? = nil) {
+        // Un poder listo ya late solo: no pelear por su escala.
+        if node.action(forKey: "listo") != nil { then?(); return }
+        node.removeAction(forKey: "toque")
+        let baja = SKAction.scale(to: 0.93, duration: 0.05)
+        baja.timingMode = .easeOut
+        let sube = easeOutBackSuave(SKAction.scale(to: 1.0, duration: 0.14))
+        var pasos = [baja]
+        if let then = then { pasos.append(SKAction.run(then)) }
+        pasos.append(sube)
+        node.run(SKAction.sequence(pasos), withKey: "toque")
+    }
+
+    /// Cucubanos: vida ambiental acotada para título y mapa. 14 sprites
+    /// aditivos que derivan y laten, creados con la pantalla y muertos
+    /// con ella. Nada por frame.
+    func addFireflies(to node: SKNode) {
+        for _ in 0..<14 {
+            let f = safeSprite("spark", fallback: gold)
+            let lado = CGFloat.random(in: 8...20)
+            f.size = CGSize(width: lado, height: lado)
+            f.blendMode = .add
+            f.color = UIColor(red: 0.65, green: 1.0, blue: 0.55, alpha: 1)
+            f.colorBlendFactor = 0.7
+            f.alpha = 0
+            f.position = CGPoint(x: CGFloat.random(in: (-size.width / 2)...(size.width / 2)),
+                                 y: CGFloat.random(in: (-size.height / 2)...(size.height / 2)))
+            f.zPosition = -1
+            node.addChild(f)
+            let dx = CGFloat.random(in: -46...46)
+            let dy = CGFloat.random(in: 18...64)
+            let t = Double.random(in: 2.6...4.6)
+            let ida = SKAction.moveBy(x: dx, y: dy, duration: t)
+            ida.timingMode = .easeInEaseOut
+            let vuelta = SKAction.moveBy(x: -dx, y: -dy, duration: t)
+            vuelta.timingMode = .easeInEaseOut
+            let deriva = SKAction.sequence([ida, vuelta])
+            let late = SKAction.sequence([
+                SKAction.fadeAlpha(to: CGFloat.random(in: 0.35...0.8), duration: t / 2),
+                SKAction.fadeAlpha(to: 0.05, duration: t / 2),
+            ])
+            f.run(SKAction.sequence([
+                SKAction.wait(forDuration: Double.random(in: 0...1.6)),
+                SKAction.repeatForever(SKAction.group([deriva, late])),
+            ]))
+        }
     }
 
     // MARK: - Pantallas
@@ -584,13 +766,20 @@ final class GameScene: SKScene {
         clearOverlay()
         let node = SKNode()
         node.position = boardCenter
-        node.zRotation = hudNode.zRotation
+        node.zRotation = uprightAngle(gravity)   // objetivo, no el HUD a mitad de giro
         node.zPosition = 50
         let shade = SKSpriteNode(color: UIColor.black.withAlphaComponent(dim),
                                  size: CGSize(width: 1600, height: 1600))
         node.addChild(shade)
         addChild(node)
         overlay = node
+        // Transición corta: la pantalla entra, no aparece de golpe. Los
+        // botones ya responden durante el fundido; nadie espera.
+        menuTapEnCurso = false
+        node.alpha = 0
+        let entra = SKAction.fadeIn(withDuration: 0.18)
+        entra.timingMode = .easeOut
+        node.run(entra, withKey: "entrada")
         return node
     }
 
@@ -725,6 +914,7 @@ final class GameScene: SKScene {
             : safeSprite("gem\(gem.type)", fallback: gemColor(gem.type))
         node.size = CGSize(width: max(10, cell * 0.96), height: max(10, cell * 0.96))
         node.position = spawn
+        node.zRotation = uprightAngle(gravity)   // nace derecha, siempre
         node.color = .white
         node.colorBlendFactor = 0
         gemLayer.addChild(node)
@@ -752,82 +942,277 @@ final class GameScene: SKScene {
         }
     }
 
-    /// Lleva cada nodo a donde la lógica dice que está su gema. La caída
-    /// acelera (easeIn), sale escalonada si se pide y aterriza con un
-    /// aplastado corto: peso, no teletransporte.
+    /// Lleva cada nodo a donde la lógica dice que está su gema, DERECHA.
+    ///
+    /// ESTRUCTURA DE NODOS (decisión 0.3.0): un solo sprite por pieza,
+    /// sin contenedor. No hace falta: SpriteKit compone la transformada
+    /// como posición · rotación · escala, así que la escala del nodo ya
+    /// vive en su espacio LOCAL — con el sprite rotado a la gravedad,
+    /// `scaleY` aplasta a lo largo de la gravedad y `scaleX` a lo ancho,
+    /// en las 4 direcciones, y la posición se anima en coordenadas del
+    /// padre sin enterarse del giro. Un contenedor+ hijo daría lo mismo
+    /// con el doble de nodos y todos los sitios que tocan `nodesByID`
+    /// (raíces, brillo, expulsadas, poderes) por reescribir.
+    ///
+    /// TIEMPOS: la caída acelera de verdad (posición = t², aceleración
+    /// constante desde el reposo) y dura según la RAÍZ de la distancia,
+    /// como una caída real: 1 celda ~0.17 s en cascada, 3 ~0.24, 6 en un
+    /// giro ~0.44. Stagger por lane y profundidad (tope ~0.06 s, el suelo
+    /// primero), estirón en el aire, aplastado de 0.055 s y rebote que se
+    /// pasa un pelo. Total de una cascada típica MENOR que en la 0.2.0
+    /// (que sumaba hasta 0.11 de stagger al azar + 0.16 de squash), y el
+    /// input se bloquea solo lo que dura la gema más lenta.
+    ///
+    /// ESTADO FINAL DETERMINISTA: al terminar, cada pieza del tablero se
+    /// clava a su celda, su ángulo derecho, escala 1 y alfa 1. Si algo
+    /// interrumpió una acción a mitad (un didChangeSize, por ejemplo), el
+    /// cierre lo deja exacto igual. Los giros durante la animación se
+    /// encolan en `pendingGravity` y se aplican con el tablero ya quieto:
+    /// nunca hay una gema a mitad de rotación recibiendo otro giro.
+    ///
+    /// `arcOffsets`: puntos de arco en contra de la gravedad por id, para
+    /// que en un swap una gema pase por encima y la otra por debajo.
     func syncGemNodes(duration: TimeInterval, stagger: Bool, landing: Bool,
-                              completion: @escaping () -> Void) {
+                      arcOffsets: [Int: CGFloat] = [:],
+                      completion: @escaping () -> Void) {
+        let objetivo = uprightAngle(gravity)
         var longest: TimeInterval = 0.01
         for entry in board.allGems {
             let target = cellCenter(entry.pos)
             let node = ensureNode(for: entry.gem, spawn: target)
+            node.removeAction(forKey: "viaje")
+            node.removeAction(forKey: "sacudida")
+            node.removeAction(forKey: "seleccion")
+            node.childNode(withName: "anillo")?.removeFromParent()
+            let giro = shortestAngleDelta(from: node.zRotation, to: objetivo)
             let dx = target.x - node.position.x
             let dy = target.y - node.position.y
             let distance = sqrt(dx * dx + dy * dy)
-            if distance < 1.5 {
+            let celdas = distance / max(1, cell)
+
+            if distance < 1.5 && abs(giro) < 0.01 {
                 node.position = target
+                node.zRotation = objetivo
+                node.setScale(1)
+                node.alpha = 1
                 continue
             }
-            node.removeAllActions()
-            node.setScale(1.0)
+            node.setScale(1)
             node.alpha = 1
-            let delay = stagger ? Double((entry.pos.x * 3 + entry.pos.y * 5) % 6) * 0.022 : 0
-            let travel = duration + Double(distance / cell) * 0.045
-            let move = SKAction.move(to: target, duration: travel)
-            move.timingMode = landing ? .easeIn : .easeInEaseOut
-            var steps: [SKAction] = []
-            if delay > 0 { steps.append(SKAction.wait(forDuration: delay)) }
-            steps.append(move)
-            var total = delay + travel
-            if landing {
-                let squash = SKAction.group([
-                    SKAction.scaleX(to: 1.10, duration: 0.06),
-                    SKAction.scaleY(to: 0.88, duration: 0.06),
-                ])
-                let recover = SKAction.group([
-                    SKAction.scaleX(to: 1.0, duration: 0.10),
-                    SKAction.scaleY(to: 1.0, duration: 0.10),
-                ])
-                steps.append(squash)
-                steps.append(recover)
-                total += 0.16
+            // Stagger con sentido: lane a lane y desde el suelo, no al azar.
+            let lane = gravity.isVertical ? entry.pos.x : entry.pos.y
+            let fondo: Int
+            switch gravity {
+            case .down: fondo = entry.pos.y
+            case .up: fondo = Board.rows - 1 - entry.pos.y
+            case .left: fondo = entry.pos.x
+            case .right: fondo = Board.cols - 1 - entry.pos.x
             }
-            node.run(SKAction.sequence(steps))
+            let delay = stagger ? Double(lane) * 0.006 + Double(min(fondo, 7)) * 0.0035 : 0
+            var pasos: [SKAction] = []
+            if delay > 0 { pasos.append(SKAction.wait(forDuration: delay)) }
+            var total = delay
+
+            if distance < 1.5 {
+                node.position = target
+                // No cambia de celda pero el mundo viró: rueda en su sitio,
+                // con un respiro de escala para que se vea el peso.
+                let t = min(0.44, 0.20 + 0.12 * Double(abs(giro) / (.pi / 2)))
+                let rueda = easeOutBackSuave(SKAction.rotate(byAngle: giro, duration: t))
+                let respiro = SKAction.sequence([
+                    SKAction.scale(to: 1.07, duration: t * 0.45),
+                    SKAction.scale(to: 1.0, duration: t * 0.55),
+                ])
+                pasos.append(SKAction.group([rueda, respiro]))
+                total += t
+            } else {
+                let travel: TimeInterval
+                if landing {
+                    let base = (0.085 + 0.10 * Double(sqrt(max(0.25, celdas))))
+                        * (duration / 0.22)
+                    travel = min(0.52, max(0.13, base))
+                } else {
+                    travel = duration
+                }
+                // ¿Cae A FAVOR de la gravedad? Entonces acelera (t²). Si la
+                // empuja una línea en contra, o va de lado, ease normal: un
+                // empujón no es una caída.
+                let aFavor = dx * CGFloat(gravity.dx) + dy * CGFloat(gravity.dy) > 2
+                var enElAire: [SKAction] = []
+                if let arco = arcOffsets[entry.gem.id], arco != 0 {
+                    node.zPosition = arco > 0 ? 3 : 0   // la que sube pasa por encima
+                    let desde = node.position
+                    let gx = CGFloat(gravity.dx), gy = CGFloat(gravity.dy)
+                    let dur = travel
+                    enElAire.append(SKAction.customAction(withDuration: dur) { n, t in
+                        let f = min(1, max(0, t / CGFloat(max(0.01, dur))))
+                        let suave = f * f * (3 - 2 * f)
+                        let alto = sin(f * .pi) * arco
+                        n.position = CGPoint(
+                            x: desde.x + (target.x - desde.x) * suave - gx * alto,
+                            y: desde.y + (target.y - desde.y) * suave - gy * alto)
+                    })
+                    enElAire.append(SKAction.sequence([
+                        SKAction.scale(to: arco > 0 ? 1.14 : 0.94, duration: travel / 2),
+                        SKAction.scale(to: 1.0, duration: travel / 2),
+                    ]))
+                } else {
+                    let move = SKAction.move(to: target, duration: travel)
+                    if landing && aFavor {
+                        move.timingFunction = { t in t * t }
+                    } else {
+                        move.timingMode = .easeInEaseOut
+                    }
+                    enElAire.append(move)
+                    if landing && aFavor && celdas > 0.8 {
+                        // Estirón en el aire a lo largo de la gravedad (la
+                        // escala es local: ver la nota de estructura).
+                        let k = min(1, (celdas - 0.8) / 3)
+                        let estira = SKAction.group([
+                            SKAction.scaleY(to: 1 + 0.09 * k, duration: travel),
+                            SKAction.scaleX(to: 1 - 0.06 * k, duration: travel),
+                        ])
+                        enElAire.append(estira)
+                    }
+                }
+                if abs(giro) >= 0.01 {
+                    // Rueda sobre sí misma MIENTRAS viaja, camino corto, y
+                    // se asienta justo al aterrizar.
+                    enElAire.append(easeOutBackSuave(
+                        SKAction.rotate(byAngle: giro, duration: travel)))
+                }
+                pasos.append(SKAction.group(enElAire))
+                total += travel
+                if landing {
+                    let k = min(1, 0.35 + celdas / 4)
+                    let aplasta = SKAction.group([
+                        SKAction.scaleX(to: 1 + 0.12 * k, duration: 0.055),
+                        SKAction.scaleY(to: 1 - 0.14 * k, duration: 0.055),
+                    ])
+                    let rebota = SKAction.group([
+                        SKAction.scaleX(to: 1 - 0.03 * k, duration: 0.06),
+                        SKAction.scaleY(to: 1 + 0.04 * k, duration: 0.06),
+                    ])
+                    let asienta = SKAction.group([
+                        SKAction.scaleX(to: 1.0, duration: 0.05),
+                        SKAction.scaleY(to: 1.0, duration: 0.05),
+                    ])
+                    pasos.append(aplasta)
+                    pasos.append(rebota)
+                    pasos.append(asienta)
+                    total += 0.165
+                }
+            }
+            node.run(SKAction.sequence(pasos), withKey: "viaje")
             longest = max(longest, total)
         }
-        run(SKAction.sequence([SKAction.wait(forDuration: longest), SKAction.run { completion() }]))
+        run(SKAction.sequence([SKAction.wait(forDuration: longest), SKAction.run { [weak self] in
+            guard let self = self else { return }
+            self.snapGemsToLogic()
+            completion()
+        }]))
+    }
+
+    /// La lógica manda: cada pieza en su celda, derecha, escala y alfa 1.
+    /// Cierre de toda sincronización y red de seguridad tras cualquier
+    /// interrupción. No toca el brillo (colorize va por su llave y acaba
+    /// solo en 0).
+    func snapGemsToLogic() {
+        let objetivo = uprightAngle(gravity)
+        for entry in board.allGems {
+            guard let node = nodesByID[entry.gem.id] else { continue }
+            node.removeAction(forKey: "viaje")
+            node.position = cellCenter(entry.pos)
+            node.zRotation = objetivo
+            node.setScale(1)
+            node.alpha = 1
+            node.zPosition = 0
+        }
     }
 
     func glow(_ ids: Set<Int>) {
         // Las que acaban de caer brillan un instante: telegrafía de cadena.
         for id in ids {
             guard let node = nodesByID[id] else { continue }
-            node.colorBlendFactor = 0.55
-            node.run(SKAction.colorize(withColorBlendFactor: 0, duration: 0.45))
+            node.color = .white
+            node.colorBlendFactor = 0.45
+            node.run(SKAction.colorize(withColorBlendFactor: 0, duration: 0.40),
+                     withKey: "brillo")
         }
     }
 
-    func sparks(at point: CGPoint, count: Int = 7) {
+    /// Chispas y fragmentos del color de la gema, de un pool con tope
+    /// duro de 110 vivas: una cascada enorme pide más y recibe 110, no
+    /// un tirón. Salen con velocidad, frenan (easeOut), giran y caen un
+    /// pelo a favor de la gravedad antes de apagarse.
+    func sparks(at point: CGPoint, count: Int = 7, color: UIColor? = nil) {
         for _ in 0..<count {
-            let s = safeSprite("spark", fallback: gold)
-            let side = CGFloat.random(in: 14...30)
-            s.size = CGSize(width: side, height: side)
-            s.position = point
-            s.blendMode = .add
-            effectsLayer.addChild(s)
+            guard sparksVivas < 110 else { return }
+            let sp: SKSpriteNode
+            if let reusada = sparkPool.popLast() {
+                sp = reusada
+            } else {
+                sp = safeSprite("spark", fallback: gold)
+                sp.blendMode = .add
+            }
+            sparksVivas += 1
+            sp.removeAllActions()
+            let side = CGFloat.random(in: 12...30)
+            sp.size = CGSize(width: side, height: side)
+            sp.setScale(1)
+            sp.alpha = 1
+            sp.zRotation = CGFloat.random(in: 0...(2 * .pi))
+            sp.color = color ?? gold
+            sp.colorBlendFactor = color == nil ? 0.25 : 0.85
+            sp.position = point
+            if sp.parent == nil { effectsLayer.addChild(sp) }
             let angle = CGFloat.random(in: 0...(2 * .pi))
-            let dist = CGFloat.random(in: 26...72)
-            let dest = CGPoint(x: point.x + cos(angle) * dist,
-                               y: point.y + sin(angle) * dist)
-            s.run(SKAction.sequence([
+            let dist = CGFloat.random(in: 26...78)
+            let t = Double.random(in: 0.34...0.50)
+            let sale = SKAction.moveBy(x: cos(angle) * dist, y: sin(angle) * dist,
+                                       duration: t)
+            sale.timingMode = .easeOut
+            let cae = SKAction.moveBy(x: CGFloat(gravity.dx) * 16,
+                                      y: CGFloat(gravity.dy) * 16, duration: t)
+            cae.timingFunction = { x in x * x }
+            sp.run(SKAction.sequence([
                 SKAction.group([
-                    SKAction.move(to: dest, duration: 0.42),
-                    SKAction.fadeOut(withDuration: 0.42),
-                    SKAction.scale(to: 0.3, duration: 0.42),
+                    sale, cae,
+                    SKAction.rotate(byAngle: CGFloat.random(in: -3...3), duration: t),
+                    SKAction.fadeOut(withDuration: t),
+                    SKAction.scale(to: 0.25, duration: t),
                 ]),
-                SKAction.removeFromParent(),
+                SKAction.run { [weak self, weak sp] in
+                    guard let self = self, let sp = sp else { return }
+                    sp.removeFromParent()
+                    self.sparksVivas = max(0, self.sparksVivas - 1)
+                    if self.sparkPool.count < 110 { self.sparkPool.append(sp) }
+                },
             ]))
         }
+    }
+
+    /// Impacto del Golpe de Gravedad: el borde del suelo destella violeta
+    /// (una copia efímera, el indicador de verdad no se toca), el tablero
+    /// se sacude leve y vibra. Escala un poco con la cadena.
+    func gravityHitImpact(chain: Int) {
+        let flash = SKSpriteNode(color: gemColor(4), size: gravityEdge.size)
+        flash.position = gravityEdge.position
+        flash.blendMode = .add
+        flash.zPosition = 12
+        effectsLayer.addChild(flash)
+        let k = min(1.6, 1 + CGFloat(max(0, chain - 1)) * 0.25)
+        flash.run(SKAction.sequence([
+            SKAction.group([
+                // Crece por el eje fino de la barra, sea cual sea el suelo.
+                SKAction.scaleX(to: gravity.isVertical ? 1.04 : 3.2 * k, duration: 0.30),
+                SKAction.scaleY(to: gravity.isVertical ? 3.2 * k : 1.04, duration: 0.30),
+                SKAction.fadeOut(withDuration: 0.30),
+            ]),
+            SKAction.removeFromParent(),
+        ]))
+        shakeBoard(strength: 0.55 * k)
+        haptic(.heavy)
     }
 
     func floatingText(_ text: String, at point: CGPoint, size fontSize: CGFloat = 30,
@@ -835,25 +1220,30 @@ final class GameScene: SKScene {
         let l = makeLabel(text, size: fontSize, color: color ?? gold)
         l.zPosition = 30
         l.position = point
-        l.zRotation = hudNode.zRotation   // derecho para el jugador
-        l.setScale(0.6)
+        // Ángulo objetivo, no el del HUD a mitad de su giro: derecho ya.
+        l.zRotation = uprightAngle(gravity)
+        l.setScale(0.55)
         effectsLayer.addChild(l)
-        // Sube en contra de la gravedad, como debe ser.
-        let rise = CGPoint(x: point.x - CGFloat(gravity.dx) * 46,
-                           y: point.y - CGFloat(gravity.dy) * 46)
+        // Sube en contra de la gravedad, como debe ser, frenando al final.
+        let rise = CGPoint(x: point.x - CGFloat(gravity.dx) * 48,
+                           y: point.y - CGFloat(gravity.dy) * 48)
+        let sube = SKAction.move(to: rise, duration: 0.78)
+        sube.timingMode = .easeOut
         l.run(SKAction.sequence([
             SKAction.group([
-                SKAction.scale(to: 1.12, duration: 0.16),
-                SKAction.move(to: rise, duration: 0.75),
+                easeOutBackSuave(SKAction.scale(to: 1.0, duration: 0.20)),
+                sube,
             ]),
-            SKAction.fadeOut(withDuration: 0.25),
+            SKAction.fadeOut(withDuration: 0.22),
             SKAction.removeFromParent(),
         ]))
     }
 
     func haptic(_ style: UIImpactFeedbackGenerator.FeedbackStyle) {
         guard vibracion else { return }
-        let g = UIImpactFeedbackGenerator(style: style)
+        let g = hapticGenerators[style.rawValue]
+            ?? UIImpactFeedbackGenerator(style: style)
+        hapticGenerators[style.rawValue] = g
         g.prepare()
         g.impactOccurred()
     }
@@ -884,14 +1274,23 @@ final class GameScene: SKScene {
             let c = cellCenter(p)
             cx += c.x
             cy += c.y
-            sparks(at: c, count: chain >= 2 ? 10 : 7)
             if let g = board.gem(at: p) {
                 counts[g.type, default: 0] += 1
+                // Fragmentos DE SU COLOR, acotados: un escalón enorme no
+                // multiplica partículas sin fin (y el pool tiene tope).
+                let porGema = matches.count > 8 ? 4 : (chain >= 2 ? 8 : 6)
+                sparks(at: c, count: porGema, color: gemColor(g.type))
                 if let node = nodesByID[g.id] {
                     node.removeAllActions()
+                    node.zPosition = 4
+                    node.color = .white
+                    node.colorBlendFactor = 0.75   // destello y pop
+                    let pop = SKAction.scale(
+                        to: min(1.55, 1.32 + CGFloat(chain - 1) * 0.08), duration: 0.17)
+                    pop.timingMode = .easeOut
                     node.run(SKAction.group([
-                        SKAction.scale(to: 1.35, duration: 0.18),
-                        SKAction.fadeOut(withDuration: 0.18),
+                        pop,
+                        SKAction.fadeOut(withDuration: 0.17),
                     ]))
                 }
             }
@@ -920,7 +1319,9 @@ final class GameScene: SKScene {
             let gained = matches.count * 100 * chain + max(0, matches.count - 3) * 150 * chain
             score += gained
             if chain >= 2 {
-                floatingText("¡CADENA x\(chain)!", at: center, size: 32)
+                floatingText("¡CADENA x\(chain)!", at: center,
+                             size: min(42, 30 + CGFloat(chain) * 3),
+                             color: chain >= 3 ? gemColor(4) : gold)
             } else {
                 floatingText("+\(gained)", at: center, size: 20)
             }
@@ -1019,10 +1420,10 @@ final class GameScene: SKScene {
         haptic(.medium)
 
         // El HUD rota por el camino corto hasta leerse derecho.
-        var delta = hudAngle(gravity) - hudNode.zRotation
-        while delta > .pi { delta -= 2 * .pi }
-        while delta < -.pi { delta += 2 * .pi }
-        hudNode.run(SKAction.rotate(byAngle: delta, duration: 0.34))
+        let delta = shortestAngleDelta(from: hudNode.zRotation, to: hudAngle(gravity))
+        let giroHUD = SKAction.rotate(byAngle: delta, duration: 0.34)
+        giroHUD.timingMode = .easeInEaseOut
+        hudNode.run(giroHUD, withKey: "giro")
         placeHUD(animated: true)
         updateGravityEdge()
 
@@ -1206,15 +1607,15 @@ final class GameScene: SKScene {
         }
     }
 
-    func shakeBoard() {
+    func shakeBoard(strength: CGFloat = 1) {
         let layers = [gemLayer, effectsLayer]
         for layer in layers {
             layer.removeAction(forKey: "shake")
             layer.position = .zero
             layer.run(SKAction.sequence([
-                SKAction.moveBy(x: 7, y: -4, duration: 0.045),
-                SKAction.moveBy(x: -13, y: 7, duration: 0.045),
-                SKAction.moveBy(x: 9, y: -5, duration: 0.045),
+                SKAction.moveBy(x: 7 * strength, y: -4 * strength, duration: 0.045),
+                SKAction.moveBy(x: -13 * strength, y: 7 * strength, duration: 0.045),
+                SKAction.moveBy(x: 9 * strength, y: -5 * strength, duration: 0.045),
                 SKAction.move(to: .zero, duration: 0.05),
             ]), withKey: "shake")
         }
@@ -1264,15 +1665,51 @@ final class GameScene: SKScene {
         case .splash:
             showTitle()
         case .title, .map, .intro, .paused, .gameOver, .combatEnd:
-            if let name = buttonName(at: point) { handleMenuButton(name) }
+            // El botón se hunde y a los 50 ms actúa; el candado evita que
+            // un doble toque rápido dispare dos pantallas.
+            guard !menuTapEnCurso, let hit = buttonHit(at: point) else { return }
+            menuTapEnCurso = true
+            pressFeedback(hit.node) { [weak self] in
+                guard let self = self else { return }
+                self.menuTapEnCurso = false
+                self.handleMenuButton(hit.name)
+            }
         case .playing:
-            if let name = buttonName(at: point), handleHUDButton(name) { return }
+            if let hit = buttonHit(at: point) {
+                pressFeedback(hit.node)   // se ve, pero no se espera
+                if handleHUDButton(hit.name) { return }
+            }
             touchStart = point
             touchCell = cellAt(point)
             didSwipe = false
-            if let p = touchCell, let g = board.gem(at: p) {
+            if let p = touchCell, let g = board.gem(at: p), !busy {
                 selectedID = g.id
-                nodesByID[g.id]?.run(SKAction.scale(to: 1.10, duration: 0.08))
+                if let node = nodesByID[g.id] {
+                    // Respira bajo el dedo, con anillo dorado que late. El
+                    // anillo es hijo: rota con la gema y muere al soltar,
+                    // al deslizar o en la próxima sincronización.
+                    let lado = max(12, cell * 1.02)
+                    let anillo = SKShapeNode(rectOf: CGSize(width: lado, height: lado),
+                                             cornerRadius: 11)
+                    anillo.name = "anillo"
+                    anillo.fillColor = gold.withAlphaComponent(0.14)
+                    anillo.strokeColor = gold
+                    anillo.lineWidth = 2.2
+                    anillo.zPosition = 3
+                    node.addChild(anillo)
+                    anillo.run(SKAction.repeatForever(SKAction.sequence([
+                        SKAction.fadeAlpha(to: 0.45, duration: 0.38),
+                        SKAction.fadeAlpha(to: 1.0, duration: 0.38),
+                    ])))
+                    node.zPosition = 3
+                    node.run(SKAction.sequence([
+                        SKAction.scale(to: 1.12, duration: 0.08),
+                        SKAction.repeatForever(SKAction.sequence([
+                            SKAction.scale(to: 1.17, duration: 0.38),
+                            SKAction.scale(to: 1.11, duration: 0.38),
+                        ])),
+                    ]), withKey: "seleccion")
+                }
             }
         }
     }
@@ -1303,8 +1740,13 @@ final class GameScene: SKScene {
     }
 
     func endTouch() {
-        if let id = selectedID, !busy {
-            nodesByID[id]?.run(SKAction.scale(to: 1.0, duration: 0.08))
+        if let id = selectedID, let node = nodesByID[id] {
+            node.childNode(withName: "anillo")?.removeFromParent()
+            if !busy {
+                node.removeAction(forKey: "seleccion")
+                node.zPosition = 0
+                node.run(SKAction.scale(to: 1.0, duration: 0.09), withKey: "seleccion")
+            }
         }
         selectedID = nil
         touchStart = nil
@@ -1334,21 +1776,36 @@ final class GameScene: SKScene {
             if let g = board.gem(at: from), let node = nodesByID[g.id] {
                 let nudge = CGVector(dx: CGFloat(to.x - from.x) * 9,
                                      dy: CGFloat(to.y - from.y) * 9)
-                node.removeAllActions()
+                node.removeAction(forKey: "seleccion")
+                node.removeAction(forKey: "sacudida")
+                node.childNode(withName: "anillo")?.removeFromParent()
                 node.setScale(1.0)
+                node.zPosition = 0
+                node.position = cellCenter(from)
+                // Empuja, rebota y tiembla un pelo: "por ahí no", sin
+                // dudas. Los desplazamientos suman cero exacto.
                 node.run(SKAction.sequence([
-                    SKAction.moveBy(x: nudge.dx, y: nudge.dy, duration: 0.06),
-                    SKAction.moveBy(x: -nudge.dx, y: -nudge.dy, duration: 0.10),
-                ]))
+                    SKAction.moveBy(x: nudge.dx, y: nudge.dy, duration: 0.055),
+                    SKAction.moveBy(x: -nudge.dx * 1.35, y: -nudge.dy * 1.35, duration: 0.075),
+                    SKAction.moveBy(x: nudge.dx * 0.45, y: nudge.dy * 0.45, duration: 0.06),
+                    SKAction.moveBy(x: -nudge.dx * 0.10, y: -nudge.dy * 0.10, duration: 0.05),
+                ]), withKey: "sacudida")
             }
             return
         }
 
         busy = true
+        // Arco: la que agarraste pasa por encima (en contra de la
+        // gravedad), la otra se aparta por debajo. Si el destino era un
+        // hueco, solo viaja una y también sube.
+        var arcos: [Int: CGFloat] = [:]
+        if let a = board.gem(at: from) { arcos[a.id] = cell * 0.30 }
+        if let b = board.gem(at: to) { arcos[b.id] = -cell * 0.16 }
         board.swap(from, to)
         SoundEngine.shared.play("swap")
         haptic(.light)
-        syncGemNodes(duration: 0.13, stagger: false, landing: false) { [weak self] in
+        syncGemNodes(duration: 0.16, stagger: false, landing: false,
+                     arcOffsets: arcos) { [weak self] in
             guard let self = self else { return }
             // Tras el intercambio todo cae a su sitio (clave al mover una
             // gema sobre un hueco) y se cobran matches y cadenas. Si no

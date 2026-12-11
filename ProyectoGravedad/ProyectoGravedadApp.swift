@@ -2,7 +2,7 @@ import SwiftUI
 import SpriteKit
 import UIKit
 
-// Borikén: El Corazón Roto — beta 0.2.0 (Vankonig Studios)
+// Borikén: El Corazón Roto — beta 0.3.0 (Vankonig Studios)
 // Match-3 original donde virar el teléfono cambia la gravedad del tablero.
 // (El proyecto y el bundle conservan el nombre del prototipo, Proyecto
 // Gravedad: cambiar el bundle le borraría la app instalada a William.)
@@ -67,6 +67,10 @@ final class GameViewController: UIViewController {
         skView.ignoresSiblingOrder = false
         skView.isMultipleTouchEnabled = false   // un dedo: deslizar gemas
         skView.shouldCullNonVisibleNodes = true
+        // 0.3.0: sin cap tonto. En un iPhone ProMotion esto pide 120 fps;
+        // en uno de 60, 60. El default de SKView puede quedarse en 60
+        // aunque la pantalla dé más, y William nota el lag al instante.
+        skView.preferredFramesPerSecond = UIScreen.main.maximumFramesPerSecond
 
         presentGameIfNeeded()
     }
