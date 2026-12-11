@@ -127,8 +127,8 @@ def main() -> int:
           "node.zRotation = uprightAngle(gravity)   // nace derecha" in SCENE)
     check("cierre determinista presente (snapGemsToLogic tras cada sync)",
           SCENE.count("snapGemsToLogic()") >= 2)
-    check("splash dormido por interruptor, no borrado",
-          "static let splashVankonigActivo = false" in
+    check("splash ACTIVO en la 0.5.0 (William lo pidió de vuelta), con su función entera",
+          "static let splashVankonigActivo = true" in
           (ROOT / "ProyectoGravedad" / "GameSceneMenus.swift").read_text()
           and "func showSplash()" in
           (ROOT / "ProyectoGravedad" / "GameSceneMenus.swift").read_text())

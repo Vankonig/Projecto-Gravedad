@@ -1,4 +1,4 @@
-# Borikén: El Corazón Roto — beta 0.4.0 (build 5)
+# Borikén: El Corazón Roto — beta 0.5.0 (build 7)
 
 Vankonig Studios. Match-3 original donde **virar el teléfono cambia la
 gravedad del tablero**. El corazón de cuarzo de la isla se partió y los
@@ -19,6 +19,62 @@ en 4 direcciones (funciona con el bloqueo de rotación), swaps solo
 perpendiculares que se quedan aunque no hagan match, cadenas, líneas con
 gracia tras girar, botones ↺ ↻ como offset manual y HUD que se
 reorienta.
+
+## Qué cambió en la 0.5.0
+
+Nombres elegidos por William: la heroína es **CAONA** (taíno documentado:
+oro, la del corazón de guanín), el coquí **KUKÚ** y el villano
+**EL QUEBRANTADOR**. Progreso, récord de la Mina y claves viejas intactos
+(`borikenLiberados` no se toca; lo nuevo vive en `borikenHardLiberados`,
+`borikenEstrellas` y `borikenDaily`).
+
+- **Ritmo.** Líneas de combate 7.5/7.0/6.5 → **5.5/5.0/4.5 s** (lateral
+  ×1.5), gracia tras girar 3.5 → **3.0 s**; la Mina también aprieta
+  (7.0 s al salir, suelo 3.0). Modelo en `tools/balance_050.py` (60
+  partidas por celda): el medio gana el juey en ~50 s, la guabá en ~70 y
+  el culebrón en ~90; el lento pierde la guabá y el culebrón dos de cada
+  tres veces, sobre todo por expulsadas — si en la mano se siente castigo,
+  la primera perilla es la línea, no el HP.
+- **Giro fluido, misma lógica.** Transición ~0.42 s con easing: HUD que se
+  desliza y gira, panel que respira, sensor con confirmación más larga
+  (0.10/0.16 s) y deadzone anti-temblor. El tablero se asienta
+  determinista al final y los giros a mitad de cascada siguen encolados.
+  Prueba en `tools/test_giro_050.py` (9 casos).
+- **Menos texto.** Cada nivel abre con UNA línea de misterio ("Algo brilla
+  bajo el agua" / "Las raíces se mueven solas" / "Algo respira dentro de
+  la cueva"). El truco se descubre jugando; la pista de 5 s sigue.
+- **Hard por nivel.** Se desbloquea SOLO al completar ese nivel en Normal
+  (candado visible + "Completa el Normal"). HP 500/800/1100, líneas
+  4.5/4.0/3.5 s, ataques +2 cada 1.5 s menos, más rocas/raíces, viraje del
+  culebrón cada 15 s, gracia 2.5 s. Mismo fragmento, sin duplicar historia.
+  Visual violeta (`hard-marco`/`hard-cristal`) + sello HARD. El modelo da
+  al bueno 91/121/134 s: por debajo del objetivo 120/150/180, pero subir
+  más el HP dejaría al medio por debajo del 30% en Hard 2 y 3 — la perilla
+  queda anotada en `NOTAS-0.5.0.md` para el playtest.
+- **Estrellas, fragmentos y diario.** 1–3 estrellas por nivel Y dificultad
+  (vida restante + tiempo), guardadas y visibles en el mapa. Al liberar,
+  el fragmento vuela y el corazón del mapa/título se va cosiendo (fila de
+  3 fragmentos). Desafío diario simple por fecha (nivel rota 1-2-3; regla:
+  líneas rapidísimas, Golpes ×2 o ataques más lentos), sin servidor; si el
+  nivel del día está bloqueado, no se juega.
+- **Kukú guía silencioso.** En título, mapa y menú; en pelea salta a la
+  gema de la pista (sin texto). Tutorial sin palabras.
+- **Splash, intro y menú.** Vuelve el splash de Vankonig Studios (~2 s,
+  toque para saltar; `Arranque.splashVankonigActivo = true`): logo en oro,
+  Kukú dice «co-quí» dos veces, un fragmento cae y se parte. Intro con
+  `intro-0.5.png`, PRESS START latiendo → menú: Aventura (mapa Normal/Hard
+  + estrellas), Modo Libre (solo la Mina Libre de siempre), Desafío Diario,
+  Bestiario y Ajustes (sonido, vibración, sensibilidad, borrar progreso
+  con confirmación). Retrato de Caona en la tarjeta del jugador; El
+  Quebrantador como sombra en intro/mapa y una línea corta de amenaza en
+  las victorias. Bestiario con los 3 medallones, que se llena DESPUÉS de
+  liberar a cada animal.
+- **Sin Modo Caos** (decisión de William): no existe en el juego, ni como
+  botón ni como texto. La Aventura sigue con swaps solo perpendiculares.
+- **Sin música nueva** (recorte honesto): ambiente de siempre; la música
+  por zona no salió digna sin composiciones nuevas y no se puso sonido
+  barato. El retrato de Caona no cabe dentro de la tarjeta de combate sin
+  recortar barras: vive en menú, intro y victoria, no en el HUD de pelea.
 
 ## Qué cambió en la 0.4.0
 
@@ -390,6 +446,12 @@ no hay temporizadores sueltos en todo el juego, todo vive en `update()`.
   desde ahí. Si cambias arte o sonidos, corre después `make_assets_b64.py`
   o el build saldrá con los viejos. **En la 0.4.0 hay que correrlo antes de
   subir** (icono, panel, `cracks1-3` y `shard1-2` nuevos).
+- **En la 0.5.0 ya se corrió**: 12 assets nuevos (`intro-0.5`, `caona-retrato`,
+  `kuku`, `kuku-salta`, `quebrantador-sombra`, `splash-vankonig`,
+  `fragmento-corazon`, `hard-marco`, `hard-cristal`, `bestiario-juey/guaba/culebron`)
+  en `AssetsBase64/` + `assets-b64/` (68 assets en total), con sus
+  `.imageset/Contents.json` creados. El decode se verificó localmente
+  (PNG íntegros, dimensiones correctas).
 
 ## Build
 

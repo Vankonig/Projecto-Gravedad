@@ -42,7 +42,7 @@ import CoreMotion
 
 final class GameScene: SKScene {
 
-    enum GameState { case splash, title, map, intro, playing, paused, gameOver, combatEnd }
+    enum GameState { case splash, title, menu, map, intro, playing, paused, gameOver, combatEnd, settings, freeMode, bestiary }
 
     enum Mode: Equatable {
         case mina          // el prototipo, con corazones y récord
@@ -77,6 +77,14 @@ final class GameScene: SKScene {
     var combatLayout = false              // 0.4.0: misma celda en los dos modos
 
     var inCombat: Bool { if case .combat(_) = mode { return true }; return false }
+    // 0.5.0: dificultad del combate en curso y desafío diario.
+    var combatHard = false
+    var dailyChallenge: DailyChallenge?
+    var dailyDateKey = ""
+    // Kukú guía silencioso: sprite temporal que salta a la gema de la pista.
+    var kukuNode: SKSpriteNode?
+    var pendingLevel = 1          // nivel elegido en el mapa, a la espera de dificultad
+    var deleteArmed = false       // borrar progreso: primer toque arma, segundo borra
     var pendingGravity: Gravity?          // giro encolado durante animación
     var busy = false                      // animando: input de tablero en espera
 
@@ -149,6 +157,9 @@ final class GameScene: SKScene {
     let enemyReactNode = SKNode()
     var enemyPortrait = SKSpriteNode()
     var cracksNode = SKSpriteNode()
+    // 0.5.0, HARD: overlay violeta + cristal grande sobre el retrato.
+    var hardMarcoNode = SKSpriteNode()
+    var hardCristalNode = SKSpriteNode()
     let possessedGlow = SKShapeNode()
     let attackRingTrack = SKShapeNode()
     let attackRing = SKShapeNode()
@@ -262,7 +273,11 @@ final class GameScene: SKScene {
         SoundEngine.shared.enabled = defaults.bool(forKey: "sonido")
         vibracion = defaults.bool(forKey: "vibracion")
         sensibilidadAlta = defaults.bool(forKey: "sensibilidadAlta")
-        progress = GameProgress(liberated: Set(defaults.array(forKey: "borikenLiberados") as? [Int] ?? []))
+        progress = GameProgress(
+            liberated: Set(defaults.array(forKey: "borikenLiberados") as? [Int] ?? []),
+            hardLiberated: Set(defaults.array(forKey: "borikenHardLiberados") as? [Int] ?? []),
+            stars: (defaults.dictionary(forKey: "borikenEstrellas") as? [String: Int]) ?? [:],
+            dailyDone: Set(defaults.array(forKey: "borikenDaily") as? [String] ?? []))
 
         // Tablero fijo al centro del aparato. El ancho manda: tienen que
         // quedar márgenes laterales para el HUD cuando la gravedad es de
@@ -958,6 +973,7 @@ final class GameScene: SKScene {
     }
 
     /// MINA LIBRE: el prototipo tal cual William lo jugó.
+    /// Modo Libre es SOLO la Mina Libre (William, 0.5.0: sin Modo Caos).
     func startGame() {
         partidaID += 1
         clearHint()
@@ -1509,16 +1525,28 @@ final class GameScene: SKScene {
         // ciclo de línea, para que girar sin parar no congele el reloj.
         if !graceUsed {
             graceUsed = true
-            lineTimer = min(lineTimer, max(0, lineInterval - CombatBalance.lineGraceSeconds))
+            let gracia = levelSpec?.graceSeconds ?? CombatBalance.lineGraceSeconds
+            lineTimer = min(lineTimer, max(0, lineInterval - gracia))
         }
         SoundEngine.shared.play("rotate")
         haptic(.medium)
 
-        // El HUD rota por el camino corto hasta leerse derecho.
+        // 0.5.0, GIRO FLUIDO: ~0.42 s con easing (ver
+        // CombatBalance.turnTransitionSeconds). El HUD rota por el camino
+        // corto y SE DESLIZA a su sitio nuevo en vez de brincar
+        // (placeHUD animado mueve cada pieza con ease), el panel respira
+        // (se ensancha un pelo y vuelve) y las gemas ya ruedan por arco
+        // con aceleración en syncGemNodes. La LÓGICA no cambia: el
+        // tablero se asienta determinista al cerrar (snapGemsToLogic) y
+        // un giro a mitad de cascada sigue encolado en pendingGravity.
         let delta = shortestAngleDelta(from: hudNode.zRotation, to: hudAngle(gravity))
-        let giroHUD = SKAction.rotate(byAngle: delta, duration: 0.34)
+        let giroHUD = SKAction.rotate(byAngle: delta, duration: CombatBalance.turnTransitionSeconds)
         giroHUD.timingMode = .easeInEaseOut
         hudNode.run(giroHUD, withKey: "giro")
+        panelNode?.run(SKAction.sequence([
+            SKAction.scale(to: 1.015, duration: CombatBalance.turnTransitionSeconds / 2),
+            SKAction.scale(to: 1.0, duration: CombatBalance.turnTransitionSeconds / 2),
+        ]), withKey: "respira")
         placeHUD(animated: true)
         updateGravityEdge()
 
@@ -1554,8 +1582,12 @@ final class GameScene: SKScene {
                 // en combate eso es el GOLPE DE GRAVEDAD, con el
                 // multiplicador apartado. Al cerrar se devuelve si no
                 // cobró y solo entonces salen los Corazones.
+                // Desafío diario, regla Golpes ×2: el multiplicador del
+                // Golpe se duplica (10 sin amatista = x2, con x1.5 = x3).
+                let mult = (cascada?.multiplierTenths ?? 10)
+                    * (self.dailyChallenge?.rule == .doubleGravity ? 2 : 1)
                 self.resolveMatches(chain: 1, cause: .gravityTurn,
-                                    multiplierTenths: cascada?.multiplierTenths ?? 10) { [weak self] matched in
+                                    multiplierTenths: mult) { [weak self] matched in
                     guard let self = self else { return }
                     self.cerrarCascada(matched: matched, gravityCascade: cascada) { [weak self] in
                         self?.finishAction()
@@ -1601,8 +1633,10 @@ final class GameScene: SKScene {
             candidateSince = now
             return
         }
-        // Confirmación breve: un temblor no gira el mundo, un giro sí.
-        let confirm: TimeInterval = sensibilidadAlta ? 0.07 : 0.13
+        // Confirmación breve + deadzone anti-temblor (0.5.0): el candidato
+        // tiene que mantenerse y el eje dominante ya pasó el umbral con
+        // margen en sensedGravity; un temblor no gira el mundo, un giro sí.
+        let confirm: TimeInterval = sensibilidadAlta ? 0.10 : 0.16
         if now - candidateSince >= confirm {
             physicalGravity = sensed
             candidate = nil
@@ -1780,7 +1814,7 @@ final class GameScene: SKScene {
         switch state {
         case .splash:
             showTitle()
-        case .title, .map, .intro, .paused, .gameOver, .combatEnd:
+        case .title, .menu, .map, .intro, .paused, .gameOver, .combatEnd, .settings, .freeMode, .bestiary:
             // El botón se hunde y a los 50 ms actúa; el candado evita que
             // un doble toque rápido dispare dos pantallas.
             guard !menuTapEnCurso, let hit = buttonHit(at: point) else { return }

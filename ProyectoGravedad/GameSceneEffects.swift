@@ -773,6 +773,25 @@ extension GameScene {
             SKAction.fadeAlpha(to: 0.9, duration: 0.55),
         ])))
         hintNodes = [anillo, punto]
+        // Kukú guía silencioso (0.5.0): salta a la gema que conviene,
+        // sin una palabra. Tutorial sin texto.
+        let kuku = safeSprite("kuku-salta", fallback: gemColor(2))
+        kuku.size = CGSize(width: 54, height: 45)
+        kuku.position = CGPoint(x: cellCenter(desde).x, y: cellCenter(desde).y + cell * 0.9)
+        kuku.zPosition = 13
+        effectsLayer.addChild(kuku)
+        hintNodes.append(kuku)
+        kuku.run(SKAction.sequence([
+            SKAction.group([
+                SKAction.moveBy(x: 0, y: 16, duration: 0.22),
+                SKAction.scale(to: 1.12, duration: 0.22),
+            ]),
+            SKAction.group([
+                SKAction.moveBy(x: 0, y: -16, duration: 0.22),
+                SKAction.scale(to: 1.0, duration: 0.22),
+            ]),
+        ]))
+        kukuNode = kuku
         nodo.zPosition = 3
         nodo.run(SKAction.repeatForever(SKAction.sequence([
             SKAction.scale(to: 1.10, duration: 0.55),
@@ -783,6 +802,7 @@ extension GameScene {
     func clearHint() {
         for nodo in hintNodes { nodo.removeFromParent() }
         hintNodes = []
+        kukuNode = nil
         if let id = hintGemID, let nodo = nodesByID[id] {
             nodo.removeAction(forKey: "pista")
             if !busy {

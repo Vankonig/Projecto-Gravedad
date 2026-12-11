@@ -641,6 +641,7 @@ class Board:
         Nunca se puede empujar una gema a favor ni en contra de la gravedad;
         para eso está girar el aparato. El contenido no importa: intercambiar
         con un vacío en el eje permitido es legal (y luego la gema cae).
+
         """
         if not (in_bounds(a) and in_bounds(b)):
             return False

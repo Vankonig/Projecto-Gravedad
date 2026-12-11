@@ -1247,17 +1247,17 @@ def test_levels_and_progress() -> None:
           C.spec(1).rocks_per_attack == 2 and C.spec(2).roots_per_attack == 4
           and C.spec(3).boss_turn_interval == 20.0 and C.spec(3).boss_shield
           and not C.spec(1).boss_shield and C.spec(2).boss_turn_interval == 0)
-    check_eq("líneas 7.5/7.0/6.5 (lateral x1.5), ataques intactos 8/10/12",
+    check_eq("líneas 0.5.0: 5.5/5.0/4.5 (lateral x1.5), ataques intactos 8/10/12",
              ([s.line_interval for s in C.LEVELS],
               [C.line_interval(s.line_interval, False) for s in C.LEVELS],
               [s.attack_damage for s in C.LEVELS],
               [s.attack_interval for s in C.LEVELS], C.LINE_GRACE_SECONDS),
-             ([7.5, 7.0, 6.5], [11.25, 10.5, 9.75], [8, 10, 12],
-              [12.0, 11.0, 11.0], 3.5))
-    check_eq("Mina: 8.0 s al salir, -1 por minuto, suelo 3.5 a los 270 s",
-             [C.mina_line_interval(t, True) for t in (0, 60, 120, 180, 270, 600)]
+             ([5.5, 5.0, 4.5], [8.25, 7.5, 6.75], [8, 10, 12],
+              [12.0, 11.0, 11.0], 3.0))
+    check_eq("Mina 0.5.0: 7.0 s al salir, -1 por minuto, suelo 3.0 a los 240 s",
+             [C.mina_line_interval(t, True) for t in (0, 60, 120, 180, 240, 600)]
              + [C.mina_line_interval(0, False)],
-             [8.0, 7.0, 6.0, 5.0, 3.5, 3.5, 12.0])
+             [7.0, 6.0, 5.0, 4.0, 3.0, 3.0, 10.5])
 
     p = C.GameProgress()
     check_eq("de entrada solo el 1", [p.can_play(n) for n in (1, 2, 3)],
@@ -1467,6 +1467,100 @@ def test_auto_loop() -> None:
 
 
 
+# ======================================================================
+# 19. 0.5.0: Hard, estrellas, diario, misterio y gracia
+# ======================================================================
+
+def test_050() -> None:
+    section("19. 0.5.0: Hard, estrellas, diario y menos texto")
+    from board_logic_mirror import Board, Gravity as _G
+    # Hard por nivel: números exactos del Swift.
+    h1, h2, h3 = C.hard_spec(1), C.hard_spec(2), C.hard_spec(3)
+    check_eq("Hard: HP 500/800/1100, líneas 4.5/4.0/3.5, viraje 15 s solo el 3",
+             [(h.enemy_hp, h.line_interval, h.boss_turn_interval) for h in (h1, h2, h3)],
+             [(500, 4.5, 0), (800, 4.0, 0), (1100, 3.5, 15.0)])
+    check_eq("Hard: ataques +2 y 1.5 s antes, más rocas/raíces, gracia 2.5",
+             [(h.attack_damage, h.attack_interval, h.rocks_per_attack,
+               h.roots_per_attack, h.grace_seconds) for h in (h1, h2, h3)],
+             [(10, 10.5, 3, 2, 2.5), (12, 9.5, 1, 6, 2.5), (14, 9.5, 1, 2, 2.5)])
+    check_eq("Hard: mismo fragmento, mismo misterio, dificultad marcada",
+             [(h.difficulty, h.mystery_line, h.freed_line == C.spec(h.number).freed_line)
+              for h in (h1, h2, h3)],
+             [("hard", "Algo brilla bajo el agua.", True),
+              ("hard", "Las raíces se mueven solas.", True),
+              ("hard", "Algo respira dentro de la cueva.", True)])
+    check("Hard de nivel que no existe: None", C.hard_spec(7) is None)
+
+    # Desbloqueo: Hard SOLO tras completar ESE nivel en Normal.
+    p = C.GameProgress()
+    check_eq("sin liberar nada: ningún Hard",
+             [p.can_play_hard(n) for n in (1, 2, 3)], [False, False, False])
+    p.liberate(1)
+    check_eq("liberar el 1 abre su Hard, no el del 2",
+             (p.can_play_hard(1), p.can_play_hard(2), p.liberate_hard(1),
+              p.is_hard_liberated(1), p.liberate_hard(1)),
+             (True, False, True, True, False))
+    check_eq("Hard no da fragmento Normal nuevo ni abre el nivel 2",
+             (p.is_liberated(2), p.can_play(2)), (False, True))
+
+    # Estrellas: vida + tiempo, por dificultad, y el mejor manda.
+    check_eq("estrellas Normal: 3 con vida y tiempo, 2 a medias, 1 por ganar",
+             [C.stars_for(hp, t, 1, False) for hp, t in
+              ((80, 55), (80, 80), (50, 90), (10, 200), (100, 69))],
+             [3, 2, 2, 1, 3])
+    check_eq("estrellas Hard: objetivo 120/150/180 s, no el de Normal",
+             [C.stars_for(80, 110, 1, True), C.stars_for(80, 160, 1, False),
+              C.stars_for(80, 200, 3, True)],
+             [3, 1, 3])
+    p.record_stars(1, False, 2); p.record_stars(1, False, 1)
+    check_eq("guardar estrellas: el mejor se queda, por dificultad",
+             (p.stars_for(1, False), p.stars_for(1, True)),
+             (2, 0))
+
+    # Diario: rotación por fecha, sin servidor, determinista.
+    d1 = C.DailyChallenge.for_date(345, 11)   # 11 dic 2026
+    d2 = C.DailyChallenge.for_date(345, 11)
+    check_eq("mismo día, mismo reto; nivel rota 1-2-3, regla por día del mes",
+             (d1, d2, C.DailyChallenge.for_date(1, 3).level,
+              C.DailyChallenge.for_date(2, 3).level,
+              C.DailyChallenge.for_date(3, 3).level,
+              C.DailyChallenge.for_date(10, 3).rule,
+              C.DailyChallenge.for_date(10, 1).rule,
+              C.DailyChallenge.for_date(10, 2).rule),
+             (d1, d1, 1, 2, 3, "rapid_lines", "double_gravity", "slow_attacks"))
+    check_eq("diario líneas rapidísimas: intervalo x0.65, resto intacto",
+             (C.DailyChallenge(1, "rapid_lines").modified_spec().line_interval,
+              C.DailyChallenge(1, "rapid_lines").modified_spec().enemy_hp),
+             (5.5 * 0.65, 200))
+    check_eq("diario ataques lentos: intervalo x1.5",
+             C.DailyChallenge(2, "slow_attacks").modified_spec().attack_interval,
+             11.0 * 1.5)
+    check_eq("diario Golpes x2: el spec no cambia, el x2 lo pone la escena",
+             C.DailyChallenge(1, "double_gravity").modified_spec(),
+             C.spec(1))
+
+    # Menos texto: una sola línea de misterio por nivel, sin párrafos.
+    check_eq("cada nivel: UNA línea de misterio, corta y sin spoilers",
+             [len(s.tutorial) for s in C.LEVELS], [1, 1, 1])
+    check_eq("misterios 0.5.0",
+             [s.mystery_line for s in C.LEVELS],
+             ["Algo brilla bajo el agua.", "Las raíces se mueven solas.",
+              "Algo respira dentro de la cueva."])
+
+    # Sin Caos (decisión de William, 0.5.0): arriba/abajo con gravedad
+    # abajo sigue siendo ilegal en todas partes, también en la Mina.
+    b = Board()
+    check_eq("arriba/abajo con gravedad abajo es ilegal, siempre",
+             (b.is_legal_swap((2, 2), (2, 3), _G.DOWN),
+              b.is_legal_swap((2, 2), (2, 1), _G.DOWN)), (False, False))
+    check_eq("el Bestiario se llena solo al liberar",
+             (C.GameProgress().bestiary_unlocked(1),
+              C.GameProgress({1}).bestiary_unlocked(1)), (False, True))
+    check_eq("gracia Normal 3.0, Hard 2.5, giro fluido 0.42 s",
+             (C.LINE_GRACE_SECONDS, C.HARD_LINE_GRACE_SECONDS,
+              C.TURN_TRANSITION_SECONDS), (3.0, 2.5, 0.42))
+
+
 def main() -> int:
     print("Borikén — pruebas de la lógica pura (BoardLogic + CombatLogic)")
     test_fundamentals()
@@ -1488,6 +1582,7 @@ def main() -> int:
     test_match_shapes()
     test_hint()
     test_auto_loop()
+    test_050()
 
     print(f"\n{'=' * 70}")
     if _failed:

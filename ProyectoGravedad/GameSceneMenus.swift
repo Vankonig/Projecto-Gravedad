@@ -14,7 +14,7 @@ import UIKit
 /// traerlo de vuelta cuando William lo pida: `true` y ya — el arranque
 /// (GameScene.didMove) y el toque para saltarlo siguen conectados.
 enum Arranque {
-    static let splashVankonigActivo = false
+    static let splashVankonigActivo = true   // 0.5.0: vuelve, con su arte nuevo
 }
 
 extension GameScene {
@@ -53,26 +53,88 @@ extension GameScene {
 
     // MARK: - Splash (dormido en la 0.3.0, ver Arranque) y título
 
+    // 0.5.0, SPLASH: ~2 s, toque para saltar (touchesBegan, estado
+    // .splash). Logo VANKONIG STUDIOS tallado en oro que se enciende
+    // sobre splash-vankonig.png, Kukú dice «co-quí» dos veces y un fragmento
+    // cae y se parte en dos esquirlas. Sin texto largo.
     func showSplash() {
         state = .splash
         hudNode.isHidden = true
         setBoardVisible(false)
-        let node = makeOverlay(dim: 0.90)
+        setBackground("splash-vankonig")
+        let node = makeOverlay(dim: 0.12)
         node.zRotation = 0
-        let heart = safeSprite("heart", fallback: gemColor(0))
-        heart.size = CGSize(width: 96, height: 96)
-        heart.position = CGPoint(x: 0, y: 74)
-        node.addChild(heart)
-        let name = makeLabel("VANKONIG", size: 34, color: gold)
-        name.position = CGPoint(x: 0, y: -18)
+        let name = makeLabel("VANKONIG", size: 36, color: gold, display: true)
+        name.alpha = 0
+        name.position = CGPoint(x: 0, y: 30)
         node.addChild(name)
+        name.run(SKAction.fadeIn(withDuration: 0.6))
         let studios = makeLabel("S T U D I O S", size: 17)
-        studios.position = CGPoint(x: 0, y: -54)
+        studios.alpha = 0
+        studios.position = CGPoint(x: 0, y: -8)
         node.addChild(studios)
-        run(SKAction.sequence([SKAction.wait(forDuration: 1.15), SKAction.run { [weak self] in
+        studios.run(SKAction.sequence([SKAction.wait(forDuration: 0.3),
+                                       SKAction.fadeIn(withDuration: 0.5)]))
+        let frag = safeSprite("fragmento-corazon", fallback: gemColor(3))
+        frag.size = CGSize(width: 44, height: 49)
+        frag.position = CGPoint(x: 0, y: size.height / 2 + 60)
+        frag.zPosition = 2
+        node.addChild(frag)
+        let cae = SKAction.move(to: CGPoint(x: 0, y: -90), duration: 0.9)
+        cae.timingMode = .easeIn
+        frag.run(SKAction.sequence([SKAction.wait(forDuration: 0.55), cae,
+            SKAction.run { [weak self] in
+                guard let self = self else { return }
+                SoundEngine.shared.play("thud", volume: 0.6)
+                frag.isHidden = true
+                for (i, nombre) in ["shard1", "shard2"].enumerated() {
+                    let esq = self.safeSprite(nombre, fallback: self.gemColor(3))
+                    esq.size = CGSize(width: 30, height: 30)
+                    esq.position = CGPoint(x: 0, y: -90)
+                    node.addChild(esq)
+                    esq.run(SKAction.group([
+                        SKAction.moveBy(x: CGFloat(i == 0 ? -34 : 34), y: -18, duration: 0.35),
+                        SKAction.rotate(byAngle: CGFloat(i == 0 ? -0.9 : 0.9), duration: 0.35),
+                    ]))
+                }
+            }]))
+        // Kukú dice «co-quí» dos veces, bajito.
+        run(SKAction.sequence([
+            SKAction.wait(forDuration: 0.45),
+            SKAction.run { SoundEngine.shared.play("coqui", volume: 0.4) },
+            SKAction.wait(forDuration: 0.55),
+            SKAction.run { SoundEngine.shared.play("coqui", volume: 0.4) },
+        ]))
+        run(SKAction.sequence([SKAction.wait(forDuration: 2.0), SKAction.run { [weak self] in
             guard let self = self, self.state == .splash else { return }
             self.showTitle()
         }]))
+    }
+
+    /// Fila de 3 fragmentos del corazón (fragmento-corazon.png): lleno y
+    /// dorado si está liberado, tenue si no. El corazón del mapa se va
+    /// cosiendo a la vista, sin texto largo.
+    func fragmentRow(into node: SKNode, at point: CGPoint, size lado: CGFloat = 34) {
+        for i in 1...3 {
+            let f = safeSprite("fragmento-corazon", fallback: gemColor(3))
+            f.size = CGSize(width: lado, height: lado * 247 / 221)
+            f.position = CGPoint(x: point.x + CGFloat(i - 2) * (lado + 14), y: point.y)
+            f.alpha = progress.isLiberated(i) ? 1 : 0.22
+            node.addChild(f)
+        }
+    }
+
+    /// Kukú, guía silencioso: sin texto, solo presencia y saltos.
+    func kukuSprite(size lado: CGFloat = 64, jumping: Bool = false) -> SKSpriteNode {
+        let k = safeSprite(jumping ? "kuku-salta" : "kuku", fallback: gemColor(2))
+        k.size = CGSize(width: lado, height: lado * 805 / 969)
+        return k
+    }
+
+    func starsText(level: Int, hard: Bool) -> String {
+        let n = progress.starsFor(level: level, hard: hard)
+        guard n > 0 else { return "☆☆☆" }
+        return (1...3).map { $0 <= n ? "★" : "☆" }.joined()
     }
 
     func showTitle() {
@@ -84,17 +146,21 @@ extension GameScene {
         clearGems()
         resetOrientation()
         setBoardVisible(false)
-        setBackground("bg_title")
         SoundEngine.shared.startAmbience()
         SoundEngine.shared.play("coqui", volume: 0.45)   // un coquí, bajito
-        let node = makeOverlay(dim: 0.30)
+        // 0.5.0, INTRO: intro-0.5.png ya trae a Caona de espaldas y a
+        // Kukú mirando el corazón; el título va en oro tallado en el
+        // cielo despejado y PRESS START late abajo. Sin párrafos: una
+        // línea basta, el resto se juega.
+        setBackground("intro-0.5")
+        let node = makeOverlay(dim: 0.10)
         node.zRotation = 0
         addFireflies(to: node)
         let half = size.height / 2
 
         let heart = safeSprite("heart", fallback: gemColor(0))
-        heart.size = CGSize(width: 104, height: 104)
-        heart.position = CGPoint(x: 0, y: half * 0.74)
+        heart.size = CGSize(width: 92, height: 92)
+        heart.position = CGPoint(x: 0, y: half * 0.42)
         let late = SKAction.scale(to: 1.07, duration: 0.42)
         late.timingMode = .easeOut
         let calma = SKAction.scale(to: 1.0, duration: 1.1)
@@ -103,42 +169,201 @@ extension GameScene {
         node.addChild(heart)
 
         let title = makeLabel("BORIKÉN", size: 54, color: gold, display: true)
-        title.position = CGPoint(x: 0, y: half * 0.50)
+        title.position = CGPoint(x: 0, y: half * 0.62)
         node.addChild(title)
         let sub = makeLabel("El Corazón Roto", size: 24, display: true)
-        sub.position = CGPoint(x: 0, y: half * 0.50 - 50)
+        sub.position = CGPoint(x: 0, y: half * 0.62 - 50)
         node.addChild(sub)
-        let line = makeLabel("El corazón de cuarzo se partió y los fragmentos tienen a los animales poseídos. Libéralos virando el mundo.",
-                             size: 16, color: ink.withAlphaComponent(0.92),
-                             heavy: false, wrapWidth: 310)
-        line.position = CGPoint(x: 0, y: half * 0.50 - 104)
-        node.addChild(line)
 
-        let fragments = (1...3).map { progress.isLiberated($0) ? "◆" : "◇" }
-            .joined(separator: " ")
-        let frag = makeLabel("Fragmentos  \(fragments)", size: 17, color: gold)
-        frag.position = CGPoint(x: 0, y: half * 0.50 - 152)
-        node.addChild(frag)
+        fragmentRow(into: node, at: CGPoint(x: 0, y: half * 0.42 - 78))
+        let fragLabel = makeLabel("Fragmentos  \(progress.liberated.count) de 3", size: 15, color: gold)
+        fragLabel.position = CGPoint(x: 0, y: half * 0.42 - 116)
+        node.addChild(fragLabel)
 
-        let play = makeButton(name: "btnPlay", text: "JUGAR", width: 248, height: 58, fontSize: 25)
-        play.position = CGPoint(x: 0, y: -half * 0.16)
-        node.addChild(play)
-        let mina = makeButton(name: "btnMina", text: "MINA LIBRE", width: 248, height: 50, fontSize: 19)
-        mina.position = CGPoint(x: 0, y: -half * 0.16 - 76)
-        node.addChild(mina)
+        let kuku = kukuSprite(size: 66)
+        kuku.position = CGPoint(x: -size.width / 2 + 62, y: -half + 150)
+        node.addChild(kuku)
+        kuku.run(SKAction.repeatForever(SKAction.sequence([
+            SKAction.moveBy(x: 0, y: 10, duration: 0.5),
+            SKAction.moveBy(x: 0, y: -10, duration: 0.5),
+            SKAction.wait(forDuration: 1.6),
+        ])))
 
-        let record = UserDefaults.standard.integer(forKey: "record")
-        let hint = makeLabel(record > 0
-            ? "Vira el teléfono: la gravedad obedece · Récord de la Mina: \(scoreFormatter.string(from: NSNumber(value: record)) ?? "\(record)")"
-            : "Vira el teléfono: la gravedad obedece",
-            size: 14, color: ink.withAlphaComponent(0.8), heavy: false, wrapWidth: 320)
-        hint.position = CGPoint(x: 0, y: -half * 0.16 - 140)
-        node.addChild(hint)
+        let press = makeButton(name: "btnPressStart", text: "PRESS START", width: 248, height: 58, fontSize: 25)
+        press.position = CGPoint(x: 0, y: -half * 0.30)
+        press.run(SKAction.repeatForever(SKAction.sequence([
+            SKAction.fadeAlpha(to: 0.45, duration: 0.7),
+            SKAction.fadeAlpha(to: 1.0, duration: 0.7),
+        ])))
+        node.addChild(press)
 
-        let beta = makeLabel("beta 0.4.0 · 3 niveles · Vankonig Studios", size: 13,
+        let sombra = safeSprite("quebrantador-sombra", fallback: UIColor.black)
+        sombra.size = CGSize(width: 52, height: 77)
+        sombra.alpha = 0.5
+        sombra.position = CGPoint(x: size.width / 2 - 54, y: -half + 130)
+        node.addChild(sombra)
+
+        let beta = makeLabel("beta 0.5.0 · 3 niveles · Vankonig Studios", size: 13,
                              color: ink.withAlphaComponent(0.65), heavy: false)
         beta.position = CGPoint(x: 0, y: -half + 34)
         node.addChild(beta)
+    }
+
+    // MARK: - Menú principal (0.5.0): splash → intro → PRESS START → menú
+
+    func showMenu() {
+        state = .menu
+        mode = .mina
+        combat = nil
+        levelSpec = nil
+        hudNode.isHidden = true
+        clearGems()
+        resetOrientation()
+        setBoardVisible(false)
+        setBackground("intro-0.5")
+        let node = makeOverlay(dim: 0.30)
+        node.zRotation = 0
+        let half = size.height / 2
+
+        // Tarjeta del jugador: retrato de Caona + contador de fragmentos.
+        let tarjeta = makeMenuPanel(width: 330, height: 150)
+        tarjeta.position = CGPoint(x: 0, y: 262)
+        node.addChild(tarjeta)
+        let caona = safeSprite("caona-retrato", fallback: gemColor(3))
+        caona.size = CGSize(width: 92, height: 92)
+        caona.position = CGPoint(x: -112, y: 262)
+        node.addChild(caona)
+        let nombre = makeLabel("CAONA", size: 24, color: gold, display: true)
+        nombre.position = CGPoint(x: 16, y: 290)
+        node.addChild(nombre)
+        let rol = makeLabel("La que cose el corazón", size: 14, heavy: false,
+                            color: ink.withAlphaComponent(0.85))
+        rol.position = CGPoint(x: 16, y: 260)
+        node.addChild(rol)
+        fragmentRow(into: node, at: CGPoint(x: 16, y: 226), size: 28)
+
+        let items: [(String, String)] = [
+            ("btnPlay", "AVENTURA"),
+            ("btnDaily", "DESAFÍO DIARIO"),
+            ("btnFree", "MODO LIBRE"),
+            ("btnBestiary", "BESTIARIO"),
+            ("btnSettings", "AJUSTES"),
+        ]
+        for (i, item) in items.enumerated() {
+            let b = makeButton(name: item.0, text: item.1, width: 260,
+                               height: 48, fontSize: 19)
+            b.position = CGPoint(x: 0, y: 168 - CGFloat(i) * 60)
+            node.addChild(b)
+        }
+        let kuku = kukuSprite(size: 60)
+        kuku.position = CGPoint(x: -size.width / 2 + 56, y: -half + 120)
+        node.addChild(kuku)
+        let record = UserDefaults.standard.integer(forKey: "record")
+        let hint = makeLabel(record > 0
+            ? "Récord de la Mina: \(scoreFormatter.string(from: NSNumber(value: record)) ?? "\(record)") pts"
+            : "Vira el teléfono: la gravedad obedece",
+            size: 14, color: ink.withAlphaComponent(0.8), heavy: false)
+        hint.position = CGPoint(x: 0, y: -half + 52)
+        node.addChild(hint)
+    }
+
+    // MARK: - Ajustes / Modo Libre / Bestiario (0.5.0)
+
+    func showSettings() {
+        state = .settings
+        let node = makeOverlay(dim: 0.72)
+        node.addChild(makeMenuPanel(width: 326, height: 420))
+        let title = makeLabel("AJUSTES", size: 27, color: gold)
+        title.position = CGPoint(x: 0, y: 176)
+        node.addChild(title)
+        let items: [(String, String)] = [
+            ("btnSound", "Sonido: \(SoundEngine.shared.enabled ? "Sí" : "No")"),
+            ("btnHaptics", "Vibración: \(vibracion ? "Sí" : "No")"),
+            ("btnSens", "Sensibilidad del giro: \(sensibilidadAlta ? "Alta" : "Normal")"),
+            ("btnDelete", deleteArmed ? "¿SEGURO? Toca otra vez para borrar" : "Borrar progreso"),
+            ("btnMenu", "‹ Menú"),
+        ]
+        for (i, item) in items.enumerated() {
+            let b = makeButton(name: item.0, text: item.1, width: 276, height: 44, fontSize: 16)
+            b.position = CGPoint(x: 0, y: 118 - CGFloat(i) * 56)
+            node.addChild(b)
+        }
+        let nota = makeLabel("Borrar quita liberados, Hard, estrellas y diario. El récord de la Mina se queda.",
+                             size: 13, color: ink.withAlphaComponent(0.75), heavy: false, wrapWidth: 280)
+        nota.position = CGPoint(x: 0, y: -168)
+        node.addChild(nota)
+    }
+
+    func showBestiary() {
+        state = .bestiary
+        let node = makeOverlay(dim: 0.78)
+        node.addChild(makeMenuPanel(width: 336, height: 520))
+        let title = makeLabel("BESTIARIO", size: 27, color: gold)
+        title.position = CGPoint(x: 0, y: 226)
+        node.addChild(title)
+        let trucos = [
+            "Rocas: rómpelas con un match pegado.",
+            "Las raíces se sueltan al virar.",
+            "El guanín atraviesa el cristal; el Golpe, ×1.5.",
+        ]
+        for i in 0..<3 {
+            let spec = LevelSpec.all[i]
+            let y = CGFloat(150 - i * 132)
+            let abierto = progress.bestiaryUnlocked(spec.number)
+            let arte = ["bestiario-juey", "bestiario-guaba", "bestiario-culebron"][i]
+            let medallon = safeSprite(abierto ? arte : "heart",
+                                      fallback: UIColor(red: 0.25, green: 0.18, blue: 0.35, alpha: 1))
+            medallon.size = CGSize(width: 84, height: 84)
+            medallon.alpha = abierto ? 1 : 0.3
+            medallon.position = CGPoint(x: -104, y: y)
+            node.addChild(medallon)
+            let nombre = makeLabel(abierto ? spec.enemy : "???", size: 18, color: gold)
+            nombre.position = CGPoint(x: 30, y: y + 26)
+            node.addChild(nombre)
+            let truco = makeLabel(abierto ? trucos[i] : "Libera al animal para verlo.",
+                                  size: 13, heavy: false, wrapWidth: 180)
+            truco.position = CGPoint(x: 30, y: y - 12)
+            node.addChild(truco)
+            let frag = makeLabel(abierto ? "Fragmento \(spec.enemyHP) · libre" : "Fragmento ?",
+                                 size: 12, color: ink.withAlphaComponent(0.75), heavy: false)
+            frag.position = CGPoint(x: 30, y: y - 40)
+            node.addChild(frag)
+        }
+        let back = makeButton(name: "btnMenu", text: "‹ Menú", width: 180, height: 44, fontSize: 17)
+        back.position = CGPoint(x: 0, y: -226)
+        node.addChild(back)
+    }
+
+    /// Elegir dificultad en el mapa: Normal siempre; Hard solo si ese
+    /// nivel ya se completó en Normal (candado visible + texto claro).
+    func showDifficulty(level: Int) {
+        pendingLevel = level
+        guard let spec = LevelSpec.spec(level) else { return }
+        let node = makeOverlay(dim: 0.72)
+        node.addChild(makeMenuPanel(width: 326, height: 330))
+        let title = makeLabel(spec.enemy, size: 24, color: gold, wrapWidth: 300)
+        title.position = CGPoint(x: 0, y: 128)
+        node.addChild(title)
+        let normal = makeButton(name: "btnDiffNormal", text: "NORMAL  \(starsText(level: level, hard: false))",
+                                width: 260, height: 52, fontSize: 19)
+        normal.position = CGPoint(x: 0, y: 52)
+        node.addChild(normal)
+        let hardAbierto = progress.canPlayHard(level)
+        let hard = makeButton(name: "btnDiffHard",
+                              text: hardAbierto ? "HARD  \(starsText(level: level, hard: true))"
+                                                : "HARD 🔒",
+                              width: 260, height: 52, fontSize: 19)
+        hard.position = CGPoint(x: 0, y: -14)
+        node.addChild(hard)
+        let nota = makeLabel(hardAbierto
+            ? "Hard: más vida, líneas más rápidas, ataques más duros."
+            : "Hard se desbloquea al completar este nivel en Normal.",
+            size: 14, color: ink.withAlphaComponent(0.8), heavy: false, wrapWidth: 280)
+        nota.position = CGPoint(x: 0, y: -72)
+        node.addChild(nota)
+        let back = makeButton(name: "btnDiffBack", text: "‹ Mapa", width: 180, height: 44, fontSize: 17)
+        back.position = CGPoint(x: 0, y: -128)
+        node.addChild(back)
     }
 
     // MARK: - Mapa
@@ -210,6 +435,16 @@ extension GameScene {
             node.addChild(makeMapNode(spec, at: spots[i]))
         }
 
+        fragmentRow(into: node, at: CGPoint(x: 0, y: half - 140), size: 26)
+        let kuku = kukuSprite(size: 58)
+        kuku.position = CGPoint(x: size.width / 2 - 52, y: half - 190)
+        node.addChild(kuku)
+        let sombra = safeSprite("quebrantador-sombra", fallback: UIColor.black)
+        sombra.size = CGSize(width: 46, height: 68)
+        sombra.alpha = 0.45
+        sombra.position = CGPoint(x: -size.width / 2 + 48, y: -half + 150)
+        node.addChild(sombra)
+
         let home = makeButton(name: "btnHome", text: "‹ Título", width: 150, height: 46, fontSize: 17)
         home.position = CGPoint(x: 0, y: -half + 44)
         node.addChild(home)
@@ -259,12 +494,20 @@ extension GameScene {
                             wrapWidth: 168)
         who.position = CGPoint(x: 0, y: -110)
         node.addChild(who)
+        // 0.5.0: estrellas por dificultad, visibles en el mapa. Hard
+        // muestra su candado hasta que se completa el Normal.
+        let estrellas = makeLabel(
+            done ? "\(starsText(level: spec.number, hard: false))  HARD \(progress.canPlayHard(spec.number) ? starsText(level: spec.number, hard: true) : "🔒")"
+                 : (open ? "Sin estrellas aún" : "Libera al anterior"),
+            size: 12, color: ink.withAlphaComponent(open ? 0.85 : 0.5), heavy: false)
+        estrellas.position = CGPoint(x: 0, y: -132)
+        node.addChild(estrellas)
         return node
     }
 
     // MARK: - Intro de nivel (tutorial de dos líneas, sin novela)
 
-    func showLevelIntro(_ spec: LevelSpec) {
+    func showLevelIntro(_ spec: LevelSpec, hard: Bool = false) {
         setBoardVisible(true)
         let node = makeOverlay(dim: 0.62)
         node.zRotation = 0
@@ -282,17 +525,28 @@ extension GameScene {
         portrait.size = CGSize(width: 128, height: 128)
         portrait.position = CGPoint(x: 0, y: 80)
         node.addChild(portrait)
-
-        for (i, text) in spec.tutorial.enumerated() {
-            let l = makeLabel(text, size: 17, heavy: false, wrapWidth: 292)
-            l.position = CGPoint(x: 0, y: -12 - CGFloat(i) * 46)
-            node.addChild(l)
+        if hard {
+            // Sello Hard violeta y legible sobre el retrato.
+            let marco = safeSprite("hard-marco", fallback: UIColor(red: 0.5, green: 0.2, blue: 0.8, alpha: 1))
+            marco.size = CGSize(width: 150, height: 150)
+            marco.position = CGPoint(x: 0, y: 80)
+            node.addChild(marco)
+            let sello = makeLabel("HARD", size: 20, color: HUDPalette.cristal)
+            sello.position = CGPoint(x: 0, y: 8)
+            node.addChild(sello)
         }
+        // 0.5.0, MENOS TEXTO: UNA línea de misterio. El truco se
+        // descubre jugando; la pista de 5 s sigue en la pelea.
+        let misterio = makeLabel(spec.mysteryLine, size: 19, heavy: false, wrapWidth: 292)
+        misterio.position = CGPoint(x: 0, y: -16)
+        node.addChild(misterio)
+        // Caona, pequeña, en la esquina de la tarjeta: ella es quien va.
+        let caona = safeSprite("caona-retrato", fallback: gemColor(3))
+        caona.size = CGSize(width: 44, height: 44)
+        caona.position = CGPoint(x: -132, y: -112)
+        node.addChild(caona)
         let numbers = makeLabel(
-            // 0.4.0, las reglas nuevas en una línea y sin botones que
-            // explicar: la forma manda y los dos automáticos se disparan
-            // solos. Corto a propósito: esto se aprende jugando.
-            "4 en línea = rayo · 5 = corazón · guanín y amatista cargan solos · fragmento \(spec.enemyHP), ataca cada \(Int(spec.attackInterval)) s",
+            "Fragmento \(spec.enemyHP) · ataca cada \(Int(spec.attackInterval)) s · línea cada \(spec.lineInterval) s",
             size: 13, color: ink.withAlphaComponent(0.75), heavy: false, wrapWidth: 292)
         numbers.position = CGPoint(x: 0, y: -112)
         node.addChild(numbers)
@@ -370,19 +624,19 @@ extension GameScene {
 
     func showCombatVictory(_ spec: LevelSpec, newFragment: Bool) {
         let node = makeOverlay(dim: 0.72)
-        node.addChild(makeMenuPanel(width: 334, height: 356))
+        node.addChild(makeMenuPanel(width: 334, height: 400))
 
         let title = makeLabel("¡LIBRE!", size: 34, color: gold)
-        title.position = CGPoint(x: 0, y: 146)
+        title.position = CGPoint(x: 0, y: 168)
         node.addChild(title)
         let portrait = safeSprite(spec.enemyImage,
                                   fallback: UIColor(red: 0.25, green: 0.18, blue: 0.35, alpha: 1))
         portrait.size = CGSize(width: 96, height: 96)
-        portrait.position = CGPoint(x: -78, y: 72)
+        portrait.position = CGPoint(x: -78, y: 92)
         node.addChild(portrait)
         let heart = safeSprite("heart", fallback: gemColor(0))
         heart.size = CGSize(width: 82, height: 82)
-        heart.position = CGPoint(x: 78, y: 72)
+        heart.position = CGPoint(x: 78, y: 92)
         heart.run(SKAction.repeatForever(SKAction.sequence([
             SKAction.scale(to: 1.10, duration: 0.55),
             SKAction.scale(to: 1.0, duration: 0.55),
@@ -400,22 +654,50 @@ extension GameScene {
             size: 16, color: gold, wrapWidth: 292)
         frag.position = CGPoint(x: 0, y: -48)
         node.addChild(frag)
+        // 0.5.0: estrellas de esta pelea + el fragmento que vuela y se
+        // cose (sin texto largo) + una línea corta del Quebrantador.
+        let estrellas = starsFor(playerHP: combat?.playerHP ?? 0, seconds: elapsed,
+                                 level: spec.number, hard: combatHard)
+        let starsLabel = makeLabel((1...3).map { $0 <= estrellas ? "★" : "☆" }.joined(separator: " "),
+                                   size: 24, color: gold)
+        starsLabel.position = CGPoint(x: 0, y: -76)
+        node.addChild(starsLabel)
+        if newFragment {
+            let f = safeSprite("fragmento-corazon", fallback: gemColor(3))
+            f.size = CGSize(width: 40, height: 45)
+            f.position = CGPoint(x: 78, y: 92)
+            f.alpha = 0
+            node.addChild(f)
+            f.run(SKAction.sequence([
+                SKAction.fadeIn(withDuration: 0.3),
+                SKAction.group([
+                    SKAction.move(to: CGPoint(x: 0, y: 150), duration: 0.7),
+                    SKAction.scale(to: 0.6, duration: 0.7),
+                    SKAction.rotate(byAngle: 1.2, duration: 0.7),
+                ]),
+                SKAction.fadeOut(withDuration: 0.3),
+            ]))
+        }
+        let amenaza = makeLabel("En la oscuridad, El Quebrantador ríe. Esto no ha terminado.",
+                                size: 13, color: HUDPalette.cristal, heavy: false, wrapWidth: 292)
+        amenaza.position = CGPoint(x: 0, y: -102)
+        node.addChild(amenaza)
 
         if spec.number < 3 {
             let next = makeButton(name: "btnNext", text: "Siguiente vereda ›", width: 252,
                                   height: 50, fontSize: 19)
-            next.position = CGPoint(x: 0, y: -102)
+            next.position = CGPoint(x: 0, y: -132)
             node.addChild(next)
             let map = makeButton(name: "btnMap", text: "Mapa", width: 180, height: 42, fontSize: 17)
-            map.position = CGPoint(x: 0, y: -154)
+            map.position = CGPoint(x: 0, y: -172)
             node.addChild(map)
         } else {
             let again = makeButton(name: "btnRetry", text: "Rejugar al culebrón", width: 252,
                                    height: 50, fontSize: 18)
-            again.position = CGPoint(x: 0, y: -102)
+            again.position = CGPoint(x: 0, y: -132)
             node.addChild(again)
             let map = makeButton(name: "btnMap", text: "Mapa", width: 180, height: 42, fontSize: 17)
-            map.position = CGPoint(x: 0, y: -154)
+            map.position = CGPoint(x: 0, y: -172)
             node.addChild(map)
         }
     }
@@ -449,6 +731,76 @@ extension GameScene {
     func handleMenuButton(_ name: String) {
         let defaults = UserDefaults.standard
         switch name {
+        case "btnPressStart":
+            SoundEngine.shared.play("click")
+            SoundEngine.shared.play("coqui", volume: 0.5)
+            showMenu()
+        case "btnMenu":
+            SoundEngine.shared.play("click")
+            deleteArmed = false
+            showMenu()
+        case "btnSettings":
+            SoundEngine.shared.play("click")
+            showSettings()
+        case "btnFree":
+            // Modo Libre es solo la Mina Libre de siempre (sin Caos).
+            SoundEngine.shared.play("click")
+            setBoardVisible(true)
+            startGame()
+        case "btnBestiary":
+            SoundEngine.shared.play("click")
+            showBestiary()
+        case "btnDaily":
+            let cal = Calendar.current
+            let now = Date()
+            let reto = DailyChallenge.forDate(
+                dayOfYear: cal.ordinality(of: .day, in: .year, for: now) ?? 1,
+                dayOfMonth: cal.component(.day, from: now))
+            // El reto de hoy es de un nivel bloqueado: no se juega a
+            // escondidas ni se salta la progresión; se dice y ya.
+            if progress.canPlay(reto.level) {
+                SoundEngine.shared.play("click")
+                startCombat(level: reto.level, daily: reto)
+            } else {
+                SoundEngine.shared.play("denied")
+                haptic(.rigid)
+                floatingText("El reto de hoy es el nivel \(reto.level): libéralo primero en Aventura",
+                             at: boardCenter, size: 16, color: ink)
+            }
+        case "btnDiffNormal":
+            SoundEngine.shared.play("click")
+            startCombat(level: pendingLevel, hard: false)
+        case "btnDiffHard":
+            if progress.canPlayHard(pendingLevel) {
+                SoundEngine.shared.play("click")
+                startCombat(level: pendingLevel, hard: true)
+            } else {
+                SoundEngine.shared.play("denied")
+                haptic(.rigid)
+                floatingText("Completa el Normal primero",
+                             at: boardCenter, size: 17, color: ink)
+            }
+        case "btnDiffBack":
+            SoundEngine.shared.play("click")
+            showMap()
+        case "btnDelete":
+            if deleteArmed {
+                // Segundo toque: borra progreso de Borikén (no el récord
+                // de la Mina) y vuelve al menú con todo a cero.
+                let defaults = UserDefaults.standard
+                for key in ["borikenLiberados", "borikenHardLiberados",
+                            "borikenEstrellas", "borikenDaily"] {
+                    defaults.removeObject(forKey: key)
+                }
+                progress = GameProgress()
+                deleteArmed = false
+                SoundEngine.shared.play("click")
+                showMenu()
+            } else {
+                deleteArmed = true
+                SoundEngine.shared.play("warning", volume: 0.6)
+                showSettings()
+            }
         case "btnPlay":
             SoundEngine.shared.play("click")
             showMap()
@@ -460,7 +812,7 @@ extension GameScene {
             let level = Int(name.suffix(1)) ?? 1
             if progress.canPlay(level) {
                 SoundEngine.shared.play("click")
-                startCombat(level: level)
+                showDifficulty(level: level)
             } else {
                 SoundEngine.shared.play("denied")
                 haptic(.rigid)
@@ -474,10 +826,11 @@ extension GameScene {
             SoundEngine.shared.play("click")
             startCombat(level: min(3, (levelSpec?.number ?? 1) + 1))
         case "btnRetry":
-            // Reintentar YA: sin pasar otra vez por la intro.
+            // Reintentar YA: sin pasar otra vez por la intro, con la
+            // misma dificultad y el mismo reto diario si los había.
             SoundEngine.shared.play("click")
             let level = levelSpec?.number ?? 1
-            startCombat(level: level)
+            startCombat(level: level, hard: combatHard, daily: dailyChallenge)
             beginCombat()
         case "btnMap":
             SoundEngine.shared.play("click")
@@ -505,7 +858,7 @@ extension GameScene {
             SoundEngine.shared.play("click")
             if inCombat {
                 let level = levelSpec?.number ?? 1
-                startCombat(level: level)
+                startCombat(level: level, hard: combatHard, daily: dailyChallenge)
                 beginCombat()
             } else {
                 startGame()
@@ -514,7 +867,7 @@ extension GameScene {
             sensibilidadAlta.toggle()
             defaults.set(sensibilidadAlta, forKey: "sensibilidadAlta")
             SoundEngine.shared.play("click")
-            showPause()
+            if state == .settings { showSettings() } else { showPause() }
         case "btnSound":
             SoundEngine.shared.enabled.toggle()
             defaults.set(SoundEngine.shared.enabled, forKey: "sonido")
@@ -524,12 +877,12 @@ extension GameScene {
             } else {
                 SoundEngine.shared.stopAmbience()
             }
-            showPause()
+            if state == .settings { showSettings() } else { showPause() }
         case "btnHaptics":
             vibracion.toggle()
             defaults.set(vibracion, forKey: "vibracion")
             haptic(.medium)
-            showPause()
+            if state == .settings { showSettings() } else { showPause() }
         case "btnCenter":
             manualOffset = 0
             if let sensed = sensedGravity() { physicalGravity = sensed }

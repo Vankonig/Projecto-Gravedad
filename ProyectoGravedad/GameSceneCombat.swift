@@ -100,6 +100,16 @@ extension GameScene {
         attackCountLabel.zPosition = 5
         enemyPortraitWrap.addChild(attackCountLabel)
         combatNode.addChild(enemyPortraitWrap)
+        // 0.5.0, HARD: marco violeta + cristal grande sobre el retrato
+        // enemigo cuando la pelea es Hard (hard-marco / hard-cristal).
+        setSpriteImage(hardMarcoNode, "hard-marco", fallback: UIColor(red: 0.5, green: 0.2, blue: 0.8, alpha: 1))
+        setSpriteImage(hardCristalNode, "hard-cristal", fallback: UIColor(red: 0.66, green: 0.42, blue: 0.95, alpha: 1))
+        hardMarcoNode.isHidden = true
+        hardMarcoNode.zPosition = 6
+        enemyPortraitWrap.addChild(hardMarcoNode)
+        hardCristalNode.isHidden = true
+        hardCristalNode.zPosition = 6
+        enemyPortraitWrap.addChild(hardCristalNode)
 
         // Idle: respira. Solo escala Y un 2.5% y X un 1%, lento; vive en
         // el retrato para no pelear con el layout ni con los golpes.
@@ -170,7 +180,7 @@ extension GameScene {
     func moveHUD(_ node: SKNode, to point: CGPoint, animated: Bool) {
         node.removeAction(forKey: "layout")
         if animated {
-            let mueve = SKAction.move(to: point, duration: 0.30)
+            let mueve = SKAction.move(to: point, duration: CombatBalance.turnTransitionSeconds)
             mueve.timingMode = .easeInEaseOut
             node.run(mueve, withKey: "layout")
         } else {
@@ -204,6 +214,11 @@ extension GameScene {
         attackChip.position = CGPoint(x: 0, y: -(attackRingRadius - 5))
         attackCountLabel.position = attackChip.position
         attackRingShown = -1   // redibujar el arco con el radio nuevo
+        // Hard: el marco cubre el medallón y el cristal grande asoma
+        // detrás del retrato, violeta y legible.
+        hardMarcoNode.size = CGSize(width: lado + 26, height: lado + 26)
+        hardCristalNode.size = CGSize(width: lado * 0.62, height: lado * 0.62)
+        hardCristalNode.position = CGPoint(x: lado / 2, y: -lado / 2)
     }
 
     func placeCombatHUD(animated: Bool) {
@@ -499,8 +514,28 @@ extension GameScene {
 
     // MARK: - Empezar un nivel
 
-    func startCombat(level: Int) {
-        guard let spec = LevelSpec.spec(level), progress.canPlay(level) else { return }
+    func startCombat(level: Int, hard: Bool = false, daily: DailyChallenge? = nil) {
+        let spec: LevelSpec?
+        if hard {
+            guard progress.canPlayHard(level) else { return }
+            spec = LevelSpec.hardSpec(level)
+        } else if let daily = daily {
+            spec = daily.modifiedSpec()
+        } else {
+            spec = LevelSpec.spec(level)
+        }
+        guard let spec = spec, progress.canPlay(level) else { return }
+        combatHard = hard
+        dailyChallenge = daily
+        if let daily = daily {
+            let cal = Calendar.current
+            let now = Date()
+            dailyDateKey = String(format: "%04d-%02d-%02d",
+                                 cal.component(.year, from: now),
+                                 cal.component(.month, from: now),
+                                 cal.component(.day, from: now))
+            _ = daily
+        }
         partidaID += 1   // ninguna luz de la pelea anterior toca este HUD
         clearHint()
         clearOverlay()
@@ -517,6 +552,9 @@ extension GameScene {
         seedBoard()
         setSpriteImage(enemyPortrait, spec.enemyImage,
                        fallback: UIColor(red: 0.25, green: 0.18, blue: 0.35, alpha: 1))
+        // Hard visible desde la intro: marco violeta + cristal grande.
+        hardMarcoNode.isHidden = !hard
+        hardCristalNode.isHidden = !hard
         enemyReactNode.removeAllActions()
         enemyReactNode.setScale(1)
         enemyReactNode.position = .zero
@@ -534,7 +572,7 @@ extension GameScene {
         placeHUD(animated: false)
         updateHUD()
         state = .intro
-        showLevelIntro(spec)
+        showLevelIntro(spec, hard: hard)
     }
 
     func beginCombat() {
@@ -802,9 +840,29 @@ extension GameScene {
             busy = false
             pendingGravity = nil
             clearHint()
-            let isNew = progress.liberate(spec.number)
-            UserDefaults.standard.set(Array(progress.liberated).sorted(),
-                                      forKey: "borikenLiberados")
+            // 0.5.0: estrellas por vida restante y tiempo de pelea
+            // (`elapsed` es el tiempo activo de este combate), Hard
+            // separado, mismo fragmento (no se duplica la historia).
+            let estrellas = starsFor(playerHP: c.playerHP, seconds: elapsed,
+                                     level: spec.number, hard: combatHard)
+            progress.recordStars(level: spec.number, hard: combatHard, stars: estrellas)
+            let isNew: Bool
+            if combatHard {
+                isNew = false
+                _ = progress.liberateHard(spec.number)
+                UserDefaults.standard.set(Array(progress.hardLiberated).sorted(),
+                                          forKey: "borikenHardLiberados")
+            } else {
+                isNew = progress.liberate(spec.number)
+                UserDefaults.standard.set(Array(progress.liberated).sorted(),
+                                          forKey: "borikenLiberados")
+            }
+            if let _ = dailyChallenge, !dailyDateKey.isEmpty {
+                progress.dailyDone.insert(dailyDateKey)
+                UserDefaults.standard.set(Array(progress.dailyDone).sorted(),
+                                          forKey: "borikenDaily")
+            }
+            UserDefaults.standard.set(progress.stars, forKey: "borikenEstrellas")
             SoundEngine.shared.play("victory")
             SoundEngine.shared.play("coqui", volume: 0.7)
             haptic(.heavy)

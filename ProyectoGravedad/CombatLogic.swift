@@ -1,6 +1,6 @@
 import Foundation
 
-// Borikén: El Corazón Roto — lógica pura de combate (0.4.0).
+// Borikén: El Corazón Roto — lógica pura de combate (0.5.0).
 // Sin SpriteKit ni UIKit: números, efectos y progreso, probables fuera del
 // juego. Espejo en Python: tools/combat_logic_mirror.py (si cambias un
 // número aquí, cámbialo también allí y corre tools/test_logic.py).
@@ -87,9 +87,18 @@ enum CombatBalance {
     /// castigo; a 3 el modelo dejaba ganar al juey dormido el 7.5% de las
     /// veces por daño pasivo de las líneas. 4 es el punto.
     static let expelledDamage = 4
-    /// Gracia de línea tras girar, una por ciclo. Era 4.0 con líneas de
-    /// 9-10 s; con líneas de 6.5-7.5, 4.0 era más de media línea gratis.
-    static let lineGraceSeconds = 3.5
+    /// Gracia de línea tras girar, una por ciclo. 0.5.0: 3.0 s en Normal
+    /// (las líneas ya van a 5.5/5.0/4.5 s; 3.5 era más de media línea
+    /// gratis) y 2.5 s en Hard (`hardLineGraceSeconds`).
+    static let lineGraceSeconds = 3.0
+    static let hardLineGraceSeconds = 2.5
+    /// 0.5.0, GIRO FLUIDO: la transición visual del giro dura 0.42 s
+    /// (0.35–0.5 s) con easing; la LÓGICA no cambia y el tablero se
+    /// asienta determinista al final (`snapGemsToLogic`). El sensor
+    /// suavizado vive en `GameScene.pollSensor` (histéresis + deadzone
+    /// + confirmación); aquí solo el tiempo, para que Swift y su espejo
+    /// lo lean del mismo sitio.
+    static let turnTransitionSeconds = 0.42
     /// De lado la profundidad baja de 8 a 6 y la línea trae 8 gemas: el
     /// intervalo se estira, como siempre.
     static let lateralLineFactor = 1.5
@@ -130,8 +139,13 @@ enum CombatBalance {
 /// expulsiones posibles. El feel es el mismo; la comparabilidad exacta
 /// del récord viejo, no del todo.
 enum MinaBalance {
-    static let lineStartSeconds = 8.0
-    static let lineFloorSeconds = 3.5
+    /// 0.5.0: la Mina también aprieta — 7.0 s al salir (era 8.0), suelo
+    /// 3.0 s (era 3.5), mismo -1 s por minuto. El récord guardado no se
+    /// toca, pero una partida nueva tiene más gemas pronto: la
+    /// comparabilidad exacta del récord viejo, como en la 0.4.0, no es
+    /// del todo la misma.
+    static let lineStartSeconds = 7.0
+    static let lineFloorSeconds = 3.0
     static let lineTightenSeconds = 60.0
 
     static func lineInterval(elapsed: Double, vertical: Bool) -> Double {
@@ -218,6 +232,8 @@ func crystalStageFor(enemyHP: Int, maxHP: Int) -> CrystalStage {
 // pedía castigar la expulsada, que es justo lo contrario de lo pedido.
 // Los ataques no se tocaron (8/10/12): la presión nueva es el ritmo.
 
+enum Difficulty: Equatable { case normal, hard }
+
 struct LevelSpec {
     let number: Int
     let place: String          // el sitio, en el mapa
@@ -232,7 +248,14 @@ struct LevelSpec {
     let lineInterval: Double   // línea nueva, gravedad vertical (x1.5 de lado)
     let bossTurnInterval: Double  // 0 = este animal no vira la gravedad
     let bossShield: Bool
+    let difficulty: Difficulty
+    let graceSeconds: Double   // gracia de línea tras girar, en esta dificultad
+    /// 0.5.0, MENOS TEXTO: se acabaron los párrafos por criatura. Cada
+    /// nivel abre con UNA línea de misterio; el truco se descubre
+    /// jugando y la pista de 5 s sigue. `tutorial` se conserva con esa
+    /// sola línea para no romper la intro.
     let tutorial: [String]
+    var mysteryLine: String { tutorial.first ?? "" }
     let freedLine: String      // al liberarlo: una línea, sin novela
 
     static let all: [LevelSpec] = [
@@ -247,13 +270,12 @@ struct LevelSpec {
             attackDamage: 8,
             rocksPerAttack: 2,
             rootsPerAttack: 0,
-            lineInterval: 7.5,
+            lineInterval: 5.5,
             bossTurnInterval: 0,
             bossShield: false,
-            tutorial: [
-                "Todo match pega solo. Cuatro en línea sueltan un rayo.",
-                "El juey tira rocas: rómpelas con un match pegado.",
-            ],
+            difficulty: .normal,
+            graceSeconds: CombatBalance.lineGraceSeconds,
+            tutorial: ["Algo brilla bajo el agua."],
             freedLine: "El juey se sacude el cristal y se va de lado, libre."
         ),
         LevelSpec(
@@ -267,13 +289,12 @@ struct LevelSpec {
             attackDamage: 10,
             rocksPerAttack: 0,
             rootsPerAttack: 4,
-            lineInterval: 7.0,
+            lineInterval: 5.0,
             bossTurnInterval: 0,
             bossShield: false,
-            tutorial: [
-                "La guabá enreda gemas en raíces: el dedo no las mueve.",
-                "Vira el teléfono: las raíces se sueltan y el golpe multiplica.",
-            ],
+            difficulty: .normal,
+            graceSeconds: CombatBalance.lineGraceSeconds,
+            tutorial: ["Las raíces se mueven solas."],
             freedLine: "La guabá se pierde entre las raíces de la ceiba, libre."
         ),
         LevelSpec(
@@ -287,19 +308,108 @@ struct LevelSpec {
             attackDamage: 12,
             rocksPerAttack: 0,
             rootsPerAttack: 0,
-            lineInterval: 6.5,
+            lineInterval: 4.5,
             bossTurnInterval: 20.0,
             bossShield: true,
-            tutorial: [
-                "El cristal parte los golpes normales; el guanín lo atraviesa.",
-                "Vira el teléfono: el Golpe de Gravedad es la forma de abrirlo.",
-            ],
+            difficulty: .normal,
+            graceSeconds: CombatBalance.lineGraceSeconds,
+            tutorial: ["Algo respira dentro de la cueva."],
             freedLine: "El culebrón suelta el fragmento y duerme en la cueva, libre."
         ),
     ]
 
     static func spec(_ number: Int) -> LevelSpec? {
         all.first { $0.number == number }
+    }
+
+    /// HARD (0.5.0): mismo nivel, mismo fragmento — la historia no se
+    /// duplica — pero HP más alto, líneas 1 s más rápidas que su Normal,
+    /// ataques más frecuentes y fuertes, más rocas/raíces, virajes del
+    /// culebrón cada 15 s en vez de 20, y gracia tras giro de 2.5 s.
+    /// Se desbloquea SOLO al completar ese nivel en Normal.
+    static func hardSpec(_ number: Int) -> LevelSpec? {
+        guard let base = spec(number) else { return nil }
+        return LevelSpec(
+            number: base.number, place: base.place, enemy: base.enemy,
+            enemyImage: base.enemyImage, backgroundImage: base.backgroundImage,
+            enemyHP: [1: 500, 2: 800, 3: 1100][number] ?? base.enemyHP,
+            attackInterval: base.attackInterval - 1.5,
+            attackDamage: base.attackDamage + 2,
+            rocksPerAttack: base.rocksPerAttack + 1,
+            rootsPerAttack: base.rootsPerAttack + 2,
+            lineInterval: base.lineInterval - 1.0,
+            bossTurnInterval: base.bossTurnInterval > 0 ? 15.0 : 0,
+            bossShield: base.bossShield,
+            difficulty: .hard,
+            graceSeconds: CombatBalance.hardLineGraceSeconds,
+            tutorial: base.tutorial, freedLine: base.freedLine)
+    }
+
+    /// Tiempo objetivo para las estrellas, por nivel y dificultad.
+    static func starTargetSeconds(level: Int, hard: Bool) -> Double {
+        hard ? [1: 120.0, 2: 150.0, 3: 180.0][level] ?? 150.0
+             : [1: 60.0, 2: 90.0, 3: 120.0][level] ?? 90.0
+    }
+}
+
+/// ESTRELLAS (0.5.0): 1–3 por nivel Y dificultad, según vida restante y
+/// tiempo. 3 = saliste con ≥70 de vida y dentro del objetivo ×1.15;
+/// 2 = ≥40 de vida y dentro del objetivo ×1.6; 1 = lo liberaste.
+/// Se guardan por separado (`borikenEstrellas`, clave "nivel-dificultad").
+func starsFor(playerHP: Int, seconds: Double, level: Int, hard: Bool) -> Int {
+    let target = LevelSpec.starTargetSeconds(level: level, hard: hard)
+    if playerHP >= 70 && seconds <= target * 1.15 { return 3 }
+    if playerHP >= 40 && seconds <= target * 1.6 { return 2 }
+    return 1
+}
+
+/// DESAFÍO DIARIO (0.5.0): sin servidor, rotación por fecha. El nivel
+/// rota con el día del año y la regla con el día del mes: líneas
+/// rapidísimas (intervalo ×0.65), Golpes de Gravedad ×2, o ataques con
+/// 1.5× de intervalo (respiro). Mismo fragmento si es tu primera vez en
+/// ese nivel; si ya lo liberaste, solo estrellas diarias aparte.
+struct DailyChallenge: Equatable {
+    enum Rule: Equatable { case rapidLines, doubleGravity, slowAttacks }
+    let level: Int
+    let rule: Rule
+    var ruleText: String {
+        switch rule {
+        case .rapidLines: return "Líneas rapidísimas hoy"
+        case .doubleGravity: return "Golpes de Gravedad ×2 hoy"
+        case .slowAttacks: return "El animal ataca más despacio hoy"
+        }
+    }
+    static func forDate(dayOfYear: Int, dayOfMonth: Int) -> DailyChallenge {
+        let level = ((dayOfYear - 1) % 3) + 1
+        let rule: Rule = dayOfMonth % 3 == 0 ? .rapidLines
+            : dayOfMonth % 3 == 1 ? .doubleGravity : .slowAttacks
+        return DailyChallenge(level: level, rule: rule)
+    }
+    func modifiedSpec() -> LevelSpec? {
+        guard var base = LevelSpec.spec(level) else { return nil }
+        switch rule {
+        case .rapidLines:
+            base = LevelSpec(number: base.number, place: base.place, enemy: base.enemy,
+                enemyImage: base.enemyImage, backgroundImage: base.backgroundImage,
+                enemyHP: base.enemyHP, attackInterval: base.attackInterval,
+                attackDamage: base.attackDamage, rocksPerAttack: base.rocksPerAttack,
+                rootsPerAttack: base.rootsPerAttack, lineInterval: base.lineInterval * 0.65,
+                bossTurnInterval: base.bossTurnInterval, bossShield: base.bossShield,
+                difficulty: .normal, graceSeconds: base.graceSeconds,
+                tutorial: base.tutorial, freedLine: base.freedLine)
+        case .slowAttacks:
+            base = LevelSpec(number: base.number, place: base.place, enemy: base.enemy,
+                enemyImage: base.enemyImage, backgroundImage: base.backgroundImage,
+                enemyHP: base.enemyHP, attackInterval: base.attackInterval * 1.5,
+                attackDamage: base.attackDamage, rocksPerAttack: base.rocksPerAttack,
+                rootsPerAttack: base.rootsPerAttack, lineInterval: base.lineInterval,
+                bossTurnInterval: base.bossTurnInterval, bossShield: base.bossShield,
+                difficulty: .normal, graceSeconds: base.graceSeconds,
+                tutorial: base.tutorial, freedLine: base.freedLine)
+        case .doubleGravity:
+            break   // el ×2 lo aplica la escena al Golpe (ver GameSceneCombat)
+        }
+        return base
     }
 }
 
@@ -580,17 +690,56 @@ struct CombatState {
     }
 }
 
-// MARK: - Progreso (3 niveles, desbloqueo secuencial)
+// MARK: - Progreso (3 niveles, desbloqueo secuencial; 0.5.0: Hard,
+// estrellas y diario aparte; las claves viejas NO cambian)
 
 struct GameProgress: Equatable {
     static let levelCount = 3
     var liberated: Set<Int> = []
+    /// Hard completado por nivel (clave nueva `borikenHardLiberados`).
+    var hardLiberated: Set<Int> = []
+    /// Estrellas por "nivel-dificultad" ("1-normal"..."3-hard"), 1...3.
+    /// Clave nueva `borikenEstrellas`; el mejor resultado manda.
+    var stars: [String: Int] = [:]
+    /// Días (yyyy-MM-dd) con el desafío diario completado.
+    var dailyDone: Set<String> = []
 
-    init(liberated: Set<Int> = []) {
+    init(liberated: Set<Int> = [], hardLiberated: Set<Int> = [],
+         stars: [String: Int] = [:], dailyDone: Set<String> = []) {
         // Solo niveles que existen: un UserDefaults viejo o tocado a mano
         // no puede desbloquear un nivel 7 que no hay.
         self.liberated = liberated.filter { $0 >= 1 && $0 <= GameProgress.levelCount }
+        self.hardLiberated = hardLiberated.filter { $0 >= 1 && $0 <= GameProgress.levelCount }
+        self.stars = stars.filter { $0.value >= 1 && $0.value <= 3 }
+        self.dailyDone = dailyDone
     }
+
+    static func starKey(level: Int, hard: Bool) -> String {
+        "\(level)-\(hard ? "hard" : "normal")"
+    }
+    func starsFor(level: Int, hard: Bool) -> Int {
+        stars[GameProgress.starKey(level: level, hard: hard)] ?? 0
+    }
+    mutating func recordStars(level: Int, hard: Bool, stars newStars: Int) {
+        let key = GameProgress.starKey(level: level, hard: hard)
+        stars[key] = max(stars[key] ?? 0, min(3, max(1, newStars)))
+    }
+    /// Hard se desbloquea SOLO al completar ESE nivel en Normal.
+    func canPlayHard(_ level: Int) -> Bool {
+        guard level >= 1, level <= GameProgress.levelCount else { return false }
+        return liberated.contains(level)
+    }
+    func isHardLiberated(_ level: Int) -> Bool { hardLiberated.contains(level) }
+    @discardableResult
+    mutating func liberateHard(_ level: Int) -> Bool {
+        guard level >= 1, level <= GameProgress.levelCount,
+              !hardLiberated.contains(level) else { return false }
+        hardLiberated.insert(level)
+        return true
+    }
+    /// Bestiario: se llena DESPUÉS de liberar al animal (nombre, truco,
+    /// fragmento). Sin texto largo: la entrada existe si está liberado.
+    func bestiaryUnlocked(_ level: Int) -> Bool { liberated.contains(level) }
 
     /// El 1 siempre; cada uno abre el siguiente. Los liberados se rejuegan.
     func canPlay(_ level: Int) -> Bool {

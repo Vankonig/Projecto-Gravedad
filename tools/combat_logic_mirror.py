@@ -1,4 +1,4 @@
-"""Espejo en Python de ``CombatLogic.swift`` (Borikén 0.4.0).
+"""Espejo en Python de ``CombatLogic.swift`` (Borikén 0.5.0).
 
 SINCRONÍA: mismos números y mismas reglas que el Swift, función por
 función. Si cambia un número de balance en un sitio, cambia en el otro en
@@ -45,7 +45,9 @@ GRAVITY_CHARGE_MAX = 9
 GRAVITY_MULTIPLIER_STEPS = ((9, 25), (6, 20), (3, 15))  # (cargas, décimas)
 
 EXPELLED_DAMAGE = 4             # era 6: líneas más rápidas, ritmo no castigo
-LINE_GRACE_SECONDS = 3.5        # gracia tras girar, una por ciclo (era 4.0)
+LINE_GRACE_SECONDS = 3.0        # gracia Normal tras girar (era 3.5)
+HARD_LINE_GRACE_SECONDS = 2.5   # gracia Hard tras girar
+TURN_TRANSITION_SECONDS = 0.42  # giro fluido visual, 0.35-0.5 s, easing
 LATERAL_LINE_FACTOR = 1.5
 
 MAX_ROCKS = 6
@@ -63,8 +65,8 @@ BOSS_TURN_WARNING_SECONDS = 3.0
 BOSS_TURN_WINDOW_SECONDS = 6.0
 
 # --- Mina Libre: un pelo más viva, misma forma y mismo récord ---
-MINA_LINE_START = 8.0           # era 9.0
-MINA_LINE_FLOOR = 3.5           # intacto
+MINA_LINE_START = 7.0           # 0.5.0: era 8.0
+MINA_LINE_FLOOR = 3.0           # 0.5.0: era 3.5
 MINA_LINE_TIGHTEN_SECONDS = 60.0  # -1 s por minuto (era /50)
 
 NORMAL, PIERCING, GRAVITY, HEART = "normal", "piercing", "gravity", "heart"
@@ -136,15 +138,97 @@ class LevelSpec:
     line_interval: float
     boss_turn_interval: float
     boss_shield: bool
+    difficulty: str = "normal"
+    grace_seconds: float = LINE_GRACE_SECONDS
+    tutorial: tuple = ()
+    freed_line: str = ""
 
+    @property
+    def mystery_line(self) -> str:
+        return self.tutorial[0] if self.tutorial else ""
 
 # HP del modelo de tools/balance_040.py (tablero real, jugador imperfecto):
 # jugador medio ~1 min / ~1.5 / ~2 min girando bien. Ver la tabla allí.
+# 0.5.0: líneas 5.5/5.0/4.5 s (eran 7.5/7.0/6.5); una sola línea de
+# misterio por nivel, sin párrafos; el truco se descubre jugando.
 LEVELS = [
-    LevelSpec(1, "La Vereda Mojada", "Juey Enredado", 200, 12.0, 8, 2, 0, 7.5, 0, False),
-    LevelSpec(2, "Las Raíces de la Ceiba", "Guabá de las Raíces", 325, 11.0, 10, 0, 4, 7.0, 0, False),
-    LevelSpec(3, "La Boca de la Cueva", "El Culebrón", 480, 11.0, 12, 0, 0, 6.5, 20.0, True),
+    LevelSpec(1, "La Vereda Mojada", "Juey Enredado", 200, 12.0, 8, 2, 0, 5.5, 0, False,
+              "normal", LINE_GRACE_SECONDS, ("Algo brilla bajo el agua.",),
+              "El juey se sacude el cristal y se va de lado, libre."),
+    LevelSpec(2, "Las Raíces de la Ceiba", "Guabá de las Raíces", 325, 11.0, 10, 0, 4, 5.0, 0, False,
+              "normal", LINE_GRACE_SECONDS, ("Las raíces se mueven solas.",),
+              "La guabá se pierde entre las raíces de la ceiba, libre."),
+    LevelSpec(3, "La Boca de la Cueva", "El Culebrón", 480, 11.0, 12, 0, 0, 4.5, 20.0, True,
+              "normal", LINE_GRACE_SECONDS, ("Algo respira dentro de la cueva.",),
+              "El culebrón suelta el fragmento y duerme en la cueva, libre."),
 ]
+
+HARD_HP = {1: 500, 2: 800, 3: 1100}
+STAR_TARGETS = {  # objetivo de tiempo para estrellas, por dificultad
+    "normal": {1: 60.0, 2: 90.0, 3: 120.0},
+    "hard": {1: 120.0, 2: 150.0, 3: 180.0},
+}
+
+
+def hard_spec(number: int):
+    """Hard: HP más alto, líneas 1 s más rápidas, ataques +2 cada 1.5 s
+    menos, más rocas/raíces, viraje del culebrón cada 15 s, gracia 2.5 s.
+    Mismo fragmento, misma línea de misterio."""
+    from dataclasses import replace
+    base = spec(number)
+    if base is None:
+        return None
+    return replace(base, enemy_hp=HARD_HP[number],
+                   attack_interval=base.attack_interval - 1.5,
+                   attack_damage=base.attack_damage + 2,
+                   rocks_per_attack=base.rocks_per_attack + 1,
+                   roots_per_attack=base.roots_per_attack + 2,
+                   line_interval=base.line_interval - 1.0,
+                   boss_turn_interval=15.0 if base.boss_turn_interval else 0,
+                   difficulty="hard", grace_seconds=HARD_LINE_GRACE_SECONDS)
+
+
+def star_target_seconds(level: int, hard: bool) -> float:
+    return STAR_TARGETS["hard" if hard else "normal"][level]
+
+
+def stars_for(player_hp: int, seconds: float, level: int, hard: bool) -> int:
+    target = star_target_seconds(level, hard)
+    if player_hp >= 70 and seconds <= target * 1.15:
+        return 3
+    if player_hp >= 40 and seconds <= target * 1.6:
+        return 2
+    return 1
+
+
+@dataclass(frozen=True)
+class DailyChallenge:
+    level: int
+    rule: str  # rapid_lines | double_gravity | slow_attacks
+
+    @property
+    def rule_text(self) -> str:
+        return {"rapid_lines": "Líneas rapidísimas hoy",
+                "double_gravity": "Golpes de Gravedad ×2 hoy",
+                "slow_attacks": "El animal ataca más despacio hoy"}[self.rule]
+
+    @staticmethod
+    def for_date(day_of_year: int, day_of_month: int) -> "DailyChallenge":
+        level = ((day_of_year - 1) % 3) + 1
+        rule = ("rapid_lines" if day_of_month % 3 == 0 else
+                "double_gravity" if day_of_month % 3 == 1 else "slow_attacks")
+        return DailyChallenge(level, rule)
+
+    def modified_spec(self):
+        from dataclasses import replace
+        base = spec(self.level)
+        if base is None:
+            return None
+        if self.rule == "rapid_lines":
+            return replace(base, line_interval=base.line_interval * 0.65)
+        if self.rule == "slow_attacks":
+            return replace(base, attack_interval=base.attack_interval * 1.5)
+        return base  # double_gravity: el x2 lo aplica la escena al Golpe
 
 
 def spec(number: int) -> LevelSpec | None:
@@ -389,10 +473,26 @@ class CombatState:
 @dataclass
 class GameProgress:
     liberated: set = field(default_factory=set)
+    hard_liberated: set = field(default_factory=set)
+    stars: dict = field(default_factory=dict)  # "nivel-dificultad" -> 1..3
+    daily_done: set = field(default_factory=set)  # "yyyy-MM-dd"
     LEVEL_COUNT = 3
 
     def __post_init__(self):
         self.liberated = {n for n in self.liberated if 1 <= n <= self.LEVEL_COUNT}
+        self.hard_liberated = {n for n in self.hard_liberated if 1 <= n <= self.LEVEL_COUNT}
+        self.stars = {k: v for k, v in self.stars.items() if 1 <= v <= 3}
+
+    @staticmethod
+    def star_key(level: int, hard: bool) -> str:
+        return f"{level}-{'hard' if hard else 'normal'}"
+
+    def stars_for(self, level: int, hard: bool) -> int:
+        return self.stars.get(self.star_key(level, hard), 0)
+
+    def record_stars(self, level: int, hard: bool, new_stars: int) -> None:
+        key = self.star_key(level, hard)
+        self.stars[key] = max(self.stars.get(key, 0), min(3, max(1, new_stars)))
 
     def can_play(self, level: int) -> bool:
         if not (1 <= level <= self.LEVEL_COUNT):
@@ -411,3 +511,21 @@ class GameProgress:
             return False
         self.liberated.add(level)
         return True
+
+    def can_play_hard(self, level: int) -> bool:
+        """Hard SOLO si ese nivel ya se completó en Normal."""
+        if not (1 <= level <= self.LEVEL_COUNT):
+            return False
+        return level in self.liberated
+
+    def is_hard_liberated(self, level: int) -> bool:
+        return level in self.hard_liberated
+
+    def liberate_hard(self, level: int) -> bool:
+        if not (1 <= level <= self.LEVEL_COUNT) or level in self.hard_liberated:
+            return False
+        self.hard_liberated.add(level)
+        return True
+
+    def bestiary_unlocked(self, level: int) -> bool:
+        return level in self.liberated
