@@ -1,0 +1,961 @@
+#!/usr/bin/env python3
+"""Pruebas de la lógica pura de «Proyecto Gravedad» (espejo en Python).
+
+Uso:  python3 tools/test_logic.py
+
+Prueba ``board_logic_mirror.py``, que espeja función por función
+``BoardLogic.swift`` (no hay Swift en esta máquina Linux). Cada caso usa un
+tablero concreto y verifica el resultado EXACTO — posiciones, ids, tipos,
+cadenas — no solo que nada reviente. Al final hay una prueba de estrés
+aleatoria con semilla fija que verifica invariantes tras cada operación.
+
+Salida: una línea PASA/FALLA por caso y un resumen. Exit code 0 si todo
+pasa, 1 si falla algo. Sin dependencias externas.
+
+Convención en los tableros de prueba: cada gema se escribe
+``(x, y, id, tipo)``, con x = 0..5 (izquierda a derecha del aparato) e
+y = 0..7 (abajo a arriba del aparato).
+"""
+
+import random
+import sys
+from collections import Counter
+from statistics import mean, median
+
+from board_logic_mirror import (
+    CLOCKWISE_ORDER,
+    HEIGHT,
+    WIDTH,
+    Board,
+    Gem,
+    Gravity,
+    LineResult,
+    depth,
+    lanes,
+)
+
+DOWN, UP, LEFT, RIGHT = Gravity.DOWN, Gravity.UP, Gravity.LEFT, Gravity.RIGHT
+
+_passed = 0
+_failed = 0
+_failures: list[str] = []
+
+
+def check(name: str, condition: bool, detail: str = "") -> None:
+    global _passed, _failed
+    if condition:
+        _passed += 1
+        print(f"  PASA  {name}")
+    else:
+        _failed += 1
+        _failures.append(name)
+        print(f"  FALLA {name}" + (f"\n          {detail}" if detail else ""))
+
+
+def check_eq(name: str, got, expected) -> None:
+    check(name, got == expected, f"esperado: {expected!r}\n          obtenido: {got!r}")
+
+
+def section(title: str) -> None:
+    print(f"\n{title}")
+
+
+def make_board(*gems: tuple[int, int, int, int]) -> Board:
+    """Tablero a partir de gemas (x, y, id, tipo)."""
+    board = Board()
+    for x, y, gem_id, gem_type in gems:
+        assert board.gem_at((x, y)) is None, f"celda repetida en la prueba: {(x, y)}"
+        board.set_gem((x, y), Gem(id=gem_id, type=gem_type))
+    return board
+
+
+def contents(board: Board) -> dict:
+    """{(x, y): (id, tipo)} de todas las gemas: la foto exacta del tablero."""
+    return {pos: (gem.id, gem.type) for pos, gem in board.all_gems()}
+
+
+def positions_by_id(board: Board) -> dict:
+    return {gem.id: pos for pos, gem in board.all_gems()}
+
+
+# ======================================================================
+# 0. Fundamentos: gravedad, lanes, depth, alturas
+# ======================================================================
+
+def test_fundamentals() -> None:
+    section("0. Gravedad, lanes y profundidades")
+
+    check_eq("vectores de gravedad",
+             [g.vector for g in (DOWN, UP, LEFT, RIGHT)],
+             [(0, -1), (0, 1), (-1, 0), (1, 0)])
+    check_eq("orden horario en pantalla: down, left, up, right",
+             CLOCKWISE_ORDER, [DOWN, LEFT, UP, RIGHT])
+
+    check_eq("lanes(down): 6 columnas, y=0..7 desde el borde",
+             lanes(DOWN),
+             [[(x, y) for y in range(8)] for x in range(6)])
+    check_eq("lanes(up): 6 columnas, y=7..0 desde el borde",
+             lanes(UP),
+             [[(x, y) for y in range(7, -1, -1)] for x in range(6)])
+    check_eq("lanes(left): 8 filas, x=0..5 desde el borde",
+             lanes(LEFT),
+             [[(x, y) for x in range(6)] for y in range(8)])
+    check_eq("lanes(right): 8 filas, x=5..0 desde el borde",
+             lanes(RIGHT),
+             [[(x, y) for x in range(5, -1, -1)] for y in range(8)])
+    check_eq("depth: 8 en vertical, 6 en horizontal",
+             [depth(g) for g in (DOWN, UP, LEFT, RIGHT)], [8, 8, 6, 6])
+
+    # Alturas cuentan gemas, no la posición de la más alta (hay huecos).
+    board = make_board((0, 0, 1, 0), (0, 7, 2, 1), (3, 4, 3, 2))
+    check_eq("lane_heights(down) con huecos", board.lane_heights(DOWN),
+             [2, 0, 0, 1, 0, 0])
+    check_eq("lane_heights(left) con huecos", board.lane_heights(LEFT),
+             [1, 0, 0, 0, 1, 0, 0, 1])
+
+
+# ======================================================================
+# 1. settle en las 4 direcciones
+# ======================================================================
+
+def test_settle() -> None:
+    section("1. settle en las 4 direcciones (orden e ids movidos)")
+
+    # DOWN: columna 1 con tres gemas flotando (y=1,4,7) y columna 3 con
+    # una ya en el suelo (id 13, no se mueve) y otra en y=2.
+    board = make_board(
+        (1, 1, 10, 0), (1, 4, 11, 1), (1, 7, 12, 2),
+        (3, 0, 13, 3), (3, 2, 14, 4),
+    )
+    moved = board.settle(DOWN)
+    check_eq("down: compacta hacia y=0 preservando el orden 10<11<12",
+             contents(board),
+             {(1, 0): (10, 0), (1, 1): (11, 1), (1, 2): (12, 2),
+              (3, 0): (13, 3), (3, 1): (14, 4)})
+    check_eq("down: ids movidos (13 ya estaba en el suelo)",
+             moved, {10, 11, 12, 14})
+    check_eq("down: un segundo settle no mueve nada", board.settle(DOWN), set())
+
+    # UP: columna 2 con gemas en y=0,3,6; desde el borde superior el orden
+    # es 22,21,20, así que 22 queda arriba del todo. Id 23 ya está en y=7.
+    board = make_board(
+        (2, 0, 20, 0), (2, 3, 21, 1), (2, 6, 22, 2),
+        (0, 7, 23, 3),
+    )
+    moved = board.settle(UP)
+    check_eq("up: compacta hacia y=7 preservando el orden desde arriba",
+             contents(board),
+             {(2, 7): (22, 2), (2, 6): (21, 1), (2, 5): (20, 0),
+              (0, 7): (23, 3)})
+    check_eq("up: ids movidos", moved, {20, 21, 22})
+
+    # LEFT: fila 3 con gemas en x=1,4,5; fila 0 con una en el borde y otra
+    # con un hueco delante.
+    board = make_board(
+        (1, 3, 30, 0), (4, 3, 31, 1), (5, 3, 32, 2),
+        (0, 0, 33, 3), (2, 0, 34, 4),
+    )
+    moved = board.settle(LEFT)
+    check_eq("left: compacta hacia x=0 preservando el orden 30<31<32",
+             contents(board),
+             {(0, 3): (30, 0), (1, 3): (31, 1), (2, 3): (32, 2),
+              (0, 0): (33, 3), (1, 0): (34, 4)})
+    check_eq("left: ids movidos (33 ya estaba en el borde)",
+             moved, {30, 31, 32, 34})
+
+    # RIGHT: fila 5 con gemas en x=0,2,4; desde la derecha el orden es
+    # 42,41,40. Id 43 ya está en x=5.
+    board = make_board(
+        (0, 5, 40, 0), (2, 5, 41, 1), (4, 5, 42, 2),
+        (5, 7, 43, 3),
+    )
+    moved = board.settle(RIGHT)
+    check_eq("right: compacta hacia x=5 preservando el orden desde la derecha",
+             contents(board),
+             {(5, 5): (42, 2), (4, 5): (41, 1), (3, 5): (40, 0),
+              (5, 7): (43, 3)})
+    check_eq("right: ids movidos", moved, {40, 41, 42})
+
+
+# ======================================================================
+# 2. Matches
+# ======================================================================
+
+def test_matches() -> None:
+    section("2. Matches: horizontal, vertical, de 4, en L y con hueco")
+
+    # Horizontal de 3, con un tipo distinto pegado a la derecha y una gema
+    # del mismo tipo encima de un extremo (racha vertical de solo 2).
+    board = make_board(
+        (1, 2, 1, 1), (2, 2, 2, 1), (3, 2, 3, 1),
+        (4, 2, 4, 2), (1, 3, 5, 1),
+    )
+    check_eq("horizontal de 3: solo la racha, no los vecinos",
+             board.find_matches(), {(1, 2), (2, 2), (3, 2)})
+
+    # Vertical de 3, con otro tipo encima y una del mismo tipo al lado.
+    board = make_board(
+        (4, 0, 1, 2), (4, 1, 2, 2), (4, 2, 3, 2),
+        (4, 3, 4, 3), (5, 0, 5, 2),
+    )
+    check_eq("vertical de 3: solo la racha",
+             board.find_matches(), {(4, 0), (4, 1), (4, 2)})
+
+    # Racha de 4: cuentan las 4, no 3.
+    board = make_board(
+        (0, 5, 1, 3), (1, 5, 2, 3), (2, 5, 3, 3), (3, 5, 4, 3),
+        (4, 5, 5, 4),
+    )
+    check_eq("racha de 4: las 4 posiciones",
+             board.find_matches(), {(0, 5), (1, 5), (2, 5), (3, 5)})
+
+    # L: horizontal (0,0)-(2,0) + vertical (0,0)-(0,2), esquina compartida.
+    # La unión son 5 gemas, no 6.
+    board = make_board(
+        (0, 0, 1, 4), (1, 0, 2, 4), (2, 0, 3, 4),
+        (0, 1, 4, 4), (0, 2, 5, 4),
+        (3, 0, 6, 0), (0, 3, 7, 1),
+    )
+    check_eq("L de 3+3: unión de 5, esquina una sola vez",
+             board.find_matches(), {(0, 0), (1, 0), (2, 0), (0, 1), (0, 2)})
+
+    # Sin match: dos parejas del mismo tipo separadas por un hueco en
+    # horizontal, y pareja + hueco + una en vertical.
+    board = make_board(
+        (0, 0, 1, 0), (1, 0, 2, 0), (3, 0, 3, 0), (4, 0, 4, 0),
+        (5, 0, 5, 1), (5, 1, 6, 1), (5, 3, 7, 1),
+    )
+    check_eq("huecos rompen la racha: ningún match",
+             board.find_matches(), set())
+
+    # Dos matches separados a la vez: se limpian en la misma cadena.
+    board = make_board(
+        (0, 0, 1, 0), (1, 0, 2, 0), (2, 0, 3, 0),
+        (5, 5, 4, 2), (5, 6, 5, 2), (5, 7, 6, 2),
+    )
+    check_eq("dos rachas separadas: unión de las 6",
+             board.find_matches(),
+             {(0, 0), (1, 0), (2, 0), (5, 5), (5, 6), (5, 7)})
+
+
+# ======================================================================
+# 3. Cadena tras la caída
+# ======================================================================
+
+def test_chain() -> None:
+    section("3. Cadena tras la caída")
+
+    # Gravedad down. La columna 1 tiene una vertical de tipo 0 (y=0,1,2)
+    # con una gema de tipo 1 encima (y=3, id 14). En el suelo, a ambos
+    # lados, tipo 1 en x=0 y x=2 — separados por el tipo 0, así que al
+    # principio NO hay match horizontal. Al limpiarse la vertical, id 14
+    # cae a (1,0) y completa el 1-1-1 del suelo: cadena 2. La gema id 99
+    # de la esquina es testigo de que no se toca nada más.
+    board = make_board(
+        (0, 0, 10, 1),
+        (1, 0, 11, 0), (1, 1, 12, 0), (1, 2, 13, 0), (1, 3, 14, 1),
+        (2, 0, 15, 1),
+        (5, 0, 99, 3),
+    )
+    check_eq("al principio solo matchea la vertical de la columna 1",
+             board.find_matches(), {(1, 0), (1, 1), (1, 2)})
+    chains = board.resolve_chains(DOWN)
+    check_eq("resolve_chains: cadena 1 limpia 3, la caída provoca cadena 2 de 3",
+             chains, [(1, 3), (2, 3)])
+    check_eq("tablero final: solo queda la gema testigo",
+             contents(board), {(5, 0): (99, 3)})
+
+    # Sin matches, resolve_chains no hace nada (ni settle: eso es del que llama).
+    board = make_board((0, 5, 1, 0), (1, 0, 2, 1))
+    check_eq("sin matches: lista vacía", board.resolve_chains(DOWN), [])
+    check_eq("sin matches: el tablero no se asienta solo",
+             positions_by_id(board), {1: (0, 5), 2: (1, 0)})
+
+
+# ======================================================================
+# 4. Match provocado por un giro
+# ======================================================================
+
+def test_rotation_match() -> None:
+    section("4. Match provocado por girar el aparato")
+
+    # Con gravedad down el tablero está asentado y sin matches: tres gemas
+    # de tipo 0 en el suelo pero en columnas alternas (x=0,2,4), separadas
+    # por columnas vacías, y dos gemas sueltas encima. Al girar a left, la
+    # fila 0 se compacta y los tres tipo 0 quedan pegados: match.
+    board = make_board(
+        (0, 0, 10, 0), (2, 0, 11, 0), (4, 0, 12, 0),
+        (0, 1, 13, 1), (2, 1, 14, 2),
+    )
+    check_eq("con down ya está asentado", board.settle(DOWN), set())
+    check_eq("con down no hay ningún match", board.find_matches(), set())
+
+    moved = board.settle(LEFT)
+    check_eq("al girar a left se mueven las que tenían hueco a la izquierda",
+             moved, {11, 12, 14})
+    check_eq("el giro junta los tres tipo 0 en la fila 0",
+             board.find_matches(), {(0, 0), (1, 0), (2, 0)})
+    check_eq("y se resuelve como cadena 1 de 3",
+             board.resolve_chains(LEFT), [(1, 3)])
+    check_eq("tablero final: las dos sueltas compactadas a la izquierda",
+             contents(board), {(0, 1): (13, 1), (1, 1): (14, 2)})
+
+
+# ======================================================================
+# 5. Línea nueva en las 4 orientaciones
+# ======================================================================
+
+def test_insert_line() -> None:
+    section("5. Línea nueva en las 4 orientaciones")
+
+    # DOWN: 6 gemas nuevas en y=0. La id 13 flota en (4,5) a propósito:
+    # insert_line hace settle primero (cae a y=0) y luego la desplaza a y=1.
+    board = make_board(
+        (0, 0, 10, 0), (2, 0, 11, 1), (2, 1, 12, 2), (4, 5, 13, 3),
+    )
+    result = board.insert_line(DOWN, [0, 1, 2, 3, 4, 0], next_id=100)
+    check_eq("down: sin lanes llenas, 0 expulsadas", result.expelled, [])
+    check_eq("down: 6 ids nuevos consecutivos en orden de columnas",
+             result.new_ids, [100, 101, 102, 103, 104, 105])
+    check_eq("down: nuevas en y=0, viejas empujadas una celda hacia arriba",
+             contents(board),
+             {(0, 0): (100, 0), (1, 0): (101, 1), (2, 0): (102, 2),
+              (3, 0): (103, 3), (4, 0): (104, 4), (5, 0): (105, 0),
+              (0, 1): (10, 0), (2, 1): (11, 1), (2, 2): (12, 2),
+              (4, 1): (13, 3)})
+
+    # UP: 6 nuevas en y=7; las viejas bajan una celda.
+    board = make_board((1, 7, 20, 0), (5, 7, 21, 1), (5, 6, 22, 2))
+    result = board.insert_line(UP, [4, 3, 2, 1, 0, 4], next_id=200)
+    check_eq("up: sin lanes llenas, 0 expulsadas", result.expelled, [])
+    check_eq("up: 6 ids nuevos consecutivos", result.new_ids, [200, 201, 202, 203, 204, 205])
+    check_eq("up: nuevas en y=7, viejas empujadas una celda hacia abajo",
+             contents(board),
+             {(0, 7): (200, 4), (1, 7): (201, 3), (2, 7): (202, 2),
+              (3, 7): (203, 1), (4, 7): (204, 0), (5, 7): (205, 4),
+              (1, 6): (20, 0), (5, 6): (21, 1), (5, 5): (22, 2)})
+
+    # LEFT: 8 nuevas en x=0 (una por fila, y ascendente); viejas a la derecha.
+    board = make_board((0, 0, 30, 0), (0, 3, 31, 1), (1, 3, 32, 2))
+    result = board.insert_line(LEFT, [0, 1, 2, 3, 4, 0, 1, 2], next_id=300)
+    check_eq("left: sin lanes llenas, 0 expulsadas", result.expelled, [])
+    check_eq("left: 8 ids nuevos consecutivos en orden de filas",
+             result.new_ids, [300, 301, 302, 303, 304, 305, 306, 307])
+    check_eq("left: nuevas en x=0, viejas empujadas una celda a la derecha",
+             contents(board),
+             {(0, 0): (300, 0), (0, 1): (301, 1), (0, 2): (302, 2),
+              (0, 3): (303, 3), (0, 4): (304, 4), (0, 5): (305, 0),
+              (0, 6): (306, 1), (0, 7): (307, 2),
+              (1, 0): (30, 0), (1, 3): (31, 1), (2, 3): (32, 2)})
+
+    # RIGHT: 8 nuevas en x=5; las viejas se desplazan a la izquierda.
+    board = make_board((5, 2, 40, 0), (5, 7, 41, 1), (4, 7, 42, 2))
+    result = board.insert_line(RIGHT, [2, 1, 0, 4, 3, 2, 1, 0], next_id=400)
+    check_eq("right: sin lanes llenas, 0 expulsadas", result.expelled, [])
+    check_eq("right: 8 ids nuevos consecutivos",
+             result.new_ids, [400, 401, 402, 403, 404, 405, 406, 407])
+    check_eq("right: nuevas en x=5, viejas empujadas una celda a la izquierda",
+             contents(board),
+             {(5, 0): (400, 2), (5, 1): (401, 1), (5, 2): (402, 0),
+              (5, 3): (403, 4), (5, 4): (404, 3), (5, 5): (405, 2),
+              (5, 6): (406, 1), (5, 7): (407, 0),
+              (4, 2): (40, 0), (4, 7): (41, 1), (3, 7): (42, 2)})
+
+    # Justo al límite: una columna con 7 (depth-1) todavía acepta la línea
+    # y queda llena sin expulsar a nadie; la siguiente ya expulsaría (caso 6).
+    board = make_board(*[(0, y, 10 + y, y % 2) for y in range(7)])
+    result = board.insert_line(DOWN, [0, 1, 2, 3, 4, 0], next_id=100)
+    check("columna con 7/8: entra entera y no expulsa a nadie",
+          len(result.new_ids) == 6 and result.expelled == [])
+    check_eq("y la columna 0 queda llena hasta y=7",
+             (board.lane_heights(DOWN)[0], board.gem_at((0, 7)).id), (8, 16))
+
+
+# ======================================================================
+# 6. Desborde: la línea siempre entra y la lane llena expulsa una gema
+# ======================================================================
+
+def test_overflow_expulsion() -> None:
+    section("6. Desborde: expulsión por el borde contrario (nunca muerte)")
+
+    # Vertical (down): columna 2 llena (8/8, ids 10..17), tablero asentado.
+    # La línea entra igual y sale exactamente la de arriba del todo, la id
+    # 17 en (2,7): el borde CONTRARIO a la gravedad. Ni una más.
+    board = make_board(
+        *[(2, y, 10 + y, y % 2) for y in range(8)],
+        (0, 0, 18, 2), (5, 0, 19, 3),
+    )
+    result = board.insert_line(DOWN, [0, 1, 2, 3, 4, 0], next_id=100)
+    check_eq("vertical: expulsa solo la gema del borde contrario (2,7)",
+             result.expelled, [((2, 7), Gem(id=17, type=1))])
+    check_eq("vertical: y la línea entra entera, 6 ids nuevos",
+             result.new_ids, [100, 101, 102, 103, 104, 105])
+    check_eq("vertical: tablero exacto (17 fuera, 10..16 en y=1..7)",
+             contents(board),
+             {(0, 0): (100, 0), (1, 0): (101, 1), (2, 0): (102, 2),
+              (3, 0): (103, 3), (4, 0): (104, 4), (5, 0): (105, 0),
+              (0, 1): (18, 2), (5, 1): (19, 3),
+              (2, 1): (10, 0), (2, 2): (11, 1), (2, 3): (12, 0),
+              (2, 4): (13, 1), (2, 5): (14, 0), (2, 6): (15, 1),
+              (2, 7): (16, 0)})
+    check_eq("vertical: contabilidad 10 + 6 entradas - 1 expulsada",
+             board.gem_count(), 15)
+
+    # Horizontal (left): fila 3 llena (6/6, ids 20..25). Ojo: 6 gemas ya
+    # llenan una lane horizontal, aunque en vertical cabrían 8. Sale la
+    # id 25 en (5,3) y entran las 8 de la línea.
+    board = make_board(
+        *[(x, 3, 20 + x, x % 2) for x in range(6)],
+        (0, 0, 26, 2), (0, 7, 27, 3),
+    )
+    result = board.insert_line(LEFT, [0, 1, 2, 3, 4, 0, 1, 2], next_id=100)
+    check_eq("horizontal: expulsa solo la gema del borde contrario (5,3)",
+             result.expelled, [((5, 3), Gem(id=25, type=1))])
+    check_eq("horizontal: y la línea entra entera, 8 ids nuevos",
+             result.new_ids, [100, 101, 102, 103, 104, 105, 106, 107])
+    check_eq("horizontal: tablero exacto (25 fuera, 20..24 en x=1..5)",
+             contents(board),
+             {(0, 0): (100, 0), (0, 1): (101, 1), (0, 2): (102, 2),
+              (0, 3): (103, 3), (0, 4): (104, 4), (0, 5): (105, 0),
+              (0, 6): (106, 1), (0, 7): (107, 2),
+              (1, 0): (26, 2), (1, 7): (27, 3),
+              (1, 3): (20, 0), (2, 3): (21, 1), (3, 3): (22, 0),
+              (4, 3): (23, 1), (5, 3): (24, 0)})
+    check_eq("horizontal: contabilidad 8 + 8 entradas - 1 expulsada",
+             board.gem_count(), 15)
+
+    # Los otros dos bordes contrarios, para que ninguna dirección quede
+    # dada por supuesta. Con up la lane se lee y=7..0, así que la expulsada
+    # de una columna llena es la de ABAJO (id 10 en (5,0)), no la de arriba.
+    board = make_board(*[(5, y, 10 + y, y % 3) for y in range(8)])
+    result = board.insert_line(UP, [0, 1, 2, 3, 4, 0], next_id=100)
+    check_eq("up: la expulsada es la de abajo, (5,0), y solo esa",
+             result.expelled, [((5, 0), Gem(id=10, type=0))])
+    check_eq("up: columna 5 exacta (nueva en y=7, 17..11 empujadas a y=6..0)",
+             {pos: v for pos, v in contents(board).items() if pos[0] == 5},
+             {(5, 7): (105, 0), (5, 6): (17, 1), (5, 5): (16, 0),
+              (5, 4): (15, 2), (5, 3): (14, 1), (5, 2): (13, 0),
+              (5, 1): (12, 2), (5, 0): (11, 1)})
+
+    # Con right la lane se lee x=5..0: la expulsada de una fila llena es la
+    # de la IZQUIERDA (id 20 en (0,2)).
+    board = make_board(
+        *[(x, 2, 20 + x, x % 2) for x in range(6)],
+        (5, 5, 26, 3),
+    )
+    result = board.insert_line(RIGHT, [0, 1, 2, 3, 4, 0, 1, 2], next_id=100)
+    check_eq("right: la expulsada es la de la izquierda, (0,2), y solo esa",
+             result.expelled, [((0, 2), Gem(id=20, type=0))])
+    check_eq("right: fila 2 exacta y la testigo empujada a (4,5)",
+             ({pos: v for pos, v in contents(board).items() if pos[1] == 2},
+              positions_by_id(board)[26]),
+             ({(5, 2): (102, 2), (4, 2): (25, 1), (3, 2): (24, 0),
+               (2, 2): (23, 1), (1, 2): (22, 0), (0, 2): (21, 1)},
+              (4, 5)))
+
+    # El settle va primero también cuando hay expulsión: la columna 2 está
+    # llena y la id 30 flota en (4,6); cae a (4,0) y la línea la empuja a
+    # (4,1). La expulsión se juzga sobre el tablero ya compactado.
+    board = make_board(
+        *[(2, y, 10 + y, y % 2) for y in range(8)],
+        (4, 6, 30, 4),
+    )
+    result = board.insert_line(DOWN, [0, 1, 2, 3, 4, 0], next_id=100)
+    check_eq("con gema flotando: expulsa la misma id 17, nada más",
+             result.expelled, [((2, 7), Gem(id=17, type=1))])
+    check_eq("y la flotante cayó y fue empujada a (4,1)",
+             positions_by_id(board)[30], (4, 1))
+    check_eq("contabilidad: 9 + 6 - 1 = 14 gemas", board.gem_count(), 14)
+
+    # Sin ninguna lane llena no sale nadie, aunque una esté a una de
+    # llenarse (la columna 0 con 7/8 queda llena, pero no expulsa).
+    board = make_board(
+        *[(0, y, 10 + y, y % 2) for y in range(7)],
+        (3, 0, 20, 2),
+    )
+    result = board.insert_line(DOWN, [0, 1, 2, 3, 4, 0], next_id=100)
+    check_eq("sin lanes llenas (7/8 lo más alto): 0 expulsadas",
+             result.expelled, [])
+    check_eq("y la columna 0 queda llena sin perder su gema de arriba",
+             (board.lane_heights(DOWN)[0], board.gem_at((0, 7)).id), (8, 16))
+
+    # El guard de Swift, espejado: si types no trae una entrada por lane se
+    # devuelve un LineResult vacío y no se muta nada MÁS ALLÁ del settle
+    # inicial. Aquí hay hasta una columna llena: ni entra línea ni se
+    # expulsa a nadie, pero la id 30 que flotaba sí cae.
+    board = make_board(
+        *[(2, y, 10 + y, y % 2) for y in range(8)],
+        (4, 6, 30, 4),
+    )
+    result = board.insert_line(DOWN, [0, 1, 2, 3, 4], next_id=100)  # 5, no 6
+    check_eq("types corto: LineResult vacío, sin línea ni expulsadas",
+             result, LineResult(new_ids=[], expelled=[]))
+    check_eq("types corto: solo se aplicó el settle (30 en (4,0), 17 intacta)",
+             (positions_by_id(board)[30], positions_by_id(board)[17],
+              board.gem_count()),
+             ((4, 0), (2, 7), 9))
+    settled = board.snapshot()
+    result = board.insert_line(DOWN, [0, 1, 2, 3, 4, 0, 1], next_id=100)  # 7
+    check("types largo: también vacío y el tablero ya asentado no se toca",
+          result == LineResult(new_ids=[], expelled=[])
+          and board.snapshot() == settled)
+
+
+# ======================================================================
+# 7. Legalidad de los intercambios
+# ======================================================================
+
+def test_swap_legality() -> None:
+    section("7. Intercambios: solo perpendiculares a la gravedad")
+
+    board = Board()  # la legalidad es geométrica; el contenido no importa
+    a = (2, 3)
+
+    # En el eje de la gravedad: ilegal en las 4, a favor y en contra.
+    check("down: ilegal hacia abajo y hacia arriba",
+          not board.is_legal_swap(a, (2, 2), DOWN)
+          and not board.is_legal_swap(a, (2, 4), DOWN))
+    check("up: ilegal hacia arriba y hacia abajo",
+          not board.is_legal_swap(a, (2, 4), UP)
+          and not board.is_legal_swap(a, (2, 2), UP))
+    check("left: ilegal a la izquierda y a la derecha",
+          not board.is_legal_swap(a, (1, 3), LEFT)
+          and not board.is_legal_swap(a, (3, 3), LEFT))
+    check("right: ilegal a la derecha y a la izquierda",
+          not board.is_legal_swap(a, (3, 3), RIGHT)
+          and not board.is_legal_swap(a, (1, 3), RIGHT))
+
+    # Perpendicular: legal en las 4, en ambos sentidos.
+    check("down/up: legal en horizontal",
+          all(board.is_legal_swap(a, b, g)
+              for g in (DOWN, UP) for b in ((1, 3), (3, 3))))
+    check("left/right: legal en vertical",
+          all(board.is_legal_swap(a, b, g)
+              for g in (LEFT, RIGHT) for b in ((2, 2), (2, 4))))
+
+    # Geometría inválida, sea cual sea la gravedad.
+    check("diagonal: ilegal en las 4 gravedades",
+          not any(board.is_legal_swap(a, (3, 4), g) for g in CLOCKWISE_ORDER))
+    check("a dos celdas: ilegal aunque el eje sea el bueno",
+          not board.is_legal_swap(a, (4, 3), DOWN)
+          and not board.is_legal_swap(a, (2, 5), LEFT))
+    check("la misma celda: ilegal",
+          not any(board.is_legal_swap(a, a, g) for g in CLOCKWISE_ORDER))
+    check("fuera del tablero: x=6, x=-1, y=8, y=-1",
+          not board.is_legal_swap((5, 3), (6, 3), DOWN)
+          and not board.is_legal_swap((0, 3), (-1, 3), DOWN)
+          and not board.is_legal_swap((2, 7), (2, 8), LEFT)
+          and not board.is_legal_swap((2, 0), (2, -1), RIGHT))
+    check("en el borde, hacia dentro y perpendicular: legal",
+          board.is_legal_swap((5, 7), (4, 7), DOWN)
+          and board.is_legal_swap((5, 7), (5, 6), RIGHT))
+
+
+# ======================================================================
+# 8. Intercambio con vacío (+ intercambio que crea match)
+# ======================================================================
+
+def test_swap_with_empty() -> None:
+    section("8. Intercambio con vacío y caída posterior")
+
+    # Down. Columna 0 con tres gemas, columna 1 con una. Se arrastra la
+    # de arriba (id 12, en (0,2)) al vacío (1,2): legal, es perpendicular.
+    # Al asentar, cae sobre la id 13 y queda en (1,1).
+    board = make_board(
+        (0, 0, 10, 0), (0, 1, 11, 1), (0, 2, 12, 2),
+        (1, 0, 13, 3),
+    )
+    check("intercambiar con un vacío perpendicular es legal",
+          board.is_legal_swap((0, 2), (1, 2), DOWN))
+    board.swap((0, 2), (1, 2))
+    check_eq("tras el swap la gema flota en (1,2) y (0,2) queda vacío",
+             (positions_by_id(board)[12], board.gem_at((0, 2))), ((1, 2), None))
+    moved = board.settle(DOWN)
+    check_eq("el settle solo mueve la gema arrastrada", moved, {12})
+    check_eq("y cae exactamente sobre la de la columna 1",
+             contents(board),
+             {(0, 0): (10, 0), (0, 1): (11, 1),
+              (1, 0): (13, 3), (1, 1): (12, 2)})
+
+    # El movimiento básico del juego: swap entre dos gemas que crea match.
+    # Suelo 0,0,1,0 -> intercambiar (2,0) con (3,0) deja 0,0,0,1.
+    board = make_board(
+        (0, 0, 10, 0), (1, 0, 11, 0), (2, 0, 12, 1), (3, 0, 13, 0),
+        (2, 1, 14, 2),
+    )
+    check_eq("antes del swap no hay match", board.find_matches(), set())
+    board.swap((2, 0), (3, 0))
+    board.settle(DOWN)
+    check_eq("el swap crea el match del suelo",
+             board.find_matches(), {(0, 0), (1, 0), (2, 0)})
+    check_eq("se resuelve en una cadena de 3",
+             board.resolve_chains(DOWN), [(1, 3)])
+    check_eq("la gema que estaba encima (14) cae al suelo de su columna",
+             contents(board), {(2, 0): (14, 2), (3, 0): (12, 1)})
+
+
+# ======================================================================
+# 9. Estrés aleatorio con semilla: invariantes tras cada operación,
+#    con la economía de corazones de la escena simulada encima
+# ======================================================================
+
+def test_stress(operations: int = 800, seed: int = 20261211) -> None:
+    section(f"9. Estrés aleatorio: {operations} operaciones legales "
+            f"(semilla {seed}) + 10 corazones")
+
+    # La lógica pura no sabe de corazones; esta simulación le pone encima
+    # la economía de GameScene.swift, en su mismo orden, solo como olfato
+    # de balance: se empieza con 10, cada expulsada cuesta 1 (sin bajar de
+    # 0), cada escalón de cadena x2 o más devuelve 1 (tope 10), y la
+    # muerte se comprueba DESPUÉS de resolver los matches de la línea, así
+    # que una cadena puede rescatarte en el último momento.
+    #
+    # También se copian de la escena el arranque (4 líneas con down, sin
+    # matches ya hechos; no cuentan como líneas jugadas) y los tipos de
+    # línea (sin 3 iguales seguidas dentro de la línea misma), porque un
+    # bot que parte de tablero vacío y se regala matches de línea daría un
+    # balance demasiado optimista: la partida real empieza con la pila a
+    # 4 filas completas, y girar pronto ya cuesta.
+    #
+    # Ojo con el bot, que juega MAL a propósito de ser aleatorio: swaps al
+    # azar sin buscar matches, giros al azar en ~3 de cada 10 operaciones
+    # (nadie gira tanto) y cero rescates de lanes llenas antes de la línea.
+    # Lo que dure es un suelo muy pesimista, no la duración de una partida
+    # humana.
+    rng = random.Random(seed)
+    gravity = DOWN
+    next_id = 1
+    hearts = 10
+
+    def random_line_types(count: int) -> list[int]:
+        types: list[int] = []
+        while len(types) < count:
+            t = rng.randrange(5)
+            if len(types) >= 2 and types[-1] == t and types[-2] == t:
+                continue
+            types.append(t)
+        return types
+
+    def seeded_board() -> Board:
+        nonlocal next_id
+        while True:
+            fresh = Board()
+            for _ in range(4):
+                result = fresh.insert_line(DOWN, random_line_types(WIDTH), next_id)
+                next_id += len(result.new_ids)
+            if not fresh.find_matches():
+                return fresh
+
+    board = seeded_board()
+    expected_count = 4 * WIDTH  # entradas - limpiadas - expulsadas, por su cuenta
+    stats = {"líneas": 0, "expulsadas": 0, "swaps": 0, "giros": 0,
+             "gemas_limpiadas": 0, "cadena_máxima": 0,
+             "escalones_x2_o_más": 0, "corazones_devueltos": 0}
+    expelled_per_line: list[int] = []
+    finished: list[tuple[int, int]] = []  # (líneas, expulsadas) por partida
+    lines_this_game = expelled_this_game = 0
+    problem = None
+
+    def resolve() -> None:
+        nonlocal expected_count, hearts
+        for chain, cleared in board.resolve_chains(gravity):
+            expected_count -= cleared
+            stats["gemas_limpiadas"] += cleared
+            stats["cadena_máxima"] = max(stats["cadena_máxima"], chain)
+            if chain >= 2:
+                stats["escalones_x2_o_más"] += 1
+                before = hearts
+                hearts = min(10, hearts + 1)
+                # Solo los que de verdad entraron: a 10 el tope se los come.
+                stats["corazones_devueltos"] += hearts - before
+
+    def invariant_error(step: int, what: str) -> str | None:
+        gems = board.all_gems()
+        ids = [gem.id for _, gem in gems]
+        if len(ids) != len(set(ids)):
+            return f"paso {step} ({what}): ids duplicados"
+        if any(not 0 <= gem.type <= 4 for _, gem in gems):
+            return f"paso {step} ({what}): tipo fuera de 0..4"
+        if len(gems) != expected_count:
+            return (f"paso {step} ({what}): el tablero tiene {len(gems)} "
+                    f"gemas y la contabilidad dice {expected_count}")
+        if not 0 <= len(gems) <= WIDTH * HEIGHT:
+            return f"paso {step} ({what}): conteo imposible {len(gems)}"
+        if not 0 <= hearts <= 10:
+            return f"paso {step} ({what}): corazones fuera de 0..10: {hearts}"
+        # Tras cada operación completa el tablero está asentado: en cada
+        # lane, desde el borde de la gravedad, primero gemas y luego
+        # vacíos. Ninguna gema flotando en contra de la gravedad.
+        for lane in lanes(gravity):
+            seen_empty = False
+            for pos in lane:
+                if board.gem_at(pos) is None:
+                    seen_empty = True
+                elif seen_empty:
+                    return (f"paso {step} ({what}): gema flotando en {pos} "
+                            f"con gravedad {gravity.name}")
+        if board.find_matches():
+            return f"paso {step} ({what}): quedaron matches sin resolver"
+        return None
+
+    for step in range(1, operations + 1):
+        # Con el tablero casi vacío solo tiene sentido meter línea.
+        roll = rng.random()
+        if expected_count < 6 or roll < 0.35:
+            what = "línea"
+            board_lanes = lanes(gravity)
+            types = random_line_types(len(board_lanes))
+            count_before = board.gem_count()
+            # El desborde se juzga tras el settle interno; como la
+            # operación anterior dejó el tablero asentado, las lanes
+            # llenas de ahora son exactamente las que deben expulsar.
+            full = {lane[-1] for lane, h in zip(board_lanes,
+                                                board.lane_heights(gravity))
+                    if h >= len(lane)}
+            result = board.insert_line(gravity, types, next_id)
+            if result.new_ids != list(range(next_id, next_id + len(types))):
+                problem = f"paso {step}: la línea no entró entera o ids no consecutivos"
+                break
+            if {pos for pos, _ in result.expelled} != full:
+                problem = (f"paso {step}: expulsó de "
+                           f"{sorted(pos for pos, _ in result.expelled)} y las "
+                           f"lanes llenas terminaban en {sorted(full)}")
+                break
+            if len(result.expelled) != len(full):
+                problem = f"paso {step}: más de una expulsada por lane llena"
+                break
+            on_board = {gem.id for _, gem in board.all_gems()}
+            if any(gem.id in on_board for _, gem in result.expelled):
+                problem = f"paso {step}: una expulsada sigue en el tablero"
+                break
+            if board.gem_count() != (count_before + len(result.new_ids)
+                                     - len(result.expelled)):
+                problem = f"paso {step}: contabilidad de la línea rota"
+                break
+            next_id += len(result.new_ids)
+            expected_count += len(result.new_ids) - len(result.expelled)
+            stats["líneas"] += 1
+            stats["expulsadas"] += len(result.expelled)
+            expelled_per_line.append(len(result.expelled))
+            lines_this_game += 1
+            expelled_this_game += len(result.expelled)
+            # Orden de la escena: cobrar, resolver (las cadenas pueden
+            # devolver) y solo entonces mirar si quedan corazones.
+            hearts = max(0, hearts - len(result.expelled))
+            resolve()
+            if hearts <= 0:
+                finished.append((lines_this_game, expelled_this_game))
+                board, gravity = seeded_board(), DOWN
+                expected_count, hearts = 4 * WIDTH, 10
+                lines_this_game = expelled_this_game = 0
+                what = "línea, fin por corazones y partida nueva"
+        elif roll < 0.70:
+            what = "swap"
+            pos, _ = rng.choice(board.all_gems())
+            # Los dos vecinos perpendiculares; al menos uno es siempre legal.
+            if gravity.is_vertical:
+                candidates = [(pos[0] - 1, pos[1]), (pos[0] + 1, pos[1])]
+            else:
+                candidates = [(pos[0], pos[1] - 1), (pos[0], pos[1] + 1)]
+            legal = [b for b in candidates if board.is_legal_swap(pos, b, gravity)]
+            board.swap(pos, rng.choice(legal))
+            board.settle(gravity)
+            stats["swaps"] += 1
+            resolve()
+        else:
+            what = "giro"
+            index = CLOCKWISE_ORDER.index(gravity)
+            gravity = CLOCKWISE_ORDER[(index + rng.choice((-1, 1))) % 4]
+            board.settle(gravity)
+            stats["giros"] += 1
+            resolve()
+
+        problem = invariant_error(step, what)
+        if problem:
+            break
+
+    check("invariantes en cada paso: ids únicos, tipos 0..4, nada flotando, "
+          "entradas - limpiadas - expulsadas coherente, sin matches pendientes",
+          problem is None, problem or "")
+    check("cada línea entró entera y expulsó una por lane llena, ni una más "
+          "(comprobado línea a línea dentro del estrés)",
+          problem is None and len(expelled_per_line) == stats["líneas"])
+    check("el estrés ejercitó líneas, swaps, giros, expulsiones y fines de "
+          "partida por corazones de verdad",
+          all(stats[k] > 0 for k in ("líneas", "swaps", "giros", "expulsadas"))
+          and len(finished) > 0,
+          f"estadísticas: {stats}, partidas terminadas: {len(finished)}")
+    print("        " + " · ".join(f"{k}: {v}" for k, v in stats.items()))
+
+    if finished:
+        game_lines = [n for n, _ in finished]
+        game_expelled = [n for _, n in finished]
+        with_loss = sum(1 for n in expelled_per_line if n)
+        distribution = dict(sorted(Counter(expelled_per_line).items()))
+        print(f"        balance (bot aleatorio, juega mal: swaps y giros al azar, "
+              f"sin buscar matches ni rescatar lanes):")
+        print(f"        · {len(finished)} partidas terminadas por corazones "
+              f"(+1 en curso con {lines_this_game} líneas y {hearts} ♥, "
+              f"excluida de las medias)")
+        print(f"        · duración: {mean(game_lines):.1f} líneas/partida de media, "
+              f"mediana {median(game_lines):g}, rango {min(game_lines)}-{max(game_lines)} "
+              f"(líneas jugadas tras las 4 de arranque)")
+        print(f"        · expulsadas: {mean(game_expelled):.1f}/partida, "
+              f"{mean(expelled_per_line):.2f}/línea; {with_loss} de "
+              f"{len(expelled_per_line)} líneas ({with_loss / len(expelled_per_line):.0%}) "
+              f"costaron al menos un corazón, máx {max(expelled_per_line)} en una línea")
+        print(f"        · expulsadas por línea (nº de expulsadas: nº de líneas): "
+              f"{distribution}")
+        print(f"        · corazones devueltos por cadenas x2+: "
+              f"{stats['corazones_devueltos']} efectivos de "
+              f"{stats['escalones_x2_o_más']} escalones x2 o más "
+              f"(el resto se perdió contra el tope de 10)")
+
+
+# ======================================================================
+# 10. Caso borde DOCUMENTADO: el giro convierte la línea en lane llena
+# ======================================================================
+
+def test_rotation_expulsion_edge_case() -> None:
+    section("10. Caso borde documentado: girar cuesta corazones, no la partida")
+
+    # La historia completa, porque es la decisión de diseño más importante
+    # del prototipo y la descubrieron estas pruebas:
+    #
+    # Una línea nueva llena SIEMPRE todo el borde de la gravedad (6 gemas
+    # en la fila del suelo, u 8 en la columna del borde). Al girar 90°, ese
+    # borde pasa a ser una LANE de la nueva orientación, y está llena por
+    # definición (6/6 o 8/8). Con la regla vieja («lane llena = fin del
+    # juego») la siguiente línea te mataba con el tablero casi vacío:
+    # girar, la mecánica estrella, era una trampa.
+    #
+    # Con la regla actual la línea siempre entra y cada lane llena expulsa
+    # su gema del borde contrario, a un corazón cada una (lo cobra la
+    # escena). Girar con la pila baja cuesta 1 corazón; con la pila alta,
+    # varios. Es una decisión con precio, no una sentencia.
+
+    # Tablero vacío + 1 línea + giro + línea = 1 expulsada, no muerte.
+    board = Board()
+    result = board.insert_line(DOWN, [0, 1, 2, 3, 4, 0], next_id=1)
+    check("una sola línea en tablero vacío: 6 gemas, sin match, sin expulsadas",
+          result.new_ids == [1, 2, 3, 4, 5, 6] and result.expelled == []
+          and board.gem_count() == 6 and not board.find_matches())
+    board.settle(LEFT)  # el jugador gira el aparato
+    check_eq("tras girar a left, la fila del suelo es una lane 6/6",
+             board.lane_heights(LEFT), [6, 0, 0, 0, 0, 0, 0, 0])
+    result = board.insert_line(LEFT, [0, 1, 2, 3, 4, 0, 1, 2], next_id=100)
+    check_eq("la siguiente línea entra y expulsa SOLO la id 6 de (5,0): "
+             "1 corazón, no la partida",
+             result.expelled, [((5, 0), Gem(id=6, type=0))])
+    check_eq("tablero exacto: 8 nuevas en x=0 y la fila vieja en x=1..5",
+             contents(board),
+             {(0, 0): (100, 0), (0, 1): (101, 1), (0, 2): (102, 2),
+              (0, 3): (103, 3), (0, 4): (104, 4), (0, 5): (105, 0),
+              (0, 6): (106, 1), (0, 7): (107, 2),
+              (1, 0): (1, 0), (2, 0): (2, 1), (3, 0): (3, 2),
+              (4, 0): (4, 3), (5, 0): (5, 4)})
+    check_eq("contabilidad: 6 + 8 - 1 = 13 gemas", board.gem_count(), 13)
+
+    # Simétrico: línea horizontal, giro a down, la columna del borde es la
+    # lane llena y sale su gema de arriba.
+    board = Board()
+    result = board.insert_line(LEFT, [0, 1, 2, 3, 4, 0, 1, 2], next_id=1)
+    check("simétrico: una línea horizontal, 8 gemas, sin match",
+          len(result.new_ids) == 8 and result.expelled == []
+          and board.gem_count() == 8 and not board.find_matches())
+    board.settle(DOWN)
+    check_eq("tras girar a down, la columna del borde es una lane 8/8",
+             board.lane_heights(DOWN), [8, 0, 0, 0, 0, 0])
+    result = board.insert_line(DOWN, [0, 1, 2, 3, 4, 0], next_id=100)
+    check_eq("la siguiente línea entra y expulsa SOLO la id 8 de (0,7)",
+             result.expelled, [((0, 7), Gem(id=8, type=2))])
+    check_eq("tablero exacto: 6 nuevas en y=0 y la columna vieja en y=1..7",
+             contents(board),
+             {(0, 0): (100, 0), (1, 0): (101, 1), (2, 0): (102, 2),
+              (3, 0): (103, 3), (4, 0): (104, 4), (5, 0): (105, 0),
+              (0, 1): (1, 0), (0, 2): (2, 1), (0, 3): (3, 2),
+              (0, 4): (4, 3), (0, 5): (5, 4), (0, 6): (6, 0),
+              (0, 7): (7, 1)})
+
+    # El precio escala con la pila, que es lo que se buscaba: 3 filas
+    # completas con down (ids 10..15, 20..25, 30..35; tipos (x+2y)%5, sin
+    # ningún match), giro a left y línea = 3 lanes llenas = 3 expulsadas,
+    # una por fila, en orden de lanes. Girar con la pila alta duele, pero
+    # con 10 corazones se puede decidir hacerlo.
+    board = make_board(*[
+        (x, y, 10 + 10 * y + x, (x + 2 * y) % 5)
+        for y in range(3) for x in range(6)
+    ])
+    check("pila de 3 filas completas, asentada y sin matches",
+          board.settle(DOWN) == set() and not board.find_matches())
+    board.settle(LEFT)
+    check_eq("tras el giro son 3 lanes 6/6",
+             board.lane_heights(LEFT), [6, 6, 6, 0, 0, 0, 0, 0])
+    result = board.insert_line(LEFT, [0, 1, 2, 3, 4, 0, 1, 2], next_id=100)
+    check_eq("la línea expulsa exactamente 3, la del borde contrario de cada fila",
+             result.expelled,
+             [((5, 0), Gem(id=15, type=0)),
+              ((5, 1), Gem(id=25, type=2)),
+              ((5, 2), Gem(id=35, type=4))])
+    check_eq("tablero exacto: 8 nuevas en x=0 y cada fila vieja en x=1..5",
+             contents(board),
+             {(0, 0): (100, 0), (0, 1): (101, 1), (0, 2): (102, 2),
+              (0, 3): (103, 3), (0, 4): (104, 4), (0, 5): (105, 0),
+              (0, 6): (106, 1), (0, 7): (107, 2),
+              (1, 0): (10, 0), (2, 0): (11, 1), (3, 0): (12, 2),
+              (4, 0): (13, 3), (5, 0): (14, 4),
+              (1, 1): (20, 2), (2, 1): (21, 3), (3, 1): (22, 4),
+              (4, 1): (23, 0), (5, 1): (24, 1),
+              (1, 2): (30, 4), (2, 2): (31, 0), (3, 2): (32, 1),
+              (4, 2): (33, 2), (5, 2): (34, 3)})
+    check_eq("contabilidad: 18 + 8 - 3 = 23 gemas", board.gem_count(), 23)
+
+    # Y sigue habiendo margen de rescate, ahora para no pagar ni el
+    # corazón: la expulsión solo se juzga al entrar la línea, así que entre
+    # el giro y la línea el jugador puede sacar una gema de la lane llena
+    # con un swap hacia un vacío (aquí, la de (5,0) a la fila 1 con
+    # gravedad left; al asentar se pega al borde, en (0,1)).
+    board = Board()
+    board.insert_line(DOWN, [0, 1, 2, 3, 4, 0], next_id=1)
+    board.settle(LEFT)
+    board.swap((5, 0), (5, 1))
+    board.settle(LEFT)
+    check_eq("sacar una gema de la lane llena la deja en 5/6",
+             board.lane_heights(LEFT)[:2], [5, 1])
+    result = board.insert_line(LEFT, [0, 1, 2, 3, 4, 0, 1, 2], next_id=100)
+    check_eq("y entonces la línea entra con 0 expulsadas (rescate limpio)",
+             result.expelled, [])
+    check_eq("tablero exacto: la rescatada (id 6) empujada a (1,1)",
+             contents(board),
+             {(0, 0): (100, 0), (0, 1): (101, 1), (0, 2): (102, 2),
+              (0, 3): (103, 3), (0, 4): (104, 4), (0, 5): (105, 0),
+              (0, 6): (106, 1), (0, 7): (107, 2),
+              (1, 0): (1, 0), (2, 0): (2, 1), (3, 0): (3, 2),
+              (4, 0): (4, 3), (5, 0): (5, 4), (1, 1): (6, 0)})
+
+def main() -> int:
+    print("Proyecto Gravedad — pruebas de la lógica pura (espejo de BoardLogic.swift)")
+    test_fundamentals()
+    test_settle()
+    test_matches()
+    test_chain()
+    test_rotation_match()
+    test_insert_line()
+    test_overflow_expulsion()
+    test_swap_legality()
+    test_swap_with_empty()
+    test_stress()
+    test_rotation_expulsion_edge_case()
+
+    print(f"\n{'=' * 70}")
+    if _failed:
+        print(f"RESULTADO: {_passed} pasan, {_failed} FALLAN de {_passed + _failed} casos")
+        for name in _failures:
+            print(f"  - {name}")
+        return 1
+    print(f"RESULTADO: {_passed}/{_passed} casos pasan")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

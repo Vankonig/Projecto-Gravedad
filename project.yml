@@ -1,0 +1,50 @@
+name: ProyectoGravedad
+options:
+  bundleIdPrefix: com.vankonig
+  deploymentTarget:
+    iOS: "16.0"
+  createIntermediateGroups: true
+
+targets:
+  ProyectoGravedad:
+    type: application
+    platform: iOS
+    deploymentTarget: "16.0"
+    sources:
+      - path: ProyectoGravedad
+    info:
+      path: ProyectoGravedad/Info.plist
+      properties:
+        CFBundleDisplayName: Proyecto Gravedad
+        CFBundleShortVersionString: "$(MARKETING_VERSION)"
+        CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
+        UILaunchScreen: {}
+        NSMotionUsageDescription: El juego usa el sensor de movimiento para cambiar la gravedad del tablero cuando viras el teléfono.
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+        UIRequiresFullScreen: true
+        UIStatusBarHidden: true
+        UIViewControllerBasedStatusBarAppearance: false
+        UIApplicationSceneManifest:
+          UIApplicationSupportsMultipleScenes: false
+          UISceneConfigurations: {}
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.vankonig.proyectogravedad
+        MARKETING_VERSION: "0.1.0"
+        CURRENT_PROJECT_VERSION: "1"
+        TARGETED_DEVICE_FAMILY: "1"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        SWIFT_VERSION: "5.0"
+        CODE_SIGNING_ALLOWED: "NO"
+        CODE_SIGNING_REQUIRED: "NO"
+
+schemes:
+  ProyectoGravedad:
+    build:
+      targets:
+        ProyectoGravedad: all
+    run:
+      config: Debug
+    archive:
+      config: Release

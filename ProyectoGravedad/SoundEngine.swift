@@ -1,0 +1,32 @@
+import AVFoundation
+import Foundation
+
+// Sonidos cortos sintetizados por nosotros (tools/generate_assets.py),
+// sin música ni samples de nadie. Reproductor mínimo: cada efecto crea su
+// AVAudioPlayer y se limpia solo; en un prototipo eso es más robusto que
+// un pool con estados que se pueden quedar pegados.
+
+final class SoundEngine {
+    static let shared = SoundEngine()
+
+    var enabled = true
+    private var active: [AVAudioPlayer] = []
+
+    private init() {
+        // .ambient: respeta el interruptor de silencio y no pelea con
+        // la música que William tenga puesta.
+        try? AVAudioSession.sharedInstance().setCategory(.ambient, mode: .default)
+        try? AVAudioSession.sharedInstance().setActive(true)
+    }
+
+    func play(_ name: String, volume: Float = 0.9) {
+        guard enabled else { return }
+        active.removeAll { !$0.isPlaying }
+        guard let url = Bundle.main.url(forResource: name, withExtension: "wav") else { return }
+        guard let player = try? AVAudioPlayer(contentsOf: url) else { return }
+        player.volume = volume
+        player.prepareToPlay()
+        player.play()
+        active.append(player)
+    }
+}
