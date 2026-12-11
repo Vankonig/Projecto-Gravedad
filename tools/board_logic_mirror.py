@@ -106,6 +106,89 @@ class LineResult:
     expelled: list[tuple[Position, Gem]]
 
 
+# --- 0.4.0: formas reales, especiales automáticos y hint ---
+# Fuentes de una gema cobrada en un escalón. Una gema se cobra UNA vez:
+# matched manda sobre blasted, y blasted sobre swept si dos especiales
+# se solapan.
+MATCHED, SWEPT, BLASTED = "matched", "swept", "blasted"
+LANE_CLEAR, HEART_BLAST = "laneClear", "heartBlast"
+
+
+@dataclass(frozen=True)
+class MatchRun:
+    """Racha maximal de 3+ del mismo tipo, en un solo eje."""
+
+    type: int
+    cells: tuple  # ordenadas a lo largo del eje de la racha
+    is_horizontal: bool
+
+
+@dataclass(frozen=True)
+class MatchSpecial:
+    """Especial automático de un escalón (sin gema guardada ni botón).
+
+    ``affected`` es la lane entera (rayo) o el 3x3 recortado al tablero
+    (corazón), haya lo que haya dentro: es lo que la escena dibuja.
+    """
+
+    kind: str          # LANE_CLEAR | HEART_BLAST
+    type: int
+    anchor: Position
+    affected: frozenset
+    longest_run: int
+    is_intersection: bool  # T/L/cruz: dos rachas que comparten celda
+
+
+@dataclass(frozen=True)
+class ClearedGem:
+    pos: Position
+    gem: Gem
+    source: str        # MATCHED | SWEPT | BLASTED
+
+
+@dataclass(frozen=True)
+class MatchStep:
+    """Un escalón completo ya resuelto EN PAPEL: el tablero no se toca.
+
+    La escena cobra los efectos, anima ``cleared``/``specials``/
+    ``rocks_broken``, y solo entonces limpia y asienta. Las gemas
+    barridas o explotadas NO disparan formas nuevas en este escalón
+    (cero recursión); si la caída deja otra forma, es el escalón
+    siguiente de la cadena, como siempre.
+    """
+
+    runs: tuple
+    matched: frozenset
+    specials: tuple
+    cleared: tuple       # ClearedGem, orden (y, x), sin repetidas
+    rocks_broken: tuple  # (pos, roca), orden (y, x)
+
+    @property
+    def is_empty(self) -> bool:
+        return not self.matched
+
+    @property
+    def cleared_positions(self) -> set:
+        return {c.pos for c in self.cleared}
+
+    @property
+    def lane_clears(self) -> int:
+        return sum(1 for s in self.specials if s.kind == LANE_CLEAR)
+
+    @property
+    def heart_blasts(self) -> int:
+        return sum(1 for s in self.specials if s.kind == HEART_BLAST)
+
+
+@dataclass(frozen=True)
+class SwapHint:
+    a: Position
+    b: Position
+    matched_count: int
+    cleared_count: int
+    special_count: int
+
+
 def in_bounds(pos: Position) -> bool:
     """¿Está la posición dentro del tablero 6x8?"""
     x, y = pos
@@ -283,6 +366,191 @@ class Board:
             if gem is not None:
                 self.rooted_ids.discard(gem.id)
             self.set_gem(pos, None)
+
+    def copy(self) -> "Board":
+        """Copia independiente (celdas y raíces), para simular sin tocar."""
+        other = Board()
+        other.cells = [list(column) for column in self.cells]
+        other.rooted_ids = set(self.rooted_ids)
+        return other
+
+    def find_runs(self) -> list:
+        """Rachas maximales de 3+ en ambos ejes (la FORMA, no la unión).
+
+        Orden fijo: primero horizontales (y ascendente), luego verticales
+        (x ascendente). Una racha de 5 es UNA racha de 5, nunca un 3+2.
+        """
+        runs = []
+
+        def scan(line, horizontal):
+            run, run_type = [], None
+            for pos in line + [None]:
+                gem = self.gem_at(pos) if pos is not None else None
+                if gem is not None and gem.is_rock:
+                    gem = None
+                if gem is not None and gem.type == run_type:
+                    run.append(pos)
+                    continue
+                if len(run) >= 3:
+                    runs.append(MatchRun(run_type, tuple(run), horizontal))
+                run = [pos] if gem is not None else []
+                run_type = gem.type if gem is not None else None
+
+        for y in range(HEIGHT):
+            scan([(x, y) for x in range(WIDTH)], True)
+        for x in range(WIDTH):
+            scan([(x, y) for y in range(HEIGHT)], False)
+        return runs
+
+    def find_match_step(self, gravity: Gravity) -> MatchStep:
+        """El escalón de combate 0.4.0, con especiales automáticos.
+
+        REGLAS EXACTAS (sustituyen el viejo «4+ del mismo color en el
+        escalón, la extra vale doble»: ahora manda la forma real, así que
+        dos matches de 3 rojas separados son dos matches de 3, sin bonus):
+
+        - Las rachas que comparten una celda forman UNA figura (T, L, cruz).
+        - Figura con una racha de 5+  -> CORAZÓN: explota solo, 3x3
+          alrededor del ancla. Una sola explosión por figura aunque sea
+          una cruz de 5+5.
+        - Si no, figura con racha de 4 O con cruce (T/L de 3+3) -> RAYO:
+          limpia la LANE ENTERA del ancla en dirección de la gravedad
+          (la columna si la gravedad es vertical, la fila si es lateral;
+          da igual que la racha fuera paralela o perpendicular). Un solo
+          rayo por figura: un 4+3 en T no dispara dos.
+        - Racha de 3 sola -> match normal.
+        - ANCLA: la celda del cruce si lo hay (si hubiera varias, la
+          primera en orden (y, x)); si no, la celda central de la racha
+          en el índice (n-1)//2 de su eje (4 -> la 2ª, 5 -> la 3ª,
+          6 -> la 3ª, contando desde x/y menor).
+        - Figuras separadas del mismo escalón disparan a la vez, calculado
+          todo sobre la foto original: las gemas barridas/explotadas se
+          cobran una vez (matched > blasted > swept) y no crean formas
+          nuevas en este escalón. Cero recursión y cero doble cobro.
+        - Rocas: se rompen las pegadas (ortogonal) a una celda de match,
+          las que estén en la lane del rayo y las del 3x3 del corazón.
+          Una roca pegada solo a una gema barrida fuera de la lane, no.
+        - Raíces: una gema enredada cobrada (como sea) sale con sus
+          raíces; el rayo no suelta raíces de gemas que no cobra.
+
+        No muta el tablero.
+        """
+        runs = self.find_runs()
+        matched = frozenset(p for r in runs for p in r.cells)
+
+        # Figuras: rachas unidas por celdas compartidas (union-find simple).
+        parent = list(range(len(runs)))
+
+        def root(i):
+            while parent[i] != i:
+                parent[i] = parent[parent[i]]
+                i = parent[i]
+            return i
+
+        for i in range(len(runs)):
+            for j in range(i + 1, len(runs)):
+                if set(runs[i].cells) & set(runs[j].cells):
+                    parent[root(j)] = root(i)
+        figures = {}
+        for i, run in enumerate(runs):
+            figures.setdefault(root(i), []).append(run)
+
+        board_lanes = lanes(gravity)
+        specials = []
+        for figure in figures.values():
+            longest = max(len(r.cells) for r in figure)
+            crosses = sorted(
+                {p for r in figure for p in r.cells
+                 if sum(p in q.cells for q in figure) >= 2},
+                key=lambda p: (p[1], p[0]))
+            if longest < 4 and len(figure) < 2:
+                continue  # match de 3 de toda la vida
+            if crosses:
+                anchor = crosses[0]
+            else:
+                run = figure[0]  # sin cruce, la figura es una sola racha
+                anchor = run.cells[(len(run.cells) - 1) // 2]
+            if longest >= 5:
+                ax, ay = anchor
+                affected = frozenset(
+                    (x, y) for x in range(ax - 1, ax + 2)
+                    for y in range(ay - 1, ay + 2) if in_bounds((x, y)))
+                kind = HEART_BLAST
+            else:
+                affected = frozenset(
+                    next(lane for lane in board_lanes if anchor in lane))
+                kind = LANE_CLEAR
+            specials.append(MatchSpecial(
+                kind, figure[0].type, anchor, affected, longest,
+                bool(crosses)))
+        specials.sort(key=lambda s: (s.anchor[1], s.anchor[0], s.kind))
+
+        source = {p: MATCHED for p in matched}
+        for kind, label in ((HEART_BLAST, BLASTED), (LANE_CLEAR, SWEPT)):
+            for s in specials:
+                if s.kind == kind:
+                    for p in s.affected:
+                        g = self.gem_at(p)
+                        if g is not None and not g.is_rock and p not in source:
+                            source[p] = label
+        cleared = tuple(
+            ClearedGem(p, self.gem_at(p), source[p])
+            for p in sorted(source, key=lambda p: (p[1], p[0])))
+        rock_positions = set(self.rocks_adjacent(set(matched)))
+        for s in specials:
+            rock_positions |= {p for p in s.affected
+                               if (g := self.gem_at(p)) is not None and g.is_rock}
+        rocks = tuple((p, self.gem_at(p))
+                      for p in sorted(rock_positions, key=lambda p: (p[1], p[0])))
+        return MatchStep(tuple(runs), matched, tuple(specials), cleared, rocks)
+
+    def apply_match_step(self, step: MatchStep) -> None:
+        """Limpia lo que el escalón ya cobró en papel: gemas y rocas.
+
+        No asienta: la escena anima la caída con ``settle`` después.
+        """
+        self.clear(step.cleared_positions)
+        self.break_rocks({p for p, _ in step.rocks_broken})
+
+    def find_hint(self, gravity: Gravity):
+        """Un swap legal que produce match, o None si no hay ninguno.
+
+        Prueba cada pareja adyacente en el eje perpendicular (40 como
+        mucho: barato de sobra para llamarlo al quedar quieto el tablero),
+        con la legalidad completa (ni rocas ni raíces; el hueco sí vale),
+        simula swap + settle en una copia — exactamente lo que hará el
+        dedo, caída incluida — y se queda con el mejor: más especiales,
+        luego más gemas de match, luego más cobradas, y a empate el
+        primero en orden de barrido fijo (determinista). Si el tablero ya
+        tiene matches sin resolver devuelve None: eso se resuelve, no se
+        insinúa. No muta el tablero.
+        """
+        if self.find_matches():
+            return None
+        if gravity.is_vertical:
+            pairs = [((x, y), (x + 1, y))
+                     for y in range(HEIGHT) for x in range(WIDTH - 1)]
+        else:
+            pairs = [((x, y), (x, y + 1))
+                     for x in range(WIDTH) for y in range(HEIGHT - 1)]
+        best, best_key = None, None
+        for a, b in pairs:
+            if self.gem_at(a) is None and self.gem_at(b) is None:
+                continue
+            if not self.can_swap(a, b, gravity):
+                continue
+            trial = self.copy()
+            trial.swap(a, b)
+            trial.settle(gravity)
+            step = trial.find_match_step(gravity)
+            if step.is_empty:
+                continue
+            key = (len(step.specials), len(step.matched), len(step.cleared))
+            if best_key is None or key > best_key:
+                best_key = key
+                best = SwapHint(a, b, len(step.matched), len(step.cleared),
+                                len(step.specials))
+        return best
 
     # ------------------------------------------------------------------
     # Rocas (juey) y raíces (guabá) — espejo de BoardLogic.swift

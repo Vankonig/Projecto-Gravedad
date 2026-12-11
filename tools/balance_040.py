@@ -1,0 +1,435 @@
+#!/usr/bin/env python3
+"""Modelo de balance de Borikén 0.4.0 — tablero real, jugador imperfecto.
+
+Uso:  python3 tools/balance_040.py [partidas_por_celda] [semilla]
+
+No es una hoja de «daño por minuto» con números inventados: juega sobre
+los espejos de verdad (board_logic_mirror + combat_logic_mirror), con el
+tablero 6x8, las 4 líneas de arranque sin matches, líneas que empujan y
+expulsan, gracia tras girar, rocas, raíces, el viraje forzado del culebrón
+(con su ventana de 6 s sin ataques), cascadas, rayos de 4/cruce, corazones
+de 5+, Corazón automático y multiplicador de amatista. Las frecuencias de
+4/5, cadenas y desbordes SALEN del tablero, no se suponen.
+
+Lo que sí es supuesto —y está aquí, a la vista, en PROFILES— es la mano:
+
+    lento   piensa 6.5 s por acción, ve el match el 72% de las veces,
+            elige al azar entre los que hay, se le ocurre girar el 35%
+    medio   4.6 s, ve el 88%, elige el mejor de una muestra de 4,
+            gira en mente el 65%
+    bueno   3.4 s, ve el 97%, elige el mejor de 10, gira en mente el 90%
+
+«Pensar» corre con los relojes del juego; la animación (~0.35 s de swap,
+~0.45 s por escalón, giro con recargo físico) suma tiempo real pero para
+los relojes, igual que en la escena. El bot valora solo el PRIMER escalón
+de cada jugada (nadie ve la cascada entera) y solo gira +-90 grados. Si no
+ve match, acomoda la pila, gira a ciegas o espera la línea, como una
+persona. Aun así ve TODOS los swaps candidatos antes de «no verlos»: es
+más ordenado que una mano de verdad, así que las duraciones de aquí son
+un suelo razonable, no una promesa. El playtest de William manda.
+
+Objetivos pedidos: juey ~60 s, guabá ~90 s, culebrón ~120 s para el
+jugador medio girando bien, y perder posible si se duerme (fila dormido).
+"""
+
+from __future__ import annotations
+
+import random
+import statistics
+import sys
+from dataclasses import dataclass, replace
+
+import combat_logic_mirror as C
+from board_logic_mirror import CLOCKWISE_ORDER, Board, Gravity, lanes
+
+PROFILES = {
+    #          pensar  ve    muestra  piensa-en-girar
+    "lento": dict(think=6.5, see=0.72, sample=1, rotate=0.35),
+    "medio": dict(think=4.6, see=0.88, sample=4, rotate=0.65),
+    "bueno": dict(think=3.4, see=0.97, sample=10, rotate=0.90),
+}
+TARGETS = {1: 60, 2: 90, 3: 120}
+MAX_SECONDS = 600
+
+
+@dataclass
+class Result:
+    outcome: str          # liberado | caido | techo
+    seconds: float        # tiempo real, animaciones incluidas
+    player_hp: int
+    enemy_hp: int
+    actions: int = 0
+    matches: int = 0      # cascadas que cobraron algo
+    turns: int = 0        # giros del jugador
+    gravity_hits: int = 0
+    lane_clears: int = 0
+    blasts: int = 0
+    hearts: int = 0
+    multiplier_hits: int = 0
+    chains2: int = 0      # escalones de cadena x2+
+    expelled: int = 0
+    gems_cleared: int = 0
+
+
+def line_types(rng: random.Random, count: int) -> list[int]:
+    """Como randomLineTypes de la escena: sin 3 iguales seguidas."""
+    out: list[int] = []
+    while len(out) < count:
+        t = rng.randrange(5)
+        if len(out) >= 2 and out[-1] == t and out[-2] == t:
+            continue
+        out.append(t)
+    return out
+
+
+class Game:
+    def __init__(self, spec, rng: random.Random, profile: dict | None):
+        self.spec, self.rng, self.profile = spec, rng, profile
+        self.state = C.CombatState(spec)
+        self.base = Gravity.DOWN       # gravedad del jugador
+        self.boss_offset = 0
+        self.boss_direction = 1
+        self.boss_window = 0.0
+        self.line_timer = self.attack_timer = self.boss_timer = 0.0
+        self.grace_used = False
+        self.real = 0.0
+        self.next_id = 1
+        self.r = Result("techo", 0.0, C.PLAYER_MAX_HP, spec.enemy_hp)
+        for _ in range(200):
+            self.board = Board()
+            self.next_id = 1
+            for _ in range(4):
+                self._insert_line_raw(Gravity.DOWN)
+            if not self.board.find_matches():
+                break
+
+    # -- gravedad y tablero --
+    @property
+    def gravity(self) -> Gravity:
+        i = CLOCKWISE_ORDER.index(self.base)
+        return CLOCKWISE_ORDER[(i + self.boss_offset) % 4]
+
+    def _insert_line_raw(self, gravity):
+        count = len(lanes(gravity))
+        result = self.board.insert_line(gravity, line_types(self.rng, count),
+                                        self.next_id)
+        self.next_id += count
+        return result
+
+    def resolve(self, gravity_hit: bool, tenths: int = 10) -> bool:
+        """Cascada entera + Corazones automáticos al cerrarla (el contrato)."""
+        matched_any = self._cascade(gravity_hit, tenths)
+        while True:
+            event = self.state.take_auto_heart()
+            if event is None:
+                return matched_any
+            self.r.hearts += 1
+            self.real += 0.55                       # animación del Corazón
+            self.board.break_all_rocks()
+            self.board.release_all_roots()
+            self.board.settle(self.gravity)
+            self._cascade(False, 10)                # causa power, cadena 1
+
+    def _cascade(self, gravity_hit: bool, tenths: int) -> bool:
+        chain, matched = 1, False
+        while True:
+            step = self.board.find_match_step(self.gravity)
+            if step.is_empty:
+                return matched
+            matched = True
+            self.r.lane_clears += step.lane_clears
+            self.r.blasts += step.heart_blasts
+            self.r.gems_cleared += len(step.cleared)
+            self.r.chains2 += chain >= 2
+            self.state.apply(C.MatchEffects.compute_step(
+                step, chain, gravity_hit, tenths))
+            self.board.apply_match_step(step)
+            self.board.settle(self.gravity)
+            self.real += 0.45
+            chain += 1
+
+    def turn_to(self, effective: Gravity) -> None:
+        """Giro efectivo (jugador, jefe o vuelta): gracia, raíces, Golpe."""
+        if effective is self.gravity:
+            return
+        i = CLOCKWISE_ORDER.index(effective)
+        self.base = CLOCKWISE_ORDER[(i - self.boss_offset) % 4]
+        if not self.grace_used:
+            self.grace_used = True
+            interval = C.line_interval(self.spec.line_interval,
+                                       self.gravity.is_vertical)
+            self.line_timer = min(self.line_timer,
+                                  max(0.0, interval - C.LINE_GRACE_SECONDS))
+        self.board.on_gravity_changed()
+        cascade = self.state.begin_gravity_cascade()
+        self.board.settle(self.gravity)
+        self.real += 0.55
+        matched = self.resolve(True, cascade.multiplier_tenths)
+        self.state.end_gravity_cascade(cascade, matched)
+        self.r.gravity_hits += matched
+        self.r.multiplier_hits += bool(matched and cascade.reserved_charge)
+        self.r.matches += matched
+
+    # -- relojes --
+    def advance(self, seconds: float) -> None:
+        """Tiempo activo: líneas, ataques y jefe vencen en orden."""
+        left = seconds
+        while left > 1e-9 and not self.over:
+            interval = C.line_interval(self.spec.line_interval,
+                                       self.gravity.is_vertical)
+            waits = [("linea", interval - self.line_timer)]
+            if self.boss_window > 0:
+                waits.append(("vuelta", self.boss_window))
+            else:
+                waits.append(("ataque", self.spec.attack_interval - self.attack_timer))
+                if self.spec.boss_turn_interval:
+                    waits.append(("jefe", self.spec.boss_turn_interval - self.boss_timer))
+            event, wait = min(waits, key=lambda w: w[1])
+            step = min(left, max(0.0, wait))
+            self.real += step
+            left -= step
+            self.line_timer += step
+            if self.boss_window > 0:
+                self.boss_window -= step
+            else:
+                self.attack_timer += step
+                self.boss_timer += step
+            if step < wait - 1e-9:
+                break
+            if event == "linea":
+                self.new_line()
+            elif event == "ataque":
+                self.attack()
+            elif event == "jefe":
+                self.boss_timer = 0.0
+                self.boss_offset = self.boss_direction
+                self.boss_direction = -self.boss_direction
+                self.boss_window = C.BOSS_TURN_WINDOW_SECONDS
+                self._boss_turned()
+            else:
+                self.boss_window = 0.0
+                self.boss_offset = 0
+                self._boss_turned()
+
+    def _boss_turned(self) -> None:
+        # El offset ya cambió: misma ceremonia que un giro, sin tocar base.
+        if not self.grace_used:
+            self.grace_used = True
+            interval = C.line_interval(self.spec.line_interval,
+                                       self.gravity.is_vertical)
+            self.line_timer = min(self.line_timer,
+                                  max(0.0, interval - C.LINE_GRACE_SECONDS))
+        self.board.on_gravity_changed()
+        cascade = self.state.begin_gravity_cascade()
+        self.board.settle(self.gravity)
+        self.real += 0.55
+        matched = self.resolve(True, cascade.multiplier_tenths)
+        self.state.end_gravity_cascade(cascade, matched)
+        self.r.gravity_hits += matched
+        self.r.multiplier_hits += bool(matched and cascade.reserved_charge)
+        self.r.matches += matched
+
+    def new_line(self) -> None:
+        self.line_timer = 0.0
+        self.grace_used = False
+        result = self._insert_line_raw(self.gravity)
+        out = [e for e in result.expelled if not e[1].is_rock]
+        self.r.expelled += len(out)
+        if out:
+            self.state.hurt_player(len(out) * C.EXPELLED_DAMAGE)
+        self.real += 0.30
+        self.r.matches += self.resolve(False)
+
+    def attack(self) -> None:
+        self.attack_timer = 0.0
+        self.state.hurt_player(self.spec.attack_damage)
+        self.real += 0.40
+        if self.spec.rocks_per_attack:
+            open_lanes = [i for i, lane in enumerate(lanes(self.gravity))
+                          if any(self.board.gem_at(p) is None for p in lane)]
+            self.rng.shuffle(open_lanes)
+            placed = self.board.add_rocks(
+                self.gravity, open_lanes[:self.spec.rocks_per_attack],
+                C.MAX_ROCKS, self.next_id)
+            self.next_id += len(placed)
+        if self.spec.roots_per_attack:
+            ids = [g.id for _, g in self.board.all_gems()
+                   if not g.is_rock and not self.board.is_rooted(g.id)]
+            self.rng.shuffle(ids)
+            self.board.root_gems(ids[:self.spec.roots_per_attack],
+                                 C.MAX_ROOTED, C.MIN_FREE_GEMS)
+
+    @property
+    def over(self) -> bool:
+        return self.state.enemy_liberated or self.state.player_down
+
+    # -- la mano --
+    def _score(self, step, gravity_hit: bool) -> float:
+        fx = C.MatchEffects.compute_step(
+            step, 1, gravity_hit,
+            self.state.pending_multiplier_tenths if gravity_hit else 10)
+        dealt = sum(C.damage_taken(p.raw, p.kind, self.spec.boss_shield)
+                    for p in fx.packets)
+        # Daño manda; escudo/cura/cargas y despejar la pila también tiran.
+        need = 1.5 if self.state.player_hp < 45 else 0.5
+        return (dealt + need * (fx.shield + fx.heal)
+                + 2.0 * (fx.heart_charge + fx.gravity_charge)
+                + 1.5 * len(step.cleared) + self.rng.gauss(0, 4))
+
+    def candidates(self):
+        g = self.gravity
+        if g.is_vertical:
+            pairs = [((x, y), (x + 1, y)) for y in range(8) for x in range(5)]
+        else:
+            pairs = [((x, y), (x, y + 1)) for x in range(6) for y in range(7)]
+        swaps = []
+        for a, b in pairs:
+            if self.board.gem_at(a) is None and self.board.gem_at(b) is None:
+                continue
+            if not self.board.can_swap(a, b, g):
+                continue
+            trial = self.board.copy()
+            trial.swap(a, b)
+            trial.settle(g)
+            step = trial.find_match_step(g)
+            if not step.is_empty:
+                swaps.append((self._score(step, False), ("swap", a, b)))
+        turns = []
+        i = CLOCKWISE_ORDER.index(g)
+        for d in (1, -1):                       # +-90: lo que hace una mano
+            target = CLOCKWISE_ORDER[(i + d) % 4]
+            trial = self.board.copy()
+            trial.on_gravity_changed()
+            trial.settle(target)
+            step = trial.find_match_step(target)
+            if not step.is_empty:
+                # Girar el teléfono cuesta un pelo más que un dedo.
+                turns.append((self._score(step, True) - 3.0, ("turn", target)))
+        return swaps, turns
+
+    def act(self) -> None:
+        p = self.profile
+        self.r.actions += 1
+        swaps, turns = self.candidates()
+        pool = list(swaps)
+        if turns and (not swaps or self.rng.random() < p["rotate"]):
+            pool += turns
+        if pool and self.rng.random() < p["see"]:
+            sample = self.rng.sample(pool, min(len(pool), p["sample"]))
+            move = max(sample, key=lambda c: c[0])[1]
+            if move[0] == "swap":
+                self.board.swap(move[1], move[2])
+                self.board.settle(self.gravity)
+                self.real += 0.35
+                self.r.matches += self.resolve(False)
+            else:
+                self.r.turns += 1
+                self.real += 0.5                # virar el aparato de verdad
+                self.turn_to(move[1])
+            return
+        # No vio nada (o no hay): acomodar, girar a ciegas o esperar.
+        roll = self.rng.random()
+        g = self.gravity
+        if roll < 0.55:
+            pairs = [((x, y), (x + 1, y)) for y in range(8) for x in range(5)] \
+                if g.is_vertical else \
+                [((x, y), (x, y + 1)) for x in range(6) for y in range(7)]
+            legal = [(a, b) for a, b in pairs
+                     if self.board.can_swap(a, b, g)
+                     and (self.board.gem_at(a) or self.board.gem_at(b))]
+            if legal:
+                a, b = self.rng.choice(legal)
+                self.board.swap(a, b)
+                self.board.settle(g)
+                self.real += 0.35
+                self.r.matches += self.resolve(False)
+        elif roll < 0.85:
+            i = CLOCKWISE_ORDER.index(g)
+            self.r.turns += 1
+            self.real += 0.5
+            self.turn_to(CLOCKWISE_ORDER[(i + self.rng.choice((1, -1))) % 4])
+        else:
+            self.advance(2.0)
+
+    def play(self) -> Result:
+        while not self.over and self.real < MAX_SECONDS:
+            if self.profile is None:            # dormido: ni un dedo
+                self.advance(5.0)
+                continue
+            think = max(1.2, self.rng.gauss(self.profile["think"],
+                                            self.profile["think"] * 0.28))
+            self.advance(think)
+            if not self.over:
+                self.act()
+        self.r.seconds = self.real
+        self.r.player_hp = self.state.player_hp
+        self.r.enemy_hp = self.state.enemy_hp
+        self.r.outcome = ("liberado" if self.state.enemy_liberated
+                          else "caido" if self.state.player_down else "techo")
+        return self.r
+
+
+def run(spec, profile_name: str, games: int, seed: int) -> list[Result]:
+    out = []
+    for i in range(games):
+        rng = random.Random(f"{seed}-{spec.number}-{profile_name}-{i}")
+        out.append(Game(spec, rng, PROFILES.get(profile_name)).play())
+    return out
+
+
+def summarize(name: str, results: list[Result]) -> str:
+    wins = [r for r in results if r.outcome == "liberado"]
+    losses = [r for r in results if r.outcome == "caido"]
+    def med(rows, attr):
+        return statistics.median(getattr(r, attr) for r in rows) if rows else float("nan")
+    def per_min(attr):
+        rows = wins or results
+        return statistics.median(getattr(r, attr) * 60 / max(1, r.seconds)
+                                 for r in rows)
+    line = (f"  {name:<8} gana {len(wins):>3}/{len(results)}"
+            f"  pierde {len(losses):>3}")
+    if wins:
+        times = sorted(r.seconds for r in wins)
+        line += (f"  victoria mediana {med(wins, 'seconds'):6.1f} s"
+                 f"  (p25 {times[len(times)//4]:.0f} / p75 {times[3*len(times)//4]:.0f})"
+                 f"  vida al salir {med(wins, 'player_hp'):.0f}")
+    if losses:
+        line += f"  derrota mediana {med(losses, 'seconds'):.0f} s"
+    line += (f"\n           matches/min {per_min('matches'):.1f}"
+             f" · giros/min {per_min('turns'):.1f}"
+             f" · Golpes/min {per_min('gravity_hits'):.1f}"
+             f" · rayos/partida {med(wins or results, 'lane_clears'):.0f}"
+             f" · corazones-5 {statistics.mean(r.blasts for r in wins or results):.2f}"
+             f" · Corazones {statistics.mean(r.hearts for r in wins or results):.2f}"
+             f" · Golpes x1.5+ {med(wins or results, 'multiplier_hits'):.0f}"
+             f" · cadenas x2+ {med(wins or results, 'chains2'):.0f}"
+             f" · expulsadas {med(wins or results, 'expelled'):.0f}")
+    return line
+
+
+def main() -> int:
+    games = int(sys.argv[1]) if len(sys.argv) > 1 else 120
+    seed = int(sys.argv[2]) if len(sys.argv) > 2 else 20261211
+    print(f"Borikén 0.4.0 — {games} partidas por celda, semilla {seed}")
+    print("Daño/gema", C.DAMAGE_PER_GEM, "· Golpe +", C.GRAVITY_HIT_PER_GEM,
+          "· rayo +", C.LANE_CLEAR_DAMAGE, "· 5+ +", C.HEART_BLAST_DAMAGE,
+          "· Corazón", C.HEART_DAMAGE, "/", C.HEART_COST,
+          "· cristal", f"{C.BOSS_NORMAL_PERCENT}%/{C.BOSS_GRAVITY_PERCENT}%",
+          "· expulsada", C.EXPELLED_DAMAGE)
+    for spec in C.LEVELS:
+        print(f"\n{spec.number}. {spec.place} — {spec.enemy}: HP {spec.enemy_hp},"
+              f" ataca {spec.attack_damage} cada {spec.attack_interval:g} s,"
+              f" línea {spec.line_interval:g} s"
+              f" (lateral {C.line_interval(spec.line_interval, False):g} s),"
+              f" objetivo medio ~{TARGETS[spec.number]} s")
+        for name in ("lento", "medio", "bueno", "dormido"):
+            print(summarize(name, run(spec, name, games, seed)))
+    print("\nMina Libre: línea "
+          + " · ".join(f"{t}s->{C.mina_line_interval(t, True):.2f}s"
+                       for t in (0, 60, 120, 180, 270, 600))
+          + " (vertical; lateral x1.5). Era 9.0 - t/50, suelo 3.5.")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

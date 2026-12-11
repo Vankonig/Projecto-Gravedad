@@ -43,6 +43,80 @@ struct LineResult {
     let expelled: [(pos: Pos, gem: Gem)]
 }
 
+// MARK: - 0.4.0: formas reales y especiales automáticos
+//
+// William jugó la 0.3.0 y pidió no presionar botones para pegar. Aquí
+// vive la mitad de tablero de esa respuesta: la FORMA del match manda y
+// el especial se dispara solo en el mismo escalón, sin gema guardada que
+// haya que tocar después. Las reglas exactas están en `findMatchStep`.
+
+/// Racha maximal de 3+ del mismo tipo en un solo eje: una de 5 es UNA
+/// racha de 5, nunca un 3+2. `cells` va ordenada a lo largo del eje,
+/// desde x/y menor.
+struct MatchRun: Equatable {
+    let type: Int
+    let cells: [Pos]
+    let isHorizontal: Bool
+}
+
+enum MatchSpecialKind: String, Equatable {
+    case laneClear    // rayo: línea de 4 o cruce T/L
+    case heartBlast   // corazón: línea de 5+, explota solo
+}
+
+/// Un especial ya decidido. `affected` es la lane entera o el 3x3
+/// recortado al tablero, haya lo que haya dentro: eso es lo que la
+/// escena dibuja (rayo, onda), sin tener que recalcular nada.
+struct MatchSpecial: Equatable {
+    let kind: MatchSpecialKind
+    let type: Int
+    let anchor: Pos
+    let affected: Set<Pos>
+    let longestRun: Int
+    let isIntersection: Bool   // T/L/cruz: dos rachas que comparten celda
+}
+
+/// Por qué se cobró una gema. Una gema se cobra UNA vez: si dos
+/// especiales se solapan, `matched` manda sobre `blasted` y `blasted`
+/// sobre `swept`.
+enum ClearedSource: Equatable {
+    case matched, swept, blasted
+}
+
+struct ClearedGem: Equatable {
+    let pos: Pos
+    let gem: Gem
+    let source: ClearedSource
+}
+
+/// Un escalón completo resuelto EN PAPEL: `findMatchStep` no toca el
+/// tablero. La escena cobra los efectos (CombatLogic), anima `cleared`,
+/// `specials` y `rocksBroken`, y solo entonces llama `applyMatchStep`
+/// y `settle`. Las gemas barridas o explotadas no disparan formas
+/// nuevas en este escalón — cero recursión —; si la caída deja otra
+/// forma, es el escalón siguiente de la cadena, como siempre.
+struct MatchStep {
+    let runs: [MatchRun]
+    let matched: Set<Pos>
+    let specials: [MatchSpecial]
+    let cleared: [ClearedGem]                  // orden (y, x), sin repetidas
+    let rocksBroken: [(pos: Pos, gem: Gem)]    // orden (y, x)
+
+    var isEmpty: Bool { matched.isEmpty }
+    var clearedPositions: Set<Pos> { Set(cleared.map { $0.pos }) }
+    var laneClears: Int { specials.filter { $0.kind == .laneClear }.count }
+    var heartBlasts: Int { specials.filter { $0.kind == .heartBlast }.count }
+}
+
+/// Un swap legal que produce match (ver `findHint`).
+struct SwapHint: Equatable {
+    let a: Pos
+    let b: Pos
+    let matchedCount: Int
+    let clearedCount: Int
+    let specialCount: Int
+}
+
 // Orden en sentido horario EN PANTALLA: un vector que apunta hacia abajo,
 // al girar en sentido horario, pasa a apuntar a la izquierda (como la aguja
 // de un reloj que va de las 6 a las 9... en realidad de las 6 hacia las 7, 8, 9).
@@ -248,6 +322,246 @@ final class Board {
             if let g = gem(at: p) { rootedIDs.remove(g.id) }
             set(nil, at: p)
         }
+    }
+
+    /// Copia independiente (celdas, raíces y contador de ids), para
+    /// simular jugadas sin tocar el tablero de verdad.
+    func copy() -> Board {
+        let other = Board()
+        other.cells = cells
+        other.nextID = nextID
+        other.rootedIDs = rootedIDs
+        return other
+    }
+
+    /// Rachas maximales de 3+ en ambos ejes: la FORMA, no la unión que
+    /// devuelve `findMatches` (que se queda para la Mina y la siembra).
+    /// Orden fijo: horizontales (y ascendente), luego verticales
+    /// (x ascendente). Una roca o un hueco rompen la racha.
+    func findRuns() -> [MatchRun] {
+        var runs: [MatchRun] = []
+
+        func scan(_ line: [Pos], horizontal: Bool) {
+            var run: [Pos] = []
+            var runType: Int? = nil
+            func flush() {
+                if run.count >= 3, let t = runType {
+                    runs.append(MatchRun(type: t, cells: run,
+                                         isHorizontal: horizontal))
+                }
+                run = []
+                runType = nil
+            }
+            for p in line {
+                if let g = gem(at: p), !g.isRock {
+                    if g.type == runType {
+                        run.append(p)
+                    } else {
+                        flush()
+                        run = [p]
+                        runType = g.type
+                    }
+                } else {
+                    flush()
+                }
+            }
+            flush()
+        }
+
+        for y in 0..<Board.rows {
+            scan((0..<Board.cols).map { Pos(x: $0, y: y) }, horizontal: true)
+        }
+        for x in 0..<Board.cols {
+            scan((0..<Board.rows).map { Pos(x: x, y: $0) }, horizontal: false)
+        }
+        return runs
+    }
+
+    /// El escalón de combate 0.4.0, con especiales automáticos.
+    ///
+    /// REGLAS EXACTAS. Sustituyen el viejo «4+ del mismo color en el
+    /// escalón, la extra vale doble»: ahora manda la forma real, así que
+    /// dos matches de 3 rojas separados son dos matches de 3, sin bonus,
+    /// y un 4 de verdad se ve y se siente como un 4.
+    ///
+    /// - Las rachas que comparten una celda forman UNA figura (T, L, cruz).
+    /// - Figura con una racha de 5+ → CORAZÓN: explota solo, 3x3
+    ///   alrededor del ancla. Una sola explosión por figura, aunque sea
+    ///   una cruz de 5+5.
+    /// - Si no, figura con racha de 4 O con cruce (T/L de 3+3) → RAYO:
+    ///   limpia la LANE ENTERA del ancla en dirección de la gravedad (la
+    ///   columna si la gravedad es vertical, la fila si es lateral; da
+    ///   igual que la racha fuera paralela o perpendicular). Un solo rayo
+    ///   por figura: un 4+3 en T no dispara dos.
+    /// - Racha de 3 sola → match normal.
+    /// - ANCLA: la celda del cruce si lo hay (si hubiera varias, la
+    ///   primera en orden (y, x)); si no, la celda central de la racha en
+    ///   el índice (n-1)/2 de su eje (4 → la 2ª, 5 → la 3ª, 6 → la 3ª,
+    ///   contando desde x/y menor).
+    /// - Figuras separadas del mismo escalón disparan a la vez, calculado
+    ///   todo sobre la foto original: las gemas barridas/explotadas se
+    ///   cobran una vez (matched > blasted > swept) y no crean formas
+    ///   nuevas en este escalón. Cero recursión y cero doble cobro.
+    /// - ROCAS: se rompen las pegadas (ortogonal) a una celda de match,
+    ///   las que estén en la lane del rayo y las del 3x3 del corazón. Una
+    ///   roca pegada solo a una gema barrida fuera de la lane, no.
+    /// - RAÍCES: una gema enredada cobrada, como sea, sale con sus raíces;
+    ///   el rayo no suelta raíces de gemas que no cobra.
+    ///
+    /// No muta el tablero.
+    func findMatchStep(gravity: Gravity) -> MatchStep {
+        let runs = findRuns()
+        let matched = Set(runs.flatMap { $0.cells })
+
+        // Figuras: rachas unidas por celdas compartidas (union-find).
+        var parent = Array(0..<runs.count)
+        func root(_ i: Int) -> Int {
+            var i = i
+            while parent[i] != i {
+                let grandparent = parent[parent[i]]
+                parent[i] = grandparent
+                i = grandparent
+            }
+            return i
+        }
+        for i in runs.indices {
+            for j in (i + 1)..<runs.count
+            where !Set(runs[i].cells).isDisjoint(with: runs[j].cells) {
+                let ri = root(i)
+                let rj = root(j)
+                if ri != rj { parent[rj] = ri }
+            }
+        }
+        var figures: [Int: [MatchRun]] = [:]
+        for (i, run) in runs.enumerated() {
+            figures[root(i), default: []].append(run)
+        }
+
+        func byYX(_ a: Pos, _ b: Pos) -> Bool {
+            a.y != b.y ? a.y < b.y : a.x < b.x
+        }
+        let boardLanes = lanes(gravity)
+        var specials: [MatchSpecial] = []
+        for figure in figures.values {
+            let longest = figure.map { $0.cells.count }.max() ?? 0
+            let crosses = Set(figure.flatMap { $0.cells })
+                .filter { p in figure.filter { $0.cells.contains(p) }.count >= 2 }
+                .sorted(by: byYX)
+            if longest < 4 && figure.count < 2 { continue }  // match de 3
+            let anchor: Pos
+            if let cross = crosses.first {
+                anchor = cross
+            } else {
+                // Sin cruce, la figura es una sola racha.
+                let run = figure[0]
+                anchor = run.cells[(run.cells.count - 1) / 2]
+            }
+            let kind: MatchSpecialKind
+            let affected: Set<Pos>
+            if longest >= 5 {
+                kind = .heartBlast
+                var area: Set<Pos> = []
+                for x in (anchor.x - 1)...(anchor.x + 1) {
+                    for y in (anchor.y - 1)...(anchor.y + 1) {
+                        let p = Pos(x: x, y: y)
+                        if inBounds(p) { area.insert(p) }
+                    }
+                }
+                affected = area
+            } else {
+                kind = .laneClear
+                affected = Set(boardLanes.first { $0.contains(anchor) } ?? [anchor])
+            }
+            specials.append(MatchSpecial(kind: kind, type: figure[0].type,
+                                         anchor: anchor, affected: affected,
+                                         longestRun: longest,
+                                         isIntersection: !crosses.isEmpty))
+        }
+        specials.sort {
+            if $0.anchor != $1.anchor { return byYX($0.anchor, $1.anchor) }
+            return $0.kind.rawValue < $1.kind.rawValue
+        }
+
+        var source: [Pos: ClearedSource] = [:]
+        for p in matched { source[p] = .matched }
+        for (kind, label) in [(MatchSpecialKind.heartBlast, ClearedSource.blasted),
+                              (.laneClear, .swept)] {
+            for special in specials where special.kind == kind {
+                for p in special.affected where source[p] == nil {
+                    if let g = gem(at: p), !g.isRock { source[p] = label }
+                }
+            }
+        }
+        let cleared: [ClearedGem] = source.keys.sorted(by: byYX).compactMap { p in
+            guard let g = gem(at: p), let s = source[p] else { return nil }
+            return ClearedGem(pos: p, gem: g, source: s)
+        }
+        var rockPositions = rocksAdjacent(to: matched)
+        for special in specials {
+            for p in special.affected {
+                if let g = gem(at: p), g.isRock { rockPositions.insert(p) }
+            }
+        }
+        let rocks: [(pos: Pos, gem: Gem)] = rockPositions.sorted(by: byYX)
+            .compactMap { p in gem(at: p).map { (pos: p, gem: $0) } }
+        return MatchStep(runs: runs, matched: matched, specials: specials,
+                         cleared: cleared, rocksBroken: rocks)
+    }
+
+    /// Limpia lo que el escalón ya cobró en papel: gemas (con sus raíces)
+    /// y rocas. No asienta: la escena anima la caída con `settle` después.
+    func applyMatchStep(_ step: MatchStep) {
+        clear(step.clearedPositions)
+        breakRocks(at: Set(step.rocksBroken.map { $0.pos }))
+    }
+
+    /// Un swap legal que produce match, o `nil` si no hay ninguno.
+    ///
+    /// Prueba cada pareja adyacente en el eje perpendicular (40 como
+    /// mucho: barato de sobra para llamarlo al quedar quieto el tablero),
+    /// con la legalidad completa (ni rocas ni raíces; el hueco sí vale),
+    /// simula swap + settle en una copia —exactamente lo que hará el
+    /// dedo, caída incluida— y se queda con el mejor: más especiales,
+    /// luego más gemas de match, luego más cobradas, y a empate el
+    /// primero en un orden de barrido fijo (determinista: el mismo
+    /// tablero da siempre el mismo hint). Si el tablero ya tiene matches
+    /// sin resolver devuelve `nil`: eso se resuelve, no se insinúa.
+    /// No muta el tablero.
+    func findHint(gravity: Gravity) -> SwapHint? {
+        guard findMatches().isEmpty else { return nil }
+        var pairs: [(Pos, Pos)] = []
+        if gravity.isVertical {
+            for y in 0..<Board.rows {
+                for x in 0..<(Board.cols - 1) {
+                    pairs.append((Pos(x: x, y: y), Pos(x: x + 1, y: y)))
+                }
+            }
+        } else {
+            for x in 0..<Board.cols {
+                for y in 0..<(Board.rows - 1) {
+                    pairs.append((Pos(x: x, y: y), Pos(x: x, y: y + 1)))
+                }
+            }
+        }
+        var best: SwapHint? = nil
+        var bestKey: (Int, Int, Int)? = nil
+        for (a, b) in pairs {
+            if gem(at: a) == nil && gem(at: b) == nil { continue }
+            guard canSwap(a, b, gravity: gravity) else { continue }
+            let trial = copy()
+            trial.swap(a, b)
+            trial.settle(gravity)
+            let step = trial.findMatchStep(gravity: gravity)
+            if step.isEmpty { continue }
+            let key = (step.specials.count, step.matched.count, step.cleared.count)
+            if bestKey.map({ key > $0 }) ?? true {
+                bestKey = key
+                best = SwapHint(a: a, b: b, matchedCount: step.matched.count,
+                                clearedCount: step.cleared.count,
+                                specialCount: step.specials.count)
+            }
+        }
+        return best
     }
 
     // MARK: - Rocas (juey, nivel 1) y raíces (guabá, nivel 2)

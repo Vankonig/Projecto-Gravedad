@@ -2,16 +2,27 @@ import SpriteKit
 import UIKit
 import CoreMotion
 
-// Borikén: El Corazón Roto — beta 0.3.0 (Vankonig Studios).
+// Borikén: El Corazón Roto — beta 0.4.0 (Vankonig Studios).
 // El prototipo Proyecto Gravedad 0.1.0 contestó su pregunta: William lo
 // jugó y dijo "me parece una locura, me encanta". La mecánica NO se toca
 // en su esencia; esta beta le pone encima 3 niveles de combate (juey,
 // guabá, culebrón) y conserva el prototipo entero como MINA LIBRE.
 //
 // Reparto de archivos: este es el núcleo (tablero, giro, sensor, líneas,
-// cascadas, tacto); GameSceneMenus.swift son las pantallas y
-// GameSceneCombat.swift el combate y su HUD. La lógica pura vive en
-// BoardLogic.swift + CombatLogic.swift, con espejos y pruebas en tools/.
+// cascadas, tacto); GameSceneMenus.swift son las pantallas,
+// GameSceneCombat.swift el combate y la colocación de su HUD,
+// GameSceneHUD.swift las piezas de ese HUD (tarjeta, píldora con recorte,
+// indicadores automáticos) y GameSceneEffects.swift la luz que pega
+// (proyectiles, rayo, corazón, cristal que se raja, pista). La lógica pura
+// vive en BoardLogic.swift + CombatLogic.swift, con espejos y pruebas en
+// tools/.
+//
+// 0.4.0, lo que pidió William tras jugar la 0.3.0: el tablero GRANDE (la
+// celda de 47.7 a 59.0 en 390x844; el límite con números está en
+// tools/layout_040.py), un HUD contenido en tarjetas donde ninguna barra
+// se puede salir de su marco, y cero botones para pegar — todo match manda
+// su luz al cristal, el Corazón se dispara solo y el multiplicador de
+// amatista se aplica solo.
 //
 // Cómo funciona el giro, en corto:
 //  · La app nunca rota la interfaz (portrait bloqueado en iOS). El tablero
@@ -63,7 +74,7 @@ final class GameScene: SKScene {
     var bossTelegraphed = false
     var rootsExplained = false
     var centerRequestedInPause = false
-    var combatLayout = false              // celda algo menor: sitio para el combate
+    var combatLayout = false              // 0.4.0: misma celda en los dos modos
 
     var inCombat: Bool { if case .combat(_) = mode { return true }; return false }
     var pendingGravity: Gravity?          // giro encolado durante animación
@@ -114,10 +125,12 @@ final class GameScene: SKScene {
     var gravityEdge = SKSpriteNode(color: .systemYellow, size: CGSize(width: 10, height: 6))
 
     let scoreLabel = SKLabelNode(fontNamed: "AvenirNext-Heavy")
-    var progressBG = SKSpriteNode(color: UIColor.white.withAlphaComponent(0.15),
-                                          size: CGSize(width: 220, height: 5))
-    var progressBar = SKSpriteNode(color: UIColor(red: 1.0, green: 0.78, blue: 0.25, alpha: 1.0),
-                                           size: CGSize(width: 220, height: 5))
+    /// La próxima línea, en la misma píldora recortada que las vidas
+    /// (0.4.0: era un rectángulo suelto pegado al tablero, y en lateral
+    /// ya no hay franja corta donde ponerlo — vive en la tarjeta).
+    let linePill = HUDPill(fill: UIColor(red: 1.0, green: 0.78, blue: 0.25, alpha: 1),
+                           ghost: UIColor(red: 1.0, green: 0.78, blue: 0.25, alpha: 1))
+    let lineLabel = SKLabelNode(fontNamed: "AvenirNext-Heavy")
     var btnCCW = SKNode()
     var btnCW = SKNode()
     var btnLine = SKNode()
@@ -125,39 +138,69 @@ final class GameScene: SKScene {
 
     // HUD de combate (se construye y coloca en GameSceneCombat.swift)
     let combatNode = SKNode()
-    var enemyCard = SKShapeNode()
+    let enemyCard = HUDCard()
+    let playerCard = HUDCard()
     // Tres niveles a propósito: el wrap lo mueve el layout, el nodo de
     // reacción pulsa/embiste y el retrato respira. Si todo viviera en un
-    // nodo, el idle y el aviso se pelearían por la escala cada frame.
+    // nodo, el idle y el aviso se pelearían por la escala cada frame. El
+    // anillo de ataque va en el wrap (no respira: es un reloj) y las
+    // grietas son hijas del retrato (respiran con él o se desalinearían).
     let enemyPortraitWrap = SKNode()
     let enemyReactNode = SKNode()
     var enemyPortrait = SKSpriteNode()
+    var cracksNode = SKSpriteNode()
+    let possessedGlow = SKShapeNode()
+    let attackRingTrack = SKShapeNode()
+    let attackRing = SKShapeNode()
+    let attackChip = SKShapeNode()
+    let attackCountLabel = SKLabelNode(fontNamed: "AvenirNext-Heavy")
+    var attackRingRadius: CGFloat = 40
+    var attackRingShown: CGFloat = -1   // última fracción dibujada
+    var attackRingColorKey = ""
     let enemyNameLabel = SKLabelNode(fontNamed: "AvenirNext-Heavy")
-    let enemyHPLabel = SKLabelNode(fontNamed: "AvenirNext-Heavy")
-    let attackLabel = SKLabelNode(fontNamed: "AvenirNext-DemiBold")
-    let bossLabel = SKLabelNode(fontNamed: "AvenirNext-Heavy")
-    let playerHPLabel = SKLabelNode(fontNamed: "AvenirNext-Heavy")
-    let shieldLabel = SKLabelNode(fontNamed: "AvenirNext-Heavy")
-    var enemyHPBG = SKSpriteNode(color: UIColor.black.withAlphaComponent(0.55), size: CGSize(width: 160, height: 14))
-    var enemyHPFill = SKSpriteNode(color: UIColor(red: 0.85, green: 0.22, blue: 0.20, alpha: 1), size: CGSize(width: 160, height: 14))
-    // Fantasma de daño: la vida que acabas de quitar se queda en claro un
-    // instante y luego se encoge. Se lee el golpe sin mirar el número.
-    var enemyHPGhost = SKSpriteNode(color: UIColor(red: 1.0, green: 0.75, blue: 0.55, alpha: 0.9), size: CGSize(width: 160, height: 14))
-    var playerHPGhost = SKSpriteNode(color: UIColor(red: 1.0, green: 0.60, blue: 0.45, alpha: 0.9), size: CGSize(width: 180, height: 15))
-    var attackBG = SKSpriteNode(color: UIColor.black.withAlphaComponent(0.55), size: CGSize(width: 160, height: 7))
-    var attackFill = SKSpriteNode(color: UIColor(red: 1.0, green: 0.62, blue: 0.20, alpha: 1), size: CGSize(width: 160, height: 7))
-    var playerHPBG = SKSpriteNode(color: UIColor.black.withAlphaComponent(0.55), size: CGSize(width: 180, height: 15))
-    var playerHPFill = SKSpriteNode(color: UIColor(red: 0.25, green: 0.78, blue: 0.38, alpha: 1), size: CGSize(width: 180, height: 15))
-    var heartPowerBtn = SKNode()
-    var gravityPowerBtn = SKNode()
-    var heartPowerBG = SKShapeNode()
-    var gravityPowerBG = SKShapeNode()
-    var heartChargeBG = SKSpriteNode(color: UIColor.black.withAlphaComponent(0.55), size: CGSize(width: 64, height: 6))
-    var heartChargeFill = SKSpriteNode(color: UIColor(red: 1.0, green: 0.78, blue: 0.25, alpha: 1), size: CGSize(width: 64, height: 6))
-    var gravityChargeBG = SKSpriteNode(color: UIColor.black.withAlphaComponent(0.55), size: CGSize(width: 64, height: 6))
-    var gravityChargeFill = SKSpriteNode(color: UIColor(red: 0.66, green: 0.42, blue: 0.95, alpha: 1), size: CGSize(width: 64, height: 6))
-    let heartPowerLabel = SKLabelNode(fontNamed: "AvenirNext-Heavy")
-    let gravityPowerLabel = SKLabelNode(fontNamed: "AvenirNext-Heavy")
+    let enemyStatusLabel = SKLabelNode(fontNamed: "AvenirNext-DemiBold")
+    let crystalStageLabel = SKLabelNode(fontNamed: "AvenirNext-Heavy")
+    // Todas las barras son la misma píldora recortada (GameSceneHUD.swift):
+    // relleno, fantasma de daño y brillo dentro de una máscara redondeada.
+    let enemyHPPill = HUDPill(fill: UIColor(red: 0.85, green: 0.22, blue: 0.20, alpha: 1),
+                              ghost: UIColor(red: 1.0, green: 0.75, blue: 0.55, alpha: 0.95))
+    let playerHPPill = HUDPill(fill: UIColor(red: 0.25, green: 0.78, blue: 0.38, alpha: 1),
+                               ghost: UIColor(red: 1.0, green: 0.60, blue: 0.45, alpha: 0.95))
+    let shieldPill = HUDPill(fill: UIColor(red: 0.20, green: 0.55, blue: 0.90, alpha: 1),
+                             ghost: UIColor(red: 0.55, green: 0.78, blue: 1.0, alpha: 0.95))
+    // Los dos automáticos, indicadores y no botones. Nacen en
+    // buildCombatHUD porque llevan arte (el corazón y la amatista).
+    var heartChip: HeartChip?
+    var gravityChip: GravityChip?
+
+    // LO QUE SE VE contra lo que la lógica ya cobró (0.4.0). Un escalón se
+    // cobra entero en papel ANTES de animarlo — es el contrato de la
+    // lógica y lo que hace imposibles los dobles cobros —, pero la luz
+    // tarda ~0.25 s en llegar al cristal. Si la barra bajara al cobrar,
+    // el daño se vería antes que el golpe y los números llegarían tarde a
+    // su propia barra. Así que el HUD pinta ESTOS números: bajan paquete a
+    // paquete cuando cada luz impacta, y se igualan a la lógica al cerrar
+    // cada escalón, cada golpe directo y cada cascada. La lógica manda
+    // siempre; esto solo decide en qué instante se cuenta.
+    var shownEnemyHP: Int?
+    var shownPlayerHP: Int?
+    var shownShield: Int?
+    var shownHeartCharge: Int?
+    var shownGravityCharge: Int?
+    var shownCrystalStage: CrystalStage = .intact
+    /// Sube al empezar cada partida: un efecto en vuelo de la pelea
+    /// anterior no puede tocar el HUD de la siguiente.
+    var partidaID = 0
+    // Luz en vuelo y fragmentos, con pool y tope como las chispas.
+    var orbPool: [SKSpriteNode] = []
+    var orbesVivas = 0
+    var shardPool: [SKSpriteNode] = []
+    var shardsVivas = 0
+    // Pista tras un rato sin mover: se calcula UNA vez por quietud.
+    var idleTime: TimeInterval = 0
+    var hintResuelta = false
+    var hintNodes: [SKNode] = []
+    var hintGemID: Int?
 
     let gold = UIColor(red: 1.0, green: 0.82, blue: 0.35, alpha: 1.0)
     let ink = UIColor(red: 0.96, green: 0.93, blue: 0.86, alpha: 1.0)
@@ -184,8 +227,14 @@ final class GameScene: SKScene {
     var lineInterval: TimeInterval {
         // En combate el ritmo es del nivel y no aprieta con el tiempo: la
         // tensión la pone el animal, no un reloj que se acelera solo.
-        let base = levelSpec?.lineInterval ?? max(3.5, 9.0 - elapsed / 50.0)
-        return gravity.isVertical ? base : base * 1.5
+        // 0.4.0: los números viven en la lógica (CombatBalance /
+        // MinaBalance), no repetidos aquí con un x1.5 a mano.
+        if let spec = levelSpec {
+            return CombatBalance.lineInterval(base: spec.lineInterval,
+                                               vertical: gravity.isVertical)
+        }
+        return MinaBalance.lineInterval(elapsed: elapsed,
+                                        vertical: gravity.isVertical)
     }
 
     /// Gravedad del juego = física (sensor) + manual (↺ ↻) + jefe.
@@ -241,28 +290,37 @@ final class GameScene: SKScene {
     }
 
     func updateBoardMetrics() {
-        if combatLayout {
-            // Combate: la celda cede unos puntos para que quepan retrato,
-            // vidas y poderes SIN tapar el tablero en ninguna gravedad.
-            // En un iPhone de 390x844: celda 47.7 (la Mina usa 50.3),
-            // tablero 286x381, panel 314x409; quedan franjas de 217 pt en
-            // los extremos largos y 38 en los cortos. El HUD de combate se
-            // muda a los extremos largos según la gravedad (ver
-            // placeCombatHUD): ahí está el sitio de verdad.
-            let raw = min((size.width - 104) / CGFloat(Board.cols),
-                          (size.height - 300) / CGFloat(Board.rows))
-            cell = max(38, min(50, raw.isFinite ? raw : 38))
-        } else {
-            let raw = min((size.width - 88) / CGFloat(Board.cols),
-                          (size.height - 240) / CGFloat(Board.rows))
-            cell = max(40, min(58, raw.isFinite ? raw : 40))
-        }
-        // Clamp duro en los dos modos: ningún tamaño cero/negativo a un nodo.
+        // 0.4.0, EL TABLERO GRANDE. William: el recuadro de la 0.3.0 era
+        // muy pequeño (celda 47.7 en combate, tablero 286x381 en una
+        // pantalla de 390x844 — un tercio del teléfono era fondo). El
+        // juego ES el tablero, así que la celda ya no cede sitio a botones
+        // de poder que no existen: crece hasta lo que deja el aparato.
+        //
+        // El límite, con números (390 de ancho, 6 columnas, panel =
+        // tablero + 28 con el marco de piedra de 14 pt del arte nuevo):
+        // celda 61 pide un panel de 394 y NO CABE; 60 lo deja a 1 pt del
+        // borde físico; 59.0 deja 4 pt por lado y franjas de 172 pt en el
+        // eje largo. Llegar a 61 pedía recortar el marco a 8 pt y perder
+        // medallones y filete por 2 pt de celda: se queda el marco entero.
+        // En teléfonos cortos manda el alto y se reservan 112 pt de franja
+        // por extremo (375x667: celda 51.9, era 45.2); en grandes manda el
+        // ancho hasta 66 (430x932: 65.7; el sprite de gema queda en 190 px
+        // @3x, bajo el lienzo de 192 del arte). Una sola celda para combate
+        // y Mina: la Mina crece igual y su HUD, más ligero, se acomoda a
+        // las mismas franjas. Cuentas y comprobación de las 4 gravedades en
+        // ocho tamaños: tools/layout_040.py, que además alimenta las
+        // maquetas para que no puedan enseñar otro layout.
+        let porAncho = (size.width - 28 - 8) / CGFloat(Board.cols)
+        let porAlto = (size.height - 28 - 224) / CGFloat(Board.rows)
+        let raw = min(porAncho, porAlto)
+        cell = max(38, min(66, raw.isFinite ? raw : 38))
+        // Clamp duro: ningún tamaño cero/negativo a un nodo.
         boardCenter = CGPoint(x: size.width / 2, y: size.height / 2)
     }
 
-    /// Cambia entre celda de Mina y celda de combate recolocando el
-    /// mobiliario. Se llama solo entre partidas, nunca a mitad.
+    /// 0.4.0: la celda ya es la misma en los dos modos, así que esto solo
+    /// anota el modo y recoloca el mobiliario por si el tamaño cambió. Se
+    /// llama solo entre partidas, nunca a mitad.
     func setCombatLayout(_ on: Bool) {
         guard combatLayout != on else { return }
         combatLayout = on
@@ -519,14 +577,21 @@ final class GameScene: SKScene {
         scoreLabel.horizontalAlignmentMode = .center
         hudNode.addChild(scoreLabel)
 
-        progressBar.anchorPoint = CGPoint(x: 0, y: 0.5)
-        progressBar.xScale = 0
-        hudNode.addChild(progressBG)
-        hudNode.addChild(progressBar)
+        linePill.label.isHidden = true
+        linePill.setClockFraction(0)
+        linePill.zPosition = 3
+        hudNode.addChild(linePill)
+        lineLabel.text = "LÍNEA"
+        lineLabel.fontSize = 10.5
+        lineLabel.fontColor = ink.withAlphaComponent(0.72)
+        lineLabel.verticalAlignmentMode = .center
+        lineLabel.horizontalAlignmentMode = .center
+        lineLabel.zPosition = 3
+        hudNode.addChild(lineLabel)
 
         btnCCW = makeCircleButton(name: "btnCCW", text: "↺")
         btnCW = makeCircleButton(name: "btnCW", text: "↻")
-        btnLine = makeButton(name: "btnLine", text: "+ LÍNEA", width: 96, height: 42, fontSize: 16)
+        btnLine = makeButton(name: "btnLine", text: "+ LÍNEA", width: 88, height: 42, fontSize: 15)
         btnPause = makeCircleButton(name: "btnPause", text: "❚❚")
         [btnCCW, btnCW, btnLine, btnPause].forEach { hudNode.addChild($0) }
 
@@ -537,42 +602,69 @@ final class GameScene: SKScene {
 
     /// El HUD vive en "coordenadas del jugador" dentro de hudNode: arriba
     /// es en contra de la gravedad, abajo es hacia la gravedad. Al girar,
-    /// hudNode rota y estos puestos se recalculan porque los márgenes
-    /// laterales son mucho más estrechos que los de arriba/abajo.
+    /// hudNode rota y estos puestos se recalculan, porque con el tablero
+    /// grande de la 0.4.0 ya no hay franja corta que valga (4 pt a los
+    /// lados en 390x844): TODO el HUD vive en las dos franjas largas, y de
+    /// lado esas franjas son la izquierda y la derecha del jugador.
     func placeHUD(animated: Bool) {
         if inCombat {
             placeCombatHUD(animated: animated)
             return
         }
-        // La barra de línea cambia de ancho en combate; aquí vuelve a la suya.
-        progressBG.size = CGSize(width: 220, height: 5)
-        progressBar.size = CGSize(width: 220, height: 5)
+        // MINA LIBRE: marcador y próxima línea en una franja, manos en la
+        // otra, medidos desde el hueco seguro real igual que el combate
+        // (la isla se muda de franja en cada gravedad).
         let vertical = gravity.isVertical
-        let half = (vertical ? size.height : size.width) / 2
-        let scoreY = half - (vertical ? 62 : 21)
-        let barY = half - (vertical ? 88 : 39)
-        let buttonsY = -(half - (vertical ? 54 : 23))
+        let playerW = vertical ? size.width : size.height
+        let playerH = vertical ? size.height : size.width
+        let panelW = CGFloat(vertical ? Board.cols : Board.rows) * cell + 28
+        let panelD = CGFloat(vertical ? Board.rows : Board.cols) * cell + 28
+        let ins = playerInsets()
+        scoreLabel.numberOfLines = 0
 
-        let spots: [(SKNode, CGPoint)] = [
-            (scoreLabel, CGPoint(x: 0, y: scoreY)),
-            (progressBG, CGPoint(x: 0, y: barY)),
-            (progressBar, CGPoint(x: -110, y: barY)),
-            (btnCCW, CGPoint(x: -152, y: buttonsY)),
-            (btnLine, CGPoint(x: -54, y: buttonsY)),
-            (btnPause, CGPoint(x: 50, y: buttonsY)),
-            (btnCW, CGPoint(x: 152, y: buttonsY)),
-        ]
-        for (node, point) in spots {
-            if animated {
-                node.run(SKAction.move(to: point, duration: 0.30))
-            } else {
-                node.position = point
-            }
+        if vertical {
+            let arriba = playerH / 2 - margenSeguro(ins.top)
+            let zonaArriba = (arriba + panelD / 2 + 7) / 2
+            let abajo = -playerH / 2 + margenSeguro(ins.bottom)
+            let zonaAbajo = (abajo - panelD / 2 - 7) / 2
+            scoreLabel.fontSize = 20
+            scoreLabel.preferredMaxLayoutWidth = playerW - 32
+            moveHUD(scoreLabel, to: CGPoint(x: 0, y: zonaArriba + 17), animated: animated)
+            let ancho = min(240, panelW - 110)
+            linePill.resize(width: ancho, height: 12)
+            // Etiqueta + píldora como un solo bloque centrado.
+            moveHUD(lineLabel, to: CGPoint(x: -(ancho + 52) / 2 + 22, y: zonaArriba - 15),
+                    animated: animated)
+            moveHUD(linePill, to: CGPoint(x: (ancho + 52) / 2 - ancho / 2,
+                                          y: zonaArriba - 15), animated: animated)
+            let borde = min(playerW / 2 - 34, 158)
+            moveHUD(btnCCW, to: CGPoint(x: -borde, y: zonaAbajo), animated: animated)
+            moveHUD(btnLine, to: CGPoint(x: -52, y: zonaAbajo), animated: animated)
+            moveHUD(btnPause, to: CGPoint(x: 34, y: zonaAbajo), animated: animated)
+            moveHUD(btnCW, to: CGPoint(x: borde, y: zonaAbajo), animated: animated)
+        } else {
+            let izq = -playerW / 2 + margenSeguro(ins.left)
+            let izqPanel = -panelW / 2 - 7
+            let xIzq = (izq + izqPanel) / 2
+            let anchoIzq = izqPanel - izq
+            let derPanel = panelW / 2 + 7
+            let der = playerW / 2 - margenSeguro(ins.right)
+            let xDer = (derPanel + der) / 2
+            scoreLabel.fontSize = 17
+            scoreLabel.preferredMaxLayoutWidth = max(70, anchoIzq - 10)
+            moveHUD(scoreLabel, to: CGPoint(x: xIzq, y: 58), animated: animated)
+            moveHUD(lineLabel, to: CGPoint(x: xIzq, y: -6), animated: animated)
+            linePill.resize(width: max(60, anchoIzq - 16), height: 12)
+            moveHUD(linePill, to: CGPoint(x: xIzq, y: -28), animated: animated)
+            moveHUD(btnPause, to: CGPoint(x: xDer, y: 112), animated: animated)
+            moveHUD(btnLine, to: CGPoint(x: xDer, y: 46), animated: animated)
+            moveHUD(btnCCW, to: CGPoint(x: xDer - 25, y: -32), animated: animated)
+            moveHUD(btnCW, to: CGPoint(x: xDer + 25, y: -32), animated: animated)
         }
     }
 
-    /// Qué HUD se ve: puntos y +LÍNEA son de la Mina; retrato, vidas y
-    /// poderes, del combate. La barra de la próxima línea y los botones
+    /// Qué HUD se ve: puntos y +LÍNEA son de la Mina; tarjetas y
+    /// automáticos, del combate. La barra de la próxima línea y los botones
     /// de giro/pausa se comparten.
     func refreshHUDMode() {
         scoreLabel.isHidden = inCombat
@@ -704,10 +796,8 @@ final class GameScene: SKScene {
 
     /// El botón se hunde bajo el dedo. En menús se espera a que suelte
     /// (60 ms) antes de actuar, para que el gesto se VEA; en el HUD no se
-    /// espera nada: virar y pegar tienen que ser al instante.
+    /// espera nada: virar tiene que ser al instante.
     func pressFeedback(_ node: SKNode, then: (() -> Void)? = nil) {
-        // Un poder listo ya late solo: no pelear por su escala.
-        if node.action(forKey: "listo") != nil { then?(); return }
         node.removeAction(forKey: "toque")
         let baja = SKAction.scale(to: 0.93, duration: 0.05)
         baja.timingMode = .easeOut
@@ -786,6 +876,7 @@ final class GameScene: SKScene {
     // MARK: - Partida
 
     func clearGems() {
+        clearHint()   // el anillo de la pista no viaja al mapa ni al título
         for (_, node) in nodesByID { node.removeFromParent() }
         nodesByID = [:]
     }
@@ -868,6 +959,8 @@ final class GameScene: SKScene {
 
     /// MINA LIBRE: el prototipo tal cual William lo jugó.
     func startGame() {
+        partidaID += 1
+        clearHint()
         clearOverlay()
         mode = .mina
         combat = nil
@@ -981,6 +1074,7 @@ final class GameScene: SKScene {
             let target = cellCenter(entry.pos)
             let node = ensureNode(for: entry.gem, spawn: target)
             node.removeAction(forKey: "viaje")
+            node.removeAction(forKey: "pista")
             node.removeAction(forKey: "sacudida")
             node.removeAction(forKey: "seleccion")
             node.childNode(withName: "anillo")?.removeFromParent()
@@ -1251,12 +1345,27 @@ final class GameScene: SKScene {
     // MARK: - Resolución de matches y cadenas
 
     /// Resuelve la cascada entera, escalón a escalón. `cause` decide si
-    /// esto es un GOLPE DE GRAVEDAD (solo `.gravityTurn`); `charged` es la
-    /// Gravedad Cargada que había al empezar la cascada, para que doble
-    /// todos sus escalones y se consuma una sola vez al final si cobró
-    /// algo. El cierre recibe si hubo algún match.
-    func resolveMatches(chain: Int, cause: ResolveCause, charged: Bool = false,
+    /// esto es un GOLPE DE GRAVEDAD (solo `.gravityTurn`) y
+    /// `multiplierTenths` es el multiplicador de amatista que el giro
+    /// apartó al empezar, para que valga en todos sus escalones y se gaste
+    /// una sola vez si cobró algo. El cierre recibe si hubo algún match.
+    ///
+    /// 0.4.0: esto resuelve SOLO escalones. Los Corazones automáticos no
+    /// salen de aquí ni de ningún escalón: salen de `cerrarCascada`, con
+    /// el tablero asentado, que es el contrato de la lógica. Y los dos
+    /// modos se separan de verdad: en combate manda la forma real
+    /// (`findMatchStep`, rayos y corazones, en GameSceneEffects.swift) y
+    /// la Mina se queda con su `findMatches()` y su puntuación de siempre,
+    /// porque los especiales son de combate y moverle el feel y el récord
+    /// a la Mina no lo pidió nadie.
+    func resolveMatches(chain: Int, cause: ResolveCause, multiplierTenths: Int = 10,
                         matched: Bool = false, completion: @escaping (Bool) -> Void) {
+        if inCombat {
+            resolveCombatCascade(chain: chain, cause: cause,
+                                 multiplierTenths: multiplierTenths,
+                                 matched: matched, completion: completion)
+            return
+        }
         let matches = board.findMatches()
         if matches.isEmpty {
             completion(matched)
@@ -1269,13 +1378,11 @@ final class GameScene: SKScene {
 
         var cx: CGFloat = 0
         var cy: CGFloat = 0
-        var counts: [Int: Int] = [:]
         for p in matches {
             let c = cellCenter(p)
             cx += c.x
             cy += c.y
             if let g = board.gem(at: p) {
-                counts[g.type, default: 0] += 1
                 // Fragmentos DE SU COLOR, acotados: un escalón enorme no
                 // multiplica partículas sin fin (y el pool tiene tope).
                 let porGema = matches.count > 8 ? 4 : (chain >= 2 ? 8 : 6)
@@ -1297,34 +1404,15 @@ final class GameScene: SKScene {
         }
         let center = CGPoint(x: cx / CGFloat(matches.count), y: cy / CGFloat(matches.count))
 
-        if inCombat {
-            let fx = MatchEffects.compute(countsByType: counts, chain: chain,
-                                          gravityHit: cause == .gravityTurn,
-                                          gravityCharged: charged)
-            let heartWasReady = combat?.heartReady ?? false
-            let gravityWasReady = combat?.gravityPowerReady ?? false
-            if let applied = combat?.apply(fx) {
-                showCombatEffects(applied, chain: chain, cause: cause, at: center)
-            }
-            if !heartWasReady && (combat?.heartReady ?? false) {
-                SoundEngine.shared.play("special")
-                floatingText("¡CORAZÓN LISTO!", at: boardCenter, size: 20, color: gold)
-            } else if !gravityWasReady && (combat?.gravityPowerReady ?? false) {
-                SoundEngine.shared.play("special")
-                floatingText("¡GRAVEDAD LISTA!", at: boardCenter, size: 20,
-                             color: gemColor(4))
-            }
+        if chain >= 2 { hearts = min(10, hearts + 1) }   // la cadena paga un corazón
+        let gained = matches.count * 100 * chain + max(0, matches.count - 3) * 150 * chain
+        score += gained
+        if chain >= 2 {
+            floatingText("¡CADENA x\(chain)!", at: center,
+                         size: min(42, 30 + CGFloat(chain) * 3),
+                         color: chain >= 3 ? gemColor(4) : gold)
         } else {
-            if chain >= 2 { hearts = min(10, hearts + 1) }   // la cadena paga un corazón
-            let gained = matches.count * 100 * chain + max(0, matches.count - 3) * 150 * chain
-            score += gained
-            if chain >= 2 {
-                floatingText("¡CADENA x\(chain)!", at: center,
-                             size: min(42, 30 + CGFloat(chain) * 3),
-                             color: chain >= 3 ? gemColor(4) : gold)
-            } else {
-                floatingText("+\(gained)", at: center, size: 20)
-            }
+            floatingText("+\(gained)", at: center, size: 20)
         }
         updateHUD()
 
@@ -1359,7 +1447,8 @@ final class GameScene: SKScene {
             self.syncGemNodes(duration: 0.20, stagger: true, landing: true) { [weak self] in
                 guard let self = self else { return }
                 if !moved.isEmpty { SoundEngine.shared.play("thud", volume: 0.55) }
-                self.resolveMatches(chain: chain + 1, cause: cause, charged: charged,
+                self.resolveMatches(chain: chain + 1, cause: cause,
+                                    multiplierTenths: multiplierTenths,
                                     matched: true, completion: completion)
             }
         }]))
@@ -1369,6 +1458,11 @@ final class GameScene: SKScene {
     /// y si había un giro encolado, se aplica ahora.
     func finishAction() {
         busy = false
+        // Tablero quieto nuevo: la pista de antes ya no vale y el reloj de
+        // inactividad empieza de cero.
+        clearHint()
+        idleTime = 0
+        hintResuelta = false
         updateHUD()
         updateDanger()
         if inCombat && checkCombatEnd() { return }
@@ -1408,13 +1502,14 @@ final class GameScene: SKScene {
         }
         guard newGravity != gravity else { return }
         busy = true
+        clearHint()
         gravity = newGravity
-        // Gracia tras el giro: la próxima línea no cae antes de 4 s, para
+        // Gracia tras el giro: la próxima línea no cae antes de 3.5 s, para
         // que dé tiempo a arreglar lanes o virar de vuelta. Una vez por
         // ciclo de línea, para que girar sin parar no congele el reloj.
         if !graceUsed {
             graceUsed = true
-            lineTimer = min(lineTimer, max(0, lineInterval - 4.0))
+            lineTimer = min(lineTimer, max(0, lineInterval - CombatBalance.lineGraceSeconds))
         }
         SoundEngine.shared.play("rotate")
         haptic(.medium)
@@ -1436,7 +1531,12 @@ final class GameScene: SKScene {
             floatingText("¡Raíces sueltas!", at: boardCenter, size: 20,
                          color: gemColor(2))
         }
-        let charged = combat?.gravityCharged ?? false
+        // El multiplicador de amatista se aparta ANTES de asentar: la
+        // amatista que caiga durante este Golpe carga el siguiente, no
+        // este, y si el giro no cobra nada se devuelve entero al cerrar.
+        // Vale para el sensor, ↺ ↻, el viraje del culebrón y su vuelta:
+        // el jefe te puede disparar tu propio x2, a propósito.
+        let cascada = inCombat ? combat?.beginGravityCascade() : nil
         let moved = board.settle(gravity)
         glow(moved)
         // Un instante de "se despegan" y luego la caída con peso.
@@ -1451,16 +1551,15 @@ final class GameScene: SKScene {
                     self.sparks(at: self.gravityEdge.position, count: 12)
                 }
                 // Y lo importante: si el giro creó matches, se cobran —
-                // en combate eso es el GOLPE DE GRAVEDAD, y si la Gravedad
-                // Cargada cobró algo, se consume aquí y solo aquí.
+                // en combate eso es el GOLPE DE GRAVEDAD, con el
+                // multiplicador apartado. Al cerrar se devuelve si no
+                // cobró y solo entonces salen los Corazones.
                 self.resolveMatches(chain: 1, cause: .gravityTurn,
-                                    charged: charged) { [weak self] matched in
+                                    multiplierTenths: cascada?.multiplierTenths ?? 10) { [weak self] matched in
                     guard let self = self else { return }
-                    if matched && charged {
-                        self.combat?.gravityCharged = false
-                        self.updateHUD()
+                    self.cerrarCascada(matched: matched, gravityCascade: cascada) { [weak self] in
+                        self?.finishAction()
                     }
-                    self.finishAction()
                 }
             }
         }]))
@@ -1530,6 +1629,7 @@ final class GameScene: SKScene {
     func insertLine(manual: Bool) {
         guard state == .playing, !busy else { return }
         busy = true
+        clearHint()
         lineTimer = 0
         graceUsed = false
         let count = board.lanes(gravity).count
@@ -1542,7 +1642,7 @@ final class GameScene: SKScene {
         haptic(.light)
 
         // Las expulsadas salen volando por el borde contrario. En la Mina
-        // cuestan un corazón cada una; en combate, 6 de daño (el escudo
+        // cuestan un corazón cada una; en combate, 4 de daño (el escudo
         // absorbe primero). Una roca expulsada no cuesta nada: hasta
         // alegra verla salir. Ver la nota en BoardLogic.swift: muerte
         // instantánea por lane llena haría que girar fuera trampa.
@@ -1573,6 +1673,7 @@ final class GameScene: SKScene {
             if inCombat {
                 if gemsOut > 0 {
                     let hit = combat?.hurtPlayer(gemsOut * CombatBalance.expelledDamage)
+                    syncShownCombat()
                     showPlayerDamage(hit, at: boardCenter)
                 } else {
                     floatingText("¡Roca fuera!", at: boardCenter, size: 19)
@@ -1596,12 +1697,18 @@ final class GameScene: SKScene {
             guard let self = self else { return }
             // La cascada de una línea NO es Golpe de Gravedad, y puede
             // rescatarte: el fin se comprueba después de cobrarla.
-            self.resolveMatches(chain: 1, cause: .line) { [weak self] _ in
+            self.resolveMatches(chain: 1, cause: .line) { [weak self] matched in
                 guard let self = self else { return }
-                if !self.inCombat && self.hearts <= 0 {
-                    self.endGame()
-                } else {
-                    self.finishAction()   // en combate, aquí se mira el fin
+                // Aunque la expulsada te dejara a cero, la cascada y los
+                // Corazones se resuelven enteros antes de mirar el fin:
+                // la victoria manda, como siempre.
+                self.cerrarCascada(matched: matched) { [weak self] in
+                    guard let self = self else { return }
+                    if !self.inCombat && self.hearts <= 0 {
+                        self.endGame()
+                    } else {
+                        self.finishAction()   // en combate, aquí se mira el fin
+                    }
                 }
             }
         }
@@ -1636,6 +1743,15 @@ final class GameScene: SKScene {
         if !busy {
             elapsed += dt
             lineTimer += dt
+            // Pista a los 5 s sin mover. Cinco y no seis porque las líneas
+            // de combate van a 6.5-7.5 s: una pista que llega cuando la
+            // línea ya está cayendo no es una pista. Se calcula una sola
+            // vez por quietud (`hintResuelta`), nunca por frame.
+            idleTime += dt
+            if idleTime >= 5.0 && !hintResuelta {
+                hintResuelta = true
+                mostrarPista()
+            }
             if inCombat {
                 // Ataques y viraje del jefe van antes que la línea si todo
                 // vence a la vez; los relojes solo corren con el tablero
@@ -1651,7 +1767,7 @@ final class GameScene: SKScene {
                 insertLine(manual: false)
             }
         }
-        progressBar.xScale = CGFloat(min(1.0, lineTimer / max(0.1, lineInterval)))
+        linePill.setClockFraction(CGFloat(lineTimer / max(0.1, lineInterval)))
         if inCombat { refreshCombatTimerBars() }
     }
 
@@ -1675,6 +1791,9 @@ final class GameScene: SKScene {
                 self.handleMenuButton(hit.name)
             }
         case .playing:
+            clearHint()
+            idleTime = 0
+            hintResuelta = false
             if let hit = buttonHit(at: point) {
                 pressFeedback(hit.node)   // se ve, pero no se espera
                 if handleHUDButton(hit.name) { return }
@@ -1817,8 +1936,11 @@ final class GameScene: SKScene {
             self.syncGemNodes(duration: 0.18, stagger: true, landing: true) { [weak self] in
                 guard let self = self else { return }
                 if !moved.isEmpty { SoundEngine.shared.play("thud", volume: 0.5) }
-                self.resolveMatches(chain: 1, cause: .swap) { [weak self] _ in
-                    self?.finishAction()
+                self.resolveMatches(chain: 1, cause: .swap) { [weak self] matched in
+                    guard let self = self else { return }
+                    self.cerrarCascada(matched: matched) { [weak self] in
+                        self?.finishAction()
+                    }
                 }
             }
         }
@@ -1839,12 +1961,9 @@ final class GameScene: SKScene {
         case "btnLine":
             if !inCombat { insertLine(manual: true) }
             return true
-        case "btnHeartPower":
-            useHeartPower()
-            return true
-        case "btnGravityPower":
-            useGravityPower()
-            return true
+        // 0.4.0: aquí vivían los dos botones de poder. William no quiere
+        // presionar nada para pegar ni para multiplicar: el Corazón y el
+        // multiplicador son automáticos y sus indicadores no se tocan.
         case "btnPause":
             if !busy {
                 SoundEngine.shared.play("click")

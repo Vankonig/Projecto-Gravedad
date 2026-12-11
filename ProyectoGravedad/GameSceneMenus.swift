@@ -135,7 +135,7 @@ extension GameScene {
         hint.position = CGPoint(x: 0, y: -half * 0.16 - 140)
         node.addChild(hint)
 
-        let beta = makeLabel("beta 0.3.0 · 3 niveles · Vankonig Studios", size: 13,
+        let beta = makeLabel("beta 0.4.0 · 3 niveles · Vankonig Studios", size: 13,
                              color: ink.withAlphaComponent(0.65), heavy: false)
         beta.position = CGPoint(x: 0, y: -half + 34)
         node.addChild(beta)
@@ -279,19 +279,22 @@ extension GameScene {
 
         let portrait = safeSprite(spec.enemyImage,
                                   fallback: UIColor(red: 0.25, green: 0.18, blue: 0.35, alpha: 1))
-        portrait.size = CGSize(width: 142, height: 142)
-        portrait.position = CGPoint(x: 0, y: 72)
+        portrait.size = CGSize(width: 128, height: 128)
+        portrait.position = CGPoint(x: 0, y: 80)
         node.addChild(portrait)
 
         for (i, text) in spec.tutorial.enumerated() {
             let l = makeLabel(text, size: 17, heavy: false, wrapWidth: 292)
-            l.position = CGPoint(x: 0, y: -26 - CGFloat(i) * 48)
+            l.position = CGPoint(x: 0, y: -12 - CGFloat(i) * 46)
             node.addChild(l)
         }
         let numbers = makeLabel(
-            "Vira el teléfono para el Golpe de Gravedad · 4+ iguales: la extra vale doble · fragmento \(spec.enemyHP), ataca cada \(Int(spec.attackInterval)) s",
+            // 0.4.0, las reglas nuevas en una línea y sin botones que
+            // explicar: la forma manda y los dos automáticos se disparan
+            // solos. Corto a propósito: esto se aprende jugando.
+            "4 en línea = rayo · 5 = corazón · guanín y amatista cargan solos · fragmento \(spec.enemyHP), ataca cada \(Int(spec.attackInterval)) s",
             size: 13, color: ink.withAlphaComponent(0.75), heavy: false, wrapWidth: 292)
-        numbers.position = CGPoint(x: 0, y: -122)
+        numbers.position = CGPoint(x: 0, y: -112)
         node.addChild(numbers)
 
         let start = makeButton(name: "btnStartLevel", text: "A LIBERARLO", width: 248,

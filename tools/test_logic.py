@@ -1083,122 +1083,181 @@ def test_roots() -> None:
 
 
 # ======================================================================
-# 13. Efectos de combate: colores, 4+, cadenas, Golpe de Gravedad
+# 13. Efectos 0.4.0: todo pega, cadenas, Golpe, multiplicador, planos
+# (sustituye la 13 de la 0.2.0: solo pegaba la roja, bonus «4+ del mismo
+# color la extra doble» y Gravedad Cargada de botón)
 # ======================================================================
+
+def _fx(types, chain=1, gravity=False, tenths=10, lanes_=0, blasts=0):
+    return C.MatchEffects.compute(types, lanes_, blasts, chain, gravity, tenths)
+
 
 def test_combat_effects() -> None:
-    section("13. Combate: colores, bonus 4+, cadenas y Golpe de Gravedad")
-    fx = C.MatchEffects.compute
-
-    e = fx({0: 3}, 1, False, False)
-    check_eq("3 rojas = 18 de daño normal", (e.damage, e.damage_kind), (18, C.NORMAL))
-    e = fx({1: 3, 2: 3, 3: 3, 4: 3}, 1, False, False)
-    check_eq("azul 12 escudo · verde 9 cura · dorada 3 · violeta 3",
-             (e.shield, e.heal, e.heart_charge, e.gravity_charge, e.damage),
-             (12, 9, 3, 3, 0))
-    check_eq("bonus 4+: la gema extra vale doble (4 rojas=30, 5=42, 6=54)",
-             [fx({0: n}, 1, False, False).damage for n in (4, 5, 6)], [30, 42, 54])
-    check_eq("cadena x2 dobla entero y x3 triplica (daño y escudo)",
-             [(fx({0: 3, 1: 3}, k, False, False).damage,
-               fx({0: 3, 1: 3}, k, False, False).shield) for k in (1, 2, 3)],
-             [(18, 12), (36, 24), (54, 36)])
-    check_eq("las cargas también encadenan (3 doradas en x2 = 6)",
-             fx({3: 3}, 2, False, False).heart_charge, 6)
-
-    # Golpe de Gravedad: +4 por CADA gema, sea del color que sea, y todo
-    # el daño del escalón es de gravedad.
-    e = fx({2: 3}, 1, True, False)
-    check_eq("golpe con verdes: cura 9 Y 12 de daño de gravedad",
-             (e.heal, e.damage, e.damage_kind), (9, 12, C.GRAVITY))
-    e = fx({0: 3}, 1, True, False)
-    check_eq("golpe con rojas: 18+12=30, todo de gravedad",
-             (e.damage, e.damage_kind), (30, C.GRAVITY))
-    check_eq("golpe en cadena x2: (18+12) x2 = 60",
-             fx({0: 3}, 2, True, False).damage, 60)
-    e = fx({0: 3, 1: 3}, 1, True, True)
-    check_eq("Gravedad Cargada dobla solo el daño del golpe",
-             (e.damage, e.shield), ((18 + 24) * 2, 12))
-    check_eq("cargada sin golpe no hace nada (un swap no la gasta ni la usa)",
-             fx({0: 3}, 1, False, True).damage, 18)
-    check_eq("escalón vacío no inventa golpe",
-             fx({}, 1, True, True).damage, 0)
+    section("13. Combate 0.4.0: todo match pega solo")
+    check_eq("match de 3 quieto por color: roja 21, azul 9, verde 9, guanín 15, amatista 12",
+             [_fx([t] * 3).raw_damage for t in range(5)], [21, 9, 9, 15, 12])
+    check_eq("y además lo suyo: escudo 12, cura 9, cargas 3 y 3",
+             (_fx([1] * 3).shield, _fx([2] * 3).heal,
+              _fx([3] * 3).heart_charge, _fx([4] * 3).gravity_charge),
+             (12, 9, 3, 3))
+    check_eq("solo el guanín atraviesa el cristal quieto",
+             [_fx([t] * 3).packets[0].kind for t in range(5)],
+             [C.NORMAL, C.NORMAL, C.NORMAL, C.PIERCING, C.NORMAL])
+    check_eq("contra el cristal, 3 quietas: 11/5/5/15/6, nunca cero",
+             [C.damage_taken(_fx([t] * 3).packets[0].raw,
+                             _fx([t] * 3).packets[0].kind, True) for t in range(5)],
+             [11, 5, 5, 15, 6])
+    check_eq("Golpe de Gravedad (+4/gema): 33/21/21/27/24, todo de gravedad",
+             [(_fx([t] * 3, gravity=True).raw_damage,
+               _fx([t] * 3, gravity=True).packets[0].kind) for t in range(5)],
+             [(33, C.GRAVITY), (21, C.GRAVITY), (21, C.GRAVITY),
+              (27, C.GRAVITY), (24, C.GRAVITY)])
+    check_eq("contra el cristal virando (150%): 50/32/32/41/36",
+             [C.damage_taken(_fx([t] * 3, gravity=True).raw_damage, C.GRAVITY, True)
+              for t in range(5)], [50, 32, 32, 41, 36])
+    check_eq("sin bonus viejo: 6 rojas sueltas en el escalón = 42, no 54",
+             _fx([0] * 6).raw_damage, 42)
+    check_eq("cadena x2 dobla y x3 triplica daño, escudo, cargas y planos",
+             [(_fx([0] * 3 + [1] * 3 + [3] * 3, chain=k, lanes_=1).raw_damage,
+               _fx([1] * 3, chain=k).shield,
+               _fx([3] * 3, chain=k).heart_charge) for k in (1, 2, 3)],
+             [(57, 12, 3), (114, 24, 6), (171, 36, 9)])
+    check_eq("4 rojas con la lane vacía = 28 + 12 del rayo; 5 = 35 + 36",
+             (_fx([0] * 4, lanes_=1).raw_damage, _fx([0] * 5, blasts=1).raw_damage),
+             (40, 71))
+    check_eq("los mismos virando: 56 y 91, planos de gravedad",
+             [(_fx([0] * 4, gravity=True, lanes_=1).raw_damage,
+               _fx([0] * 4, gravity=True, lanes_=1).packets[-1].kind),
+              (_fx([0] * 5, gravity=True, blasts=1).raw_damage,
+               _fx([0] * 5, gravity=True, blasts=1).packets[-1].kind)],
+             [(56, C.GRAVITY), (91, C.GRAVITY)])
+    check_eq("quieto: el rayo plano es normal (el cristal lo parte), el corazón atraviesa",
+             (_fx([0] * 4, lanes_=1).packets[-1].kind,
+              _fx([0] * 5, blasts=1).packets[-1].kind), (C.NORMAL, C.HEART))
+    check_eq("multiplicador: 33 con x1.5 = 50 (hacia arriba), x2 = 66, x2.5 = 83",
+             [_fx([0] * 3, gravity=True, tenths=t).raw_damage for t in (15, 20, 25)],
+             [50, 66, 83])
+    check_eq("el multiplicador no toca escudo/cura/cargas ni un swap",
+             (_fx([1] * 3 + [4] * 3, gravity=True, tenths=25).shield,
+              _fx([1] * 3 + [4] * 3, gravity=True, tenths=25).gravity_charge,
+              _fx([0] * 3, tenths=25).raw_damage), (12, 3, 21))
+    check_eq("un paquete por color y plano, en orden, para los proyectiles",
+             [(p.gem_type, p.source, p.raw)
+              for p in _fx([4, 0, 0, 0, 3, 3, 3], lanes_=1, blasts=1).packets],
+             [(0, C.GEMS, 21), (3, C.GEMS, 15), (4, C.GEMS, 4),
+              (None, C.LANE, 12), (None, C.BLAST, 36)])
+    check_eq("escalón vacío no inventa daño ni planos",
+             _fx([], gravity=True, tenths=25, lanes_=2, blasts=1).raw_damage, 0)
 
 
 # ======================================================================
-# 14. Estado: topes, escudo primero, poderes y cristal del culebrón
+# 14. Estado: topes, Corazón automático, multiplicador, cristal, etapas
+# (sustituye la 14 de botones: use_heart/use_gravity_power ya no existen)
 # ======================================================================
 
 def test_combat_state() -> None:
-    section("14. Estado de combate: topes, poderes, cristal del jefe")
+    section("14. Estado 0.4.0: automáticos, cristal y etapas")
 
-    st = C.CombatState(C.spec(1))
-    st.player_hp, st.shield = 95, 35
-    done = st.apply(C.MatchEffects.compute({1: 3, 2: 3, 3: 6, 4: 6}, 2, False, False))
-    check_eq("topes: escudo 40, vida 100, cargas a su costo; se anuncia lo real",
+    st = C.CombatState(C.spec(1)); st.player_hp, st.shield = 95, 35
+    done = st.apply(_fx([1] * 3 + [2] * 3 + [3] * 6 + [4] * 6, chain=2))
+    check_eq("topes: escudo 40, vida 100, amatista 9; el guanín NO tiene tope",
              (st.shield, st.player_hp, st.heart_charge, st.gravity_charge,
-              done.shield_gained, done.healed),
-             (40, 100, C.HEART_COST, C.GRAVITY_POWER_COST, 5, 5))
+              done.shield_gained, done.healed), (40, 100, 12, 9, 5, 5))
+    check_eq("lo aplicado trae cada paquete con lo que entró",
+             (done.damage_dealt, sum(d.after_crystal for d in done.damage)),
+             (144, 144))
 
     st = C.CombatState(C.spec(1)); st.shield = 10
-    check_eq("el escudo absorbe primero (14 de daño: 10 escudo + 4 vida)",
+    check_eq("el escudo absorbe primero (14: 10 escudo + 4 vida)",
              (st.hurt_player(14), st.shield, st.player_hp), ((10, 4), 0, 96))
-    check_eq("expulsadas: 6 cada una, sin escudo duele entero",
-             st.hurt_player(2 * C.EXPELLED_DAMAGE), (0, 12))
+    check_eq("expulsadas: 4 cada una (eran 6)", st.hurt_player(2 * C.EXPELLED_DAMAGE), (0, 8))
     st.hurt_player(999)
     check_eq("la vida no baja de cero", (st.player_hp, st.player_down), (0, True))
 
-    # Poderes
+    # Corazón automático: excedente, encadenado y freno al liberar.
     st = C.CombatState(C.spec(1))
-    check_eq("Corazón sin carga no se puede", st.use_heart(), None)
-    st.heart_charge = C.HEART_COST
-    check_eq("Corazón: 42 y carga a cero",
-             (st.use_heart(), st.heart_charge, st.enemy_hp), (42, 0, 150 - 42))
-    check_eq("Gravedad sin carga no se puede", st.use_gravity_power(), False)
-    st.gravity_charge = C.GRAVITY_POWER_COST
-    check_eq("Gravedad Cargada: +10 escudo y encendida",
-             (st.use_gravity_power(), st.shield, st.gravity_charged), (True, 10, True))
-    st.gravity_charge = C.GRAVITY_POWER_COST
-    check_eq("no se re-enciende encima de sí misma", st.use_gravity_power(), False)
+    check_eq("sin carga no hay Corazón", st.take_auto_heart(), None)
+    st.heart_charge = 14
+    e1, e2, e3 = st.take_auto_heart(), st.take_auto_heart(), st.take_auto_heart()
+    check_eq("14 cargas = dos Corazones de 38 y 2 de sobra, el tercero no",
+             (e1.damage_dealt, e1.charge_remaining, e2.damage_dealt,
+              e2.charge_remaining, e3, st.enemy_hp), (38, 8, 38, 2, None, 200 - 76))
+    st = C.CombatState(C.spec(3)); st.enemy_hp = 30; st.heart_charge = 12
+    e = st.take_auto_heart()
+    check_eq("atraviesa el cristal entero y si libera no dispara otro encima",
+             (e.damage_dealt, st.enemy_hp, st.take_auto_heart(), st.heart_charge),
+             (30, 0, None, 6))
 
-    # Cristal del culebrón
+    # Multiplicador de amatista.
+    check_eq("pasos: 0-2 cargas x1, 3-5 x1.5, 6-8 x2, 9 x2.5",
+             [C.gravity_multiplier_tenths(n) for n in (0, 2, 3, 5, 6, 8, 9, 20)],
+             [10, 10, 15, 15, 20, 20, 25, 25])
+    st = C.CombatState(C.spec(1)); st.gravity_charge = 2
+    cas = st.begin_gravity_cascade(); st.end_gravity_cascade(cas, True)
+    check_eq("cargas parciales no se pierden por girar y cobrar",
+             (cas.multiplier_tenths, cas.reserved_charge, st.gravity_charge), (10, 0, 2))
+    st.gravity_charge = 6
+    cas = st.begin_gravity_cascade(); st.end_gravity_cascade(cas, False)
+    check_eq("girar en vacío devuelve el multiplicador entero",
+             (cas.multiplier_tenths, st.gravity_charge), (20, 6))
+    st.gravity_charge = 7
+    cas = st.begin_gravity_cascade()
+    st.apply(_fx([4] * 3, gravity=True, tenths=cas.multiplier_tenths))
+    st.end_gravity_cascade(cas, True)
+    check_eq("con 7: x2 gasta 6, queda 1, y la amatista de la cascada carga la siguiente",
+             (cas.multiplier_tenths, cas.reserved_charge, st.gravity_charge,
+              st.pending_multiplier_tenths), (20, 6, 4, 15))
+
+    # Cristal.
     check_eq("sin cristal todo entra entero",
-             [C.damage_taken(18, k, False) for k in (C.NORMAL, C.GRAVITY, C.HEART)],
-             [18, 18, 18])
-    check_eq("cristal: normal 18->8 (40% hacia arriba), nunca cero",
-             (C.damage_taken(18, C.NORMAL, True), C.damage_taken(1, C.NORMAL, True),
-              C.damage_taken(0, C.NORMAL, True)), (8, 1, 0))
-    check_eq("cristal: Golpe de Gravedad 30->60 y Corazón 42 entero",
-             (C.damage_taken(30, C.GRAVITY, True), C.damage_taken(42, C.HEART, True)),
-             (60, 42))
+             [C.damage_taken(21, k, False) for k in (C.NORMAL, C.PIERCING, C.GRAVITY, C.HEART)],
+             [21] * 4)
+    check_eq("cristal: normal 50% hacia arriba (21->11, 1->1), guanín y Corazón enteros",
+             (C.damage_taken(21, C.NORMAL, True), C.damage_taken(1, C.NORMAL, True),
+              C.damage_taken(0, C.NORMAL, True), C.damage_taken(15, C.PIERCING, True),
+              C.damage_taken(38, C.HEART, True), C.damage_taken(33, C.GRAVITY, True)),
+             (11, 1, 0, 15, 38, 50))
     st = C.CombatState(C.spec(3))
-    golpe = C.MatchEffects.compute({0: 3}, 1, True, False)
-    normal = C.MatchEffects.compute({0: 3}, 1, False, False)
-    check_eq("contra el jefe, virar pega 7.5 veces más que el mismo match quieto",
-             (st.apply(normal).damage_dealt, st.apply(golpe).damage_dealt), (8, 60))
+    check_eq("3 rojas contra el culebrón: 11 quietas, 50 virando, 75 con x1.5",
+             (st.apply(_fx([0] * 3)).damage_dealt,
+              st.apply(_fx([0] * 3, gravity=True)).damage_dealt,
+              st.apply(_fx([0] * 3, gravity=True, tenths=15)).damage_dealt),
+             (11, 50, 75))
     st.enemy_hp = 10
-    check_eq("el daño no se pasa de la vida que quedaba (liberado, no muerto)",
-             (st.hurt_enemy(999, C.GRAVITY), st.enemy_hp, st.enemy_liberated),
-             (10, 0, True))
+    done = st.apply(_fx([0] * 3, gravity=True))
+    check_eq("el golpe que libera: after_crystal 50, bajó 10, ni un punto más",
+             (done.damage[0].after_crystal, done.damage_dealt, st.enemy_hp), (50, 10, 0))
+    check_eq("etapas del cristal en los bordes exactos de 480",
+             [C.crystal_stage(hp, 480) for hp in (480, 361, 360, 241, 240, 121, 120, 1, 0)],
+             ["intact", "intact", "cracked", "cracked", "fractured",
+              "fractured", "shattering", "shattering", "liberated"])
 
 
 # ======================================================================
-# 15. Niveles y progreso
+# 15. Niveles, líneas, Mina y progreso (números de la 0.4.0)
 # ======================================================================
 
 def test_levels_and_progress() -> None:
-    section("15. Los 3 niveles y el desbloqueo secuencial")
-
-    check_eq("tres niveles, ni uno más en esta beta",
+    section("15. Los 3 niveles, el ritmo nuevo y el desbloqueo")
+    check_eq("tres niveles: HP 200/325/480 porque ahora pega todo",
              [(s.number, s.place, s.enemy_hp) for s in C.LEVELS],
-             [(1, "La Vereda Mojada", 150), (2, "Las Raíces de la Ceiba", 200),
-              (3, "La Boca de la Cueva", 280)])
+             [(1, "La Vereda Mojada", 200), (2, "Las Raíces de la Ceiba", 325),
+              (3, "La Boca de la Cueva", 480)])
     check("juey tira rocas, guabá enreda, culebrón vira y tiene cristal",
           C.spec(1).rocks_per_attack == 2 and C.spec(2).roots_per_attack == 4
           and C.spec(3).boss_turn_interval == 20.0 and C.spec(3).boss_shield
           and not C.spec(1).boss_shield and C.spec(2).boss_turn_interval == 0)
-    check("ritmo amable: líneas 9-10 s, ataques 11-12 s, daño 8/10/12",
-          [s.line_interval for s in C.LEVELS] == [10.0, 9.5, 9.0]
-          and [s.attack_damage for s in C.LEVELS] == [8, 10, 12])
+    check_eq("líneas 7.5/7.0/6.5 (lateral x1.5), ataques intactos 8/10/12",
+             ([s.line_interval for s in C.LEVELS],
+              [C.line_interval(s.line_interval, False) for s in C.LEVELS],
+              [s.attack_damage for s in C.LEVELS],
+              [s.attack_interval for s in C.LEVELS], C.LINE_GRACE_SECONDS),
+             ([7.5, 7.0, 6.5], [11.25, 10.5, 9.75], [8, 10, 12],
+              [12.0, 11.0, 11.0], 3.5))
+    check_eq("Mina: 8.0 s al salir, -1 por minuto, suelo 3.5 a los 270 s",
+             [C.mina_line_interval(t, True) for t in (0, 60, 120, 180, 270, 600)]
+             + [C.mina_line_interval(0, False)],
+             [8.0, 7.0, 6.0, 5.0, 3.5, 3.5, 12.0])
 
     p = C.GameProgress()
     check_eq("de entrada solo el 1", [p.can_play(n) for n in (1, 2, 3)],
@@ -1212,6 +1271,200 @@ def test_levels_and_progress() -> None:
     p = C.GameProgress({1, 7, 0, -2})
     check_eq("un guardado raro no desbloquea niveles que no existen",
              (p.liberated, p.can_play(7), p.can_play(0)), ({1}, False, False))
+
+
+# ======================================================================
+# 16. Forma real: rayo de 4/cruce, corazón de 5+, rocas, raíces, solapes
+# ======================================================================
+
+def _rock(board, pos, gem_id):
+    board.set_gem(pos, Gem(id=gem_id, type=-1, is_rock=True))
+
+
+def test_match_shapes() -> None:
+    section("16. Forma real: 4/cruce = rayo de lane, 5+ = corazón 3x3")
+    from board_logic_mirror import BLASTED, HEART_BLAST, LANE_CLEAR, MATCHED, SWEPT
+
+    # 4 horizontal, gravedad abajo: ancla la 2ª (x=1), lane = su columna.
+    b = make_board((0, 0, 1, 0), (1, 0, 2, 0), (2, 0, 3, 0), (3, 0, 4, 0),
+                   (1, 1, 5, 1), (1, 3, 6, 2), (2, 1, 7, 4))
+    _rock(b, (1, 5), 90); _rock(b, (3, 1), 91)   # en la lane / pegada al match
+    _rock(b, (2, 3), 92); _rock(b, (5, 5), 93)   # pegada a barrida / lejos
+    b.root_gems([5], max_rooted=8, min_free=0)
+    step = b.find_match_step(DOWN)
+    s = step.specials[0]
+    check_eq("4 horizontal: un rayo, ancla (1,0), lane la columna x=1 entera",
+             (len(step.specials), s.kind, s.anchor, s.affected, s.longest_run),
+             (1, LANE_CLEAR, (1, 0), frozenset((1, y) for y in range(8)), 4))
+    check_eq("cobra el match y lo barrido una vez; lo de fuera ni se toca",
+             [(c.pos, c.source) for c in step.cleared],
+             [((0, 0), MATCHED), ((1, 0), MATCHED), ((2, 0), MATCHED),
+              ((3, 0), MATCHED), ((1, 1), SWEPT), ((1, 3), SWEPT)])
+    check_eq("rocas: la de la lane y la pegada al match; la de la barrida, no",
+             [p for p, _ in step.rocks_broken], [(3, 1), (1, 5)])
+    b.apply_match_step(step)
+    check_eq("aplicar limpia gemas, rocas y la raíz de la enredada cobrada",
+             (sorted(contents(b)), b.rooted_ids), ([(2, 1), (2, 3), (5, 5)], set()))
+
+    # 4 vertical con gravedad abajo: la lane es la suya.
+    b = make_board((2, 1, 1, 0), (2, 2, 2, 0), (2, 3, 3, 0), (2, 4, 4, 0),
+                   (2, 0, 5, 1), (2, 6, 6, 2), (3, 2, 7, 4))
+    step = b.find_match_step(DOWN)
+    check_eq("4 vertical: ancla (2,2), barre su propia columna arriba y abajo",
+             (step.specials[0].anchor, [c.pos for c in step.cleared]),
+             ((2, 2), [(2, 0), (2, 1), (2, 2), (2, 3), (2, 4), (2, 6)]))
+
+    # La misma racha con gravedad lateral: la lane es la FILA.
+    b = make_board((0, 0, 1, 0), (1, 0, 2, 0), (2, 0, 3, 0), (3, 0, 4, 0),
+                   (5, 0, 5, 1), (1, 1, 6, 2))
+    step = b.find_match_step(LEFT)
+    check_eq("gravedad lateral: el rayo va por la fila, en dirección de la gravedad",
+             (step.specials[0].affected, [c.pos for c in step.cleared]),
+             (frozenset((x, 0) for x in range(6)),
+              [(0, 0), (1, 0), (2, 0), (3, 0), (5, 0)]))
+
+    # T de 3+3 y L de 3+3: rayo por el cruce. 4+3: un solo rayo.
+    b = make_board((0, 0, 1, 0), (1, 0, 2, 0), (2, 0, 3, 0),
+                   (1, 1, 4, 0), (1, 2, 5, 0), (1, 4, 6, 1))
+    step = b.find_match_step(DOWN)
+    check_eq("T de 3+3: rayo con ancla en el cruce, no un match de 5",
+             [(s.kind, s.anchor, s.is_intersection, s.longest_run)
+              for s in step.specials], [(LANE_CLEAR, (1, 0), True, 3)])
+    b = make_board((0, 0, 1, 0), (1, 0, 2, 0), (2, 0, 3, 0),
+                   (0, 1, 4, 0), (0, 2, 5, 0))
+    check_eq("L de 3+3: ancla la esquina",
+             [(s.kind, s.anchor) for s in b.find_match_step(DOWN).specials],
+             [(LANE_CLEAR, (0, 0))])
+    b = make_board((0, 0, 1, 0), (1, 0, 2, 0), (2, 0, 3, 0), (3, 0, 4, 0),
+                   (1, 1, 5, 0), (1, 2, 6, 0))
+    check_eq("4+3 en T: UNA figura, UN rayo",
+             [(s.kind, s.anchor, s.longest_run)
+              for s in b.find_match_step(DOWN).specials], [(LANE_CLEAR, (1, 0), 4)])
+    b = make_board((0, 0, 1, 0), (1, 0, 2, 0), (2, 0, 3, 0),
+                   (0, 7, 4, 0), (1, 7, 5, 0), (2, 7, 6, 0))
+    step = b.find_match_step(DOWN)
+    check_eq("dos matches de 3 rojas separados: sin especial ni bonus viejo",
+             (step.specials, len(step.cleared)), ((), 6))
+
+    # 5: corazón 3x3 alrededor del centro, rocas del área incluidas.
+    b = make_board((0, 2, 1, 0), (1, 2, 2, 0), (2, 2, 3, 0), (3, 2, 4, 0),
+                   (4, 2, 5, 0), (2, 3, 6, 1), (3, 1, 7, 2), (5, 2, 8, 4))
+    _rock(b, (1, 3), 90); _rock(b, (5, 5), 91)
+    step = b.find_match_step(DOWN)
+    s = step.specials[0]
+    check_eq("5 en línea: corazón solo, ancla el centro, área 3x3",
+             (s.kind, s.anchor, len(s.affected)), (HEART_BLAST, (2, 2), 9))
+    check_eq("explotadas las del área, la de fuera se queda, roca del área rota",
+             ([(c.pos, c.source) for c in step.cleared if c.source == BLASTED],
+              [p for p, _ in step.rocks_broken]),
+             ([((3, 1), BLASTED), ((2, 3), BLASTED)], [(1, 3)]))
+    b = make_board(*[(x, 3, x + 1, 0) for x in range(5)],
+                   (2, 1, 6, 0), (2, 2, 7, 0), (2, 4, 8, 0), (2, 5, 9, 0))
+    check_eq("cruz de 5+5: una sola explosión, en el cruce",
+             [(s.kind, s.anchor) for s in b.find_match_step(DOWN).specials],
+             [(HEART_BLAST, (2, 3))])
+    b = make_board(*[(x, 0, x + 1, 0) for x in range(6)])
+    step = b.find_match_step(DOWN)
+    check_eq("6 en línea en el borde: ancla la 3ª y el 3x3 se recorta al tablero",
+             (step.specials[0].anchor, len(step.specials[0].affected)), ((2, 0), 6))
+
+    # Figuras separadas a la vez, solapes sin doble cobro, cero recursión.
+    b = make_board((0, 0, 1, 0), (1, 0, 2, 0), (2, 0, 3, 0), (3, 0, 4, 0),
+                   (2, 7, 5, 1), (3, 7, 6, 1), (4, 7, 7, 1), (5, 7, 8, 1))
+    step = b.find_match_step(DOWN)
+    check_eq("dos rayos en el mismo escalón; la lane que cruza el otro match no lo recobra",
+             (len(step.specials), len(step.cleared),
+              len({c.pos for c in step.cleared})), (2, 8, 8))
+    b = make_board(*[(x, 2, x + 1, 0) for x in range(5)],
+                   (0, 6, 6, 1), (1, 6, 7, 1), (2, 6, 8, 1), (3, 6, 9, 1),
+                   (1, 3, 10, 2))
+    step = b.find_match_step(DOWN)
+    check_eq("gema en el 3x3 y en la lane a la vez: una vez, como explotada",
+             [(c.pos, c.source) for c in step.cleared if c.pos == (1, 3)],
+             [((1, 3), BLASTED)])
+    b = make_board((0, 0, 1, 0), (1, 0, 2, 0), (2, 0, 3, 0), (3, 0, 4, 0),
+                   (1, 1, 5, 2), (1, 3, 6, 2), (1, 5, 7, 2), (1, 7, 8, 2))
+    check_eq("cuatro verdes barridas no disparan un rayo propio: cero recursión",
+             len(b.find_match_step(DOWN).specials), 1)
+    check_eq("find_match_step no muta el tablero",
+             (b.snapshot(), b.find_match_step(DOWN) and b.snapshot()),
+             (b.snapshot(), b.snapshot()))
+
+
+# ======================================================================
+# 17. Hint: swap legal que cobra, con hueco, bloqueos y sin salidas
+# ======================================================================
+
+def test_hint() -> None:
+    section("17. Hint puro y determinista")
+    b = make_board((0, 0, 1, 0), (1, 0, 2, 0), (2, 0, 3, 1), (3, 0, 4, 0))
+    h = b.find_hint(DOWN)
+    check_eq("el swap que hace el match, en el eje perpendicular",
+             (h.a, h.b, h.matched_count, h.special_count), ((2, 0), (3, 0), 3, 0))
+    check_eq("determinista y sin mutar", (b.find_hint(DOWN), len(contents(b))), (h, 4))
+
+    b = make_board((0, 0, 1, 0), (1, 0, 2, 0), (3, 1, 3, 0), (3, 0, 4, 1))
+    h = b.find_hint(DOWN)
+    check_eq("swap con hueco: la gema cae y cobra (la caída va en la simulación)",
+             (h.a, h.b, h.matched_count), ((2, 1), (3, 1), 3))
+
+    b = make_board((1, 0, 1, 0), (1, 1, 2, 0), (1, 2, 3, 1), (1, 3, 4, 0),
+                   (2, 2, 5, 0))
+    h = b.find_hint(DOWN)
+    check_eq("si hay un 4, el hint lo enseña antes que un 3",
+             (h.a, h.b, h.matched_count, h.special_count), ((1, 2), (2, 2), 4, 1))
+
+    b = make_board((0, 0, 1, 0), (1, 0, 2, 0), (2, 0, 3, 1), (3, 0, 4, 0))
+    b.root_gems([4], max_rooted=8, min_free=0)
+    check_eq("enredada en raíces: ese swap no existe para el hint",
+             b.find_hint(DOWN), None)
+    b = make_board((0, 0, 1, 0), (1, 0, 2, 0), (3, 0, 4, 0))
+    _rock(b, (2, 0), 90)
+    check_eq("roca en medio: tampoco", b.find_hint(DOWN), None)
+
+    b = make_board((0, 0, 1, 0), (0, 1, 2, 0), (0, 2, 3, 1), (0, 3, 4, 0))
+    h = b.find_hint(LEFT)
+    check_eq("gravedad lateral: el eje legal es el vertical",
+             (h.a, h.b, h.matched_count), ((0, 2), (0, 3), 3))
+    h = b.find_hint(DOWN)
+    check_eq("y boca abajo el hint cambia: sacar la azul de lado deja caer las rojas",
+             (h.a, h.b, h.matched_count), ((0, 2), (1, 2), 3))
+    b = make_board((0, 0, 1, 0), (2, 0, 2, 1), (4, 0, 3, 2), (1, 3, 4, 3))
+    check_eq("sin swaps que cobren: None, no una insinuación falsa",
+             b.find_hint(DOWN), None)
+    b = make_board((0, 0, 1, 0), (1, 0, 2, 0), (2, 0, 3, 0))
+    check_eq("con un match ya en el tablero: se resuelve, no se insinúa",
+             b.find_hint(DOWN), None)
+
+
+# ======================================================================
+# 18. El bucle entero en pequeño: cascada, Corazón al cerrar, fin seguro
+# ======================================================================
+
+def test_auto_loop() -> None:
+    section("18. Cascada + Corazón automático: orden y terminación")
+    # Match dorado en cadena que llena el Corazón, roca y raíz en escena:
+    # el Corazón sale DESPUÉS de la cascada y limpia el tablero.
+    b = make_board((0, 0, 1, 3), (1, 0, 2, 3), (2, 0, 3, 3),
+                   (4, 0, 4, 1), (5, 0, 5, 2))
+    _rock(b, (5, 1), 90)
+    b.root_gems([4], max_rooted=8, min_free=0)
+    st = C.CombatState(C.spec(1)); st.heart_charge = 4
+    step = b.find_match_step(DOWN)
+    st.apply(C.MatchEffects.compute_step(step, 1, False))
+    b.apply_match_step(step); b.settle(DOWN)
+    check_eq("la cascada cobra primero: 15 de guanín y la carga a 7",
+             (st.enemy_hp, st.heart_charge, b.find_match_step(DOWN).is_empty),
+             (185, 7, True))
+    events = []
+    while (e := st.take_auto_heart()) is not None:
+        events.append(e)
+        b.break_all_rocks(); b.release_all_roots(); b.settle(DOWN)
+        assert len(events) < 10, "el bucle del Corazón no termina"
+    check_eq("al cerrar: un Corazón de 38, rocas y raíces fuera, y se acabó",
+             (len(events), events[0].damage_dealt, st.enemy_hp, st.heart_charge,
+              b.rock_count(), b.rooted_ids), (1, 38, 147, 1, 0, set()))
+
 
 
 def main() -> int:
@@ -1232,6 +1485,9 @@ def main() -> int:
     test_combat_effects()
     test_combat_state()
     test_levels_and_progress()
+    test_match_shapes()
+    test_hint()
+    test_auto_loop()
 
     print(f"\n{'=' * 70}")
     if _failed:

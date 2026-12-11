@@ -2,7 +2,7 @@ import SwiftUI
 import SpriteKit
 import UIKit
 
-// Borikén: El Corazón Roto — beta 0.3.0 (Vankonig Studios)
+// Borikén: El Corazón Roto — beta 0.4.0 (Vankonig Studios)
 // Match-3 original donde virar el teléfono cambia la gravedad del tablero.
 // (El proyecto y el bundle conservan el nombre del prototipo, Proyecto
 // Gravedad: cambiar el bundle le borraría la app instalada a William.)

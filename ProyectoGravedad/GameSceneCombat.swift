@@ -1,34 +1,46 @@
 import SpriteKit
 import UIKit
 
-// Borikén — el combate: HUD que se muda según la gravedad, ataques del
-// animal poseído, poderes y el viraje forzado del culebrón.
+// Borikén — el combate: dos tarjetas que se mudan según la gravedad, los
+// relojes del animal poseído y el viraje forzado del culebrón. Las piezas
+// del HUD viven en GameSceneHUD.swift y la luz que pega en
+// GameSceneEffects.swift.
 //
-// EL LAYOUT, que es el problema central de este juego. El tablero está
-// fijo al aparato y el teléfono gira de verdad, así que "arriba" para el
-// jugador puede ser cualquier borde. En coordenadas del jugador (las de
-// hudNode) hay dos mundos, medidos en un iPhone de 390x844 con celda de
-// combate de 47.7 pt (tablero 286x381, panel 314x409):
+// EL LAYOUT 0.4.0. William jugó la 0.3.0 y dijo dos cosas: el tablero era
+// muy pequeño y las barras se salían de su espacio. Las dos tenían la
+// misma raíz — el HUD pedía sitio primero (retrato de 158 pt, dos botones
+// de poder de 88x82, barras sueltas) y el tablero se quedaba con lo que
+// sobraba. Ahora es al revés: el tablero crece hasta el límite del
+// aparato (celda 59.0 en 390x844, ver updateBoardMetrics y
+// tools/layout_040.py), no hay botones de poder que acomodar, y el HUD
+// son DOS tarjetas de piedra y oro que se miden desde el hueco seguro que
+// queda de verdad en cada gravedad:
 //
-//  · Gravedad vertical (abajo/arriba): pantalla 390x844, franjas de 217 pt
-//    arriba y abajo, 38 a los lados. Clásico: animal arriba, tú abajo.
-//  · Gravedad lateral: pantalla 844x390, el tablero se ve de 381 de ancho
-//    por 286 de fondo, y quedan 217 pt a CADA LADO y solo 38 arriba/abajo.
-//    Ahí el HUD se muda: animal a la izquierda del jugador, vida, poderes
-//    y botones a la derecha. Meter un retrato en la franja de 38 era la
-//    alternativa, y era injugable.
+//  · Vertical (390x844): panel 382x500, franjas de 172 pt arriba y abajo
+//    y 4 a los lados. Animal arriba en una tarjeta de 374x103 (medallón
+//    con el anillo de ataque alrededor, nombre, vida, estado y próxima
+//    línea) y tú abajo en otra de 374x104 (vida, escudo, pausa y una fila
+//    ↺ · Corazón · multiplicador · ↻). Con la gravedad hacia arriba la
+//    isla se muda a tu franja y las tarjetas intercambian la apretada:
+//    374x108 y 374x103. Nadie se mete bajo la isla porque la tarjeta se
+//    mide DESDE el inset, no a pesar de él.
+//  · Lateral (844x390): el panel se ve de 500x382 y quedan 172 pt a cada
+//    lado, 4 arriba y abajo. Las tarjetas se ponen de pie a izquierda y
+//    derecha, 340 de alto; la del lado de la Dynamic Island sale de 103
+//    de ancho y la otra de 128. Por eso el interior tiene dos acomodos de
+//    verdad (chips apilados, nombre en dos líneas) y no uno estirado.
+//  · Corto (375x667, celda 51.9): franjas de 112, tarjetas de 331x97 en
+//    vertical y de 97x340 de lado. Grande (430x932, celda 65.7): 414x108
+//    y 120-145 de lado. El retrato nunca pasa de 108 pt, muy por debajo
+//    de los ~170 donde el arte de 512 px empezaría a suavizarse.
 //
-// En un iPhone corto (375x667, celda 45.2, panel 299x389) las franjas
-// largas son de 139 pt: la tarjeta del animal y el retrato se encogen con
-// la franja, pero los botones de poder y giro conservan su tamaño de dedo.
-// Los insets seguros (Dynamic Island, indicador de inicio) se traducen a
-// coordenadas del jugador en cada gravedad, porque la isla no gira con el
-// juego: está clavada al aparato, igual que el tablero.
-//
-// Compromiso honesto: la celda de combate es ~3 pt menor que la de la Mina
-// (47.7 contra 50.3 en 390x844) y en lateral el retrato es más pequeño
-// cuando la isla se come parte de la franja. A cambio, nada tapa el
-// tablero en ninguna de las 4 gravedades. Jugabilidad > concepto.
+// Nada tapa el tablero y nada se sale por construcción, no por cuidado:
+// la tarjeta nace del hueco entre el inset seguro y el panel, lo de dentro
+// se coloca con las cuentas de esa tarjeta, y cada barra es una píldora
+// con máscara redondeada (GameSceneHUD.swift). Lo que se perdió, dicho
+// claro: el retrato es más pequeño que en la 0.3.0 (83 pt en vertical
+// contra 158) porque esos puntos ahora son tablero. El anillo de ataque
+// alrededor y las grietas del cristal le devuelven presencia sin sitio.
 
 extension GameScene {
 
@@ -45,17 +57,50 @@ extension GameScene {
     func buildCombatHUD() {
         combatNode.zPosition = 1
         hudNode.addChild(combatNode)
-
-        enemyCard.fillColor = UIColor(red: 0.07, green: 0.06, blue: 0.14, alpha: 0.88)
-        enemyCard.strokeColor = gold.withAlphaComponent(0.65)
-        enemyCard.lineWidth = 1.5
-        enemyCard.zPosition = 0
         combatNode.addChild(enemyCard)
+        combatNode.addChild(playerCard)
 
+        // El medallón: brillo poseído detrás, retrato que respira con sus
+        // grietas encima, y el reloj de ataque como anillo alrededor. El
+        // anillo sustituye a la barra de ataque de la 0.3.0: un reloj
+        // alrededor de quien te va a pegar se lee de reojo y no pide una
+        // fila propia en una tarjeta que ya no tiene filas que regalar.
         enemyPortraitWrap.zPosition = 2
+        possessedGlow.fillColor = HUDPalette.cristal.withAlphaComponent(0.20)
+        possessedGlow.strokeColor = .clear
+        possessedGlow.zPosition = -2
+        enemyPortraitWrap.addChild(possessedGlow)
+        attackRingTrack.fillColor = .clear
+        attackRingTrack.strokeColor = UIColor.black.withAlphaComponent(0.75)
+        attackRingTrack.lineWidth = 6
+        attackRingTrack.zPosition = -1
+        enemyPortraitWrap.addChild(attackRingTrack)
         enemyPortraitWrap.addChild(enemyReactNode)
         enemyReactNode.addChild(enemyPortrait)
+        // Grietas hijas del retrato, mismo tamaño y centro: respiran con
+        // él (el arte ya viene recortado al círculo del medallón) y alfa
+        // normal, que el surco oscuro es lo que las hace leerse.
+        cracksNode.zPosition = 2
+        cracksNode.isHidden = true
+        enemyPortrait.addChild(cracksNode)
+        attackRing.fillColor = .clear
+        attackRing.lineWidth = 5
+        attackRing.lineCap = .round
+        attackRing.zPosition = 3
+        enemyPortraitWrap.addChild(attackRing)
+        // La cuenta atrás, en una pastilla sobre el anillo: el anillo dice
+        // "ya casi" y esto dice cuánto, para quien quiera el número.
+        attackChip.path = hudRoundedPath(width: 36, height: 19, radius: 9.5)
+        attackChip.fillColor = HUDPalette.piedraHondo
+        attackChip.strokeColor = HUDPalette.oro.withAlphaComponent(0.9)
+        attackChip.lineWidth = 1.2
+        attackChip.zPosition = 4
+        enemyPortraitWrap.addChild(attackChip)
+        configCombatLabel(attackCountLabel, size: 12)
+        attackCountLabel.zPosition = 5
+        enemyPortraitWrap.addChild(attackCountLabel)
         combatNode.addChild(enemyPortraitWrap)
+
         // Idle: respira. Solo escala Y un 2.5% y X un 1%, lento; vive en
         // el retrato para no pelear con el layout ni con los golpes.
         let inhala = SKAction.group([
@@ -69,92 +114,31 @@ extension GameScene {
         enemyPortrait.run(SKAction.repeatForever(SKAction.sequence([inhala, exhala])),
                           withKey: "respira")
 
-        configCombatLabel(enemyNameLabel, size: 18, color: gold)
-        enemyNameLabel.numberOfLines = 0
-        configCombatLabel(enemyHPLabel, size: 13)
-        configCombatLabel(attackLabel, size: 13, color: ink.withAlphaComponent(0.85))
-        configCombatLabel(bossLabel, size: 13, color: gemColor(4))
-        bossLabel.numberOfLines = 0
-        configCombatLabel(playerHPLabel, size: 14)
-        configCombatLabel(shieldLabel, size: 17, color: gemColor(1))
-        for l in [enemyNameLabel, enemyHPLabel, attackLabel, bossLabel,
-                  playerHPLabel, shieldLabel] {
+        configCombatLabel(enemyNameLabel, size: 18, color: HUDPalette.oroLuz)
+        configCombatLabel(enemyStatusLabel, size: 13, color: ink.withAlphaComponent(0.85))
+        configCombatLabel(crystalStageLabel, size: 11, color: HUDPalette.cristal)
+        for l in [enemyNameLabel, enemyStatusLabel, crystalStageLabel] {
             combatNode.addChild(l)
         }
-
-        for (bg, fill) in [(enemyHPBG, enemyHPFill), (attackBG, attackFill),
-                           (playerHPBG, playerHPFill)] {
-            bg.zPosition = 2
-            bg.color = UIColor(red: 0.07, green: 0.06, blue: 0.10, alpha: 0.95)
-            fill.zPosition = 3
-            fill.anchorPoint = CGPoint(x: 0, y: 0.5)
-            combatNode.addChild(bg)
-            combatNode.addChild(fill)
+        for pill in [enemyHPPill, playerHPPill, shieldPill] {
+            pill.zPosition = 3
+            combatNode.addChild(pill)
         }
-        for ghost in [enemyHPGhost, playerHPGhost] {
-            ghost.zPosition = 2.5   // entre el fondo y la vida de verdad
-            ghost.anchorPoint = CGPoint(x: 0, y: 0.5)
-            combatNode.addChild(ghost)
-        }
-
-        heartPowerBtn = makePowerButton(name: "btnHeartPower", icon: "heart",
-                                        fallback: gemColor(0), bg: heartPowerBG,
-                                        label: heartPowerLabel,
-                                        barBG: heartChargeBG, barFill: heartChargeFill)
-        gravityPowerBtn = makePowerButton(name: "btnGravityPower", icon: "gem4",
-                                          fallback: gemColor(4), bg: gravityPowerBG,
-                                          label: gravityPowerLabel,
-                                          barBG: gravityChargeBG, barFill: gravityChargeFill)
-        combatNode.addChild(heartPowerBtn)
-        combatNode.addChild(gravityPowerBtn)
+        let corazon = HeartChip(icon: safeSprite("heart", fallback: gemColor(3)),
+                                cost: CombatBalance.heartCost)
+        let gravedad = GravityChip(icon: safeSprite("gem4", fallback: gemColor(4)))
+        corazon.zPosition = 3
+        gravedad.zPosition = 3
+        heartChip = corazon
+        gravityChip = gravedad
+        combatNode.addChild(corazon)
+        combatNode.addChild(gravedad)
         combatNode.isHidden = true
     }
 
-    /// Botón de poder de 88x82: icono, nombre con carga y barra. Dos
-    /// poderes en total, nada de lluvia de botones.
-    func makePowerButton(name: String, icon: String, fallback: UIColor,
-                         bg: SKShapeNode, label: SKLabelNode,
-                         barBG: SKSpriteNode, barFill: SKSpriteNode) -> SKNode {
-        let node = SKNode()
-        node.name = name
-        node.zPosition = 4
-        bg.path = CGPath(roundedRect: CGRect(x: -44, y: -41, width: 88, height: 82),
-                         cornerWidth: 16, cornerHeight: 16, transform: nil)
-        bg.fillColor = piedra
-        bg.strokeColor = ink.withAlphaComponent(0.35)
-        bg.lineWidth = 1.5
-        let sombra = SKShapeNode(rectOf: CGSize(width: 88, height: 82), cornerRadius: 16)
-        sombra.fillColor = piedraSombra
-        sombra.strokeColor = .clear
-        sombra.position = CGPoint(x: 0, y: -3)
-        node.addChild(sombra)
-        node.addChild(bg)
-        let filo = SKShapeNode(rectOf: CGSize(width: 81, height: 75), cornerRadius: 13)
-        filo.fillColor = .clear
-        filo.strokeColor = UIColor.white.withAlphaComponent(0.12)
-        filo.lineWidth = 1
-        node.addChild(filo)
-        let sprite = safeSprite(icon, fallback: fallback)
-        sprite.size = CGSize(width: 40, height: 40)
-        sprite.position = CGPoint(x: 0, y: 15)
-        node.addChild(sprite)
-        configCombatLabel(label, size: 11)
-        label.position = CGPoint(x: 0, y: -15)
-        node.addChild(label)
-        barBG.size = CGSize(width: 64, height: 6)
-        barBG.position = CGPoint(x: 0, y: -31)
-        barFill.size = CGSize(width: 64, height: 6)
-        barFill.anchorPoint = CGPoint(x: 0, y: 0.5)
-        barFill.position = CGPoint(x: -32, y: -31)
-        barFill.xScale = 0
-        node.addChild(barBG)
-        node.addChild(barFill)
-        return node
-    }
-
     func setSpriteImage(_ node: SKSpriteNode, _ name: String, fallback: UIColor) {
-        if UIImage(named: name) != nil {
-            node.texture = SKTexture(imageNamed: name)
+        if let tex = safeTexture(name) {
+            node.texture = tex
             node.color = .white
             node.colorBlendFactor = 0
         } else {
@@ -167,6 +151,8 @@ extension GameScene {
     // MARK: - Colocación en las 4 gravedades
 
     /// Insets seguros del aparato traducidos a coordenadas del jugador.
+    /// La isla no gira con el juego: está clavada al aparato, igual que el
+    /// tablero, y por eso le toca una franja distinta en cada gravedad.
     func playerInsets() -> (top: CGFloat, bottom: CGFloat, left: CGFloat, right: CGFloat) {
         let i = view?.safeAreaInsets ?? .zero
         switch gravity {
@@ -177,48 +163,18 @@ extension GameScene {
         }
     }
 
+    /// Margen desde el borde de pantalla: el inset seguro y un pelo, o 8
+    /// pt si no hay inset (un SE sin notch). Espejo en tools/layout_040.py.
+    func margenSeguro(_ inset: CGFloat) -> CGFloat { max(8, inset + 3) }
+
     func moveHUD(_ node: SKNode, to point: CGPoint, animated: Bool) {
         node.removeAction(forKey: "layout")
         if animated {
-            node.run(SKAction.move(to: point, duration: 0.30), withKey: "layout")
+            let mueve = SKAction.move(to: point, duration: 0.30)
+            mueve.timingMode = .easeInEaseOut
+            node.run(mueve, withKey: "layout")
         } else {
             node.position = point
-        }
-    }
-
-    func layoutBar(_ bg: SKSpriteNode, _ fill: SKSpriteNode, center: CGPoint,
-                   width: CGFloat, height: CGFloat, animated: Bool,
-                   ghost: SKSpriteNode? = nil) {
-        let w = max(30, width)
-        bg.size = CGSize(width: w, height: height)
-        fill.size = CGSize(width: w, height: height)
-        moveHUD(bg, to: center, animated: animated)
-        moveHUD(fill, to: CGPoint(x: center.x - w / 2, y: center.y), animated: animated)
-        if let ghost = ghost {
-            ghost.size = CGSize(width: w, height: height)
-            moveHUD(ghost, to: CGPoint(x: center.x - w / 2, y: center.y), animated: animated)
-        }
-    }
-
-    /// Una barra que se mueve como barra de juego: el relleno llega en
-    /// 0.22 s y el fantasma de daño se queda 0.35 s enseñando lo que
-    /// acabas de quitar antes de encogerse. Curar no deja fantasma.
-    /// Llaves fijas: dos golpes seguidos no dejan acciones peleando, y el
-    /// estado final es siempre la fracción lógica.
-    func setBar(_ fill: SKSpriteNode, ghost: SKSpriteNode? = nil, to fraction: CGFloat) {
-        let f = min(1, max(0, fraction.isFinite ? fraction : 0))
-        let llega = SKAction.scaleX(to: f, duration: 0.22)
-        llega.timingMode = .easeOut
-        fill.run(llega, withKey: "barra")
-        guard let ghost = ghost else { return }
-        if f >= ghost.xScale - 0.001 {
-            ghost.removeAction(forKey: "fantasma")
-            ghost.xScale = f
-        } else {
-            let encoge = SKAction.scaleX(to: f, duration: 0.40)
-            encoge.timingMode = .easeInEaseOut
-            ghost.run(SKAction.sequence([SKAction.wait(forDuration: 0.35), encoge]),
-                      withKey: "fantasma")
         }
     }
 
@@ -228,6 +184,28 @@ extension GameScene {
         if label.text != text { label.text = text }
     }
 
+    /// El medallón a un tamaño: retrato, grietas del mismo tamaño, anillo
+    /// y pastilla de cuenta atrás. Un solo sitio, para que el anillo no
+    /// pueda quedarse con el radio de la gravedad anterior.
+    func layoutPortrait(_ lado: CGFloat) {
+        enemyPortrait.size = CGSize(width: lado, height: lado)
+        cracksNode.size = CGSize(width: lado, height: lado)
+        attackRingRadius = lado / 2 + 4
+        attackRingTrack.path = CGPath(ellipseIn: CGRect(
+            x: -attackRingRadius, y: -attackRingRadius,
+            width: attackRingRadius * 2, height: attackRingRadius * 2), transform: nil)
+        let glowR = attackRingRadius + 5
+        possessedGlow.path = CGPath(ellipseIn: CGRect(x: -glowR, y: -glowR,
+                                                      width: glowR * 2, height: glowR * 2),
+                                    transform: nil)
+        // Sobre el anillo pero hacia adentro: una pastilla centrada en el
+        // anillo se saldría de la tarjeta vertical por abajo, y en esta
+        // versión nada se sale de su tarjeta, ni la cuenta atrás.
+        attackChip.position = CGPoint(x: 0, y: -(attackRingRadius - 5))
+        attackCountLabel.position = attackChip.position
+        attackRingShown = -1   // redibujar el arco con el radio nuevo
+    }
+
     func placeCombatHUD(animated: Bool) {
         let vertical = gravity.isVertical
         let playerW = vertical ? size.width : size.height
@@ -235,17 +213,9 @@ extension GameScene {
         let panelW = CGFloat(vertical ? Board.cols : Board.rows) * cell + 28
         let panelD = CGFloat(vertical ? Board.rows : Board.cols) * cell + 28
         let ins = playerInsets()
-
-        // La barra de la próxima línea vive pegada al tablero, en contra de
-        // la gravedad: es lo único que cabe en la franja corta y ahí se lee.
-        let lineW = min(240, panelW - 36)
-        progressBG.size = CGSize(width: lineW, height: 5)
-        progressBar.size = CGSize(width: lineW, height: 5)
-        moveHUD(progressBG, to: CGPoint(x: 0, y: panelD / 2 + 11), animated: animated)
-        moveHUD(progressBar, to: CGPoint(x: -lineW / 2, y: panelD / 2 + 11), animated: animated)
-
         if vertical {
-            placeCombatVertical(playerW: playerW, playerH: playerH, panelD: panelD,
+            placeCombatVertical(playerW: playerW, playerH: playerH,
+                                panelW: panelW, panelD: panelD,
                                 ins: ins, animated: animated)
         } else {
             placeCombatLateral(playerW: playerW, playerH: playerH, panelW: panelW,
@@ -254,187 +224,276 @@ extension GameScene {
         updateCombatHUD()
     }
 
-    func placeCombatVertical(playerW: CGFloat, playerH: CGFloat, panelD: CGFloat,
+    func placeCombatVertical(playerW: CGFloat, playerH: CGFloat,
+                             panelW: CGFloat, panelD: CGFloat,
                              ins: (top: CGFloat, bottom: CGFloat, left: CGFloat, right: CGFloat),
                              animated: Bool) {
-        let zoneH = max(80, (playerH - panelD) / 2)
-        let mTop = max(10, ins.top + 6)
-        let cardH = max(84, min(176, zoneH - 14 - mTop))
-        let cardW = min(playerW - 24, 360)
-        let cardY = panelD / 2 + 14 + cardH / 2
-
-        enemyCard.path = CGPath(roundedRect: CGRect(x: -cardW / 2, y: -cardH / 2,
-                                                    width: cardW, height: cardH),
-                                cornerWidth: 18, cornerHeight: 18, transform: nil)
+        let cardW = min(playerW - 16, panelW - 8)
+        // Cada tarjeta nace de SU hueco: del borde seguro al panel, con 7
+        // pt de aire. Si la isla está en esta franja, la tarjeta sale más
+        // baja y ya; el interior se coloca desde su alto real.
+        let eArriba = playerH / 2 - margenSeguro(ins.top)
+        let eAbajo = panelD / 2 + 7
+        let cardH = min(108, eArriba - eAbajo)
+        let cardY = (eArriba + eAbajo) / 2
+        enemyCard.resize(width: cardW, height: cardH)
         moveHUD(enemyCard, to: CGPoint(x: 0, y: cardY), animated: animated)
 
-        // Retrato a la izquierda, datos a la derecha.
-        let portrait = max(56, min(158, cardH - 12))   // 0.3.0: más animal, misma tarjeta
-        enemyPortrait.size = CGSize(width: portrait, height: portrait)
-        let portraitX = -cardW / 2 + 12 + portrait / 2
+        let retrato = min(cardH - 20, 92)
+        layoutPortrait(retrato)
+        let ringR = retrato / 2 + 4
+        let portraitX = -cardW / 2 + 12 + ringR
         moveHUD(enemyPortraitWrap, to: CGPoint(x: portraitX, y: cardY), animated: animated)
-        let rightX0 = portraitX + portrait / 2 + 14
-        let rightW = max(90, cardW / 2 - 12 - rightX0)
-        let rightX = rightX0 + rightW / 2
-        enemyNameLabel.preferredMaxLayoutWidth = rightW
-        bossLabel.preferredMaxLayoutWidth = rightW
-        enemyNameLabel.fontSize = cardH < 110 ? 16 : 19
-        moveHUD(enemyNameLabel, to: CGPoint(x: rightX, y: cardY + cardH * 0.33), animated: animated)
-        layoutBar(enemyHPBG, enemyHPFill, center: CGPoint(x: rightX, y: cardY + cardH * 0.12),
-                  width: rightW, height: 15, animated: animated, ghost: enemyHPGhost)
-        moveHUD(enemyHPLabel, to: CGPoint(x: rightX, y: cardY + cardH * 0.12), animated: animated)
-        layoutBar(attackBG, attackFill, center: CGPoint(x: rightX, y: cardY - cardH * 0.04),
-                  width: rightW, height: 7, animated: animated)
-        moveHUD(attackLabel, to: CGPoint(x: rightX, y: cardY - cardH * 0.19), animated: animated)
-        moveHUD(bossLabel, to: CGPoint(x: rightX, y: cardY - cardH * 0.37), animated: animated)
+        let colX0 = portraitX + ringR + 12
+        let colW = cardW / 2 - 12 - colX0
+        let colX = colX0 + colW / 2
+        enemyNameLabel.numberOfLines = 1
+        enemyNameLabel.preferredMaxLayoutWidth = colW
+        enemyNameLabel.fontSize = colW < 215 ? 17 : 18
+        moveHUD(enemyNameLabel, to: CGPoint(x: colX, y: cardY + cardH / 2 - 16),
+                animated: animated)
+        enemyHPPill.resize(width: colW, height: 24)
+        enemyHPPill.label.fontSize = 13
+        moveHUD(enemyHPPill, to: CGPoint(x: colX, y: cardY + cardH / 2 - 42),
+                animated: animated)
+        enemyStatusLabel.numberOfLines = 1
+        enemyStatusLabel.preferredMaxLayoutWidth = colW
+        enemyStatusLabel.fontSize = 13
+        moveHUD(enemyStatusLabel, to: CGPoint(x: colX, y: cardY + cardH / 2 - 65),
+                animated: animated)
+        crystalStageLabel.isHidden = true   // en vertical lo dicen las grietas
+        // Próxima línea: etiqueta y píldora en la última fila de la
+        // columna, dentro de la tarjeta. En la 0.3.0 era un rectángulo
+        // suelto entre la tarjeta y el tablero.
+        let lineaY = cardY - cardH / 2 + 14
+        let lineaW = colW - 50
+        moveHUD(lineLabel, to: CGPoint(x: colX0 + 22, y: lineaY), animated: animated)
+        linePill.resize(width: lineaW, height: 12)
+        moveHUD(linePill, to: CGPoint(x: colX0 + 50 + lineaW / 2, y: lineaY),
+                animated: animated)
 
-        // Tú abajo: vida y escudo pegados al tablero, y una sola fila de
-        // manos — ↺, Corazón, Gravedad, ↻ — con la pausa en la esquina.
-        let hpY = -panelD / 2 - 27
-        layoutBar(playerHPBG, playerHPFill, center: CGPoint(x: -52, y: hpY),
-                  width: 182, height: 16, animated: animated, ghost: playerHPGhost)
-        moveHUD(playerHPLabel, to: CGPoint(x: -52, y: hpY), animated: animated)
-        moveHUD(shieldLabel, to: CGPoint(x: 86, y: hpY), animated: animated)
-        moveHUD(btnPause, to: CGPoint(x: playerW / 2 - 30, y: hpY), animated: animated)
+        // Tú abajo: vida y escudo arriba, y una sola fila de manos con los
+        // dos automáticos en el medio. ↺ ↻ conservan sus 42 pt de dedo y
+        // no roban tablero: viven dentro de la tarjeta.
+        let pArriba = -panelD / 2 - 7
+        let pAbajo = -playerH / 2 + margenSeguro(ins.bottom)
+        let propiaH = min(104, pArriba - pAbajo)
+        let propiaY = (pArriba + pAbajo) / 2
+        playerCard.resize(width: cardW, height: propiaH)
+        moveHUD(playerCard, to: CGPoint(x: 0, y: propiaY), animated: animated)
+        let fila1 = propiaY + propiaH / 2 - 24
+        let fila2 = propiaY - propiaH / 2 + 27
+        let x0 = -cardW / 2 + 12
+        let vidaW = cardW - 24 - 78 - 42 - 16
+        playerHPPill.resize(width: vidaW, height: 24)
+        playerHPPill.label.fontSize = 13
+        moveHUD(playerHPPill, to: CGPoint(x: x0 + vidaW / 2, y: fila1), animated: animated)
+        shieldPill.resize(width: 78, height: 24)
+        shieldPill.label.fontSize = 13
+        moveHUD(shieldPill, to: CGPoint(x: x0 + vidaW + 8 + 39, y: fila1), animated: animated)
+        moveHUD(btnPause, to: CGPoint(x: cardW / 2 - 12 - 21, y: fila1), animated: animated)
 
-        let mBottom = max(10, ins.bottom + 6)
-        let controlsY = max(-playerH / 2 + mBottom + 45, -panelD / 2 - zoneH * 0.64)
-        moveHUD(btnCCW, to: CGPoint(x: -152, y: controlsY), animated: animated)
-        moveHUD(heartPowerBtn, to: CGPoint(x: -53, y: controlsY), animated: animated)
-        moveHUD(gravityPowerBtn, to: CGPoint(x: 53, y: controlsY), animated: animated)
-        moveHUD(btnCW, to: CGPoint(x: 152, y: controlsY), animated: animated)
+        let chipW = (cardW - 24 - 84 - 18) / 2
+        moveHUD(btnCCW, to: CGPoint(x: x0 + 21, y: fila2), animated: animated)
+        heartChip?.layout(width: chipW, height: 44, stacked: false)
+        if let chip = heartChip {
+            moveHUD(chip, to: CGPoint(x: x0 + 42 + 6 + chipW / 2, y: fila2), animated: animated)
+        }
+        gravityChip?.layout(width: chipW, height: 44, stacked: false)
+        if let chip = gravityChip {
+            moveHUD(chip, to: CGPoint(x: x0 + 42 + 6 + chipW + 6 + chipW / 2, y: fila2),
+                    animated: animated)
+        }
+        moveHUD(btnCW, to: CGPoint(x: cardW / 2 - 12 - 21, y: fila2), animated: animated)
     }
 
     func placeCombatLateral(playerW: CGFloat, playerH: CGFloat, panelW: CGFloat,
                             ins: (top: CGFloat, bottom: CGFloat, left: CGFloat, right: CGFloat),
                             animated: Bool) {
-        let zoneW = max(80, (playerW - panelW) / 2)
-        // Animal a la izquierda del jugador. Si la Dynamic Island cae en
-        // esta franja, la tarjeta se estrecha en vez de meterse debajo.
-        let mLeft = max(8, ins.left + 6)
-        let cardW = max(104, min(196, zoneW - 12 - mLeft))
-        let cardH = min(playerH - 28, 336)
-        let cardX = -panelW / 2 - 12 - cardW / 2
-        enemyCard.path = CGPath(roundedRect: CGRect(x: -cardW / 2, y: -cardH / 2,
-                                                    width: cardW, height: cardH),
-                                cornerWidth: 18, cornerHeight: 18, transform: nil)
-        moveHUD(enemyCard, to: CGPoint(x: cardX, y: 0), animated: animated)
+        // De lado las franjas largas son los costados y la isla se come 59
+        // pt de uno de ellos: en 390x844 una tarjeta sale de 103 de ancho
+        // y la otra de 128. Las dos se miden de su hueco y el interior se
+        // apila, que es lo que hace que 103 pt se vean diseñados y no
+        // apretados.
+        let cardH = min(340, playerH - margenSeguro(ins.top) - margenSeguro(ins.bottom))
+        let izq = -playerW / 2 + margenSeguro(ins.left)
+        let izqPanel = -panelW / 2 - 7
+        let derPanel = panelW / 2 + 7
+        let der = playerW / 2 - margenSeguro(ins.right)
+        let enemyW = izqPanel - izq
+        let enemyX = (izq + izqPanel) / 2
+        let propiaW = der - derPanel
+        let propiaX = (derPanel + der) / 2
 
-        let portrait = max(70, min(168, cardW - 10))
-        enemyPortrait.size = CGSize(width: portrait, height: portrait)
-        var y = cardH / 2 - 12 - portrait / 2
-        moveHUD(enemyPortraitWrap, to: CGPoint(x: cardX, y: y), animated: animated)
-        enemyNameLabel.preferredMaxLayoutWidth = cardW - 12
-        bossLabel.preferredMaxLayoutWidth = cardW - 12
-        enemyNameLabel.fontSize = 17
-        y -= portrait / 2 + 24
-        moveHUD(enemyNameLabel, to: CGPoint(x: cardX, y: y), animated: animated)
-        y -= 30
-        layoutBar(enemyHPBG, enemyHPFill, center: CGPoint(x: cardX, y: y),
-                  width: cardW - 20, height: 15, animated: animated, ghost: enemyHPGhost)
-        moveHUD(enemyHPLabel, to: CGPoint(x: cardX, y: y), animated: animated)
-        y -= 24
-        layoutBar(attackBG, attackFill, center: CGPoint(x: cardX, y: y),
-                  width: cardW - 20, height: 7, animated: animated)
-        y -= 22
-        moveHUD(attackLabel, to: CGPoint(x: cardX, y: y), animated: animated)
-        y -= 34
-        moveHUD(bossLabel, to: CGPoint(x: cardX, y: y), animated: animated)
+        enemyCard.resize(width: enemyW, height: cardH)
+        moveHUD(enemyCard, to: CGPoint(x: enemyX, y: 0), animated: animated)
+        let retrato = min(enemyW - 20, 108)
+        layoutPortrait(retrato)
+        let ringR = retrato / 2 + 4
+        let retratoY = cardH / 2 - 16 - ringR
+        moveHUD(enemyPortraitWrap, to: CGPoint(x: enemyX, y: retratoY), animated: animated)
+        enemyNameLabel.numberOfLines = 2
+        enemyNameLabel.preferredMaxLayoutWidth = enemyW - 14
+        enemyNameLabel.fontSize = 16
+        let nombreY = retratoY - ringR - 28
+        moveHUD(enemyNameLabel, to: CGPoint(x: enemyX, y: nombreY), animated: animated)
+        enemyHPPill.resize(width: enemyW - 18, height: 24)
+        enemyHPPill.label.fontSize = enemyW < 112 ? 11.5 : 13
+        moveHUD(enemyHPPill, to: CGPoint(x: enemyX, y: nombreY - 36), animated: animated)
+        crystalStageLabel.isHidden = false
+        moveHUD(crystalStageLabel, to: CGPoint(x: enemyX, y: nombreY - 62), animated: animated)
+        enemyStatusLabel.numberOfLines = 3
+        enemyStatusLabel.preferredMaxLayoutWidth = enemyW - 16
+        enemyStatusLabel.fontSize = 12.5
+        moveHUD(enemyStatusLabel, to: CGPoint(x: enemyX, y: nombreY - 96), animated: animated)
+        moveHUD(lineLabel, to: CGPoint(x: enemyX, y: -cardH / 2 + 52), animated: animated)
+        linePill.resize(width: enemyW - 20, height: 12)
+        moveHUD(linePill, to: CGPoint(x: enemyX, y: -cardH / 2 + 30), animated: animated)
 
-        // Tú a la derecha: vida arriba, poderes apilados, giro y pausa abajo.
-        let mRight = max(8, ins.right + 6)
-        let contentW = max(104, min(190, zoneW - 12 - mRight))
-        let x = panelW / 2 + 12 + contentW / 2
-        let topY = playerH / 2 - 34
-        layoutBar(playerHPBG, playerHPFill, center: CGPoint(x: x, y: topY),
-                  width: contentW - 6, height: 16, animated: animated, ghost: playerHPGhost)
-        moveHUD(playerHPLabel, to: CGPoint(x: x, y: topY), animated: animated)
-        moveHUD(shieldLabel, to: CGPoint(x: x, y: topY - 27), animated: animated)
-        moveHUD(heartPowerBtn, to: CGPoint(x: x, y: 62), animated: animated)
-        moveHUD(gravityPowerBtn, to: CGPoint(x: x, y: -30), animated: animated)
-        let controlsY = -playerH / 2 + 40
-        let spread: CGFloat = contentW < 140 ? 43 : 50
-        moveHUD(btnCCW, to: CGPoint(x: x - spread, y: controlsY), animated: animated)
-        moveHUD(btnPause, to: CGPoint(x: x, y: controlsY), animated: animated)
-        moveHUD(btnCW, to: CGPoint(x: x + spread, y: controlsY), animated: animated)
+        playerCard.resize(width: propiaW, height: cardH)
+        moveHUD(playerCard, to: CGPoint(x: propiaX, y: 0), animated: animated)
+        moveHUD(btnPause, to: CGPoint(x: propiaX, y: cardH / 2 - 32), animated: animated)
+        playerHPPill.resize(width: propiaW - 18, height: 24)
+        playerHPPill.label.fontSize = propiaW < 112 ? 11.5 : 13
+        moveHUD(playerHPPill, to: CGPoint(x: propiaX, y: cardH / 2 - 76), animated: animated)
+        shieldPill.resize(width: propiaW - 18, height: 22)
+        shieldPill.label.fontSize = 12.5
+        moveHUD(shieldPill, to: CGPoint(x: propiaX, y: cardH / 2 - 110), animated: animated)
+        heartChip?.layout(width: propiaW - 16, height: 56, stacked: true)
+        if let chip = heartChip {
+            moveHUD(chip, to: CGPoint(x: propiaX, y: cardH / 2 - 162), animated: animated)
+        }
+        gravityChip?.layout(width: propiaW - 16, height: 56, stacked: true)
+        if let chip = gravityChip {
+            moveHUD(chip, to: CGPoint(x: propiaX, y: cardH / 2 - 226), animated: animated)
+        }
+        moveHUD(btnCCW, to: CGPoint(x: propiaX - 25, y: -cardH / 2 + 34), animated: animated)
+        moveHUD(btnCW, to: CGPoint(x: propiaX + 25, y: -cardH / 2 + 34), animated: animated)
     }
 
     // MARK: - Refresco del HUD
 
+    /// Igualar lo que se ve a lo que la lógica ya cobró. Se llama al cerrar
+    /// cada escalón y cada cascada, en los golpes directos (ataque,
+    /// expulsada) y al empezar: la luz en vuelo es lo ÚNICO que puede tener
+    /// el HUD un instante por detrás, y solo hasta que impacta.
+    func syncShownCombat() {
+        guard let c = combat else { return }
+        shownEnemyHP = c.enemyHP
+        shownPlayerHP = c.playerHP
+        shownShield = c.shield
+        shownHeartCharge = c.heartCharge
+        shownGravityCharge = c.gravityCharge
+    }
+
     func updateCombatHUD() {
         guard let c = combat, let spec = levelSpec else { return }
         enemyNameLabel.text = spec.enemy
-        setBar(enemyHPFill, ghost: enemyHPGhost,
-               to: CGFloat(max(0, c.enemyHP)) / CGFloat(max(1, c.enemyMaxHP)))
-        enemyHPLabel.text = "\(max(0, c.enemyHP)) / \(c.enemyMaxHP)"
-        setBar(playerHPFill, ghost: playerHPGhost,
-               to: CGFloat(max(0, c.playerHP)) / CGFloat(CombatBalance.playerMaxHP))
-        playerHPFill.color = c.playerHP <= 30
+        let enemigo = max(0, shownEnemyHP ?? c.enemyHP)
+        enemyHPPill.setFraction(CGFloat(enemigo) / CGFloat(max(1, c.enemyMaxHP)))
+        enemyHPPill.setText("\(enemigo) / \(c.enemyMaxHP)")
+        let vida = max(0, shownPlayerHP ?? c.playerHP)
+        playerHPPill.setFraction(CGFloat(vida) / CGFloat(CombatBalance.playerMaxHP))
+        playerHPPill.fillColor = vida <= 30
             ? UIColor(red: 0.88, green: 0.30, blue: 0.22, alpha: 1)
             : UIColor(red: 0.25, green: 0.78, blue: 0.38, alpha: 1)
-        playerHPLabel.text = "♥ \(max(0, c.playerHP))"
-        shieldLabel.text = "🛡 \(c.shield)"
-        shieldLabel.alpha = c.shield > 0 ? 1 : 0.45
-
-        setBar(heartChargeFill, to: CGFloat(c.heartCharge) / CGFloat(CombatBalance.heartCost))
-        heartPowerLabel.text = c.heartReady
-            ? "¡CORAZÓN!" : "CORAZÓN \(c.heartCharge)/\(CombatBalance.heartCost)"
-        setBar(gravityChargeFill, to: c.gravityCharged
-            ? 1 : CGFloat(c.gravityCharge) / CGFloat(CombatBalance.gravityPowerCost))
-        gravityPowerLabel.text = c.gravityCharged
-            ? "¡CARGADA x2!"
-            : (c.gravityPowerReady ? "¡GRAVEDAD!"
-               : "GRAVEDAD \(c.gravityCharge)/\(CombatBalance.gravityPowerCost)")
-        stylePowerButton(heartPowerBtn, bg: heartPowerBG, ready: c.heartReady, color: gold)
-        stylePowerButton(gravityPowerBtn, bg: gravityPowerBG,
-                         ready: c.gravityPowerReady || c.gravityCharged, color: gemColor(4))
-        bossLabel.isHidden = spec.bossTurnInterval <= 0
+        playerHPPill.setText("♥ \(vida) / \(CombatBalance.playerMaxHP)")
+        let escudo = max(0, shownShield ?? c.shield)
+        shieldPill.setFraction(CGFloat(escudo) / CGFloat(CombatBalance.shieldMax))
+        shieldPill.setText("🛡 \(escudo)")
+        shieldPill.alpha = escudo > 0 ? 1 : 0.62
+        // Los automáticos: cuentas acotadas (la carga puede pasar de 6 en
+        // una cascada y el excedente dispara el siguiente Corazón) y el
+        // multiplicador que va a llevar el próximo Golpe que cobre.
+        heartChip?.setCharge(shownHeartCharge ?? c.heartCharge)
+        let violeta = shownGravityCharge ?? c.gravityCharge
+        gravityChip?.setCharge(violeta, tenths: gravityMultiplierTenths(charge: violeta))
+        refreshCrystal(celebrate: false)
         refreshCombatTimerBars()
     }
 
-    func stylePowerButton(_ node: SKNode, bg: SKShapeNode, ready: Bool, color: UIColor) {
-        bg.strokeColor = ready ? color : ink.withAlphaComponent(0.35)
-        bg.lineWidth = ready ? 2.5 : 1.5
-        if ready {
-            if node.action(forKey: "listo") == nil {
-                node.run(SKAction.repeatForever(SKAction.sequence([
-                    SKAction.scale(to: 1.07, duration: 0.42),
-                    SKAction.scale(to: 1.0, duration: 0.42),
-                ])), withKey: "listo")
-            }
+    /// El arco del anillo de ataque. Se redibuja solo cuando la fracción se
+    /// movió de verdad o cambió el color: a 120 fps y ataques de 11 s eso
+    /// es unas 40 veces por segundo de un path, y cero nodos nuevos. En 0
+    /// no hay arco y en 1 es el círculo entero (un arco de 360° degenera).
+    func drawAttackRing(_ raw: CGFloat, color: UIColor, key: String) {
+        let f = HUDPill.clamp(raw)
+        if abs(f - attackRingShown) < 0.002 && key == attackRingColorKey { return }
+        attackRingShown = f
+        attackRingColorKey = key
+        attackRing.strokeColor = color
+        if f <= 0.002 {
+            attackRing.path = nil
+        } else if f >= 0.998 {
+            attackRing.path = attackRingTrack.path
         } else {
-            node.removeAction(forKey: "listo")
-            node.setScale(1)
+            let arco = CGMutablePath()
+            arco.addArc(center: .zero, radius: attackRingRadius,
+                        startAngle: .pi / 2,
+                        endAngle: .pi / 2 - f * 2 * .pi,
+                        clockwise: true)
+            attackRing.path = arco
         }
     }
 
-    /// Barras de reloj y avisos, cada frame: el ataque siempre se ve venir.
+    /// Relojes y avisos, cada frame: el ataque siempre se ve venir. El
+    /// anillo se llena alrededor del animal y pulsa en los últimos 2.5 s;
+    /// la pastilla lleva la cuenta atrás y la fila de estado dice lo demás
+    /// (rocas, raíces, o el viraje del culebrón, que es lo que importa en
+    /// el nivel 3 ahora que el ataque ya tiene anillo propio).
     func refreshCombatTimerBars() {
         guard let spec = levelSpec, inCombat else { return }
-        let fraction = min(1.0, attackTimer / max(0.1, spec.attackInterval))
-        attackFill.xScale = CGFloat(fraction)
         let left = max(0, spec.attackInterval - attackTimer)
+        let aviso = bossWindow <= 0 && left <= CombatBalance.telegraphSeconds
         if bossWindow > 0 {
-            setText(attackLabel, "El culebrón manda…")
-            attackFill.color = gemColor(4)
-        } else if left <= CombatBalance.telegraphSeconds {
-            setText(attackLabel, "¡AHÍ VIENE!")
-            attackFill.color = UIColor(red: 0.92, green: 0.22, blue: 0.18, alpha: 1)
+            drawAttackRing(CGFloat(1 - bossWindow / CombatBalance.bossTurnWindowSeconds),
+                           color: HUDPalette.cristal, key: "jefe")
+            setText(attackCountLabel, "\(Int(ceil(bossWindow)))s")
         } else {
-            let extra = spec.rocksPerAttack > 0 ? " · rocas"
-                : (spec.rootsPerAttack > 0 ? " · raíces" : "")
-            setText(attackLabel, "Ataca: \(Int(ceil(left))) s\(extra)")
-            attackFill.color = UIColor(red: 1.0, green: 0.62, blue: 0.20, alpha: 1)
+            drawAttackRing(CGFloat(attackTimer / max(0.1, spec.attackInterval)),
+                           color: aviso
+                               ? UIColor(red: 0.95, green: 0.26, blue: 0.20, alpha: 1)
+                               : UIColor(red: 1.0, green: 0.62, blue: 0.20, alpha: 1),
+                           key: aviso ? "aviso" : "reloj")
+            setText(attackCountLabel, "\(Int(ceil(left)))s")
         }
-        if spec.bossTurnInterval > 0 {
-            if bossWindow > 0 {
-                setText(bossLabel, "¡Viraje! La gravedad vuelve en \(Int(ceil(bossWindow))) s")
-            } else {
-                let turnLeft = max(0, spec.bossTurnInterval - bossTimer)
-                setText(bossLabel, turnLeft <= CombatBalance.bossTurnWarningSeconds
-                    ? "⚠ Se enrosca… ¡va a virar la gravedad!"
-                    : "Cristal: vira para pegar · viraje en \(Int(ceil(turnLeft))) s")
+        attackCountLabel.fontColor = aviso
+            ? UIColor(red: 1.0, green: 0.55, blue: 0.45, alpha: 1) : ink
+        if aviso {
+            if attackRing.action(forKey: "pulsa") == nil {
+                attackRing.run(SKAction.repeatForever(SKAction.sequence([
+                    SKAction.scale(to: 1.07, duration: 0.20),
+                    SKAction.scale(to: 1.0, duration: 0.20),
+                ])), withKey: "pulsa")
             }
+        } else if attackRing.action(forKey: "pulsa") != nil {
+            attackRing.removeAction(forKey: "pulsa")
+            attackRing.setScale(1)
+        }
+
+        let extra = spec.rocksPerAttack > 0 ? " · rocas"
+            : (spec.rootsPerAttack > 0 ? " · raíces" : "")
+        if bossWindow > 0 {
+            setText(enemyStatusLabel, "¡Viraje! Vuelve en \(Int(ceil(bossWindow))) s")
+            enemyStatusLabel.fontColor = HUDPalette.cristal
+        } else if spec.bossTurnInterval > 0 {
+            let viraje = max(0, spec.bossTurnInterval - bossTimer)
+            if viraje <= CombatBalance.bossTurnWarningSeconds {
+                setText(enemyStatusLabel, "⚠ Se enrosca… ¡va a virar!")
+                enemyStatusLabel.fontColor = HUDPalette.cristal
+            } else if aviso {
+                setText(enemyStatusLabel, "¡AHÍ VIENE!")
+                enemyStatusLabel.fontColor = UIColor(red: 1.0, green: 0.55, blue: 0.45, alpha: 1)
+            } else {
+                setText(enemyStatusLabel, "Cristal · viraje en \(Int(ceil(viraje))) s")
+                enemyStatusLabel.fontColor = ink.withAlphaComponent(0.85)
+            }
+        } else if aviso {
+            setText(enemyStatusLabel, "¡AHÍ VIENE!\(extra)")
+            enemyStatusLabel.fontColor = UIColor(red: 1.0, green: 0.55, blue: 0.45, alpha: 1)
+        } else {
+            setText(enemyStatusLabel, "Ataca en \(Int(ceil(left))) s\(extra)")
+            enemyStatusLabel.fontColor = ink.withAlphaComponent(0.85)
         }
     }
 
@@ -442,11 +501,16 @@ extension GameScene {
 
     func startCombat(level: Int) {
         guard let spec = LevelSpec.spec(level), progress.canPlay(level) else { return }
+        partidaID += 1   // ninguna luz de la pelea anterior toca este HUD
+        clearHint()
         clearOverlay()
         mode = .combat(level)
         levelSpec = spec
         combat = CombatState(spec: spec)
         bossDirection = 1
+        shownCrystalStage = .intact
+        cracksNode.isHidden = true
+        syncShownCombat()
         setCombatLayout(true)
         setBackground(spec.backgroundImage)
         resetOrientation()
@@ -458,6 +522,13 @@ extension GameScene {
         enemyReactNode.position = .zero
         enemyPortrait.alpha = 1
         enemyPortrait.colorBlendFactor = 0
+        attackRingShown = -1
+        // Barras clavadas sin animación: el fantasma de daño de la pelea
+        // anterior no tiene por qué saludar en la intro de esta.
+        enemyHPPill.setFraction(1, animated: false)
+        playerHPPill.setFraction(1, animated: false)
+        shieldPill.setFraction(0, animated: false)
+        linePill.setClockFraction(0)
         hudNode.isHidden = false
         refreshHUDMode()
         placeHUD(animated: false)
@@ -505,8 +576,7 @@ extension GameScene {
             SoundEngine.shared.play("boss_turn", volume: 0.6)
             haptic(.rigid)
             pulsePortrait()
-            floatingText("El culebrón se enrosca…", at: boardCenter, size: 19,
-                         color: gemColor(4))
+            avisoDelJefe("El culebrón se enrosca…")
         }
 
         if spec.bossTurnInterval > 0 && bossTimer >= spec.bossTurnInterval {
@@ -516,8 +586,16 @@ extension GameScene {
         }
     }
 
+    /// Los avisos del jefe salen de SU tarjeta, no del centro del tablero:
+    /// con el tablero grande, un texto en el centro tapa justo las gemas
+    /// que estás mirando para decidir el giro.
+    func avisoDelJefe(_ texto: String, size fontSize: CGFloat = 18) {
+        floatingText(texto, at: scenePosition(of: enemyCard), size: fontSize,
+                     color: HUDPalette.cristal)
+    }
+
     func pulsePortrait() {
-        // Aviso pulsante que se acelera: se ve venir sin leer la barra.
+        // Aviso pulsante que se acelera: se ve venir sin leer el anillo.
         enemyReactNode.removeAction(forKey: "aviso")
         enemyReactNode.setScale(1)
         enemyReactNode.position = .zero
@@ -575,8 +653,9 @@ extension GameScene {
     /// eso es pelear con el sensor, no con el jefe. Así, el viraje es un
     /// susto con reloj visible: puedes jugar de lado unos segundos,
     /// contrarrestarlo con ↺ ↻ si quieres, o esperar la vuelta. Y las dos
-    /// cascadas (la del viraje y la de la vuelta) son Golpes de Gravedad:
-    /// el culebrón se puede pegar a sí mismo, que es lo divertido.
+    /// cascadas (la del viraje y la de la vuelta) son Golpes de Gravedad,
+    /// multiplicador de amatista incluido si lo tenías cargado: el
+    /// culebrón se puede pegar a sí mismo con tu propio x2.
     func startBossTurn() {
         bossTimer = 0
         bossTelegraphed = false
@@ -587,8 +666,8 @@ extension GameScene {
         SoundEngine.shared.play("boss_turn")
         haptic(.heavy)
         lungePortrait()
-        floatingText(direction > 0 ? "¡VIRA LA GRAVEDAD ↻!" : "¡VIRA LA GRAVEDAD ↺!",
-                     at: boardCenter, size: 26, color: gemColor(4))
+        avisoDelJefe(direction > 0 ? "¡VIRA LA GRAVEDAD ↻!" : "¡VIRA LA GRAVEDAD ↺!",
+                     size: 21)
         applyGravity(effectiveGravity)
     }
 
@@ -597,14 +676,14 @@ extension GameScene {
         bossOffset = 0
         SoundEngine.shared.play("boss_turn", volume: 0.7)
         haptic(.medium)
-        floatingText("La gravedad vuelve a su sitio", at: boardCenter, size: 18,
-                     color: gemColor(4))
+        avisoDelJefe("La gravedad vuelve a su sitio", size: 16)
         applyGravity(effectiveGravity)
     }
 
     func enemyAttack() {
         guard let spec = levelSpec, state == .playing, !busy else { return }
         busy = true
+        clearHint()
         attackTimer = 0
         attackTelegraphed = false
         lungePortrait()
@@ -615,7 +694,8 @@ extension GameScene {
             self.haptic(.heavy)
             self.shakeBoard()
             let hit = self.combat?.hurtPlayer(spec.attackDamage)
-            self.showPlayerDamage(hit, at: self.scenePosition(of: self.playerHPBG))
+            self.syncShownCombat()   // golpe directo: no hay luz que esperar
+            self.showPlayerDamage(hit, at: self.scenePosition(of: self.playerHPPill))
             self.updateHUD()
 
             if spec.rocksPerAttack > 0 {
@@ -674,59 +754,6 @@ extension GameScene {
         }
     }
 
-    // MARK: - Poderes (dos, simples)
-
-    /// Dorado: el Corazón. 42 que atraviesan el cristal, rompe todas las
-    /// rocas y suelta todas las raíces. Lo que la limpieza deje en match se
-    /// cobra normal: no es Golpe de Gravedad, que nadie viró nada.
-    func useHeartPower() {
-        guard state == .playing, !busy, inCombat,
-              let dealt = combat?.useHeart() else {
-            if inCombat { SoundEngine.shared.play("denied", volume: 0.6) }
-            return
-        }
-        busy = true
-        SoundEngine.shared.play("special")
-        SoundEngine.shared.play("hit")
-        haptic(.heavy)
-        let enemyPoint = scenePosition(of: enemyPortrait)
-        sparks(at: enemyPoint, count: 18)
-        floatingText("-\(dealt)", at: enemyPoint, size: 36, color: gold)
-        reactToHit(strength: 1.6)
-        shakeBoard(strength: 0.7)
-        for entry in board.breakAllRocks() {
-            sparks(at: cellCenter(entry.pos), count: 9)
-            nodesByID[entry.gem.id]?.removeFromParent()
-            nodesByID[entry.gem.id] = nil
-        }
-        board.releaseAllRoots()
-        refreshRootOverlays()
-        updateHUD()
-        let moved = board.settle(gravity)
-        glow(moved)
-        syncGemNodes(duration: 0.24, stagger: true, landing: true) { [weak self] in
-            guard let self = self else { return }
-            self.resolveMatches(chain: 1, cause: .power) { [weak self] _ in
-                self?.finishAction()
-            }
-        }
-    }
-
-    /// Violeta: Gravedad Cargada. +10 de escudo ya, y el próximo Golpe de
-    /// Gravedad que cobre algo pega doble. Girar sin cobrar no la gasta.
-    func useGravityPower() {
-        guard state == .playing, !busy, inCombat else { return }
-        guard combat?.useGravityPower() == true else {
-            SoundEngine.shared.play("denied", volume: 0.6)
-            return
-        }
-        SoundEngine.shared.play("special")
-        haptic(.medium)
-        floatingText("¡Gravedad cargada! Vira y pega x2", at: boardCenter,
-                     size: 19, color: gemColor(4))
-        updateHUD()
-    }
-
     // MARK: - Números flotantes
 
     func scenePosition(of node: SKNode) -> CGPoint {
@@ -759,57 +786,13 @@ extension GameScene {
         }
     }
 
-    func showCombatEffects(_ done: AppliedEffects, chain: Int,
-                           cause: ResolveCause, at center: CGPoint) {
-        let golpe = cause == .gravityTurn
-        if golpe {
-            gravityHitImpact(chain: chain)   // flash del suelo + sacudida + háptico
-        }
-        if golpe && chain == 1 {
-            SoundEngine.shared.play("special")
-            floatingText("¡GOLPE DE GRAVEDAD!", at: offsetPoint(boardCenter, up: 34),
-                         size: 25, color: gemColor(4))
-        }
-        if chain >= 2 {
-            floatingText("¡CADENA x\(chain)!", at: center,
-                         size: min(40, 26 + CGFloat(chain) * 3),
-                         color: chain >= 3 ? gemColor(4) : gold)
-        }
-        if done.damageDealt > 0 {
-            SoundEngine.shared.play("hit", volume: golpe ? 1.0 : 0.8)
-            reactToHit(strength: golpe ? 1.4 : 0.8 + CGFloat(chain - 1) * 0.25)
-            let p = scenePosition(of: enemyPortrait)
-            sparks(at: p, count: golpe ? 14 : 8)
-            floatingText("-\(done.damageDealt)", at: p, size: golpe ? 36 : 25,
-                         color: golpe ? gemColor(4)
-                             : UIColor(red: 0.97, green: 0.45, blue: 0.30, alpha: 1))
-        }
-        var lift: CGFloat = 26
-        let me = scenePosition(of: playerHPBG)
-        if done.shieldGained > 0 {
-            SoundEngine.shared.play("shield", volume: 0.7)
-            floatingText("🛡 +\(done.shieldGained)", at: offsetPoint(me, up: lift),
-                         size: 19, color: gemColor(1))
-            lift += 26
-        }
-        if done.healed > 0 {
-            SoundEngine.shared.play("heal", volume: 0.7)
-            floatingText("♥ +\(done.healed)", at: offsetPoint(me, up: lift),
-                         size: 19, color: gemColor(2))
-        }
-        var small: [String] = []
-        if done.heartChargeGained > 0 { small.append("corazón +\(done.heartChargeGained)") }
-        if done.gravityChargeGained > 0 { small.append("gravedad +\(done.gravityChargeGained)") }
-        if !small.isEmpty && chain < 2 {
-            floatingText(small.joined(separator: " · "), at: offsetPoint(center, up: -6),
-                         size: 15, color: ink)
-        }
-    }
-
     // MARK: - Fin del combate
 
     /// Victoria manda si todo cae a la vez: si la cascada que te dejó a
     /// cero también liberó al animal, lo liberaste. Amable a propósito.
+    /// Se mira solo al cerrar cascadas y Corazones, con toda la luz ya
+    /// impactada: nunca se libera a nadie con un proyectil a mitad de
+    /// camino ni se pierde con la barra enseñando otra cosa.
     @discardableResult
     func checkCombatEnd() -> Bool {
         guard inCombat, state == .playing, let c = combat, let spec = levelSpec
@@ -818,15 +801,20 @@ extension GameScene {
             state = .combatEnd
             busy = false
             pendingGravity = nil
+            clearHint()
             let isNew = progress.liberate(spec.number)
             UserDefaults.standard.set(Array(progress.liberated).sorted(),
                                       forKey: "borikenLiberados")
             SoundEngine.shared.play("victory")
             SoundEngine.shared.play("coqui", volume: 0.7)
             haptic(.heavy)
+            // El cristal se suelta entero: fragmentos por todo el medallón
+            // y el brillo poseído apagándose (refreshCrystal ya lo dejó a
+            // cero al llegar la vida a cero).
+            crystalShards(at: scenePosition(of: enemyPortrait), count: 20, fuerza: 1.7)
             sparks(at: scenePosition(of: enemyPortrait), count: 22)
             sparks(at: boardCenter, count: 16)
-            run(SKAction.sequence([SKAction.wait(forDuration: 0.80), SKAction.run { [weak self] in
+            run(SKAction.sequence([SKAction.wait(forDuration: 0.85), SKAction.run { [weak self] in
                 guard let self = self, self.state == .combatEnd else { return }
                 self.showCombatVictory(spec, newFragment: isNew)
             }]))
@@ -836,6 +824,7 @@ extension GameScene {
             state = .combatEnd
             busy = false
             pendingGravity = nil
+            clearHint()
             SoundEngine.shared.play("gameover")
             haptic(.heavy)
             shakeBoard()
