@@ -85,25 +85,31 @@ IPA sin firmar por GitHub Actions, igual que los otros juegos.
 
 ## Límites conocidos
 
-- **Sin compilar todavía:** no hay Mac en el entorno de desarrollo. La
-  lógica está probada en su espejo Python y el Swift revisado a mano, pero
-  el primer build de GitHub Actions es la primera compilación real. Si
-  falla, `ci-output/error-log.txt` trae el log.
+- **El run #1 compiló el Swift a la primera, pero sin assets:** el
+  workflow que quedó en la web decodifica `assets-b64/`, no
+  `AssetsBase64/`. Arreglado adaptando los assets a ese formato (ver
+  abajo), sin tocar el workflow. Si un build falla,
+  `ci-output/error-log.txt` trae el log.
 - **El sensor no está probado en aparato:** umbrales, histéresis y tiempos
   de confirmación son valores razonados, no medidos. Es exactamente lo
   que este prototipo viene a medir.
 - Sin RPG, sin música (solo efectos sintetizados), sin iPad, sin online.
 - El tablero es más pequeño de lo que podría en portrait porque necesita
   márgenes laterales para el HUD cuando la gravedad es de lado.
-- Los binarios van en `AssetsBase64/*.b64` (primera línea = ruta destino)
-  y el workflow los decodifica antes de compilar, igual que los otros
-  juegos. `tools/generate_assets.py` regenera arte y sonidos.
+- **Formato de assets que el workflow remoto realmente lee:
+  `assets-b64/<nombre>/chunk-000` con SOLO la ruta destino, y
+  `chunk-001`, `chunk-002`... con el base64 en trozos** (orden de
+  `sorted()`). `AssetsBase64/*.b64` (primera línea = ruta destino) queda
+  como fuente; `python3 tools/make_assets_b64.py` regenera `assets-b64/`
+  desde ahí. Si cambias arte o sonidos con `tools/generate_assets.py`,
+  corre después `make_assets_b64.py` o el build saldrá con los viejos.
 
 ## Build
 
-`workflow-build-ipa.yml.txt` es la copia inerte del workflow (la GitHub App
-no puede escribir en `.github/workflows/`): hay que crear
-`.github/workflows/build-ipa.yml` desde la web de GitHub con ese contenido
-exacto. El workflow decodifica assets, genera el proyecto con XcodeGen,
+`workflow-build-ipa.yml.txt` es la copia exacta e inerte del workflow que
+vive en el repo (la GitHub App no puede escribir en `.github/workflows/`;
+el remoto se creó desde la web y su paso de assets difiere del borrador
+original: manda el remoto, ver formato de assets arriba). El workflow
+decodifica `assets-b64/`, genera el proyecto con XcodeGen,
 compila sin firmar y deja en `ci-output/` el estado, el IPA en trozos
 base64 o el log de error.
