@@ -360,6 +360,15 @@ regla `slow_attacks`.
 - `python3 tools/balance_060.py 80 20261211`: re-corrido 2026-12-11,
   mismos números que el balance final (medio 48–79% Normal, bueno
   89–95%).
+- **Build #11 falló** (commit `c413af44`, log en `ci-output`):
+  `CombatLogic.swift` — `extra argument 'trick' in call` en 3 sitios
+  (Múcaro, Sapo, `hardSpec`). La lógica 0.6.0 declaró
+  `let trick: BossTrick = .none` con valor por defecto y el init por
+  miembros de Swift no admite pasar `trick:` en ese caso. Arreglo:
+  sin default (`let trick: BossTrick`) y `trick:` explícito en los 7
+  literales `LevelSpec` (`.none` en 1–3 y spawns, `.darkness` en 4,
+  `.mud` en 5, `hardTrick` en Hard). Reintentado como build #12 con
+  solo `CombatLogic.swift` + esta nota.
 
 ## Decisiones mías donde la tarea callaba (no de William)
 

@@ -303,7 +303,11 @@ struct LevelSpec {
     let bossTurnInterval: Double  // 0 = este animal no vira la gravedad
     let bossShield: Bool
     /// 0.6.0: truco del jefe (`.none` en Juey, Guabá y Culebrón).
-    let trick: BossTrick = .none
+    /// SIN valor por defecto: el init por miembros de Swift no admite
+    /// pasar `trick:` si la propiedad tiene default (el build #11 falló
+    /// con "extra argument 'trick' in call" en los 3 sitios que lo
+    /// pasan). Cada literal pone su `trick:` explícito.
+    let trick: BossTrick
     let difficulty: Difficulty
     let graceSeconds: Double   // gracia de línea tras girar, en esta dificultad
     /// 0.5.0, MENOS TEXTO: se acabaron los párrafos por criatura. Cada
@@ -329,6 +333,7 @@ struct LevelSpec {
             lineInterval: 4.5,
             bossTurnInterval: 0,
             bossShield: false,
+            trick: .none,
             difficulty: .normal,
             graceSeconds: CombatBalance.lineGraceSeconds,
             tutorial: ["Algo brilla bajo el agua."],
@@ -348,6 +353,7 @@ struct LevelSpec {
             lineInterval: 4.0,
             bossTurnInterval: 0,
             bossShield: false,
+            trick: .none,
             difficulty: .normal,
             graceSeconds: CombatBalance.lineGraceSeconds,
             tutorial: ["Las raíces se mueven solas."],
@@ -367,6 +373,7 @@ struct LevelSpec {
             lineInterval: 3.5,
             bossTurnInterval: 20.0,
             bossShield: true,
+            trick: .none,
             difficulty: .normal,
             graceSeconds: CombatBalance.lineGraceSeconds,
             tutorial: ["Algo respira dentro de la cueva."],
@@ -631,6 +638,7 @@ struct ShadowFight: Equatable {
             rocksPerAttack: 0, rootsPerAttack: 0,
             lineInterval: lineInterval,
             bossTurnInterval: 0, bossShield: false,
+            trick: .none,
             difficulty: hard ? .hard : .normal,
             graceSeconds: hard ? CombatBalance.hardLineGraceSeconds : CombatBalance.lineGraceSeconds,
             tutorial: ["Sombras en la oscuridad."],
