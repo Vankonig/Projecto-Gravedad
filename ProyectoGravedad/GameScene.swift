@@ -1139,9 +1139,9 @@ final class GameScene: SKScene {
                     let gx = CGFloat(gravity.dx), gy = CGFloat(gravity.dy)
                     let dur = travel
                     enElAire.append(SKAction.customAction(withDuration: dur) { n, t in
-                        let f = min(1, max(0, t / CGFloat(max(0.01, dur))))
-                        let suave = f * f * (3 - 2 * f)
-                        let alto = sin(f * .pi) * arco
+                        let f: CGFloat = min(1, max(0, t / CGFloat(max(0.01, dur))))
+                        let suave: CGFloat = f * f * (3 - 2 * f)
+                        let alto: CGFloat = sin(f * .pi) * arco
                         n.position = CGPoint(
                             x: desde.x + (target.x - desde.x) * suave - gx * alto,
                             y: desde.y + (target.y - desde.y) * suave - gy * alto)

@@ -446,13 +446,19 @@ extension GameScene {
                               y: (desde.y + hasta.y) / 2 + dx / distancia * desvio
                                   - CGFloat(gravity.dy) * 22)
         let dur = max(0.05, vuelo)
+        // Tipos explícitos y subexpresiones: sin esto, swiftc (Xcode 26.3)
+        // no logra type-checkear la clausura en tiempo razonable (CI 0.4.0).
+        let durF: CGFloat = CGFloat(dur)
         let viaja = SKAction.customAction(withDuration: dur) { nodo, t in
-            let f = min(1, max(0, t / CGFloat(dur)))
-            let e = f * f * (3 - 2 * f)
-            let u = 1 - e
-            nodo.position = CGPoint(
-                x: u * u * desde.x + 2 * u * e * control.x + e * e * hasta.x,
-                y: u * u * desde.y + 2 * u * e * control.y + e * e * hasta.y)
+            let f: CGFloat = min(1, max(0, t / durF))
+            let e: CGFloat = f * f * (3 - 2 * f)
+            let u: CGFloat = 1 - e
+            let a: CGFloat = u * u
+            let b: CGFloat = 2 * u * e
+            let c: CGFloat = e * e
+            let x: CGFloat = a * desde.x + b * control.x + c * hasta.x
+            let y: CGFloat = a * desde.y + b * control.y + c * hasta.y
+            nodo.position = CGPoint(x: x, y: y)
         }
         orbe.run(SKAction.sequence([
             SKAction.wait(forDuration: max(0, retraso)),
