@@ -139,6 +139,12 @@ final class HUDPill: SKNode {
     /// fantasma se compara contra esto y no contra la escala de mitad de
     /// una animación, así dos golpes seguidos no lo dejan corto.
     private(set) var fraction: CGFloat = 1
+    /// 0.7.2, MARCAS POR CUARTOS (solo la barra del enemigo): tres
+    /// rayitas en 25/50/75% del interior, para ver de un vistazo
+    /// cuándo el cristal pasa al siguiente cuarto y se agrieta más
+    /// (las etapas cracks1/2/3 ya cambiaban en esos umbrales; la
+    /// barra no los enseñaba). Vacío en las demás píldoras.
+    private var quarterMarks: [SKSpriteNode] = []
 
     init(fill: UIColor, ghost: UIColor) {
         relleno = SKSpriteNode(color: fill, size: CGSize(width: 10, height: 10))
@@ -204,6 +210,52 @@ final class HUDPill: SKNode {
         }
         brillo.size = CGSize(width: iw, height: ih * 0.44)
         brillo.position = CGPoint(x: -iw / 2, y: ih / 2)
+        layoutQuarterMarks()
+    }
+
+    /// Enciende (o apaga) las marcas de cuarto. Idempotente: se
+    /// puede llamar en cada refresco del HUD sin crear nodos de más.
+    func setQuarterMarks(_ show: Bool) {
+        if show, quarterMarks.isEmpty {
+            for _ in 0..<3 {
+                // Rayita clara con borde oscuro a los lados no: una
+                // sola, blanca al 90%, se lee sobre el rojo del
+                // relleno y sobre el hueco oscuro por igual. Encima
+                // del marco (3) y debajo del número (4).
+                let marca = SKSpriteNode(color: UIColor.white.withAlphaComponent(0.9),
+                                         size: CGSize(width: 2, height: 10))
+                marca.zPosition = 3.5
+                quarterMarks.append(marca)
+                addChild(marca)
+            }
+            layoutQuarterMarks()
+            refreshQuarterMarks()
+        } else if !show, !quarterMarks.isEmpty {
+            for marca in quarterMarks { marca.removeFromParent() }
+            quarterMarks = []
+        }
+    }
+
+    private func layoutQuarterMarks() {
+        guard !quarterMarks.isEmpty else { return }
+        let iw = max(4, pillSize.width - 4), ih = max(4, pillSize.height - 4)
+        for (i, marca) in quarterMarks.enumerated() {
+            // 25/50/75% del interior: el mismo interior que rellena
+            // la fracción, así la marca y el umbral coinciden.
+            marca.size = CGSize(width: 2, height: ih)
+            marca.position = CGPoint(x: -iw / 2 + iw * CGFloat(i + 1) / 4, y: 0)
+        }
+    }
+
+    /// El cuarto ya cruzado se apaga a oro tenue; los que quedan por
+    /// cruzar siguen blancos y visibles.
+    private func refreshQuarterMarks() {
+        for (i, marca) in quarterMarks.enumerated() {
+            let umbral = CGFloat(i + 1) / 4
+            marca.color = fraction <= umbral
+                ? HUDPalette.oro.withAlphaComponent(0.55)
+                : UIColor.white.withAlphaComponent(0.9)
+        }
     }
 
     static func clamp(_ f: CGFloat) -> CGFloat {
@@ -218,6 +270,7 @@ final class HUDPill: SKNode {
         let f = HUDPill.clamp(raw)
         let antes = fraction
         fraction = f
+        refreshQuarterMarks()
         guard animated else {
             relleno.removeAction(forKey: "barra")
             fantasma.removeAction(forKey: "fantasma")
@@ -247,6 +300,7 @@ final class HUDPill: SKNode {
     func setClockFraction(_ raw: CGFloat) {
         let f = HUDPill.clamp(raw)
         fraction = f
+        refreshQuarterMarks()
         relleno.xScale = f
         fantasma.xScale = f
     }

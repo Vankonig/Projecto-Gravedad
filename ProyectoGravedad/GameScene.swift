@@ -1963,7 +1963,28 @@ final class GameScene: SKScene {
         switch state {
         case .splash:
             showTitle()
-        case .title, .menu, .map, .intro, .paused, .gameOver, .combatEnd, .settings, .freeMode, .bestiary:
+        case .title:
+            // 0.7.2: en la intro, tocar en CUALQUIER parte lleva al
+            // menú, no solo el botón PRESS START. Si el toque cayó en
+            // el botón, se hunde como siempre; si no, entra directo.
+            // El candado se queda un instante puesto para que el
+            // segundo toque de un doble toque no caiga ya en el menú.
+            guard !menuTapEnCurso else { return }
+            menuTapEnCurso = true
+            if let hit = buttonHit(at: point) {
+                pressFeedback(hit.node) { [weak self] in
+                    guard let self = self else { return }
+                    self.menuTapEnCurso = false
+                    self.handleMenuButton(hit.name)
+                }
+            } else {
+                handleMenuButton("btnPressStart")
+                run(SKAction.sequence([
+                    SKAction.wait(forDuration: 0.35),
+                    SKAction.run { [weak self] in self?.menuTapEnCurso = false },
+                ]))
+            }
+        case .menu, .map, .intro, .paused, .gameOver, .combatEnd, .settings, .freeMode, .bestiary:
             // El botón se hunde y a los 50 ms actúa; el candado evita que
             // un doble toque rápido dispare dos pantallas.
             guard !menuTapEnCurso, let hit = buttonHit(at: point) else { return }

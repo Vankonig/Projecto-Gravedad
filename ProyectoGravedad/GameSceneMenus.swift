@@ -330,55 +330,37 @@ extension GameScene {
         setBoardVisible(false)
         SoundEngine.shared.startAmbience()
         SoundEngine.shared.play("coqui", volume: 0.45)   // un coquí, bajito
-        setBackground("intro-0.6")
-        // 0.7.1: la página de inicio NO lleva panel (ni marco): la
-        // isla, Caona, el título y PRESS START se ven completos sobre
-        // el arte. Overlay pelado, sin oscurecer.
+        // 0.7.2, INTRO NUEVA (William): intro-0.7.2.png es la mina
+        // oscura con las gemas flotando y el título BORIKÉN: El
+        // Corazón Roto YA PINTADO en el arte, a pantalla completa
+        // (aspect fill en `fitBackground`, recorte centrado en el
+        // asset: el título no se corta). La intro es SOLO esa imagen:
+        // sin panel, sin título en fuente ni sprite encima, sin fila
+        // de fragmentos ni piedritas, sin Kukú ni sombra flotando.
+        // Encima van solo dos cosas: PRESS START discreto en el
+        // tercio inferior, sobre las escaleras de la mina (la gema
+        // amatista pintada queda por encima del botón y el título
+        // pintado ni se toca), y la versión en una esquinita pequeña
+        // abajo. Tocar en cualquier parte de la intro lleva al menú
+        // (touchesBegan, estado .title), además del botón.
+        setBackground("intro-0.7.2")
         let node = makeOverlay(dim: 0.0)
         node.zRotation = 0
-        let top = playerH / 2 - topShift
-        let bot = playerH / 2 - botShift
 
-        // 0.6.0, INTRO NUEVA: intro-0.6.png viene SIN corazón ni
-        // fragmentos (Caona y Kukú mirando El Yunque). El título es el
-        // sprite titulo-boriken.png: el label de código de 54 pt se fue,
-        // porque los dos títulos a la vez se duplicaban.
-        // 0.7.1: tampoco van la fila de fragmentos ni el "Fragmentos
-        // X de 5" en la intro (William, captura de la 0.7.0); los
-        // fragmentos se siguen viendo en mapa, victoria y Bestiario.
-        let titulo = safeSprite("titulo-boriken", fallback: gold)
-        let tw: CGFloat = 330
-        titulo.size = CGSize(width: tw, height: tw * 490.0 / 1245.0)
-        titulo.position = CGPoint(x: 0, y: top - 150)
-        node.addChild(titulo)
-
-        let version = makeLabel("0.7.1 · 5 niveles · Vankonig Studios", size: 14,
-                                color: MenuStyle.titleColor, heavy: false)
-        version.position = CGPoint(x: 0, y: titulo.position.y - titulo.size.height / 2 - 26)
-        node.addChild(version)
-
-        let press = makeButton(name: "btnPressStart", text: "PRESS START", width: 248, height: 58, fontSize: 25)
-        press.position = CGPoint(x: 0, y: -70)
+        let press = makeButton(name: "btnPressStart", text: "PRESS START",
+                               width: 232, height: 52, fontSize: 23)
+        press.position = CGPoint(x: 0, y: -playerH * 0.345)
         press.run(SKAction.repeatForever(SKAction.sequence([
-            SKAction.fadeAlpha(to: 0.45, duration: 0.7),
+            SKAction.fadeAlpha(to: 0.55, duration: 0.7),
             SKAction.fadeAlpha(to: 1.0, duration: 0.7),
         ])))
         node.addChild(press)
 
-        let kuku = kukuSprite(size: 66)
-        kuku.position = CGPoint(x: -playerW / 2 + 62, y: -bot + 92)
-        node.addChild(kuku)
-        kuku.run(SKAction.repeatForever(SKAction.sequence([
-            SKAction.moveBy(x: 0, y: 10, duration: 0.5),
-            SKAction.moveBy(x: 0, y: -10, duration: 0.5),
-            SKAction.wait(forDuration: 1.6),
-        ])))
-
-        let sombra = safeSprite("quebrantador-sombra", fallback: UIColor.black)
-        sombra.size = CGSize(width: 52, height: 77)
-        sombra.alpha = 0.5
-        sombra.position = CGPoint(x: playerW / 2 - 54, y: -bot + 92)
-        node.addChild(sombra)
+        let version = makeLabel("0.7.2", size: 11,
+                                color: MenuStyle.titleColor, heavy: false)
+        version.alpha = 0.8
+        version.position = CGPoint(x: playerW / 2 - 32, y: -playerH / 2 + 24)
+        node.addChild(version)
     }
 
     // MARK: - Menú principal (0.7.0): 4 botones grandes + Desafío Diario aparte

@@ -468,6 +468,11 @@ extension GameScene {
         let vivas = c.shadowGroup?.aliveCount ?? 0
         enemyNameLabel.text = spec.enemy + (vivas > 1 ? " ×\(vivas)" : "")
         let enemigo = max(0, shownEnemyHP ?? c.enemyHP)
+        // 0.7.2: marcas en 75/50/25% de la barra del enemigo, los
+        // mismos umbrales en que el cristal se agrieta (cracks1/2/3
+        // vía `crystalStageFor`, sin tocar reglas ni números de HP:
+        // la fracción sale del HP mostrado / máximo, como siempre).
+        enemyHPPill.setQuarterMarks(true)
         enemyHPPill.setFraction(CGFloat(enemigo) / CGFloat(max(1, c.enemyMaxHP)))
         // 0.6.0, GRUPO DE SOMBRAS: una cifra por sombra viva, mismo
         // temporizador para todo el grupo ("34+33 / 67").

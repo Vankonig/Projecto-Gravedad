@@ -54,6 +54,24 @@ import Foundation
 // NOTAS-0.7.0.md). El sol es 25 perforante (William lo bajó de 45:
 // su valor es la limpieza, no el daño).
 //
+// 0.7.2, BATALLAS MÁS LARGAS (William: "una batalla dura muy poco",
+// pidió vida x4 "por lo menos"). El modelo (tools/balance_072.py, 80
+// partidas/celda, pareado) dice que x4 ciego rompe el juego: jefes
+// Normal el medio pasa de 245/400 a 20/400 y Hard el bueno de 204/400
+// a 2/400; ni 24 corazones ni escudo verde x3 lo rescatan. Desviación
+// mínima documentada en tools/INTEGRACION-072.md: jefes Normal/Hard
+// x1.2 (el mayor multiplicador uniforme con el medio ganando la
+// mayoría en Normal: 208/400; x1.25 ya da 198/400), sombras Normal x3
+// (medio 261/400), sombras Hard x2 sobre su HP 0.7.1 (= x4 del base
+// 0.7.1; bueno 297/400) y Caos re-escalado con el modelo a HP que el
+// bueno gana ~1 de cada 3 (los 1500-2400 de la 0.7.1 eran 1/400).
+// Caos queda por encima de Hard en dificultad EFECTIVA (líneas,
+// ataques, trucos y gracia más rápidos; el bueno gana menos en Caos
+// que en Hard en cada jefe), aunque su HP nominal es menor que el de
+// Hard: con líneas de 2.0 s, un HP nominal mayor que Hard sería el
+// muro de la 0.7.0 otra vez. La perilla sigue siendo el HP, nunca la
+// línea. Barra por cuartos: `EnemyHPBar` / `CombatState.enemyHPBar`.
+//
 // LA HISTORIA, LO MÍNIMO Y SIN APRESURAR (regla de William): el corazón de
 // cuarzo de la isla se partió y los fragmentos tienen a los animales
 // poseídos. No se mata a nadie: ganar un nivel es LIBERAR al animal y
@@ -276,6 +294,64 @@ func crystalStageFor(enemyHP: Int, maxHP: Int) -> CrystalStage {
     return .shattering
 }
 
+/// 0.7.2, BARRA DE HP POR CUARTOS (contrato para la escena; ver
+/// tools/INTEGRACION-072.md). Con los HP largos de la 0.7.2 la barra
+/// necesita decir en qué cuarto va la pelea sin que la escena recalcule
+/// bordes: la lógica entrega fracción, cuartos y etapa ya cerrados.
+/// Todo entero salvo `fraction` (solo para dibujar el relleno):
+///   - `fraction`: 0.0...1.0, HP/maxHP recortado (relleno continuo).
+///   - `permille`: la misma fracción en milésimas enteras (0...1000),
+///     para pruebas y textos sin flotantes.
+///   - `quartersRemaining`: segmentos llenos 0...4. Un cuarto se pierde
+///     EN el borde exacto, igual que la grieta: >75% = 4, 51-75% = 3,
+///     26-50% = 2, 1-25% = 1, 0 = 0. Así cuartos y `stage` nunca se
+///     contradicen (4=intact, 3=cracked, 2=fractured, 1=shattering,
+///     0=liberated).
+///   - `quartersLost`: 4 - quartersRemaining (cuántas grietas van).
+///   - `quarterMarksHP`: HP en el que cae cada cuarto, [75%, 50%, 25%]
+///     del máximo con división entera (el mayor HP que ya está en el
+///     cuarto siguiente). Las marcas visuales van siempre en las
+///     fracciones 0.75/0.50/0.25 de la barra, no en estos HP.
+/// Caso degenerado (maxHP <= 0, nunca en el juego: todo HP es > 0):
+/// fracción 0 y 0 cuartos si hp <= 0; si hp > 0, etapa intacta como en
+/// `crystalStageFor` y 4 cuartos.
+struct EnemyHPBar: Equatable {
+    let hp: Int
+    let maxHP: Int
+    let fraction: Double
+    let permille: Int
+    let quartersRemaining: Int
+    var quartersLost: Int { 4 - quartersRemaining }
+    let quarterMarksHP: [Int]
+    let stage: CrystalStage
+}
+
+func enemyHPBarFor(hp: Int, maxHP: Int) -> EnemyHPBar {
+    let stage = crystalStageFor(enemyHP: hp, maxHP: maxHP)
+    guard maxHP > 0 else {
+        let alive = hp > 0
+        return EnemyHPBar(hp: hp, maxHP: maxHP, fraction: alive ? 1 : 0,
+                          permille: alive ? 1000 : 0,
+                          quartersRemaining: alive ? 4 : 0,
+                          quarterMarksHP: [0, 0, 0], stage: stage)
+    }
+    let clamped = max(0, min(maxHP, hp))
+    // Cuartos con la misma comparación entera que la grieta.
+    let quarters: Int
+    if clamped <= 0 { quarters = 0 }
+    else if clamped * 100 > maxHP * 75 { quarters = 4 }
+    else if clamped * 100 > maxHP * 50 { quarters = 3 }
+    else if clamped * 100 > maxHP * 25 { quarters = 2 }
+    else { quarters = 1 }
+    return EnemyHPBar(
+        hp: hp, maxHP: maxHP,
+        fraction: Double(clamped) / Double(maxHP),
+        permille: clamped * 1000 / maxHP,
+        quartersRemaining: quarters,
+        quarterMarksHP: [maxHP * 75 / 100, maxHP * 50 / 100, maxHP * 25 / 100],
+        stage: stage)
+}
+
 // MARK: - Niveles
 //
 // De dónde salen los HP: tools/balance_040.py, que juega el tablero de
@@ -362,7 +438,7 @@ struct LevelSpec {
             enemy: "Juey Enredado",
             enemyImage: "enemy1",
             backgroundImage: "bg_n1",
-            enemyHP: 200,
+            enemyHP: 240,
             attackInterval: 12.0,
             attackDamage: 1,
             rocksPerAttack: 2,
@@ -382,7 +458,7 @@ struct LevelSpec {
             enemy: "Guabá de las Raíces",
             enemyImage: "enemy2",
             backgroundImage: "bg_n2",
-            enemyHP: 270,
+            enemyHP: 325,
             attackInterval: 11.0,
             attackDamage: 1,
             rocksPerAttack: 0,
@@ -402,7 +478,7 @@ struct LevelSpec {
             enemy: "El Culebrón",
             enemyImage: "enemy3",
             backgroundImage: "bg_n3",
-            enemyHP: 340,
+            enemyHP: 410,
             attackInterval: 11.0,
             attackDamage: 1,
             rocksPerAttack: 0,
@@ -422,7 +498,7 @@ struct LevelSpec {
             enemy: "Múcaro",
             enemyImage: "enemy4",
             backgroundImage: "bg_n4",
-            enemyHP: 330,
+            enemyHP: 395,
             attackInterval: 10.0,
             attackDamage: 1,
             rocksPerAttack: 0,
@@ -442,7 +518,7 @@ struct LevelSpec {
             enemy: "Sapo Concho",
             enemyImage: "enemy5",
             backgroundImage: "bg_n5",
-            enemyHP: 260,
+            enemyHP: 310,
             attackInterval: 10.0,
             attackDamage: 1,
             rocksPerAttack: 0,
@@ -467,6 +543,7 @@ struct LevelSpec {
     /// ataques más frecuentes y fuertes, más rocas/raíces, virajes del
     /// culebrón cada 15 s en vez de 20, y gracia tras giro de 2.5 s.
     /// Se desbloquea SOLO al completar ese nivel en Normal.
+    /// 0.7.2: HP Hard x1.2 sobre la 0.7.1 (600/505/625/480/420).
     /// 0.6.0: Hard de los 5 jefes. El ataque sigue siendo 1 corazón
     /// (Hard ataca MÁS SEGUIDO, no más fuerte); las líneas bajan 1 s en
     /// los tres primeros, 0.5 s en el Múcaro (3.5 -> 3.0) y 1 s en el
@@ -489,7 +566,7 @@ struct LevelSpec {
         return LevelSpec(
             number: base.number, place: base.place, enemy: base.enemy,
             enemyImage: base.enemyImage, backgroundImage: base.backgroundImage,
-            enemyHP: [1: 500, 2: 420, 3: 520, 4: 400, 5: 350][number] ?? base.enemyHP,
+            enemyHP: [1: 600, 2: 505, 3: 625, 4: 480, 5: 420][number] ?? base.enemyHP,
             attackInterval: base.attackInterval - 1.5,
             attackDamage: 1,
             rocksPerAttack: base.rocksPerAttack + 1,
@@ -506,13 +583,20 @@ struct LevelSpec {
     /// CAOS (0.7.0): tercera dificultad por jefe, por encima de Hard.
     /// Se desbloquea SOLO al completar ESE jefe en Hard. Mismo fragmento,
     /// misma línea de misterio, mismas reglas de gravedad. Números:
-    /// HP 1500/1800/2000/2200/2400; líneas 2.5/2.0/2.0/2.0/2.0 s;
-    /// ataques 2.5 s antes que en Normal (9.5/8.5/8.5/7.5/7.5 s, todos
-    /// más rápidos que su Hard); trucos cada 10-12 s (oscuridad 10 s,
-    /// lodo 10 s, viraje del culebrón 12 s); gracia tras giro 2.0 s.
-    /// Rocas/raíces por ataque = los de Hard (la presión es la velocidad
-    /// y el HP, no más rocas). Modelo en tools/balance_070.py: Caos es
-    /// para el bueno, y aun así duro (ver NOTAS-0.7.0.md, números honestos).
+    /// líneas 2.5/2.0/2.0/2.0/2.0 s; ataques 2.5 s antes que en Normal
+    /// (9.5/8.5/8.5/7.5/7.5 s, todos más rápidos que su Hard); trucos
+    /// cada 10-12 s (oscuridad 10 s, lodo 10 s, viraje del culebrón
+    /// 12 s); gracia tras giro 2.0 s. Rocas/raíces por ataque = los de
+    /// Hard (la presión es la velocidad, no más rocas).
+    /// 0.7.2, HP CAOS RE-ESCALADO CON EL MODELO: 400/375/450/400/325.
+    /// Los 1500/1800/2000/2200/2400 de la 0.7.1 eran un muro (bueno
+    /// 1/400, ver NOTAS-0.7.0.md); con líneas de 2.0 s el bueno muere
+    /// en ~30 s y no hay daño que mate 1500+ HP en ese tiempo. El HP
+    /// nominal Caos queda por debajo del de Hard pero por encima del
+    /// de Normal, y la dificultad EFECTIVA queda por encima de Hard:
+    /// en tools/balance_072.py el bueno gana menos en Caos que en
+    /// Hard en los 5 jefes (~32% contra ~41% en total). No subir el HP
+    /// Caos sin correr el modelo: la perilla es el HP, nunca la línea.
     static func chaosSpec(_ number: Int) -> LevelSpec? {
         guard let base = spec(number) else { return nil }
         let chaosTrick: BossTrick
@@ -525,7 +609,7 @@ struct LevelSpec {
         return LevelSpec(
             number: base.number, place: base.place, enemy: base.enemy,
             enemyImage: base.enemyImage, backgroundImage: base.backgroundImage,
-            enemyHP: [1: 1500, 2: 1800, 3: 2000, 4: 2200, 5: 2400][number] ?? base.enemyHP,
+            enemyHP: [1: 400, 2: 375, 3: 450, 4: 400, 5: 325][number] ?? base.enemyHP,
             attackInterval: base.attackInterval - 2.5,
             attackDamage: 1,
             rocksPerAttack: hard?.rocksPerAttack ?? base.rocksPerAttack,
@@ -671,10 +755,14 @@ enum AdventureLoop {
 }
 
 /// Una pelea contra Sombras del Quebrantador (negras/violetas, sin truco).
-/// HP Normal por tramo: 60/80/100/100/100 (el tope es 100: los tramos 4 y
-/// 5 aprietan por la LÍNEA, no por más vida); Hard x2. La línea baja de
-/// 4.5 s a 3.5 s por tramo; en Hard, 0.5 s menos. Pelea pensada para
-/// 30-45 s (ver tools/balance_060.py).
+/// 0.7.2, HP TOTAL por tramo y dificultad (tablas explícitas, ya no un
+/// multiplicador sobre el base): Normal 180/240/300/300/300 (x3 sobre
+/// la 0.7.1), Hard 240/320/400/400/400 (x2 sobre el Hard 0.7.1, = x4
+/// del base 0.7.1), Caos 240/300/360/360/360. Caos aprieta por línea
+/// (2.5 s), ataque (9.0 s) y grupo (3-4), no por HP nominal: en el
+/// modelo el bueno gana menos en Caos que en Hard en cada tramo
+/// (tools/balance_072.py). La línea Normal baja de 4.5 s a 3.5 s por
+/// tramo; en Hard, 0.5 s menos.
 struct ShadowFight: Equatable {
     let node: Int
     let segment: Int
@@ -692,7 +780,11 @@ struct ShadowFight: Equatable {
 
     var totalHP: Int { hpPerShadow.reduce(0, +) }
 
-    static let hpBySegment = [60, 80, 100, 100, 100]
+    /// HP total Normal por tramo (0.7.2). `hpBySegment` se queda como
+    /// nombre del Normal para no romper lectores viejos.
+    static let hpBySegment = [180, 240, 300, 300, 300]
+    static let hpHardBySegment = [240, 320, 400, 400, 400]
+    static let hpChaosBySegment = [240, 300, 360, 360, 360]
     static let lineBySegment = [4.5, 4.25, 4.0, 3.75, 3.5]
 
     /// Reparte el HP total entre las sombras, lo más parejo posible: el
@@ -730,14 +822,14 @@ struct ShadowFight: Equatable {
         forNode(node, difficulty: hard ? .hard : .normal, groupSize: groupSize)
     }
 
-    /// 0.7.0, CAOS: HP total x3 de Normal (180/240/300/300/300), línea
-    /// 2.5 s en todos los tramos, ataque 1 corazón cada 9.0 s, grupos
-    /// de 3-4 sombras. Hard sigue x2 / línea −0.5 s / ataque 10.5 s.
+    /// HP total de las tablas por dificultad (0.7.2, ver arriba).
+    /// Caos: línea 2.5 s en todos los tramos, ataque 1 corazón cada
+    /// 9.0 s, grupos de 3-4 sombras. Hard: línea −0.5 s, ataque 10.5 s.
     static func forNode(_ node: Int, difficulty: Difficulty, groupSize: Int) -> ShadowFight {
         let seg = AdventureLoop.segment(node)
         let hard = difficulty == .hard
         let chaos = difficulty == .chaos
-        let total = hpBySegment[seg] * (chaos ? 3 : hard ? 2 : 1)
+        let total = (chaos ? hpChaosBySegment : hard ? hpHardBySegment : hpBySegment)[seg]
         let size = max(1, min(chaos ? 4 : hard ? 3 : 2, groupSize))
         let line = chaos ? 2.5 : lineBySegment[seg] - (hard ? 0.5 : 0)
         return ShadowFight(node: node, segment: seg, hard: hard, chaos: chaos,
@@ -760,7 +852,7 @@ struct ShadowFight: Equatable {
             bossTurnInterval: 0, bossShield: false,
             trick: .none,
             difficulty: difficulty,
-            graceSeconds: hard ? CombatBalance.hardLineGraceSeconds : CombatBalance.lineGraceSeconds,
+            graceSeconds: chaos ? CombatBalance.chaosLineGraceSeconds : hard ? CombatBalance.hardLineGraceSeconds : CombatBalance.lineGraceSeconds,
             tutorial: ["Sombras en la oscuridad."],
             freedLine: groupSize > 1
                 ? "Las sombras se deshacen en luz, libres."
@@ -1015,6 +1107,13 @@ struct CombatState {
     }
     var crystalStage: CrystalStage {
         crystalStageFor(enemyHP: enemyHP, maxHP: enemyMaxHP)
+    }
+    /// 0.7.2: barra por cuartos lista para dibujar (fracción, cuartos
+    /// 0...4 y etapa de grieta en un solo valor; ver `EnemyHPBar` y
+    /// tools/INTEGRACION-072.md). En sombras es el total del grupo;
+    /// el reparto por sombra sigue en `shadowGroup.hp`.
+    var enemyHPBar: EnemyHPBar {
+        enemyHPBarFor(hp: enemyHP, maxHP: enemyMaxHP)
     }
 
     @discardableResult
