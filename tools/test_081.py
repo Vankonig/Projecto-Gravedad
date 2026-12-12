@@ -160,33 +160,35 @@ check("flechas Bestiario: medallón 56, hit 64x64, volver 128x50 a 17pt",
        M.BestiaryArrowStyle.BACK_WIDTH,
        M.BestiaryArrowStyle.BACK_FONT_SIZE) == (56, 64, 128, 17))
 
-# --- 4. Splash Kukú ---------------------------------------------------------
-section("4. Splash Kukú: brinca, piedra, mira a cámara, co-quí x2 audible")
-check("sin corazón cayendo: SplashHeart fuera de lógica y espejo",
+# --- 4. Splash sol dorado (0.8.2 supersede al splash Kukú) ------------------
+section("4. Splash sol dorado: brillo que cruza, sin Kukú ni co-quí")
+check("sin corazón cayendo ni Kukú en el splash: SplashHeart/SplashKuku fuera",
       "enum SplashHeart" not in combat_swift
-      and not hasattr(C, "SplashHeart"))
-check("co-quí x2 sincronizado: aterriza 0.85, segundo 1.80, total 2.85",
-      C.SplashKuku.KUKU_CALL_SECONDS == [0.85, 1.80]
-      and C.SplashKuku.JUMP_DELAY_SECONDS
-      + C.SplashKuku.JUMP_DURATION_SECONDS == 0.85
-      and C.SplashKuku.TOTAL_SECONDS == 2.85)
+      and "enum SplashKuku" not in combat_swift
+      and not hasattr(C, "SplashHeart") and not hasattr(C, "SplashKuku"))
+check("brillo una pasada: 0.45 + 1.10 = 1.55, total 2.70, saltable",
+      C.SplashSol.SHINE_START_SECONDS == 0.45
+      and C.SplashSol.SHINE_DURATION_SECONDS == 1.10
+      and abs(C.SplashSol.SHINE_START_SECONDS
+              + C.SplashSol.SHINE_DURATION_SECONDS - 1.55) < 1e-9
+      and C.SplashSol.TOTAL_SECONDS == 2.70
+      and C.SplashSol.SKIPPABLE_BY_TAP)
 for w, h in [(390, 844), (375, 667), (430, 932)]:
-    lay = C.SplashKuku.layout(w, h)
-    check(f"{w}x{h}: pies en la piedra ({lay['feet_x']:.0f},"
-          f"{lay['feet_y']:.0f}), Kukú dentro de pantalla",
-          abs(lay["feet_x"]) < 0.01 and -h / 2 < lay["feet_y"] < h / 2
-          and lay["feet_y"] + lay["land_height"] < h / 2
-          and lay["jump_width"] <= w)
+    lay = C.SplashSol.layout(w, h)
+    check(f"{w}x{h}: banda cruza de {lay['shine_from_x']:.0f} a "
+          f"{lay['shine_to_x']:.0f}, disco r={lay['sun_disc_radius']:.0f}",
+          lay["shine_from_x"] < -w / 2 and lay["shine_to_x"] > w / 2
+          and lay["sun_center_x"] - lay["sun_disc_radius"] > -w / 2
+          and lay["sun_center_x"] + lay["sun_disc_radius"] < w / 2)
 wav = SWIFT / "Sounds" / "coqui.wav"
 with wave.open(str(wav)) as wf:
     dur = wf.getnframes() / wf.getframerate()
-check(f"coqui.wav existe ({dur:.2f}s); 2 toques a 0.95s no se pisan",
-      wav.exists() and dur == 1.5
-      and abs(C.SplashKuku.KUKU_CALL_SECONDS[1]
-              - C.SplashKuku.KUKU_CALL_SECONDS[0] - 0.95) < 1e-9)
-check("splash sol guardado en concepts/ y NO usado en lógica",
-      (ROOT / "concepts" / "0.8.1" / "splash-sol-guardado.webp").exists()
-      and "splash-sol" not in combat_swift)
+check(f"coqui.wav sigue en el juego ({dur:.2f}s), fuera del splash",
+      wav.exists() and dur == 1.5 and "kukuCallSeconds" not in combat_swift)
+check("splash sol escogido e instalado como splash-sol",
+      (ROOT / "concepts" / "0.8.2" / "splash-sol-escogido.webp").exists()
+      and C.SplashSol.BACKGROUND_ASSET == "splash-sol"
+      and '"splash-sol"' in combat_swift)
 
 # --- 5. Hundimiento + sonido piedra ----------------------------------------
 section("5. Botones se hunden un poquito + sonidito de piedra")
@@ -202,7 +204,7 @@ check("sonido button-stone a 0.55, mismo recurso que ButtonStoneSound",
       and (SWIFT / "Sounds" / "button-stone.wav").exists())
 
 # --- 6. Localización 0.8.1 ---------------------------------------------------
-section("6. Localización: 185 claves, fuera las del menú principal viejo")
+section("6. Localización: 180 claves (0.8.2), fuera menú viejo y borrado normal")
 enum_block = loc_swift[loc_swift.index("enum L10nKey"):
                        loc_swift.index("enum L10n {")]
 enum_keys = []
@@ -214,13 +216,15 @@ table = {}
 for m in re.finditer(r'\.(\w+): \("((?:[^"\\]|\\.)*)", "((?:[^"\\]|\\.)*)"\)',
                      loc_swift):
     table[m.group(1)] = (m.group(2), m.group(3))
-check("185 claves enum = tabla, sin duplicados",
-      len(enum_keys) == len(table) == 184
+check("180 claves enum = tabla, sin duplicados",
+      len(enum_keys) == len(table) == 180
       and sorted(enum_keys) == sorted(table))
 fuera = ["kukuCall", "dailyCard", "dailyLockedSuffix", "dailyRuleRapid",
          "dailyRuleDoubleGravity", "dailyRuleSlowAttacks", "caonaRole",
-         "menuHint", "splashStudios"]
-check(f"9 claves fuera: {', '.join(fuera)}",
+         "menuHint", "splashStudios",
+         "deleteProgress", "deleteProgressConfirm", "deleteProgressNote",
+         "developerWipeNote"]
+check(f"13 claves fuera (9 de 0.8.1 + 4 de 0.8.2): {', '.join(fuera)}",
       not any(k in table for k in fuera))
 check("sin «Turn the phone: gravity obeys» ni su ES en la tabla",
       not any("gravity obeys" in en or "gravedad obedece" in es
@@ -242,16 +246,16 @@ check(f"claves sin uso en escena solo documentadas: {sin_uso}",
       f"sin uso: {sin_uso}")
 
 # --- 7. Versión, progreso e idioma conservados, HP intactos ----------------
-section("7. Versión 0.8.1/13, sin reseteo nuevo, HP 0.7.2 intactos")
+section("7. Versión 0.8.2/14, sin reseteo nuevo, HP 0.7.2 intactos")
 yml = (ROOT / "project.yml").read_text()
-check("project.yml: 0.8.1 / build 13, bundle intacto",
-      'MARKETING_VERSION: "0.8.1"' in yml
-      and 'CURRENT_PROJECT_VERSION: "13"' in yml
+check("project.yml: 0.8.2 / build 14, bundle intacto",
+      'MARKETING_VERSION: "0.8.2"' in yml
+      and 'CURRENT_PROJECT_VERSION: "14"' in yml
       and "PRODUCT_BUNDLE_IDENTIFIER: com.vankonig.proyectogravedad" in yml)
 store = {C.GameKeys.RESET_080: True, C.GameKeys.LANGUAGE: "en",
          C.GameKeys.NODES: [1, 2, 3], "record": 777}
 antes = dict(store)
-check("0.8.1 no resetea: progreso e idioma de la 0.8.0 se conservan",
+check("0.8.2 no resetea: progreso e idioma se conservan",
       C.Reset080.apply_if_needed(store) is False and store == antes
       and C.LanguageStore.current(store) == "en")
 check("HP jefes/sombras 0.7.2 intactos",

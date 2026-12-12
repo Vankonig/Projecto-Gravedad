@@ -165,9 +165,10 @@ print("Checks, splash, marcos, Caona, sonido")
 check("CheckStyle: verde / caos verde-filo-violeta / vacío",
       '"check-caos"' in logic and '"check-verde"' in logic
       and "CheckStyle.assetName" in menus)
-check("splash 0.8.1 con SplashKuku (brinca, piedra, co-quí x2 audible)",
-      "SplashKuku.layout" in menus and "kukuCallSeconds" in menus
-      and "SplashHeart" not in menus and '"coqui"' in menus)
+check("splash 0.8.2 sol dorado con SplashSol (brillo que cruza, sin Kukú)",
+      "SplashSol.layout" in menus and "shineStartSeconds" in menus
+      and "SplashKuku" not in menus and "splash-sol" in menus,
+      "escena pendiente: showSplash sigue con SplashKuku (INTEGRACION-082)")
 check("marcos elementales x5 enganchados (mapa/Bestiario/combate/victoria)",
       all(m in menus for m in ["marco-juey", "marco-guaba",
                                "marco-culebron", "marco-mucaro", "marco-sapo"])
@@ -188,10 +189,10 @@ check("sonido piedra en botones de menú, sin click en menús",
 
 print("Proyecto y balance de llaves")
 yml = (ROOT / "project.yml").read_text()
-check("bundle y versión 0.8.1 build 13",
+check("bundle y versión 0.8.2 build 14",
       "com.vankonig.proyectogravedad" in yml
-      and 'MARKETING_VERSION: "0.8.1"' in yml
-      and 'CURRENT_PROJECT_VERSION: "13"' in yml)
+      and 'MARKETING_VERSION: "0.8.2"' in yml
+      and 'CURRENT_PROJECT_VERSION: "14"' in yml)
 for nombre in ["GameScene.swift", "GameSceneMenus.swift",
                "GameSceneCombat.swift", "GameSceneEffects.swift",
                "MenuStyle.swift"]:

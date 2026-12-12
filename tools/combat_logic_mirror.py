@@ -1206,7 +1206,8 @@ class GameKeys:
     DEVELOPER_UNLOCKED = "borikenDevUnlocked"
     LANGUAGE = "borikenIdioma"      # 0.8.0: idioma elegido (es/en)
     RESET_080 = "borikenReseteo080"  # 0.8.0: marca del reseteo único
-    # Borrado normal: progreso (9 claves), sin récord de Mina ni ajustes.
+    # Progreso (9 claves). 0.8.2: ya no hay borrado normal en Ajustes;
+    # la lista se conserva porque Reset080 la usa de base.
     NORMAL_WIPE_KEYS = [LIBERATED, HARD_LIBERATED, CHAOS_LIBERATED,
                         LEGACY_STARS, DAILY,
                         NODES, NODES_HARD, NODES_CHAOS, SHADOWS]
@@ -1254,8 +1255,10 @@ class DeveloperLock:
 
 
 class DeveloperWipe:
-    CONFIRMATION_TEXT = ("¿Seguro? Se borra todo: niveles, fragmentos, "
-                         "Bestiario y récord de Mina Libre")
+    # 0.8.2: único borrado, confirmación doble corta dentro del botón,
+    # sin nota inferior en Ajustes.
+    CONFIRMATION_TEXT = "¿Seguro? Toca otra vez"
+    CONFIRMATION_TEXT_EN = "Sure? Tap again"
     KEYS_TO_DELETE = GameKeys.ALL_KEYS
 
     @staticmethod
@@ -1344,34 +1347,57 @@ class CheckStyle:
         return GameProgress.check_color_name(difficulty)
 
 
-class SplashKuku:
-    """0.8.1: Kukú brinca en arco, cae en la piedra del fondo
-    `splash-fondo`, se sienta mirando a cámara y dice «co-quí» x2
-    audible (coqui.wav), sin texto escrito y sin corazón cayendo.
-    Espeja CombatLogic.SplashKuku (arte concepts/0.8.1)."""
-    ANCHOR_X_FRACTION = 0.500
-    ANCHOR_Y_FROM_TOP_FRACTION = 0.639
-    JUMP_WIDTH_FRACTION_OF_PLAYER_W = 0.60
-    LAND_WIDTH_FRACTION_OF_PLAYER_W = 0.48
-    JUMP_HEIGHT_OVER_WIDTH = 639.0 / 880.0
-    LAND_HEIGHT_OVER_WIDTH = 717.0 / 880.0
-    JUMP_DELAY_SECONDS = 0.15
-    JUMP_DURATION_SECONDS = 0.70
-    KUKU_CALL_SECONDS = [0.85, 1.80]
-    TOTAL_SECONDS = 2.85
+class SplashSol:
+    """0.8.2: splash del sol dorado con una pasada de brillo que lo
+    cruza de izquierda a derecha. Fuera Kukú del splash (sigue en el
+    juego) y sin co-quí en el splash. Saltable tocando, total 2.70 s.
+    Espeja CombatLogic.SplashSol."""
+    TOTAL_SECONDS = 2.70
+    SKIPPABLE_BY_TAP = True
+    FADE_IN_SECONDS = 0.25
+    FADE_OUT_START_SECONDS = 2.35
+    FADE_OUT_SECONDS = 0.35
+    SHINE_START_SECONDS = 0.45
+    SHINE_DURATION_SECONDS = 1.10
+    SHINE_FROM_X_FRACTION = -0.15
+    SHINE_TO_X_FRACTION = 1.15
+    SHINE_WIDTH_FRACTION = 0.22
+    SHINE_ANGLE_DEGREES = -18.0
+    SHINE_PEAK_ALPHA = 0.55
+    BACKGROUND_ASSET = "splash-sol"
+    SUN_CENTER_X_FRACTION = 0.503
+    SUN_CENTER_Y_FROM_TOP_FRACTION = 0.430
+    SUN_DISC_RADIUS_FRACTION_OF_WIDTH = 0.178
+    SUN_FULL_RADIUS_FRACTION_OF_WIDTH = 0.336
+
+    @property
+    def shine_end_seconds(self):
+        return self.SHINE_START_SECONDS + self.SHINE_DURATION_SECONDS
 
     @staticmethod
     def layout(player_w: float, player_h: float) -> dict:
-        jw = SplashKuku.JUMP_WIDTH_FRACTION_OF_PLAYER_W * player_w
-        lw = SplashKuku.LAND_WIDTH_FRACTION_OF_PLAYER_W * player_w
         return {
-            "jump_width": jw,
-            "jump_height": jw * SplashKuku.JUMP_HEIGHT_OVER_WIDTH,
-            "land_width": lw,
-            "land_height": lw * SplashKuku.LAND_HEIGHT_OVER_WIDTH,
-            "feet_x": (SplashKuku.ANCHOR_X_FRACTION - 0.5) * player_w,
-            "feet_y": (0.5 - SplashKuku.ANCHOR_Y_FROM_TOP_FRACTION) * player_h,
+            "shine_from_x": (SplashSol.SHINE_FROM_X_FRACTION - 0.5) * player_w,
+            "shine_to_x": (SplashSol.SHINE_TO_X_FRACTION - 0.5) * player_w,
+            "shine_width": SplashSol.SHINE_WIDTH_FRACTION * player_w,
+            "sun_center_x": (SplashSol.SUN_CENTER_X_FRACTION - 0.5) * player_w,
+            "sun_center_y": ((0.5 - SplashSol.SUN_CENTER_Y_FROM_TOP_FRACTION)
+                             * player_h),
+            "sun_disc_radius": (SplashSol.SUN_DISC_RADIUS_FRACTION_OF_WIDTH
+                                * player_w),
+            "sun_full_radius": (SplashSol.SUN_FULL_RADIUS_FRACTION_OF_WIDTH
+                                * player_w),
         }
+
+    @staticmethod
+    def shine_progress(at_seconds: float) -> float:
+        end = SplashSol.SHINE_START_SECONDS + SplashSol.SHINE_DURATION_SECONDS
+        if at_seconds <= SplashSol.SHINE_START_SECONDS:
+            return 0.0
+        if at_seconds >= end:
+            return 1.0
+        return ((at_seconds - SplashSol.SHINE_START_SECONDS)
+                / SplashSol.SHINE_DURATION_SECONDS)
 
 
 class ButtonStoneSound:

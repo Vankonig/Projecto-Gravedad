@@ -1,6 +1,6 @@
 import Foundation
 
-// Borikén: El Corazón Roto — 0.8.1 (build 13): textos ES/EN.
+// Borikén: El Corazón Roto — 0.8.2 (build 14): textos ES/EN.
 //
 // LÓGICA PURA: este archivo no importa SpriteKit ni UIKit. La escena
 // pide cada texto visible con `L10n.t(.clave, idioma)` (o con
@@ -44,6 +44,19 @@ import Foundation
 // uso en escena, a propósito y documentadas: `gameTitle` (el título
 // va pintado en el arte de la intro) y `completedNormal/Hard/Chaos`
 // (los checks verdes ya dicen completado sin texto).
+//
+// 0.8.2 (feedback de William, fotos Bestiary/Settings): botón de
+// volver sin «‹» del menú viejo (`backToMenu/Map/Title` = solo
+// Menú/Menu, Mapa/Map, Título/Title), UN solo borrado (el de
+// Desarrollador, doble confirmación) y sin letras de abajo en
+// Ajustes. Salen 4 claves (184 -> 180): `deleteProgress`,
+// `deleteProgressConfirm`, `deleteProgressNote` (borrado normal
+// fuera) y `developerWipeNote` (nota inferior fuera). El botón de
+// borrado, ya dentro de la sección Desarrollador desbloqueada,
+// dice corto «Borrar todo»/«Delete everything» y armado
+// «¿Seguro? Toca otra vez»/«Sure? Tap again»: a 16 pt Georgia-Bold
+// caben en la losa de 248 (útil 178 con rombos; estimación en
+// `MenuTextWidth082`, tools/test_082.py).
 
 /// Idioma del juego. El valor guardado es el rawValue («es»/«en»).
 enum GameLanguage: String, CaseIterable, Equatable {
@@ -75,9 +88,8 @@ enum L10nKey: String, CaseIterable {
     // Ajustes y Desarrollador
     case settingsTitle, soundSetting, vibrationSetting, sensitivitySetting
     case yes, no, sensitivityHigh, sensitivityNormal
-    case deleteProgress, deleteProgressConfirm, deleteProgressNote
     case developer, developerLocked, developerWipe, developerWipeConfirm
-    case developerWipeNote, developerCodeNote, backToMenu
+    case developerCodeNote, backToMenu
     // Bestiario
     case bestiaryTitle, bestiaryLockedInfo, sunLine, bestiaryPage
     case bestiaryInfo1, bestiaryInfo2, bestiaryInfo3, bestiaryInfo4, bestiaryInfo5
@@ -181,16 +193,12 @@ enum L10n {
         .no: ("No", "No"),
         .sensitivityHigh: ("Alta", "High"),
         .sensitivityNormal: ("Normal", "Normal"),
-        .deleteProgress: ("Borrar progreso", "Delete progress"),
-        .deleteProgressConfirm: ("¿SEGURO? Toca otra vez para borrar", "ARE YOU SURE? Tap again to delete"),
-        .deleteProgressNote: ("Borrar quita liberados, Hard, Caos, diario, nodos y sombras. El récord de la Mina se queda.", "Deleting removes freed animals, Hard, Chaos, daily, nodes and shadows. The Mine record stays."),
         .developer: ("DESARROLLADOR", "DEVELOPER"),
         .developerLocked: ("Desarrollador", "Developer"),
-        .developerWipe: ("Desarrollador: borrar TODO", "Developer: delete EVERYTHING"),
-        .developerWipeConfirm: ("¿SEGURO? Toca otra vez para borrarlo TODO", "ARE YOU SURE? Tap again to delete EVERYTHING"),
-        .developerWipeNote: ("¿Seguro? Se borra todo: niveles, fragmentos, Bestiario y récord de Mina Libre", "Are you sure? Everything goes: levels, fragments, Bestiary and Free Mine record"),
+        .developerWipe: ("Borrar todo", "Delete everything"),
+        .developerWipeConfirm: ("¿Seguro? Toca otra vez", "Sure? Tap again"),
         .developerCodeNote: ("Teclea el código para abrir la sección Desarrollador.", "Type the code to open the Developer section."),
-        .backToMenu: ("‹ Menú", "‹ Menu"),
+        .backToMenu: ("Menú", "Menu"),
         .bestiaryTitle: ("BESTIARIO", "BESTIARY"),
         .bestiaryLockedInfo: ("Libera al animal para verlo.", "Free the animal to see it."),
         .sunLine: ("El sol viejo de la isla limpia la oscuridad.", "The island's old sun cleans the darkness."),
@@ -220,8 +228,8 @@ enum L10n {
         .hardUnlockNote: ("Hard se desbloquea al completar este nodo en Normal.", "Hard unlocks when you complete this node on Normal."),
         .chaosBossNote: ("Caos: más vida, líneas rapidísimas, trucos cada 10–12 s.", "Chaos: more health, super-fast lines, tricks every 10–12 s."),
         .chaosShadowNote: ("Caos: más vida, líneas rapidísimas, en grupos de 3 o 4 sombras.", "Chaos: more health, super-fast lines, in groups of 3 or 4 shadows."),
-        .backToMap: ("‹ Mapa", "‹ Map"),
-        .backToTitle: ("‹ Título", "‹ Title"),
+        .backToMap: ("Mapa", "Map"),
+        .backToTitle: ("Título", "Title"),
         .adventureTitle: ("AVENTURA", "ADVENTURE"),
         .shadowsFreedSegment: ("Sombras liberadas: {0}/10", "Shadows freed: {0}/10"),
         .shadowsFreedGlobal: ("Sombras liberadas: {0}/50", "Shadows freed: {0}/50"),

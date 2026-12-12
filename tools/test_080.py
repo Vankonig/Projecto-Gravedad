@@ -65,7 +65,7 @@ check("claves del enum = claves de la tabla, sin duplicados",
       f"enum {len(enum_keys)}, tabla {len(table)}, "
       f"solo enum {sorted(set(enum_keys)-set(table))}, "
       f"solo tabla {sorted(set(table)-set(enum_keys))}")
-check("0.8.1: 184 claves (193 - 9 fuera del menú principal/splash)", len(table) == 184,
+check("0.8.2: 180 claves (184 - 4 del borrado normal/nota de Ajustes)", len(table) == 180,
       f"hay {len(table)}")
 check("ningún texto vacío en ES ni EN",
       all(es.strip() and en.strip() for es, en in table.values()))
@@ -247,7 +247,7 @@ check("primer nodo desbloqueado y brillando tras el reseteo",
       prog.can_play_node(1) and prog.next_playable_node() == 1
       and prog.available_node(0, "normal") == 1
       and prog.playable_nodes("normal") == [1])
-check("borrado normal (9) no toca idioma ni marca de reseteo",
+check("claves de progreso (9, base de Reset080; sin borrado normal en UI 0.8.2) sin idioma ni marca",
       C.GameKeys.LANGUAGE not in C.GameKeys.NORMAL_WIPE_KEYS
       and C.GameKeys.RESET_080 not in C.GameKeys.NORMAL_WIPE_KEYS
       and len(C.GameKeys.NORMAL_WIPE_KEYS) == 9)
@@ -291,25 +291,31 @@ check("CheckStyle sincronizado en el Swift",
       "enum CheckStyle" in combat and '"check-verde"' in combat
       and '"verde"' in combat)
 
-section("6. Splash 0.8.1: Kukú brinca, cae en piedra, co-quí x2 audible")
+section("6. Splash 0.8.2: sol dorado, brillo que cruza, sin Kukú")
 for w, h in [(390, 844), (375, 667), (430, 932)]:
-    lay = C.SplashKuku.layout(w, h)
-    check(f"{w}x{h}: brinco {lay['jump_width']:.0f}pt, aterriza "
-          f"{lay['land_width']:.0f}pt con pies en ({lay['feet_x']:.0f},"
-          f"{lay['feet_y']:.0f}), dentro de pantalla",
-          abs(lay["feet_x"]) < 0.01
-          and lay["feet_y"] - 10 > -h / 2
-          and lay["feet_y"] + lay["land_height"] < h / 2
-          and lay["land_width"] / 2 < w / 2)
-check("brinco 0.15+0.70=0.85 aterriza; splash 2.85 s",
-      C.SplashKuku.JUMP_DELAY_SECONDS + C.SplashKuku.JUMP_DURATION_SECONDS
-          == C.SplashKuku.KUKU_CALL_SECONDS[0] == 0.85
-      and C.SplashKuku.TOTAL_SECONDS == 2.85)
-check("Kukú «co-quí» audible dos veces, sincronizado al aterrizar",
-      C.SplashKuku.KUKU_CALL_SECONDS == [0.85, 1.80])
-check("SplashKuku sincronizado en el Swift, sin SplashHeart",
-      "enum SplashKuku" in combat and "enum SplashHeart" not in combat
-      and "kukuCallSeconds = [0.85, 1.80]" in combat)
+    lay = C.SplashSol.layout(w, h)
+    check(f"{w}x{h}: banda de {lay['shine_from_x']:.0f} a "
+          f"{lay['shine_to_x']:.0f} (fuera por los dos lados), "
+          f"sol en ({lay['sun_center_x']:.0f},{lay['sun_center_y']:.0f})",
+          lay["shine_from_x"] < -w / 2 and lay["shine_to_x"] > w / 2
+          and abs(lay["sun_center_x"]) < w * 0.01
+          and 0 < lay["sun_disc_radius"] < lay["sun_full_radius"] < w / 2)
+check("brillo 0.45+1.10=1.55, total 2.70 s, saltable tocando",
+      C.SplashSol.SHINE_START_SECONDS == 0.45
+      and C.SplashSol.SHINE_DURATION_SECONDS == 1.10
+      and abs(C.SplashSol.SHINE_START_SECONDS
+              + C.SplashSol.SHINE_DURATION_SECONDS - 1.55) < 1e-9
+      and C.SplashSol.TOTAL_SECONDS == 2.70
+      and C.SplashSol.SKIPPABLE_BY_TAP)
+check("sin Kukú ni co-quí en el splash (SplashKuku fuera de lógica y espejo)",
+      "enum SplashKuku" not in combat and not hasattr(C, "SplashKuku")
+      and "kukuCallSeconds" not in combat)
+check("SplashSol sincronizado en el Swift, asset splash-sol",
+      "enum SplashSol" in combat
+      and "shineStartSeconds = 0.45" in combat
+      and "shineDurationSeconds = 1.10" in combat
+      and "totalSeconds = 2.70" in combat
+      and C.SplashSol.BACKGROUND_ASSET == "splash-sol")
 
 section("7. Sonido de botón de piedra")
 wav_path = SWIFT / "Sounds" / "button-stone.wav"
@@ -334,11 +340,11 @@ check("constantes del sonido sincronizadas",
       and C.ButtonStoneSound.VOLUME == 0.55
       and '"button-stone"' in combat)
 
-section("8. Versión, bundle y balance 0.7.2 intacto")
+section("8. Versión 0.8.2/14, bundle y balance 0.7.2 intacto")
 yml = (ROOT / "project.yml").read_text()
-check("project.yml: 0.8.1 / build 13, bundle intacto",
-      'MARKETING_VERSION: "0.8.1"' in yml
-      and 'CURRENT_PROJECT_VERSION: "13"' in yml
+check("project.yml: 0.8.2 / build 14, bundle intacto",
+      'MARKETING_VERSION: "0.8.2"' in yml
+      and 'CURRENT_PROJECT_VERSION: "14"' in yml
       and "PRODUCT_BUNDLE_IDENTIFIER: com.vankonig.proyectogravedad" in yml)
 check("HP de jefes 0.7.2 intactos (Normal/Hard/Caos)",
       [C.spec(i).enemy_hp for i in range(1, 6)] == [240, 325, 410, 395, 310]

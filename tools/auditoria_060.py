@@ -255,8 +255,11 @@ try:
         linea.split("//")[0] for linea in todo.splitlines())
     check("Modo Caos no existe como modo (solo se niega en comentarios)",
           "caos" not in sin_comentarios.lower())
-    check("el borrado total no aparece en ningún texto visible del juego",
-          "DeveloperWipe.confirmationText" in menus)
+    # 0.8.2 supersede solo este chequeo (la histórica sigue 42/56):
+    # sin nota inferior, la confirmación va dentro del botón.
+    check("el borrado total confirma dentro del botón, sin nota (0.8.2)",
+          "developerWipeConfirm" in menus
+          and "developerWipeNote" not in menus)
     combate = (SWIFT / "GameSceneCombat.swift").read_text()
     check("el HUD dibuja 10 corazones rojos",
           '"corazon-rojo"' in combate and "maxHeartsShown" in combate)

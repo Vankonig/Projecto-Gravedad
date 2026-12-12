@@ -242,10 +242,8 @@ try:
           len(C.GameKeys.ALL_KEYS) == 17
           and set(C.GameKeys.NORMAL_WIPE_KEYS) < set(C.GameKeys.ALL_KEYS)
           and "borikenDevUnlocked" in C.GameKeys.ALL_KEYS)
-    check("el texto de confirmación es el exacto",
-          C.DeveloperWipe.CONFIRMATION_TEXT == (
-              "¿Seguro? Se borra todo: niveles, fragmentos, "
-              "Bestiario y récord de Mina Libre"))
+    check("el texto de confirmación es el exacto (0.8.2: corto, en el botón)",
+          C.DeveloperWipe.CONFIRMATION_TEXT == "¿Seguro? Toca otra vez")
     almacen = {k: "x" for k in C.GameKeys.ALL_KEYS}
     borradas = C.DeveloperWipe.wipe(almacen)
     check("el borrado total vacía el almacén", almacen == {} and len(borradas) == 17)
@@ -297,8 +295,11 @@ try:
           "sunDamage = 25" in (SWIFT / "CombatLogic.swift").read_text())
     check("la victoria es '¡Completado!' con check, sin estrellas",
           'title = "¡Completado!"' in (SWIFT / "CombatLogic.swift").read_text())
-    check("el borrado total no aparece en ningún texto visible del juego",
-          "DeveloperWipe.confirmationText" in menus)
+    # 0.8.2 supersede: sin nota inferior; la confirmación corta del
+    # borrado total va DENTRO del botón de Desarrollador.
+    check("el borrado total confirma dentro del botón, sin nota (0.8.2)",
+          "developerWipeConfirm" in menus
+          and "developerWipeNote" not in menus)
     combate = (SWIFT / "GameSceneCombat.swift").read_text()
     check("el HUD dibuja 10 corazones rojos",
           '"corazon-rojo"' in combate and "maxHeartsShown" in combate)
@@ -317,9 +318,9 @@ try:
           and "DESBLOQUEO-070" in (ROOT / "tools" / "INTEGRACION-070.md").read_text())
     check("el contrato de integración exige la puerta de menús (no se sube si se ven viejos)",
           "no se sube" in (ROOT / "tools" / "INTEGRACION-070.md").read_text())
-    check("project.yml: 0.8.1 / build 13",
-          'MARKETING_VERSION: "0.8.1"' in (ROOT / "project.yml").read_text()
-          and 'CURRENT_PROJECT_VERSION: "13"' in (ROOT / "project.yml").read_text())
+    check("project.yml: 0.8.2 / build 14",
+          'MARKETING_VERSION: "0.8.2"' in (ROOT / "project.yml").read_text()
+          and 'CURRENT_PROJECT_VERSION: "14"' in (ROOT / "project.yml").read_text())
     check("el Bestiario tiene 5 páginas con sana bloqueada",
           "bestiaryPage" in menus and "bestiario-mucaro" in menus
           or "images(for:" in menus)

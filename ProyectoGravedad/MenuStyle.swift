@@ -1,7 +1,7 @@
 import SpriteKit
 import UIKit
 
-// Borikén 0.8.1 — MENÚ A, PIEDRA MONUMENTAL (la Opción A que eligió
+// Borikén 0.8.2 — MENÚ A, PIEDRA MONUMENTAL (la Opción A que eligió
 // William): panel de piedra tallada con oro (`panel-piedra`), botones
 // de losa (`boton-piedra` / `-activo`) y letras doradas grabadas en
 // TODAS las pantallas: principal, Ajustes, Aventura/mapa, selección
@@ -61,12 +61,19 @@ enum MenuStyle {
     /// tallado se come ~40 pt por lado, así que el contenido vive en
     /// ±124 y los botones anchos miden 248, no 260-292 como antes.
     static let contentWidth: CGFloat = 248
-    /// Botones más estrechos que esto usan losa dibujada (los rombos
-    /// laterales de la textura no caben): teclas, flechas, HUD y las
-    /// parejas de 120 pt de victoria. 0.8.1: sube de 118 a 150 — a
-    /// 118 la textura dejaba 26 pt útiles de texto y el auto-ajuste
+    /// Desde este ancho la textura va siempre (los rombos
+    /// laterales comen 70 pt de texto útil). 0.8.1: sube de 118 a
+    /// 150 — a 118 la textura dejaba 26 pt útiles y el auto-ajuste
     /// encogía «Turn: Normal»/«Sensor centered» hasta ilegible.
     static let buttonTextureMinWidth: CGFloat = 150
+    /// 0.8.2 (foto de William: el «Menu» 128x50 del Bestiario se
+    /// veía como la losa azul del menú viejo): un botón estrecho
+    /// con texto corto también usa la textura si mide al menos
+    /// esto y el texto medido cabe en ancho - 70. Por debajo (o
+    /// con texto largo: pareja de victoria, Título 104 del mapa,
+    /// teclas) va la losa dibujada de piedra marrón monumental
+    /// con filo de oro de `drawnSlab`, nunca azul.
+    static let buttonTextureShortTextMinWidth: CGFloat = 110
     /// Flechas del Bestiario (0.8.1): chevrón de piedra tallada con
     /// filo de oro (`flecha-piedra-*`, arte concepts/0.8.1) sobre la
     /// losa dibujada. Fuera las ‹ › oscuras del menú viejo.

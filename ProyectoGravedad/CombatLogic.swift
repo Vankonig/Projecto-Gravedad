@@ -1879,10 +1879,12 @@ enum GameKeys {
     /// no se repite jamás (ver `Reset080`).
     static let reset080 = "borikenReseteo080"
 
-    /// Borrado NORMAL (Ajustes, el de siempre): progreso de Aventura,
-    /// Hard, Caos, diario y nodos/sombras (incluida la clave legada de
-    /// estrellas, para limpiarla). El récord de la Mina SE QUEDA
-    /// (decisión 0.5.0, intacta) y los ajustes también.
+    /// Claves de progreso de Aventura/Hard/Caos/diario/nodos/sombras
+    /// (incluida la legada de estrellas, para limpiarla). 0.8.2: ya
+    /// NO hay borrado normal en Ajustes (un solo borrado, el de
+    /// Desarrollador); la lista se conserva porque `Reset080` la usa
+    /// como base de su reseteo único. No borrarla ni renombrarla sin
+    /// tocar `Reset080.progressKeys`.
     static let normalWipeKeys = [liberated, hardLiberated, chaosLiberated,
                                  legacyStars, daily,
                                  nodes, nodesHard, nodesChaos, shadows]
@@ -1890,9 +1892,8 @@ enum GameKeys {
     /// de la Mina, los ajustes, el idioma, la marca del reseteo 0.8.0
     /// y el propio desbloqueo de desarrollador (empezar de cero es de
     /// cero: al volver al intro se pide idioma otra vez y la sección
-    /// Desarrollador vuelve a estar bloqueada). El borrado NORMAL no
-    /// toca idioma ni marca de reseteo: ni se re-pregunta el idioma
-    /// ni se repite el reseteo.
+    /// Desarrollador vuelve a estar bloqueada). Es el ÚNICO borrado
+    /// del juego desde la 0.8.2.
     static let allKeys = [liberated, hardLiberated, chaosLiberated,
                           legacyStars, daily,
                           nodes, nodesHard, nodesChaos, shadows,
@@ -1942,15 +1943,24 @@ struct DeveloperLock: Equatable {
     mutating func lock() { unlocked = false; buffer = "" }
 }
 
-/// Borrado total de desarrollador: confirmación DOBLE con este texto
-/// exacto (la escena lo enseña dos veces: primero arma, luego confirma)
-/// y al confirmar borra `GameKeys.allKeys` y vuelve al intro.
+/// Borrado total de desarrollador: el ÚNICO borrado del juego
+/// (0.8.2, feedback de William: había dos opciones de borrar y
+/// letras de abajo en Ajustes). Confirmación DOBLE dentro del
+/// propio botón, sin nota inferior: primer toque arma y el botón
+/// dice el texto corto de confirmación («¿Seguro? Toca otra vez» /
+/// «Sure? Tap again», a 16 pt cabe en la losa de 248 sin salirse;
+/// ver `MenuTextWidth082`), segundo toque borra
+/// `GameKeys.allKeys` y vuelve al intro. El botón sin armar dice
+/// «Borrar todo»/«Delete everything» (`.developerWipe`): ya estás
+/// dentro de la sección Desarrollador desbloqueada.
 enum DeveloperWipe {
-    static let confirmationText =
-        "¿Seguro? Se borra todo: niveles, fragmentos, Bestiario y récord de Mina Libre"
-    /// 0.8.0: la confirmación en el idioma elegido.
+    /// Texto de confirmación armada en español (el de siempre para
+    /// pruebas; en pantalla manda `confirmationText(in:)`).
+    static let confirmationText = "¿Seguro? Toca otra vez"
+    /// Confirmación armada en el idioma elegido, corta y dentro
+    /// del botón: ya no hay nota larga debajo de Ajustes.
     static func confirmationText(in language: GameLanguage) -> String {
-        L10n.t(.developerWipeNote, language)
+        L10n.t(.developerWipeConfirm, language)
     }
     static let keysToDelete = GameKeys.allKeys
 }
@@ -2095,60 +2105,95 @@ enum CheckStyle {
     }
 }
 
-// MARK: - Splash Kukú (0.8.1): brinca, cae en la piedra, «co-quí» x2
+// MARK: - Splash sol dorado (0.8.2): brillo que cruza el sol
 //
-// William rechazó el corazón cayendo de la 0.8.0. Splash nuevo:
-// fondo selva nocturna Vankonig Studios con la piedra vacía
-// (`splash-fondo`, arte concepts/0.8.1), Kukú marrón sin collar
-// brinca en arco desde la izquierda (`kuku-splash-brinca`), cae
-// sobre la piedra, se sienta mirando a la cámara
-// (`kuku-splash-aterriza`) y dice «co-quí» DOS veces AUDIBLE
-// (`coqui.wav`, ~0,85 s audibles por llamada) sincronizado con el
-// aterrizaje. Sin texto «co-quí» escrito en ninguna parte. Toque en
-// cualquier momento salta al selector de idioma o al título.
-// Ancla de la piedra en el arte: x=0,500, y=0,639 desde arriba
-// (README-0.8.1); los pies de Kukú aterrizan ahí.
-enum SplashKuku {
-    /// Ancla de aterrizaje en el fondo, fracción desde arriba.
-    static let anchorXFraction = 0.500
-    static let anchorYFromTopFraction = 0.639
-    /// Ancho de cada pose como fracción del ancho del jugador
-    /// (brinca 0,60 con las patas estiradas; aterriza 0,48).
-    static let jumpWidthFractionOfPlayerW = 0.60
-    static let landWidthFractionOfPlayerW = 0.48
-    /// Alto/ancho de cada sprite (639/880 y 717/880).
-    static let jumpHeightOverWidth = 639.0 / 880.0
-    static let landHeightOverWidth = 717.0 / 880.0
-    /// Espera antes de brincar y duración del arco, en segundos.
-    static let jumpDelaySeconds = 0.15
-    static let jumpDurationSeconds = 0.70
-    /// «Co-quí» audible: el primero AL aterrizar (0,15+0,70=0,85) y
-    /// el segundo mirando a la cámara. Sin texto escrito.
-    static let kukuCallSeconds = [0.85, 1.80]
-    /// Duración total sin saltar: 2,85 s (el segundo «co-quí»
-    /// termina de oírse ~2,65 y queda un respiro).
-    static let totalSeconds = 2.85
+// William escogió el splash del sol dorado (guardado en la 0.8.1
+// como segundo favorito) con un brillo que cruza el sol de un lado
+// a otro. Fuera Kukú DEL SPLASH (Kukú sigue en el juego: título,
+// combate y su «co-quí» audible donde ya sonaba); en el splash no
+// hay co-quí ni texto escrito. Línea de tiempo, saltable tocando
+// en cualquier momento (selector de idioma o título, como antes):
+//   0,00-0,25  el sol aparece (fade in)
+//   0,45-1,55  UNA pasada de brillo cruza el sol de izquierda a
+//              derecha (banda diagonal inclinada, pico de alfa
+//              0,55 a mitad de pasada)
+//   1,55-2,35  el sol quieto, brillando
+//   2,35-2,70  fade out y entra el selector/título
+// Total 2,70 s. La escena consume estas constantes tal cual: la
+// banda entra por `shineFromXFraction` del ancho del jugador y
+// sale por `shineToXFraction` (fuera de pantalla por los dos
+// lados, así cruza el sol entero esté donde esté en el arte), con
+// ancho `shineWidthFraction` del ancho e inclinación
+// `shineAngleDegrees`. Arte instalado: `splash-sol` (1170x2532,
+// concepts/0.8.2/README-0.8.2.md): disco del sol centrado en
+// (0,503, 0,430 desde arriba) con radio 0,178 del ancho; con
+// rayos, radio 0,336. La escena enmascara la banda a ese círculo
+// si quiere el brillo solo sobre el disco.
+enum SplashSol {
+    /// Fondo del splash (asset instalado por el agente de arte).
+    static let backgroundAsset = "splash-sol"
+    /// Centro y radios del sol en el arte, fracciones del ancho
+    /// (Y desde arriba, como mide el README de arte).
+    static let sunCenterXFraction = 0.503
+    static let sunCenterYFromTopFraction = 0.430
+    static let sunDiscRadiusFractionOfWidth = 0.178
+    static let sunFullRadiusFractionOfWidth = 0.336
+    /// Duración total sin saltar, en segundos.
+    static let totalSeconds = 2.70
+    /// Toque en cualquier momento salta al selector/título.
+    static let skippableByTap = true
+    /// Aparición del sol y salida al final.
+    static let fadeInSeconds = 0.25
+    static let fadeOutStartSeconds = 2.35
+    static let fadeOutSeconds = 0.35
+    /// La pasada de brillo: empieza, dura y termina (una sola).
+    static let shineStartSeconds = 0.45
+    static let shineDurationSeconds = 1.10
+    static var shineEndSeconds: Double {
+        shineStartSeconds + shineDurationSeconds
+    }
+    /// Recorrido horizontal de la banda, en fracciones del ancho
+    /// del jugador (0 = borde izquierdo, 1 = derecho): entra fuera
+    /// de pantalla y sale fuera, cruzando el sol entero.
+    static let shineFromXFraction = -0.15
+    static let shineToXFraction = 1.15
+    /// Ancho de la banda como fracción del ancho del jugador e
+    /// inclinación diagonal (grados, banda inclinada como luz que
+    /// barre). Pico de alfa a mitad de pasada.
+    static let shineWidthFraction = 0.22
+    static let shineAngleDegrees = -18.0
+    static let shinePeakAlpha = 0.55
 
     /// Medidas concretas para un tamaño de jugador dado (origen en
-    /// el centro, como el resto de menús; `feetY` es donde quedan
-    /// los pies sobre la piedra).
+    /// el centro, como el resto de menús): centros X de entrada y
+    /// salida de la banda y su ancho, en puntos.
     struct Layout: Equatable {
-        let jumpWidth: Double
-        let jumpHeight: Double
-        let landWidth: Double
-        let landHeight: Double
-        let feetX: Double
-        let feetY: Double
+        let shineFromX: Double
+        let shineToX: Double
+        let shineWidth: Double
+        let sunCenterX: Double
+        let sunCenterY: Double
+        let sunDiscRadius: Double
+        let sunFullRadius: Double
     }
     static func layout(playerW: Double, playerH: Double) -> Layout {
-        let jw = jumpWidthFractionOfPlayerW * playerW
-        let lw = landWidthFractionOfPlayerW * playerW
-        return Layout(jumpWidth: jw,
-                      jumpHeight: jw * jumpHeightOverWidth,
-                      landWidth: lw,
-                      landHeight: lw * landHeightOverWidth,
-                      feetX: (anchorXFraction - 0.5) * playerW,
-                      feetY: (0.5 - anchorYFromTopFraction) * playerH)
+        Layout(shineFromX: (shineFromXFraction - 0.5) * playerW,
+               shineToX: (shineToXFraction - 0.5) * playerW,
+               shineWidth: shineWidthFraction * playerW,
+               sunCenterX: (sunCenterXFraction - 0.5) * playerW,
+               sunCenterY: (0.5 - sunCenterYFromTopFraction) * playerH,
+               sunDiscRadius: sunDiscRadiusFractionOfWidth * playerW,
+               sunFullRadius: sunFullRadiusFractionOfWidth * playerW)
+    }
+
+    /// Progreso de la pasada en un instante dado: 0 antes de
+    /// empezar, 1 al terminar, lineal entre medias. La escena lo
+    /// usa para colocar la banda y modular su alfa
+    /// (pico en 0,5: alfa = peak * sin(pi * progreso)).
+    static func shineProgress(atSeconds t: Double) -> Double {
+        if t <= shineStartSeconds { return 0 }
+        if t >= shineEndSeconds { return 1 }
+        return (t - shineStartSeconds) / shineDurationSeconds
     }
 }
 

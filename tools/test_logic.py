@@ -1870,9 +1870,9 @@ def test_060() -> None:
     dev2 = C.DeveloperLock()
     check_eq("un dígito no numérico se ignora",
              (dev2.enter_digit("x"), dev2.buffer), (False, ""))
-    check_eq("texto de confirmación del borrado total, exacto (0.7.0: sin estrellas)",
+    check_eq("texto de confirmación del borrado total, exacto (0.8.2: corto, dentro del botón)",
              C.DeveloperWipe.CONFIRMATION_TEXT,
-             "¿Seguro? Se borra todo: niveles, fragmentos, Bestiario y récord de Mina Libre")
+             "¿Seguro? Toca otra vez")
     store = {k: 1 for k in C.GameKeys.ALL_KEYS}
     store["otraClaveDelSistema"] = 9
     borradas = C.DeveloperWipe.wipe(store)
@@ -2268,9 +2268,9 @@ def test_070() -> None:
 
     # --- Versión 0.7.0 y puerta de calidad de los menús ---
     yml = (root / "project.yml").read_text()
-    check_eq("project.yml: 0.8.1 / build 13",
-             ('MARKETING_VERSION: "0.8.1"' in yml,
-              'CURRENT_PROJECT_VERSION: "13"' in yml), (True, True))
+    check_eq("project.yml: 0.8.2 / build 14",
+             ('MARKETING_VERSION: "0.8.2"' in yml,
+              'CURRENT_PROJECT_VERSION: "14"' in yml), (True, True))
     integ = (root / "tools" / "INTEGRACION-070.md").read_text()
     check("INTEGRACION-070: puerta de calidad de menús (no se sube si un menú se ve viejo)",
           "no se sube" in integ and "se corrige primero" in integ)

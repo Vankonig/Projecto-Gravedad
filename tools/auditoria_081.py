@@ -77,7 +77,7 @@ check("sin tarjeta diaria ni descripción (dailyCard/menuHint fuera)",
 check("sin fila de piedritas en idioma/principal/pausa/Bestiario",
       codigo.count("fragmentRow(") <= 1,  # solo la definición, si queda
       f"llamadas fragmentRow: {codigo.count('fragmentRow(')}")
-check("sin coquí/retrato/info de Caona en menús (splash sí Kukú)",
+check("sin coquí/retrato/info de Caona en menús (splash sol, sin Kukú)",
       "caona-retrato" not in codigo and "caonaRole" not in sin_comentarios(loc)
       and "caona-celebra" not in sin_comentarios(menus),
       "caona-celebra sigue en GameSceneMenus (victoria)")
@@ -90,8 +90,10 @@ check("panel contenido 85%x70% (cambiar no es agrandar)",
 
 print("2. Texto legible: pausa y mínimos en todos los menús")
 pausa = funcion(menus, "func showPause()")
-check("pausa: primarios 19 y secundarios 17 a ancho completo (PauseLayout081)",
-      "PauseLayout081" in pausa
+# 0.8.2 supersede: la pausa usa PauseLayout082 (mismos 19/17 a
+# ancho completo, título dentro del marco y bloque centrado).
+check("pausa: primarios 19 y secundarios 17 a ancho completo (PauseLayout082)",
+      "PauseLayout082" in pausa
       and "pausePrimarySize" in pausa and "pauseSecondarySize" in pausa
       and "width: 118" not in pausa and "fontSize: 13.5" not in pausa)
 check("pausa sin fragmentos ni contador abajo",
@@ -127,6 +129,9 @@ check("5 botones normales centrados, Diario botón normal sin descripción",
 check("fuera gravity obeys y Fragmentos n de 5 del menú principal",
       "menuHint" not in menu and "fragmentsCount" not in menu
       and "fragmentRow" not in menu)
+check("menú principal sin título BORIKÉN (0.8.2, MainMenuLayout082)",
+      '"BORIKÉN"' not in menu and "MainMenuLayout082" in menu,
+      "escena pendiente: showMenu sigue con título (INTEGRACION-082)")
 check("fragmentos quedan en mapa/victoria/Bestiario (fragmentsCount en uso)",
       "fragmentsCount" in codigo,
       "fragmentsCount sin uso en escena: enseñar en Bestiario o mapa")
@@ -153,24 +158,25 @@ check("mínimo táctil 44pt en registerHit y en MenuHitGeometry",
       "max(width, 44)" in scene and "max(height, 44)" in scene
       and "minTouchHeight = 44.0" in menu_logic)
 
-print("5. Splash Kukú sin corazón, co-quí x2 audible, saltable")
+print("5. Splash sol dorado (0.8.2), brillo que cruza, saltable")
 splash = funcion(menus, "func showSplash()")
-check("splash con SplashKuku, fondo y poses brinca/aterriza",
-      "SplashKuku.layout" in splash and "splash-fondo" in splash
-      and "kuku-splash-brinca" in splash
-      and "kuku-splash-aterriza" in splash)
-check("sin corazón cayendo ni esquirlas en el splash",
-      "fragmento-corazon" not in splash and "shard" not in splash
+check("splash con SplashSol y fondo splash-sol",
+      "SplashSol.layout" in splash and "splash-sol" in splash
+      and "shineStartSeconds" in splash,
+      "escena pendiente: showSplash sigue Kukú (INTEGRACION-082)")
+check("sin Kukú, corazón ni esquirlas en el splash",
+      "kuku-splash" not in splash and "SplashKuku" not in codigo
+      and "fragmento-corazon" not in splash and "shard" not in splash
       and "SplashHeart" not in codigo)
-check("co-quí audible x2 con coqui.wav, sin texto escrito",
-      splash.count('play("coqui"') == 2
+check("sin co-quí en el splash (ni audible ni escrito)",
+      'play("coqui"' not in splash
       and "co-quí" not in sin_comentarios(splash)
       and ".kukuCall:" not in loc)
 check("splash saltable tocando (estado .splash en touchesBegan)",
       "case .splash:" in scene and "totalSeconds" in splash)
-check("splash sol guardado en concepts/, no usado en escena",
-      (ROOT / "concepts" / "0.8.1" / "splash-sol-guardado.webp").exists()
-      and "splash-sol" not in codigo)
+check("splash sol escogido en concepts/0.8.2 e instalado",
+      (ROOT / "concepts" / "0.8.2" / "splash-sol-escogido.webp").exists()
+      and (SWIFT / "Assets.xcassets" / "splash-sol.imageset").is_dir())
 for asset in ["splash-fondo", "kuku-splash-brinca", "kuku-splash-aterriza",
               "flecha-piedra-izquierda", "flecha-piedra-derecha"]:
     check(f"asset {asset} instalado (xcassets + b64)",
@@ -195,10 +201,10 @@ check("sonidito de piedra también en botones HUD (giro/línea/pausa)",
 
 print("7. Versión, bundle y llaves")
 yml = (ROOT / "project.yml").read_text()
-check("bundle y versión 0.8.1 build 13",
+check("bundle y versión 0.8.2 build 14",
       "com.vankonig.proyectogravedad" in yml
-      and 'MARKETING_VERSION: "0.8.1"' in yml
-      and 'CURRENT_PROJECT_VERSION: "13"' in yml)
+      and 'MARKETING_VERSION: "0.8.2"' in yml
+      and 'CURRENT_PROJECT_VERSION: "14"' in yml)
 for nombre in ["GameScene.swift", "GameSceneMenus.swift", "MenuLogic.swift",
                "MenuStyle.swift", "Localization.swift", "CombatLogic.swift"]:
     texto = leer(nombre)

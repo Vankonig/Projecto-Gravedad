@@ -106,7 +106,6 @@ final class GameScene: SKScene {
     // Kukú guía silencioso: sprite temporal que salta a la gema de la pista.
     var kukuNode: SKSpriteNode?
     var pendingLevel = 1          // nivel elegido en el mapa, a la espera de dificultad
-    var deleteArmed = false       // borrar progreso: primer toque arma, segundo borra
     // 0.6.0: trucos de jefe (oscuridad/lodo), cemí por pelea y Desarrollador.
     var trickTimer: TimeInterval = 0
     var fightLines = 0
@@ -924,10 +923,19 @@ final class GameScene: SKScene {
     // 0.8.0, MENÚ A: botón de losa de piedra tallada con rombos
     // laterales y letras doradas grabadas (`boton-piedra`, 9-slice;
     // `boton-piedra-activo` con el oro encendido para el botón
-    // principal/de acento y al presionarlo). Botones estrechos
-    // (<150 pt: teclas, flechas, +LÍNEA del HUD, parejas de victoria)
-    // usan losa dibujada con el mismo lenguaje, porque los rombos de
-    // la textura no caben (ver MenuStyle.buttonTextureMinWidth).
+    // principal/de acento y al presionarlo).
+    //
+    // 0.8.2 (foto de William: el «Menu» del Bestiario se veía como
+    // la losa azul del menú viejo): un botón estrecho con texto
+    // CORTO usa la textura igual que los anchos — desde 110 pt si
+    // el texto medido cabe en el ancho útil de la textura
+    // (ancho - 70 de rombos), p. ej. Menú 128x50. Solo queda losa
+    // dibujada donde el texto no cabe con rombos (pareja de
+    // victoria 120, Título 104 del mapa, teclas, +LÍNEA del HUD) y
+    // esa losa es piedra marrón monumental con filo de oro, nunca
+    // azul. `forceDrawnSlab` iguala una pareja (Mapa/Rejugar de
+    // victoria: «Rejugar» no cabe con rombos, así que los dos van
+    // en la misma losa dibujada y no uno de cada).
     //
     // 0.8.1, HIT BOX COMPLETO (feedback de William: los botones solo
     // respondían en el centro). Causa raíz: `buttonHit` dependía de
@@ -942,7 +950,12 @@ final class GameScene: SKScene {
     // y comprueba el rectángulo completo, centro, derecha y esquinas
     // incluidos. Lo visual vive en un hijo `btnInner`: el hundimiento
     // al tocar anima ese hijo y el rectángulo táctil no se mueve.
-    let piedra = UIColor(red: 0.10, green: 0.09, blue: 0.16, alpha: 0.96)
+    // 0.8.2: marrón cálido del centro de la textura `boton-piedra`
+    // (53,47,38 medido en el asset). Antes era azul oscuro
+    // (0.10,0.09,0.16): la losa dibujada de los botones estrechos
+    // se veía como el botón viejo de las fotos de William.
+    let piedra = UIColor(red: 53 / 255, green: 47 / 255,
+                         blue: 38 / 255, alpha: 0.98)
     let piedraSombra = UIColor.black.withAlphaComponent(0.55)
 
     /// Registra el rectángulo táctil ENTERO de un botón (0.8.1).
@@ -982,7 +995,9 @@ final class GameScene: SKScene {
         if width >= 70 {
             for lado in [-1, 1] {
                 let rombo = SKShapeNode(rectOf: CGSize(width: 7, height: 7))
-                rombo.fillColor = piedra
+                // Rombo un punto más hondo que la losa, filo de oro:
+                // el mismo detalle tallado de la textura (0.8.2).
+                rombo.fillColor = HUDPalette.piedraHondo
                 rombo.strokeColor = gold.withAlphaComponent(0.9)
                 rombo.lineWidth = 1.2
                 rombo.zRotation = .pi / 4
@@ -996,12 +1011,24 @@ final class GameScene: SKScene {
     func makeButton(name: String, text: String, width: CGFloat,
                             height: CGFloat = 46, fontSize: CGFloat = 18,
                             accent: UIColor? = nil, textColor: UIColor? = nil,
-                            active: Bool = false) -> SKNode {
+                            active: Bool = false,
+                            forceDrawnSlab: Bool = false) -> SKNode {
         let node = SKNode()
         node.name = name
         registerHit(node, width: width, height: height)
-        let usaTextura = width >= MenuStyle.buttonTextureMinWidth
+        // Letras doradas grabadas (serif monumental), como la
+        // referencia A. Se miden ANTES de elegir losa: la regla
+        // 0.8.2 de textura en estrechos depende del texto medido.
+        let label = makeLabel(text, size: fontSize,
+                              color: textColor ?? MenuStyle.titleColor,
+                              display: true)
+        label.name = "btnLabel"
+        let anchoTexto = label.frame.width
+        let usaTextura = !forceDrawnSlab
             && safeTexture(MenuStyle.buttonTexture) != nil
+            && (width >= MenuStyle.buttonTextureMinWidth
+                || (width >= MenuStyle.buttonTextureShortTextMinWidth
+                    && anchoTexto <= width - 70))
         let inner: SKNode
         if usaTextura {
             inner = SKNode()
@@ -1021,18 +1048,12 @@ final class GameScene: SKScene {
         } else {
             inner = drawnSlab(width: width, height: height, accent: accent)
         }
-        // Letras doradas grabadas (serif monumental), como la referencia A.
-        let label = makeLabel(text, size: fontSize,
-                              color: textColor ?? MenuStyle.titleColor,
-                              display: true)
-        label.name = "btnLabel"
         // Auto-ajuste con suelo (0.8.1): un texto largo se encoge en
         // horizontal antes que salirse de la losa, pero nunca por
         // debajo de MenuStyle.buttonFontMin reales — si no cabe a ese
         // tamaño, el texto de esa pantalla se acorta, no se encoge
         // hasta ilegible (así se rompió la pausa de la 0.8.0).
         let disponible = max(30, width - (usaTextura ? 70 : 30))
-        let anchoTexto = label.frame.width
         if anchoTexto > disponible {
             label.xScale = max(disponible / anchoTexto,
                                MenuStyle.buttonFontMin / fontSize)
