@@ -117,6 +117,11 @@ extension GameScene {
         chaosMarkNode.isHidden = true
         chaosMarkNode.zPosition = 7
         enemyPortraitWrap.addChild(chaosMarkNode)
+        // 0.8.0: marco elemental sobre el retrato (bajo el anillo de
+        // ataque, que sigue leyéndose como reloj alrededor).
+        enemyFrameNode.zPosition = 1
+        enemyFrameNode.isHidden = true
+        enemyPortraitWrap.addChild(enemyFrameNode)
 
         // Idle: respira. Solo escala Y un 2.5% y X un 1%, lento; vive en
         // el retrato para no pelear con el layout ni con los golpes.
@@ -254,8 +259,13 @@ extension GameScene {
     /// y pastilla de cuenta atrás. Un solo sitio, para que el anillo no
     /// pueda quedarse con el radio de la gravedad anterior.
     func layoutPortrait(_ lado: CGFloat) {
-        enemyPortrait.size = CGSize(width: lado, height: lado)
-        cracksNode.size = CGSize(width: lado, height: lado)
+        // Marco elemental: retrato D = 0,72*lado y marco
+        // 1,694D x 1,506D = 1,22*lado x 1,08*lado, para que el marco
+        // quepa en la tarjeta sin tapar al animal ni la columna.
+        let d = lado * 0.72
+        enemyPortrait.size = CGSize(width: d, height: d)
+        cracksNode.size = CGSize(width: d, height: d)
+        enemyFrameNode.size = CGSize(width: d * 1.694, height: d * 1.506)
         attackRingRadius = lado / 2 + 4
         attackRingTrack.path = CGPath(ellipseIn: CGRect(
             x: -attackRingRadius, y: -attackRingRadius,
@@ -272,13 +282,13 @@ extension GameScene {
         attackRingShown = -1   // redibujar el arco con el radio nuevo
         // Hard: el marco cubre el medallón y el cristal grande asoma
         // detrás del retrato, violeta y legible.
-        hardMarcoNode.size = CGSize(width: lado + 26, height: lado + 26)
-        hardCristalNode.size = CGSize(width: lado * 0.62, height: lado * 0.62)
-        hardCristalNode.position = CGPoint(x: lado / 2, y: -lado / 2)
+        hardMarcoNode.size = CGSize(width: lado + 18, height: lado + 18)
+        hardCristalNode.size = CGSize(width: lado * 0.55, height: lado * 0.55)
+        hardCristalNode.position = CGPoint(x: lado * 0.55, y: -lado * 0.45)
         // Caos: la marca es un sello pequeño en la esquina superior del
         // medallón, que no tapa la cara ni el anillo de ataque.
-        chaosMarkNode.size = CGSize(width: lado * 0.52, height: lado * 0.52)
-        chaosMarkNode.position = CGPoint(x: lado / 2, y: lado / 2)
+        chaosMarkNode.size = CGSize(width: lado * 0.46, height: lado * 0.46)
+        chaosMarkNode.position = CGPoint(x: lado * 0.55, y: lado * 0.48)
     }
 
     func placeCombatHUD(animated: Bool) {
@@ -359,13 +369,18 @@ extension GameScene {
         let fila1 = propiaY + propiaH / 2 - 24
         let fila2 = propiaY - propiaH / 2 + 27
         let x0 = -cardW / 2 + 12
-        let vidaW = cardW - 24 - 78 - 42 - 16
-        // 0.6.0: la vida son 10 corazones en fila, no la píldora verde.
-        layoutHeartsRow(centerX: x0 + vidaW / 2, y: fila1, ancho: vidaW,
-                        size: 20, porFila: 10, animated: animated)
+        // 0.8.0: Caona (44 pt) a la izquierda de la fila de vida; los
+        // 10 corazones se quedan en fila, un pelo más pequeños (16),
+        // sin tapar tablero ni robar la fila de manos.
+        caonaSprite.size = CGSize(width: 44, height: 44)
+        moveHUD(caonaWrap, to: CGPoint(x: x0 + 22, y: fila1), animated: animated)
+        let vidaX0 = x0 + 50
+        let vidaW = cardW - 24 - 50 - 78 - 42 - 16
+        layoutHeartsRow(centerX: vidaX0 + vidaW / 2, y: fila1, ancho: vidaW,
+                        size: min(16, vidaW / 10), porFila: 10, animated: animated)
         shieldPill.resize(width: 78, height: 24)
         shieldPill.label.fontSize = 13
-        moveHUD(shieldPill, to: CGPoint(x: x0 + vidaW + 8 + 39, y: fila1), animated: animated)
+        moveHUD(shieldPill, to: CGPoint(x: vidaX0 + vidaW + 8 + 39, y: fila1), animated: animated)
         moveHUD(btnPause, to: CGPoint(x: cardW / 2 - 12 - 21, y: fila1), animated: animated)
 
         let chipW = (cardW - 24 - 84 - 18) / 2
@@ -402,7 +417,7 @@ extension GameScene {
 
         enemyCard.resize(width: enemyW, height: cardH)
         moveHUD(enemyCard, to: CGPoint(x: enemyX, y: 0), animated: animated)
-        let retrato = min(enemyW - 20, 108)
+        let retrato = min(enemyW - 24, 96)   // el marco mide 1,22x el retrato
         layoutPortrait(retrato)
         let ringR = retrato / 2 + 4
         let retratoY = cardH / 2 - 16 - ringR
@@ -428,20 +443,23 @@ extension GameScene {
         playerCard.resize(width: propiaW, height: cardH)
         moveHUD(playerCard, to: CGPoint(x: propiaX, y: 0), animated: animated)
         moveHUD(btnPause, to: CGPoint(x: propiaX, y: cardH / 2 - 32), animated: animated)
-        // 0.6.0: de lado, los 10 corazones van en dos filas de 5 y el
-        // escudo baja un poco; los chips bajan con él para no pisarse.
+        // De lado: corazones en dos filas de 5, escudo, Caona (56) y
+        // los chips apilados un pelo más bajos, sin pisarse ni tapar
+        // el tablero (todo dentro de la tarjeta lateral).
         layoutHeartsRow(centerX: propiaX, y: cardH / 2 - 76, ancho: propiaW - 18,
                         size: 17, porFila: 5, animated: animated)
         shieldPill.resize(width: propiaW - 18, height: 22)
         shieldPill.label.fontSize = 12.5
-        moveHUD(shieldPill, to: CGPoint(x: propiaX, y: cardH / 2 - 128), animated: animated)
-        heartChip?.layout(width: propiaW - 16, height: 56, stacked: true)
+        moveHUD(shieldPill, to: CGPoint(x: propiaX, y: cardH / 2 - 126), animated: animated)
+        caonaSprite.size = CGSize(width: 56, height: 56)
+        moveHUD(caonaWrap, to: CGPoint(x: propiaX, y: cardH / 2 - 170), animated: animated)
+        heartChip?.layout(width: propiaW - 16, height: 48, stacked: true)
         if let chip = heartChip {
-            moveHUD(chip, to: CGPoint(x: propiaX, y: cardH / 2 - 168), animated: animated)
+            moveHUD(chip, to: CGPoint(x: propiaX, y: cardH / 2 - 226), animated: animated)
         }
-        gravityChip?.layout(width: propiaW - 16, height: 56, stacked: true)
+        gravityChip?.layout(width: propiaW - 16, height: 48, stacked: true)
         if let chip = gravityChip {
-            moveHUD(chip, to: CGPoint(x: propiaX, y: cardH / 2 - 232), animated: animated)
+            moveHUD(chip, to: CGPoint(x: propiaX, y: cardH / 2 - 278), animated: animated)
         }
         moveHUD(btnCCW, to: CGPoint(x: propiaX - 25, y: -cardH / 2 + 34), animated: animated)
         moveHUD(btnCW, to: CGPoint(x: propiaX + 25, y: -cardH / 2 + 34), animated: animated)
@@ -466,7 +484,7 @@ extension GameScene {
         guard let c = combat, let spec = levelSpec else { return }
         // 0.6.0: en grupo, el nombre lleva cuántas sombras quedan vivas.
         let vivas = c.shadowGroup?.aliveCount ?? 0
-        enemyNameLabel.text = spec.enemy + (vivas > 1 ? " ×\(vivas)" : "")
+        enemyNameLabel.text = spec.enemyName(in: language) + (vivas > 1 ? " ×\(vivas)" : "")
         let enemigo = max(0, shownEnemyHP ?? c.enemyHP)
         // 0.7.2: marcas en 75/50/25% de la barra del enemigo, los
         // mismos umbrales en que el cristal se agrieta (cracks1/2/3
@@ -561,28 +579,29 @@ extension GameScene {
             attackRing.setScale(1)
         }
 
-        let extra = spec.rocksPerAttack > 0 ? " · rocas"
-            : (spec.rootsPerAttack > 0 ? " · raíces" : "")
+        let extra = spec.rocksPerAttack > 0 ? tx(.rocksSuffix)
+            : (spec.rootsPerAttack > 0 ? tx(.rootsSuffix) : "")
         if bossWindow > 0 {
-            setText(enemyStatusLabel, "¡Viraje! Vuelve en \(Int(ceil(bossWindow))) s")
+            setText(enemyStatusLabel, tx(.turnWindow, ["\(Int(ceil(bossWindow)))"]))
             enemyStatusLabel.fontColor = HUDPalette.cristal
         } else if spec.bossTurnInterval > 0 {
             let viraje = max(0, spec.bossTurnInterval - bossTimer)
             if viraje <= CombatBalance.bossTurnWarningSeconds {
-                setText(enemyStatusLabel, "⚠ Se enrosca… ¡va a virar!")
+                setText(enemyStatusLabel, tx(.coilingWarning))
                 enemyStatusLabel.fontColor = HUDPalette.cristal
             } else if aviso {
-                setText(enemyStatusLabel, "¡AHÍ VIENE!")
+                setText(enemyStatusLabel, tx(.incoming))
                 enemyStatusLabel.fontColor = UIColor(red: 1.0, green: 0.55, blue: 0.45, alpha: 1)
             } else {
-                setText(enemyStatusLabel, "Cristal · viraje en \(Int(ceil(viraje))) s")
+                setText(enemyStatusLabel, tx(.crystalTurnIn, ["\(Int(ceil(viraje)))"]))
                 enemyStatusLabel.fontColor = ink.withAlphaComponent(0.85)
             }
         } else if aviso {
-            setText(enemyStatusLabel, "¡AHÍ VIENE!\(extra)")
+            setText(enemyStatusLabel, tx(spec.rocksPerAttack > 0 ? .incomingRocks
+                                     : (spec.rootsPerAttack > 0 ? .incomingRoots : .incoming)))
             enemyStatusLabel.fontColor = UIColor(red: 1.0, green: 0.55, blue: 0.45, alpha: 1)
         } else {
-            setText(enemyStatusLabel, "Ataca en \(Int(ceil(left))) s\(extra)")
+            setText(enemyStatusLabel, tx(.attacksIn, ["\(Int(ceil(left)))", extra]))
             enemyStatusLabel.fontColor = ink.withAlphaComponent(0.85)
         }
     }
@@ -671,6 +690,13 @@ extension GameScene {
         setSpriteImage(enemyPortrait,
                        spec.number > 100 ? "sombra-spawn" : spec.enemyImage,
                        fallback: UIColor(red: 0.25, green: 0.18, blue: 0.35, alpha: 1))
+        // Marco elemental del animal del tramo (jefe o sus sombras).
+        setSpriteImage(enemyFrameNode,
+                       frameImageName(level: AdventureLoop.segmentOf(node: level) + 1),
+                       fallback: gold)
+        enemyFrameNode.isHidden = safeTexture(
+            frameImageName(level: AdventureLoop.segmentOf(node: level) + 1)) == nil
+        setCaonaHUDVisible(false)   // la intro es menú A: sin Caona
         // Hard visible desde la intro: marco violeta + cristal grande.
         // Caos: lo mismo, más la marca del remolino y el tinte violeta
         // sobre el tablero (la pelea entera se ve negra/violeta).
@@ -706,6 +732,7 @@ extension GameScene {
 
     func beginCombat() {
         clearOverlay()
+        setCaonaHUDVisible(true)
         state = .playing
         attackTimer = 0
         bossTimer = 0
@@ -743,7 +770,7 @@ extension GameScene {
             SoundEngine.shared.play("boss_turn", volume: 0.6)
             haptic(.rigid)
             pulsePortrait()
-            avisoDelJefe("El culebrón se enrosca…")
+            avisoDelJefe(tx(.culebronCoils))
         }
 
         if spec.bossTurnInterval > 0 && bossTimer >= spec.bossTurnInterval {
@@ -792,7 +819,7 @@ extension GameScene {
             SKAction.run { [weak velo] in velo?.isHidden = true },
         ]), withKey: "oscuridad")
         SoundEngine.shared.play("warning", volume: 0.4)
-        avisoDelJefe("El múcaro apaga la luz…", size: 17)
+        avisoDelJefe(tx(.mucaroDark), size: 17)
     }
 
     /// Lodo del Sapo Concho: embarra `count` gemas al azar. Los topes
@@ -809,7 +836,7 @@ extension GameScene {
         refreshMudOverlays()
         SoundEngine.shared.play("roots")
         haptic(.medium)
-        floatingText("¡Lodo! Haz match al lado o vira",
+        floatingText(tx(.mudWarning),
                      at: boardCenter, size: 19, color: ink)
     }
 
@@ -893,7 +920,7 @@ extension GameScene {
         SoundEngine.shared.play("boss_turn")
         haptic(.heavy)
         lungePortrait()
-        avisoDelJefe(direction > 0 ? "¡VIRA LA GRAVEDAD ↻!" : "¡VIRA LA GRAVEDAD ↺!",
+        avisoDelJefe(tx(direction > 0 ? .gravityTurnCW : .gravityTurnCCW),
                      size: 21)
         applyGravity(effectiveGravity)
     }
@@ -903,7 +930,7 @@ extension GameScene {
         bossOffset = 0
         SoundEngine.shared.play("boss_turn", volume: 0.7)
         haptic(.medium)
-        avisoDelJefe("La gravedad vuelve a su sitio", size: 16)
+        avisoDelJefe(tx(.gravityReturns), size: 16)
         applyGravity(effectiveGravity)
     }
 
@@ -974,10 +1001,10 @@ extension GameScene {
         SoundEngine.shared.play("roots")
         if !rootsExplained {
             rootsExplained = true
-            floatingText("¡Raíces! Vira el teléfono para soltarlas",
+            floatingText(tx(.rootsWarning),
                          at: boardCenter, size: 19, color: gemColor(2))
         } else {
-            floatingText("¡Raíces!", at: boardCenter, size: 19, color: gemColor(2))
+            floatingText(tx(.rootsShort), at: boardCenter, size: 19, color: gemColor(2))
         }
     }
 
@@ -1003,7 +1030,11 @@ extension GameScene {
     func showPlayerDamage(_ hit: (absorbed: Int, hpLost: Int)?, at point: CGPoint) {
         guard let hit = hit else { return }
         if hit.hpLost > 0 {
-            floatingText(hit.hpLost == 1 ? "-1 corazón" : "-\(hit.hpLost) corazones",
+            // Dolor SOLO si perdió corazón de verdad; si el escudo
+            // absorbió todo (hpLost == 0), Caona no reacciona.
+            setCaonaMood(.dolor)
+            floatingText(hit.hpLost == 1 ? tx(.heartsLostOne)
+                         : tx(.heartsLostMany, ["\(hit.hpLost)"]),
                          at: point, size: 24,
                          color: UIColor(red: 0.95, green: 0.35, blue: 0.30, alpha: 1))
         }
@@ -1074,6 +1105,7 @@ extension GameScene {
                 UserDefaults.standard.set(Array(progress.dailyDone).sorted(),
                                           forKey: GameKeys.daily)
             }
+            setCaonaMood(.celebra)   // animal liberado
             SoundEngine.shared.play("victory")
             SoundEngine.shared.play("coqui", volume: 0.7)
             haptic(.heavy)

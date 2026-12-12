@@ -87,9 +87,9 @@ def main() -> int:
     check("Swift init repara espejo de jefe desde el nodo jefe",
           "if self.nodesLiberated.contains(boss) { self.liberated.insert(level) }"
           in COMBAT_SWIFT)
-    check("versión 0.7.2 build 11 en project.yml (subida en la 0.7.2)",
-          'MARKETING_VERSION: "0.7.2"' in PROJECT_YML
-          and 'CURRENT_PROJECT_VERSION: "11"' in PROJECT_YML)
+    check("versión 0.8.0 build 12 en project.yml (subida en la 0.8.0)",
+          'MARKETING_VERSION: "0.8.0"' in PROJECT_YML
+          and 'CURRENT_PROJECT_VERSION: "12"' in PROJECT_YML)
     check("bundle intacto com.vankonig.proyectogravedad",
           "PRODUCT_BUNDLE_IDENTIFIER: com.vankonig.proyectogravedad"
           in PROJECT_YML)
@@ -178,9 +178,9 @@ def main() -> int:
     assert_first_node_playable("reparación parcial", p)
 
     # --- Tras borrado normal y borrado total de desarrollador ---
-    check("borrado normal = 9 claves; borrado total = 15 claves",
+    check("borrado normal = 9 claves; borrado total = 17 claves (0.8.0: +idioma +reseteo)",
           len(C.GameKeys.NORMAL_WIPE_KEYS) == 9
-          and len(C.GameKeys.ALL_KEYS) == 15)
+          and len(C.GameKeys.ALL_KEYS) == 17)
     for name in ("tras borrado normal", "tras borrado total"):
         p = C.GameProgress()  # claves borradas -> carga vacía
         assert_first_node_playable(name, p)
@@ -234,11 +234,11 @@ def main() -> int:
           and all(p.check_mark(n, "hard")[0] for n in range(1, 56)))
     for n in range(1, 56):
         p.liberate_node(n, "chaos")
-    check("fin Caos: checks completos y Caos violeta / Normal-Hard dorado",
+    check("fin Caos: checks completos y Caos violeta / Normal-Hard verde (0.8.0)",
           all(p.checks_for(n) == (True, True, True) for n in range(1, 56))
           and C.GameProgress.check_color_name("chaos") == "violeta"
-          and C.GameProgress.check_color_name("normal") == "dorado"
-          and C.GameProgress.check_color_name("hard") == "dorado")
+          and C.GameProgress.check_color_name("normal") == "verde"
+          and C.GameProgress.check_color_name("hard") == "verde")
 
     # --- Migración idempotente: relanzar 2 veces = mismo estado ---
     seeds = [

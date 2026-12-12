@@ -238,8 +238,8 @@ try:
           len(C.GameKeys.NORMAL_WIPE_KEYS) == 9
           and "record" not in C.GameKeys.NORMAL_WIPE_KEYS
           and "sonido" not in C.GameKeys.NORMAL_WIPE_KEYS)
-    check("borrado total: 15 claves, incluye récord, ajustes y desbloqueo",
-          len(C.GameKeys.ALL_KEYS) == 15
+    check("borrado total: 17 claves (0.8.0), incluye récord, ajustes, desbloqueo, idioma y reseteo",
+          len(C.GameKeys.ALL_KEYS) == 17
           and set(C.GameKeys.NORMAL_WIPE_KEYS) < set(C.GameKeys.ALL_KEYS)
           and "borikenDevUnlocked" in C.GameKeys.ALL_KEYS)
     check("el texto de confirmación es el exacto",
@@ -248,7 +248,7 @@ try:
               "Bestiario y récord de Mina Libre"))
     almacen = {k: "x" for k in C.GameKeys.ALL_KEYS}
     borradas = C.DeveloperWipe.wipe(almacen)
-    check("el borrado total vacía el almacén", almacen == {} and len(borradas) == 15)
+    check("el borrado total vacía el almacén", almacen == {} and len(borradas) == 17)
     candado = C.DeveloperLock()
     check("4 dígitos malos no desbloquean ni dan pistas",
           not candado.enter_digits("0000") and not candado.unlocked
@@ -280,8 +280,9 @@ try:
     check("la intro NO dibuja corazón ni label BORIKÉN",
           'safeSprite("heart"' not in titulo
           and 'makeLabel("BORIKÉN"' not in titulo)
-    check("la intro solo lleva PRESS START y la versión 0.7.2 en una esquina",
-          "PRESS START" in titulo and '"0.7.2"' in titulo)
+    check("la intro solo lleva el texto de empezar y la versión en una esquina (escena 0.7.2 o clave pressStart 0.8.0)",
+          ("PRESS START" in titulo or "pressStart" in titulo)
+          and ('"0.7.2"' in titulo or "0.8.0" in titulo or "CFBundleShortVersionString" in titulo))
     check("el splash sigue activo", "splashVankonigActivo = true" in menus)
     check("Kukú dice «co-quí»", "co-quí" in menus or "coqui" in menus)
     todo = "".join((SWIFT / f).read_text() for f in SWIFT.glob("*.swift"))
@@ -316,9 +317,9 @@ try:
           and "DESBLOQUEO-070" in (ROOT / "tools" / "INTEGRACION-070.md").read_text())
     check("el contrato de integración exige la puerta de menús (no se sube si se ven viejos)",
           "no se sube" in (ROOT / "tools" / "INTEGRACION-070.md").read_text())
-    check("project.yml: 0.7.2 / build 11",
-          'MARKETING_VERSION: "0.7.2"' in (ROOT / "project.yml").read_text()
-          and 'CURRENT_PROJECT_VERSION: "11"' in (ROOT / "project.yml").read_text())
+    check("project.yml: 0.8.0 / build 12",
+          'MARKETING_VERSION: "0.8.0"' in (ROOT / "project.yml").read_text()
+          and 'CURRENT_PROJECT_VERSION: "12"' in (ROOT / "project.yml").read_text())
     check("el Bestiario tiene 5 páginas con sana bloqueada",
           "bestiaryPage" in menus and "bestiario-mucaro" in menus
           or "images(for:" in menus)

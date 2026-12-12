@@ -960,7 +960,7 @@ class GameProgress:
 
     @staticmethod
     def check_color_name(difficulty: str) -> str:
-        return "violeta" if difficulty == "chaos" else "dorado"
+        return "violeta" if difficulty == "chaos" else "verde"  # 0.8.0: verde, no dorado
 
     def check_mark(self, node: int, difficulty: str):
         done = {"normal": node in self.nodes_liberated,
@@ -1208,16 +1208,20 @@ class GameKeys:
     HAPTICS = "vibracion"
     SENSITIVITY = "sensibilidadAlta"
     DEVELOPER_UNLOCKED = "borikenDevUnlocked"
+    LANGUAGE = "borikenIdioma"      # 0.8.0: idioma elegido (es/en)
+    RESET_080 = "borikenReseteo080"  # 0.8.0: marca del reseteo único
     # Borrado normal: progreso (9 claves), sin récord de Mina ni ajustes.
     NORMAL_WIPE_KEYS = [LIBERATED, HARD_LIBERATED, CHAOS_LIBERATED,
                         LEGACY_STARS, DAILY,
                         NODES, NODES_HARD, NODES_CHAOS, SHADOWS]
-    # Borrado de desarrollador: TODO (15 claves), incluido récord y ajustes.
+    # Borrado de desarrollador: TODO (17 claves), incluido récord,
+    # ajustes, idioma y marca del reseteo 0.8.0.
     ALL_KEYS = [LIBERATED, HARD_LIBERATED, CHAOS_LIBERATED,
                 LEGACY_STARS, DAILY,
                 NODES, NODES_HARD, NODES_CHAOS, SHADOWS,
                 MINA_RECORD, MINA_RECORD_CHAIN,
-                SOUND, HAPTICS, SENSITIVITY, DEVELOPER_UNLOCKED]
+                SOUND, HAPTICS, SENSITIVITY, DEVELOPER_UNLOCKED,
+                LANGUAGE, RESET_080]
 
 
 @dataclass
@@ -1266,3 +1270,113 @@ class DeveloperWipe:
         for k in deleted:
             del store[k]
         return deleted
+
+
+class LanguageStore:
+    """0.8.0: idioma elegido. Espeja Localization.swift sobre un dict
+    que hace de UserDefaults. Ausente o inválido = hay que elegir."""
+    KEY = GameKeys.LANGUAGE
+    LANGUAGES = ("es", "en")
+
+    @staticmethod
+    def chosen(store: dict):
+        raw = store.get(LanguageStore.KEY)
+        return raw if raw in LanguageStore.LANGUAGES else None
+
+    @staticmethod
+    def needs_choice(store: dict) -> bool:
+        return LanguageStore.chosen(store) is None
+
+    @staticmethod
+    def save(store: dict, language: str) -> None:
+        assert language in LanguageStore.LANGUAGES
+        store[LanguageStore.KEY] = language
+
+    @staticmethod
+    def current(store: dict) -> str:
+        return LanguageStore.chosen(store) or "es"
+
+
+class Reset080:
+    """0.8.0: reseteo único de progreso al abrir la 0.8.0 por primera
+    vez. Borra progreso (11 claves) e idioma; conserva sonido,
+    vibración, sensibilidad y desbloqueo de Desarrollador; pone la
+    marca para no repetirse. Espeja CombatLogic.Reset080."""
+    PROGRESS_KEYS = GameKeys.NORMAL_WIPE_KEYS + [GameKeys.MINA_RECORD,
+                                                 GameKeys.MINA_RECORD_CHAIN]
+    PRESERVED_KEYS = [GameKeys.SOUND, GameKeys.HAPTICS,
+                      GameKeys.SENSITIVITY, GameKeys.DEVELOPER_UNLOCKED]
+
+    @staticmethod
+    def should_reset(store: dict) -> bool:
+        return store.get(GameKeys.RESET_080) is not True
+
+    @staticmethod
+    def apply_if_needed(store: dict) -> bool:
+        if not Reset080.should_reset(store):
+            return False
+        for key in Reset080.PROGRESS_KEYS:
+            store.pop(key, None)
+        store.pop(GameKeys.LANGUAGE, None)
+        store[GameKeys.RESET_080] = True
+        return True
+
+
+class CheckStyle:
+    """0.8.0: completado verde (Normal/Hard), Caos verde con filo violeta, vacío gris."""
+    GREEN_RGB = (0.22, 0.78, 0.38)
+    VIOLET_RGB = (0.62, 0.35, 0.95)
+    EMPTY_RGB = (0.45, 0.45, 0.50)
+
+    @staticmethod
+    def asset_name(done: bool, difficulty: str) -> str:
+        if not done:
+            return "check-vacio"
+        return "check-caos" if difficulty == "chaos" else "check-verde"
+
+    @staticmethod
+    def tint_rgb(done: bool, difficulty: str):
+        if not done:
+            return CheckStyle.EMPTY_RGB
+        return (CheckStyle.VIOLET_RGB if difficulty == "chaos"
+                else CheckStyle.GREEN_RGB)
+
+    @staticmethod
+    def color_name(done: bool, difficulty: str) -> str:
+        if not done:
+            return "vacio"
+        return GameProgress.check_color_name(difficulty)
+
+
+class SplashHeart:
+    """0.8.0: corazón del splash más grande y más abajo. Constantes
+    espejadas de CombatLogic.SplashHeart (fracciones del jugador)."""
+    WIDTH_FRACTION_OF_PLAYER_W = 0.24
+    HEIGHT_OVER_WIDTH = 247.0 / 221.0
+    START_Y_FRACTION_OF_PLAYER_H = 0.58
+    LAND_Y_FRACTION_OF_PLAYER_H = -0.30
+    FALL_DELAY_SECONDS = 0.45
+    FALL_DURATION_SECONDS = 1.35
+    TOTAL_SECONDS = 2.6
+    SHARD_FRACTION_OF_PLAYER_W = 0.13
+    SHARD_SPREAD_X = 52.0
+    SHARD_DROP_Y = -24.0
+    SHARD_SECONDS = 0.4
+    KUKU_CALL_SECONDS = [0.45, 1.05]
+
+    @staticmethod
+    def layout(player_w: float, player_h: float) -> dict:
+        w = SplashHeart.WIDTH_FRACTION_OF_PLAYER_W * player_w
+        return {
+            "heart_width": w,
+            "heart_height": w * SplashHeart.HEIGHT_OVER_WIDTH,
+            "start_y": SplashHeart.START_Y_FRACTION_OF_PLAYER_H * player_h,
+            "land_y": SplashHeart.LAND_Y_FRACTION_OF_PLAYER_H * player_h,
+            "shard_side": SplashHeart.SHARD_FRACTION_OF_PLAYER_W * player_w,
+        }
+
+
+class ButtonStoneSound:
+    """0.8.0: sonido de botón de piedra (button-stone.wav)."""
+    RESOURCE_NAME = "button-stone"
+    VOLUME = 0.55

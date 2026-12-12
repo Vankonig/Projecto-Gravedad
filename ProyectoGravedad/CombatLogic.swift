@@ -626,10 +626,14 @@ struct LevelSpec {
 
 /// Victoria (0.7.0): sin estrellas. El título es siempre este, con un
 /// check grande (la escena dibuja el check; el color lo da
-/// `GameProgress.checkMark(node:difficulty:)` — dorado en Normal/Hard,
+/// `GameProgress.checkMark(node:difficulty:)` — verde en Normal/Hard (0.8.0),
 /// violeta en Caos).
 enum VictoryText {
     static let title = "¡Completado!"
+    /// 0.8.0: el mismo título en el idioma elegido.
+    static func title(in language: GameLanguage) -> String {
+        L10n.t(.victoryTitle, language)
+    }
 }
 
 /// DESAFÍO DIARIO (0.5.0): sin servidor, rotación por fecha. El nivel
@@ -650,11 +654,13 @@ struct DailyChallenge: Equatable {
     let rule: Rule
     /// Nivel jefe del tramo de este nodo (para textos viejos): 1...5.
     var level: Int { AdventureLoop.bossLevel(forNode: node) }
-    var ruleText: String {
+    var ruleText: String { ruleText(in: .es) }
+    /// 0.8.0: la regla del día en el idioma elegido.
+    func ruleText(in language: GameLanguage) -> String {
         switch rule {
-        case .rapidLines: return "Líneas rapidísimas hoy"
-        case .doubleGravity: return "Golpes de Gravedad ×2 hoy"
-        case .slowAttacks: return "La sombra ataca más despacio hoy"
+        case .rapidLines: return L10n.t(.dailyRuleRapid, language)
+        case .doubleGravity: return L10n.t(.dailyRuleDoubleGravity, language)
+        case .slowAttacks: return L10n.t(.dailyRuleSlowAttacks, language)
         }
     }
     static func forDate(dayOfYear: Int, dayOfMonth: Int) -> DailyChallenge {
@@ -1383,10 +1389,11 @@ struct GameProgress: Equatable {
          nodesChaosLiberated.contains(node))
     }
 
-    /// Color del check de una dificultad: dorado en Normal/Hard, VIOLETA
-    /// en Caos (0.7.0). La escena dibuja el check con este color.
+    /// Color del check de una dificultad: VERDE en Normal/Hard (0.8.0,
+    /// antes dorado), VIOLETA en Caos. La escena dibuja el check con
+    /// `CheckStyle` (asset + tinte exactos), no a ojo.
     static func checkColorName(difficulty: Difficulty) -> String {
-        difficulty == .chaos ? "violeta" : "dorado"
+        difficulty == .chaos ? "violeta" : "verde"
     }
 
     /// Check de un nodo en una dificultad: hecho o no, y de qué color.
@@ -1471,14 +1478,19 @@ struct GameProgress: Equatable {
     /// Una entrada del Bestiario: nombre, truco en una línea y fragmento.
     /// `nil` si el animal sigue poseído ("???" en la escena).
     func bestiaryEntry(_ level: Int) -> BestiaryEntry? {
+        bestiaryEntry(level, in: .es)
+    }
+    /// 0.8.0: la entrada del Bestiario en el idioma elegido (nombre,
+    /// truco, fragmento, pista y dato del animal incluidos).
+    func bestiaryEntry(_ level: Int, in language: GameLanguage) -> BestiaryEntry? {
         guard bestiaryUnlocked(level), let spec = LevelSpec.spec(level) else { return nil }
         let imgs = BestiaryEntry.images(for: level)
-        return BestiaryEntry(level: level, name: spec.enemy,
-            trickLine: BestiaryEntry.trickLine(for: level),
-            fragmentLine: "Fragmento \(level) de 5",
-            nextHint: BestiaryEntry.nextHint(after: level),
+        return BestiaryEntry(level: level, name: spec.enemyName(in: language),
+            trickLine: BestiaryEntry.trickLine(for: level, in: language),
+            fragmentLine: L10n.t(.fragmentOf, language, ["\(level)"]),
+            nextHint: BestiaryEntry.nextHint(after: level, in: language),
             corruptImage: imgs.corrupt, healthyImage: imgs.healthy,
-            infoLine: BestiaryEntry.infoLine(for: level))
+            infoLine: BestiaryEntry.infoLine(for: level, in: language))
     }
 
     /// Arte del nodo grande de un animal en el mapa (0.7.0, el boss te
@@ -1600,7 +1612,12 @@ struct GameProgress: Equatable {
     /// liberadas: X/10". El contador global "X/50" sigue en
     /// `shadowsFreedText` (sombras individuales).
     func segmentShadowsText(_ segment: Int) -> String {
-        "Sombras liberadas: \(segmentSpawnCount(segment, difficulty: .normal))/10"
+        segmentShadowsText(segment, in: .es)
+    }
+    /// 0.8.0: el contador del tramo en el idioma elegido.
+    func segmentShadowsText(_ segment: Int, in language: GameLanguage) -> String {
+        L10n.t(.shadowsFreedSegment, language,
+               ["\(segmentSpawnCount(segment, difficulty: .normal))"])
     }
 
     /// ¿Se puede retar al boss de este tramo en esta dificultad? SOLO
@@ -1710,7 +1727,11 @@ struct GameProgress: Equatable {
         return shadowsLiberated
     }
     /// Contador del mapa: "Sombras liberadas: X/50".
-    var shadowsFreedText: String { "Sombras liberadas: \(shadowsLiberated)/50" }
+    var shadowsFreedText: String { shadowsFreedText(in: .es) }
+    /// 0.8.0: el contador global en el idioma elegido.
+    func shadowsFreedText(in language: GameLanguage) -> String {
+        L10n.t(.shadowsFreedGlobal, language, ["\(shadowsLiberated)"])
+    }
     var allNodesLiberated: Bool { nodesLiberated.count >= GameProgress.nodeCount }
 }
 
@@ -1740,6 +1761,13 @@ struct BestiaryEntry: Equatable {
     /// enseña antes de liberar al animal: antes, solo nombre + corrupta.
     let infoLine: String
 
+    /// 0.8.0: el dato del animal en el idioma elegido.
+    static func infoLine(for level: Int, in language: GameLanguage) -> String {
+        let keys: [L10nKey] = [.bestiaryInfo1, .bestiaryInfo2, .bestiaryInfo3,
+                               .bestiaryInfo4, .bestiaryInfo5]
+        return L10n.t(keys[max(0, min(4, level - 1))], language)
+    }
+
     static func infoLine(for level: Int) -> String {
         switch level {
         case 1: return "Cangrejo de tierra que vive en cuevas que excava en la costa y sale de noche a comer."
@@ -1764,6 +1792,10 @@ struct BestiaryEntry: Equatable {
     /// Bestiario: "El sol viejo de la isla limpia la oscuridad."
     /// (Sin cara, sin historia larga: el sol limpia, punto.)
     static let sunLine = "El sol viejo de la isla limpia la oscuridad."
+    /// 0.8.0: la línea del sol en el idioma elegido.
+    static func sunLine(in language: GameLanguage) -> String {
+        L10n.t(.sunLine, language)
+    }
 
     /// 0.7.0, EL BOSS TE MIRA (sugerencia 3, la ÚNICA elegida por
     /// William; la 1 y la 2 NO van): en cada nodo grande del mapa el
@@ -1782,6 +1814,13 @@ struct BestiaryEntry: Equatable {
             : (imgs.corrupt, "sombra-ojos-violetas")
     }
 
+    /// 0.8.0: el truco en el idioma elegido.
+    static func trickLine(for level: Int, in language: GameLanguage) -> String {
+        let keys: [L10nKey] = [.bestiaryTrick1, .bestiaryTrick2, .bestiaryTrick3,
+                               .bestiaryTrick4, .bestiaryTrick5]
+        return L10n.t(keys[max(0, min(4, level - 1))], language)
+    }
+
     static func trickLine(for level: Int) -> String {
         switch level {
         case 1: return "Tira rocas."
@@ -1792,6 +1831,13 @@ struct BestiaryEntry: Equatable {
         default: return ""
         }
     }
+    /// 0.8.0: la pista del siguiente en el idioma elegido.
+    static func nextHint(after level: Int, in language: GameLanguage) -> String {
+        let keys: [L10nKey] = [.bestiaryHint1, .bestiaryHint2, .bestiaryHint3,
+                               .bestiaryHint4, .bestiaryHint5]
+        return L10n.t(keys[max(0, min(4, level - 1))], language)
+    }
+
     static func nextHint(after level: Int) -> String {
         switch level {
         case 1: return "Algo se enreda entre las raíces, esperando."
@@ -1833,6 +1879,12 @@ enum GameKeys {
     static let haptics = "vibracion"
     static let sensitivity = "sensibilidadAlta"
     static let developerUnlocked = "borikenDevUnlocked"
+    /// 0.8.0, NUEVA: idioma elegido («es»/«en»). Ausente = primera
+    /// apertura: se enseña el selector. Ver `LanguageStore`.
+    static let language = "borikenIdioma"
+    /// 0.8.0, NUEVA: marca del reseteo único. `true` = ya se hizo y
+    /// no se repite jamás (ver `Reset080`).
+    static let reset080 = "borikenReseteo080"
 
     /// Borrado NORMAL (Ajustes, el de siempre): progreso de Aventura,
     /// Hard, Caos, diario y nodos/sombras (incluida la clave legada de
@@ -1841,15 +1893,19 @@ enum GameKeys {
     static let normalWipeKeys = [liberated, hardLiberated, chaosLiberated,
                                  legacyStars, daily,
                                  nodes, nodesHard, nodesChaos, shadows]
-    /// Borrado de DESARROLLADOR: TODO (15 claves), incluido el récord
-    /// de la Mina y los ajustes, y el propio desbloqueo de desarrollador
-    /// (empezar de cero es de cero: al volver al intro, la sección
-    /// Desarrollador vuelve a estar bloqueada).
+    /// Borrado de DESARROLLADOR: TODO (17 claves), incluido el récord
+    /// de la Mina, los ajustes, el idioma, la marca del reseteo 0.8.0
+    /// y el propio desbloqueo de desarrollador (empezar de cero es de
+    /// cero: al volver al intro se pide idioma otra vez y la sección
+    /// Desarrollador vuelve a estar bloqueada). El borrado NORMAL no
+    /// toca idioma ni marca de reseteo: ni se re-pregunta el idioma
+    /// ni se repite el reseteo.
     static let allKeys = [liberated, hardLiberated, chaosLiberated,
                           legacyStars, daily,
                           nodes, nodesHard, nodesChaos, shadows,
                           minaRecord, minaRecordChain,
-                          sound, haptics, sensitivity, developerUnlocked]
+                          sound, haptics, sensitivity, developerUnlocked,
+                          language, reset080]
 }
 
 // MARK: - Desarrollador (0.6.0, Ajustes)
@@ -1899,5 +1955,222 @@ struct DeveloperLock: Equatable {
 enum DeveloperWipe {
     static let confirmationText =
         "¿Seguro? Se borra todo: niveles, fragmentos, Bestiario y récord de Mina Libre"
+    /// 0.8.0: la confirmación en el idioma elegido.
+    static func confirmationText(in language: GameLanguage) -> String {
+        L10n.t(.developerWipeNote, language)
+    }
     static let keysToDelete = GameKeys.allKeys
+}
+
+// MARK: - Textos de nivel localizados (0.8.0)
+//
+// Los campos `place`/`enemy`/`tutorial`/`freedLine` de `LevelSpec`
+// quedan como el español de siempre (la escena vieja sigue
+// compilando); estos accesores dan el mismo texto en el idioma
+// elegido. Los spawns (número 100+nodo) no tienen lugar ni animal
+// propios: su nombre es «Sombras del Quebrantador» en los dos
+// idiomas vía `.shadowsOfQuebrantador`.
+extension LevelSpec {
+    private func levelKey(_ keys: [L10nKey]) -> L10nKey? {
+        guard number >= 1, number <= 5 else { return nil }
+        return keys[number - 1]
+    }
+    /// El sitio, en el idioma elegido (spawn: vacío, como antes).
+    func placeName(in language: GameLanguage) -> String {
+        guard let k = levelKey([.place1, .place2, .place3, .place4, .place5])
+        else { return place }
+        return L10n.t(k, language)
+    }
+    /// El animal poseído, en el idioma elegido (spawn: las sombras).
+    func enemyName(in language: GameLanguage) -> String {
+        guard let k = levelKey([.enemy1, .enemy2, .enemy3, .enemy4, .enemy5])
+        else { return L10n.t(.shadowsOfQuebrantador, language) }
+        return L10n.t(k, language)
+    }
+    /// La línea de misterio de la intro, en el idioma elegido.
+    func mysteryLine(in language: GameLanguage) -> String {
+        guard let k = levelKey([.mystery1, .mystery2, .mystery3, .mystery4, .mystery5])
+        else { return mysteryLine }
+        return L10n.t(k, language)
+    }
+    /// La línea de liberación, en el idioma elegido.
+    func freedLine(in language: GameLanguage) -> String {
+        guard let k = levelKey([.freed1, .freed2, .freed3, .freed4, .freed5])
+        else { return freedLine }
+        return L10n.t(k, language)
+    }
+    /// Nombre del animal de un tramo (mapa), en el idioma elegido.
+    static func bossName(level: Int, in language: GameLanguage) -> String {
+        let keys: [L10nKey] = [.enemy1, .enemy2, .enemy3, .enemy4, .enemy5]
+        return L10n.t(keys[max(0, min(4, level - 1))], language)
+    }
+    /// Nombre de una dificultad en el idioma elegido. Solo «Caos» /
+    /// «Chaos», nunca «Modo Caos» ni «Chaos Mode».
+    static func difficultyName(_ difficulty: Difficulty,
+                               in language: GameLanguage) -> String {
+        switch difficulty {
+        case .normal: return L10n.t(.difficultyNormal, language)
+        case .hard: return L10n.t(.difficultyHard, language)
+        case .chaos: return L10n.t(.difficultyChaos, language)
+        }
+    }
+}
+
+// MARK: - Reseteo único 0.8.0 (build 12)
+//
+// Al abrir la 0.8.0 por primera vez se borra el progreso anterior
+// UNA sola vez: nodos y checks (Normal/Hard/Caos), fragmentos y
+// Bestiario (viven en `liberated`/`nodesLiberated`), sombras,
+// Desafío Diario y récord de Mina Libre (con su cadena). Se
+// conservan los ajustes que no son progreso: sonido, vibración,
+// sensibilidad del giro y el desbloqueo de Desarrollador. El idioma
+// se pide de nuevo (su clave se borra). La marca `borikenReseteo080`
+// hace que la segunda apertura no toque el progreso nuevo.
+//
+// La escena lo llama UNA vez al arrancar, ANTES de cargar
+// `GameProgress` y antes de preguntar el idioma:
+// `Reset080.applyIfNeeded()` y luego `LanguageStore.needsChoice`.
+// Tras el reseteo el progreso es `GameProgress()` vacío: el nodo 1
+// está desbloqueado y es el que brilla (`availableNode` del tramo 0
+// = 1). Instalación nueva: el reseteo corre igual (no hay nada que
+// borrar), pone la marca y se pide idioma. Borrado de desarrollador:
+// borra también la marca y el idioma, así que la siguiente apertura
+// se comporta como primera de la 0.8.0 (reseteo sobre vacío +
+// selector de idioma).
+enum Reset080 {
+    /// Claves de progreso que el reseteo borra (11): las 9 del
+    /// borrado normal + récord de Mina Libre y su cadena.
+    static let progressKeys = GameKeys.normalWipeKeys
+        + [GameKeys.minaRecord, GameKeys.minaRecordChain]
+    /// Ajustes no-progreso que el reseteo conserva (4).
+    static let preservedKeys = [GameKeys.sound, GameKeys.haptics,
+                                GameKeys.sensitivity,
+                                GameKeys.developerUnlocked]
+
+    /// ¿Toca resetear? Solo si la marca no consta como hecha.
+    static func shouldReset(defaults: UserDefaults = .standard) -> Bool {
+        !defaults.bool(forKey: GameKeys.reset080)
+    }
+
+    /// Aplica el reseteo si toca. Devuelve true SOLO la vez que
+    /// borra; las aperturas siguientes devuelven false sin tocar
+    /// nada (ni progreso nuevo ni idioma elegido).
+    @discardableResult
+    static func applyIfNeeded(defaults: UserDefaults = .standard) -> Bool {
+        guard shouldReset(defaults: defaults) else { return false }
+        for key in progressKeys { defaults.removeObject(forKey: key) }
+        defaults.removeObject(forKey: GameKeys.language)
+        defaults.set(true, forKey: GameKeys.reset080)
+        return true
+    }
+}
+
+// MARK: - Checks verdes (0.8.0)
+//
+// Completado = check VERDE en Normal y Hard; Caos se distingue con
+// check VERDE CON FILO VIOLETA (arte `check-caos`, decisión del arte
+// 0.8.0: a 16 pt un check todo violeta se leía «no completado»; el
+// filo violeta es el del cristal de El Quebrantador). Sin estrellas
+// en ningún texto visible, en ningún idioma.
+//
+// La escena dibuja con esto, no a ojo: `assetName` es la imagen a
+// enseñar (check-verde/check-caos/check-vacio, instalados en la
+// 0.8.0) y `tintRGB` es el color exacto 0...1 para respaldo.
+enum CheckStyle {
+    /// Verde de completado (Normal/Hard): RGB 0.22 / 0.78 / 0.38.
+    static let greenRGB: (r: Double, g: Double, b: Double) = (0.22, 0.78, 0.38)
+    /// Violeta de Caos: RGB 0.62 / 0.35 / 0.95.
+    static let violetRGB: (r: Double, g: Double, b: Double) = (0.62, 0.35, 0.95)
+    /// Gris del check vacío: RGB 0.45 / 0.45 / 0.50.
+    static let emptyRGB: (r: Double, g: Double, b: Double) = (0.45, 0.45, 0.50)
+
+    /// Imagen del check según estado y dificultad.
+    static func assetName(done: Bool, difficulty: Difficulty) -> String {
+        if !done { return "check-vacio" }
+        return difficulty == .chaos ? "check-caos" : "check-verde"
+    }
+    /// Tinte exacto del check según estado y dificultad.
+    static func tintRGB(done: Bool, difficulty: Difficulty)
+        -> (r: Double, g: Double, b: Double) {
+        if !done { return emptyRGB }
+        return difficulty == .chaos ? violetRGB : greenRGB
+    }
+    /// Nombre de color («verde»/«violeta»/«vacio»), para pruebas.
+    static func colorName(done: Bool, difficulty: Difficulty) -> String {
+        if !done { return "vacio" }
+        return GameProgress.checkColorName(difficulty: difficulty)
+    }
+}
+
+// MARK: - Splash: el corazón que cae, más grande y más abajo (0.8.0)
+//
+// Parámetros para la escena (coordenadas del jugador, origen en el
+// centro, como el resto de menús). Antes: fragmento de 44x49 pt que
+// caía de +H/2+60 a y=-90 en 0.9 s tras 0.55 s de espera, splash de
+// 2.0 s. Ahora: corazón de 0.24 del ancho del jugador (93.6 pt en
+// 390, más del doble), cae hasta -0.30 del alto (-253 pt en 844,
+// mucho más abajo) en 1.35 s (caída más larga y más lenta) tras
+// 0.45 s, y el splash dura 2.6 s para que la caída respire. Sin
+// salirse: en 390x844 el corazón aterriza con su borde inferior en
+// -305 pt (el borde de pantalla es -422) y las esquirlas, que salen
+// ±52 pt en x y -24 en y desde el aterrizaje, quedan dentro en los
+// tres tamaños probados (375x667, 390x844, 430x932; ver
+// tools/test_080.py). Kukú dice «co-quí» dos veces, como siempre.
+enum SplashHeart {
+    /// Ancho del corazón como fracción del ancho del jugador.
+    static let widthFractionOfPlayerW = 0.24
+    /// Alto/ancho del arte fragmento-corazon (247/221).
+    static let heightOverWidth = 247.0 / 221.0
+    /// Centro inicial Y como fracción del alto (entra desde arriba).
+    static let startYFractionOfPlayerH = 0.58
+    /// Centro de aterrizaje Y como fracción del alto (más abajo).
+    static let landYFractionOfPlayerH = -0.30
+    /// Espera antes de caer, en segundos.
+    static let fallDelaySeconds = 0.45
+    /// Duración de la caída, en segundos (easeIn, como antes).
+    static let fallDurationSeconds = 1.35
+    /// Duración total del splash, en segundos (toque para saltar).
+    static let totalSeconds = 2.6
+    /// Lado de cada esquirla como fracción del ancho del jugador.
+    static let shardFractionOfPlayerW = 0.13
+    /// Salida lateral de las esquirlas, en pt (±).
+    static let shardSpreadX = 52.0
+    /// Bajada de las esquirlas al partirse, en pt.
+    static let shardDropY = -24.0
+    /// Duración de la partida en dos esquirlas, en segundos.
+    static let shardSeconds = 0.4
+    /// «Co-quí» de Kukú: instantes de los dos toques, en segundos.
+    static let kukuCallSeconds = [0.45, 1.05]
+
+    /// Medidas concretas para un tamaño de jugador dado.
+    struct Layout: Equatable {
+        let heartWidth: Double
+        let heartHeight: Double
+        let startY: Double
+        let landY: Double
+        let shardSide: Double
+    }
+    static func layout(playerW: Double, playerH: Double) -> Layout {
+        let w = widthFractionOfPlayerW * playerW
+        return Layout(heartWidth: w,
+                      heartHeight: w * heightOverWidth,
+                      startY: startYFractionOfPlayerH * playerH,
+                      landY: landYFractionOfPlayerH * playerH,
+                      shardSide: shardFractionOfPlayerW * playerW)
+    }
+}
+
+// MARK: - Sonido de botón de piedra (0.8.0)
+//
+// `button-stone.wav` ya está en el proyecto (ProyectoGravedad/Sounds,
+// generado proceduralmente: golpe corto de piedra, 0.14 s, 44100 Hz,
+// mono 16-bit, pico 0.50; ver tools/test_080.py y el generador en
+// tools/make_button_stone.py). La escena lo toca en los botones de
+// menú en vez de «click», a este volumen discreto; «denied» y
+// «warning» se quedan como están.
+enum ButtonStoneSound {
+    /// Nombre del recurso (sin extensión), para SoundEngine.play.
+    static let resourceName = "button-stone"
+    /// Volumen sugerido: discreto, debajo de los efectos de combate.
+    static let volume = 0.55
 }

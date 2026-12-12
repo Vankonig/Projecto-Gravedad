@@ -69,20 +69,22 @@ extension GameScene {
                 // momento en que la amatista guardada se entiende.
                 let por = multiplierTenths > 10
                     ? " \(GravityChip.texto(tenths: multiplierTenths))" : ""
-                floatingText("¡GOLPE DE GRAVEDAD!\(por)",
+                floatingText(tx(.gravityHit, [por]),
                              at: offsetPoint(boardCenter, up: 34),
                              size: multiplierTenths > 10 ? 27 : 24, color: gemColor(4))
             }
         }
         if chain >= 2 {
-            floatingText("¡CADENA x\(chain)!", at: centro,
+            setCaonaMood(.celebra)
+            floatingText(tx(.chainText, ["\(chain)"]), at: centro,
                          size: min(40, 26 + CGFloat(chain) * 3),
                          color: chain >= 3 ? gemColor(4) : gold)
         }
 
         if step.cemiCleared > 0 {
             SoundEngine.shared.play("special")
-            floatingText("¡CEMÍ! 40 perforante", at: centro, size: 26, color: gold)
+            setCaonaMood(.celebra)   // cemí rota
+            floatingText(tx(.cemiHit), at: centro, size: 26, color: gold)
         }
         // 0.7.0, SOL: 25 perforante (fijo, sin cadena ni multiplicador),
         // +1 escudo (tope 5) y limpieza TOTAL: el lodo ya lo soltó
@@ -90,9 +92,9 @@ extension GameScene {
         // (se resetea el truco y se esconde el velo). Destello dorado.
         if step.sunCleared > 0 {
             SoundEngine.shared.play("special")
-            floatingText("¡LUZ DEL SOL! 25 perforante", at: centro, size: 26, color: gold)
+            floatingText(tx(.sunHit), at: centro, size: 26, color: gold)
             if escudoAntes < CombatBalance.shieldMax {
-                floatingText("+1 escudo", at: offsetPoint(centro, up: 30),
+                floatingText(tx(.shieldPlus), at: offsetPoint(centro, up: 30),
                              size: 19, color: gemColor(1))
             }
             sparks(at: centro, count: 18, color: gold)
@@ -252,7 +254,7 @@ extension GameScene {
         }
         sparks(at: ancla, count: 14, color: color)
         shakeBoard(strength: 0.45)
-        floatingText(especial.isIntersection ? "¡CRUCE! ¡RAYO!" : "¡RAYO!",
+        floatingText(tx(especial.isIntersection ? .crossLightning : .lightning),
                      at: offsetPoint(ancla, up: 26), size: 19, color: color)
     }
 
@@ -292,7 +294,7 @@ extension GameScene {
         ]))
         sparks(at: ancla, count: 22, color: gold)
         shakeBoard(strength: 0.8)
-        floatingText("¡5 EN LÍNEA!", at: offsetPoint(ancla, up: cell * 1.2),
+        floatingText(tx(.fiveInLine), at: offsetPoint(ancla, up: cell * 1.2),
                      size: 22, color: gold)
     }
 
@@ -416,7 +418,7 @@ extension GameScene {
                     // Subió de paso: se dice una vez, donde vive el número.
                     SoundEngine.shared.play("special", volume: 0.6)
                     if let chip = self.gravityChip {
-                        self.floatingText("¡\(GravityChip.texto(tenths: ahora)) al virar!",
+                        self.floatingText(self.tx(.multiplierOnTurn, [GravityChip.texto(tenths: ahora)]),
                                           at: self.offsetPoint(self.scenePosition(of: chip), up: 30),
                                           size: 16, color: self.gemColor(4))
                     }
@@ -580,7 +582,8 @@ extension GameScene {
         let sube = SKAction.move(to: boardCenter, duration: 0.24)
         sube.timingMode = .easeOut
         corazon.run(SKAction.group([sube, easeOutBackSuave(SKAction.scale(to: 1.0, duration: 0.24))]))
-        floatingText("¡CORAZÓN!", at: offsetPoint(boardCenter, up: 78), size: 32, color: gold)
+        setCaonaMood(.celebra)   // Corazón automático
+        floatingText(tx(.heartBlast), at: offsetPoint(boardCenter, up: 78), size: 32, color: gold)
 
         programar(0.38) { [weak self] in
             guard let self = self, self.partidaID == partida else {
@@ -662,11 +665,11 @@ extension GameScene {
         let brillo: CGFloat
         let nombre: String
         switch etapa {
-        case .intact:     arte = nil;       brillo = 1.0;  nombre = "FRAGMENTO"
-        case .cracked:    arte = "cracks1"; brillo = 0.72; nombre = "RAJADO"
-        case .fractured:  arte = "cracks2"; brillo = 0.46; nombre = "PARTIDO"
-        case .shattering: arte = "cracks3"; brillo = 0.26; nombre = "¡SE SUELTA!"
-        case .liberated:  arte = nil;       brillo = 0;    nombre = "LIBRE"
+        case .intact:     arte = nil;       brillo = 1.0;  nombre = tx(.crystalIntact)
+        case .cracked:    arte = "cracks1"; brillo = 0.72; nombre = tx(.crystalCracked)
+        case .fractured:  arte = "cracks2"; brillo = 0.46; nombre = tx(.crystalFractured)
+        case .shattering: arte = "cracks3"; brillo = 0.26; nombre = tx(.crystalShattering)
+        case .liberated:  arte = nil;       brillo = 0;    nombre = tx(.crystalFree)
         }
         possessedGlow.alpha = brillo
         setText(crystalStageLabel, nombre)
@@ -700,11 +703,13 @@ extension GameScene {
         SoundEngine.shared.play("rock", volume: 0.9)
         haptic(.heavy)
         let frase: String
+        // El cristal cambia de etapa: Caona celebra.
+        setCaonaMood(.celebra)
         switch etapa {
-        case .cracked: frase = "¡El cristal se raja!"
-        case .fractured: frase = "¡Se está partiendo!"
-        case .shattering: frase = "¡Ya casi se suelta!"
-        default: frase = "¡LIBRE!"
+        case .cracked: frase = tx(.crystalCracksPhrase)
+        case .fractured: frase = tx(.crystalBreakingPhrase)
+        case .shattering: frase = tx(.crystalAlmostPhrase)
+        default: frase = tx(.crystalFreePhrase)
         }
         floatingText(frase, at: offsetPoint(punto, up: attackRingRadius + 8),
                      size: 17, color: HUDPalette.cristal)
@@ -770,7 +775,7 @@ extension GameScene {
         guard state == .playing, !busy else { return }
         clearHint()
         guard let pista = board.findHint(gravity: gravity) else {
-            floatingText("Vira el teléfono: ahí está la jugada",
+            floatingText(tx(.hintTurn),
                          at: boardCenter, size: 17, color: ink)
             return
         }

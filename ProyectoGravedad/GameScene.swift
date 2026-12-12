@@ -42,7 +42,7 @@ import CoreMotion
 
 final class GameScene: SKScene {
 
-    enum GameState { case splash, title, menu, map, intro, playing, paused, gameOver, combatEnd, settings, freeMode, bestiary }
+    enum GameState { case splash, language, title, menu, map, intro, playing, paused, gameOver, combatEnd, settings, freeMode, bestiary }
 
     enum Mode: Equatable {
         case mina          // el prototipo, con corazones y récord
@@ -57,6 +57,20 @@ final class GameScene: SKScene {
     // MARK: - Estado
 
     var state: GameState = .splash
+    /// 0.8.0: idioma elegido (ES/EN). Se lee tras el reseteo único en
+    /// didMove y manda en TODAS las pantallas vía `tx(...)`/`L10n.t`.
+    var language: GameLanguage = .es
+    /// Texto visible en el idioma elegido. Nada de textos a mano en la
+    /// escena: si no está en Localization.swift, entra allí primero.
+    func tx(_ key: L10nKey) -> String { L10n.t(key, language) }
+    func tx(_ key: L10nKey, _ args: [String]) -> String {
+        L10n.t(key, language, args)
+    }
+    /// Sonidito de piedra de los botones de menú (0.8.0), discreto.
+    func playStone() {
+        SoundEngine.shared.play(ButtonStoneSound.resourceName,
+                                volume: Float(ButtonStoneSound.volume))
+    }
     var board = Board()
     var gravity: Gravity = .down          // gravedad del juego
     var physicalGravity: Gravity = .down  // lo que dice el sensor
@@ -201,6 +215,19 @@ final class GameScene: SKScene {
     /// enemigo durante una pelea en Caos. Se construye en
     /// `buildCombatHUD`, junto al marco Hard.
     var chaosMarkNode = SKSpriteNode()
+    /// 0.8.0, MARCO ELEMENTAL del animal en combate (marco-juey etc.):
+    /// anillo con alfa sobre el retrato, composición de concepts/0.8.0
+    /// (retrato D, marco 1,694D x 1,506D). Lo coloca layoutPortrait.
+    var enemyFrameNode = SKSpriteNode()
+    /// 0.8.0, CAONA EN EL HUD: fuera de los menús (menú A), vive en la
+    /// tarjeta del jugador (combate) y en la franja de manos (Mina),
+    /// reubicada de lado sin tapar el tablero. Tres niveles como el
+    /// enemigo: wrap = layout, react = sacudida/saltito, sprite =
+    /// expresión (normal/dolor/celebra). Vuelve a normal sola.
+    let caonaWrap = SKNode()
+    let caonaReactNode = SKNode()
+    var caonaSprite = SKSpriteNode()
+    var caonaDolorUntil: TimeInterval = 0
     let possessedGlow = SKShapeNode()
     let attackRingTrack = SKShapeNode()
     let attackRing = SKShapeNode()
@@ -309,6 +336,13 @@ final class GameScene: SKScene {
         didBuildLayout = true
         backgroundColor = UIColor(red: 0.04, green: 0.03, blue: 0.08, alpha: 1.0)
 
+        // 0.8.0, ARRANQUE EN ESTE ORDEN: reseteo único (borra progreso
+        // e idioma la primera apertura de la 0.8.0, conserva ajustes) y
+        // LUEGO idioma, ANTES de cargar progreso o ajustes. Tras el
+        // reseteo el progreso cargado abajo es vacío y el nodo 1 queda
+        // desbloqueado y brillando en el mapa.
+        Reset080.applyIfNeeded()
+        language = LanguageStore.current()
         let defaults = UserDefaults.standard
         defaults.register(defaults: ["sonido": true, "vibracion": true, "sensibilidadAlta": false])
         SoundEngine.shared.enabled = defaults.bool(forKey: "sonido")
@@ -647,7 +681,7 @@ final class GameScene: SKScene {
         linePill.setClockFraction(0)
         linePill.zPosition = 3
         hudNode.addChild(linePill)
-        lineLabel.text = "LÍNEA"
+        lineLabel.text = tx(.lineLabel)
         lineLabel.fontSize = 10.5
         lineLabel.fontColor = ink.withAlphaComponent(0.72)
         lineLabel.verticalAlignmentMode = .center
@@ -657,7 +691,7 @@ final class GameScene: SKScene {
 
         btnCCW = makeCircleButton(name: "btnCCW", text: "↺")
         btnCW = makeCircleButton(name: "btnCW", text: "↻")
-        btnLine = makeButton(name: "btnLine", text: "+ LÍNEA", width: 88, height: 42, fontSize: 15)
+        btnLine = makeButton(name: "btnLine", text: tx(.addLineButton), width: 88, height: 42, fontSize: 15)
         btnPause = makeCircleButton(name: "btnPause", text: "❚❚")
         [btnCCW, btnCW, btnLine, btnPause].forEach { hudNode.addChild($0) }
 
@@ -689,9 +723,78 @@ final class GameScene: SKScene {
         addChild(tinte)
         chaosTintNode = tinte
 
+        // Caona del HUD (0.8.0): nace oculta; la enseñan beginCombat /
+        // startGame y la esconden los menús (makeContainedMenu).
+        caonaWrap.zPosition = 2
+        caonaWrap.isHidden = true
+        caonaWrap.addChild(caonaReactNode)
+        caonaReactNode.addChild(caonaSprite)
+        setSpriteImage(caonaSprite, "caona-normal", fallback: gemColor(3))
+        hudNode.addChild(caonaWrap)
+
         hudNode.isHidden = true
         placeHUD(animated: false)
         updateHUD()
+    }
+
+    /// Expresión de Caona en el HUD. Dolor solo cuando pierde corazón
+    /// o escudo de verdad (lo decide quien llama: hpLost > 0); celebra
+    /// al liberar, romper la cemí, Corazón o cadena x2+. Vuelve a
+    /// normal sola; el dolor no lo pisa una celebración inmediata.
+    enum CaonaMood { case normal, dolor, celebra }
+    func setCaonaMood(_ mood: CaonaMood) {
+        let now = ProcessInfo.processInfo.systemUptime
+        if mood == .celebra && now < caonaDolorUntil { return }
+        caonaReactNode.removeAction(forKey: "caonaMood")
+        caonaReactNode.removeAction(forKey: "caonaGesto")
+        caonaReactNode.position = .zero
+        caonaReactNode.setScale(1)
+        switch mood {
+        case .normal:
+            setSpriteImage(caonaSprite, "caona-normal", fallback: gemColor(3))
+        case .dolor:
+            caonaDolorUntil = now + 0.9
+            setSpriteImage(caonaSprite, "caona-dolor", fallback: gemColor(3))
+            // Sacudida corta + encoge un pelo, sin bloquear input.
+            caonaReactNode.run(SKAction.group([
+                SKAction.sequence([
+                    SKAction.moveBy(x: -4, y: 0, duration: 0.045),
+                    SKAction.moveBy(x: 8, y: 0, duration: 0.045),
+                    SKAction.moveBy(x: -6, y: 0, duration: 0.045),
+                    SKAction.move(to: .zero, duration: 0.045),
+                ]),
+                SKAction.sequence([
+                    SKAction.scale(to: 0.92, duration: 0.09),
+                    easeOutBackSuave(SKAction.scale(to: 1.0, duration: 0.16)),
+                ]),
+            ]), withKey: "caonaGesto")
+            caonaReactNode.run(SKAction.sequence([
+                SKAction.wait(forDuration: 0.9),
+                SKAction.run { [weak self] in self?.setCaonaMood(.normal) },
+            ]), withKey: "caonaMood")
+        case .celebra:
+            setSpriteImage(caonaSprite, "caona-celebra", fallback: gemColor(3))
+            // Saltito con destello dorado en el propio retrato.
+            caonaSprite.color = gold
+            caonaSprite.colorBlendFactor = 0.35
+            caonaSprite.run(SKAction.colorize(withColorBlendFactor: 0,
+                                              duration: 0.45),
+                            withKey: "caonaBrillo")
+            caonaReactNode.run(SKAction.sequence([
+                SKAction.moveBy(x: 0, y: 8, duration: 0.15),
+                SKAction.moveBy(x: 0, y: -8, duration: 0.15),
+            ]), withKey: "caonaGesto")
+            caonaReactNode.run(SKAction.sequence([
+                SKAction.wait(forDuration: 1.1),
+                SKAction.run { [weak self] in self?.setCaonaMood(.normal) },
+            ]), withKey: "caonaMood")
+        }
+    }
+
+    /// Caona visible solo jugando: los menús (menú A) no la enseñan.
+    func setCaonaHUDVisible(_ visible: Bool) {
+        caonaWrap.isHidden = !visible
+        if visible { setCaonaMood(.normal) }
     }
 
     /// El HUD vive en "coordenadas del jugador" dentro de hudNode: arriba
@@ -736,6 +839,9 @@ final class GameScene: SKScene {
             moveHUD(btnLine, to: CGPoint(x: -52, y: zonaAbajo), animated: animated)
             moveHUD(btnPause, to: CGPoint(x: 34, y: zonaAbajo), animated: animated)
             moveHUD(btnCW, to: CGPoint(x: borde, y: zonaAbajo), animated: animated)
+            // Caona entre pausa y ↻, sin tapar tablero ni botones.
+            caonaSprite.size = CGSize(width: 52, height: 52)
+            moveHUD(caonaWrap, to: CGPoint(x: 96, y: zonaAbajo), animated: animated)
         } else {
             let izq = -playerW / 2 + margenSeguro(ins.left)
             let izqPanel = -panelW / 2 - 7
@@ -754,6 +860,9 @@ final class GameScene: SKScene {
             moveHUD(btnLine, to: CGPoint(x: xDer, y: 46), animated: animated)
             moveHUD(btnCCW, to: CGPoint(x: xDer - 25, y: -32), animated: animated)
             moveHUD(btnCW, to: CGPoint(x: xDer + 25, y: -32), animated: animated)
+            // De lado, Caona baja a la franja del marcador, bajo la línea.
+            caonaSprite.size = CGSize(width: 56, height: 56)
+            moveHUD(caonaWrap, to: CGPoint(x: xIzq, y: -84), animated: animated)
         }
     }
 
@@ -773,22 +882,23 @@ final class GameScene: SKScene {
         }
         let pts = scoreFormatter.string(from: NSNumber(value: score)) ?? "\(score)"
         let chain = maxChain > 1 ? "  ·  x\(maxChain)" : ""
-        scoreLabel.text = "♥ \(hearts)  ·  \(pts) pts\(chain)  ·  nivel \(level)"
+        scoreLabel.text = tx(.scoreLine, ["\(hearts)", pts, chain, "\(level)"])
     }
 
     // MARK: - Botones y texto
 
     /// Texto estático con sombra de verdad (SKLabelNode no trae): una
     /// copia oscura 1.5 pt abajo, hija de la etiqueta, así rota y se
-    /// mueve con ella. 0.6.0, MENÚ DE VERDAD: UNA sola familia de fuente
-    /// (Avenir Next, ver MenuStyle): `display` ya no usa Georgia-Bold,
-    /// que peleaba con el resto de la UI. OJO: solo para texto que no
+    /// mueve con ella. 0.8.0, MENÚ A: `display` es la serif monumental
+    /// grabada (MenuStyle.fontDisplay) de títulos y botones; el resto
+    /// va en Avenir Next. OJO: solo para texto que no
     /// cambia; las etiquetas vivas del HUD se configuran aparte y no
     /// llevan copia que se quede con el texto viejo.
     func makeLabel(_ text: String, size fontSize: CGFloat,
                            color: UIColor? = nil, heavy: Bool = true,
                            wrapWidth: CGFloat = 0, display: Bool = false) -> SKLabelNode {
-        let font = display ? MenuStyle.fontHeavy
+        // Menú A: títulos en serif monumental grabada; el resto, Avenir.
+        let font = display ? MenuStyle.fontDisplay
             : (heavy ? MenuStyle.fontHeavy : MenuStyle.fontMedium)
         func una(_ c: UIColor) -> SKLabelNode {
             let l = SKLabelNode(fontNamed: font)
@@ -811,36 +921,68 @@ final class GameScene: SKScene {
         return l
     }
 
-    // Piedra oscura + filo de oro, acorde al arte nuevo: sombra debajo,
-    // cuerpo casi negro azulado, borde dorado y un filo interior claro
-    // que hace de luz tallada. Todo SKShapeNode creado una vez por botón.
+    // 0.8.0, MENÚ A: botón de losa de piedra tallada con rombos
+    // laterales y letras doradas grabadas (`boton-piedra`, 9-slice;
+    // `boton-piedra-activo` con el oro encendido para el botón
+    // principal/de acento y al presionarlo). Botones estrechos
+    // (<118 pt: teclas, ‹ ›, +LÍNEA del HUD) usan losa dibujada con
+    // el mismo lenguaje, porque los rombos de la textura no caben.
     let piedra = UIColor(red: 0.10, green: 0.09, blue: 0.16, alpha: 0.96)
     let piedraSombra = UIColor.black.withAlphaComponent(0.55)
 
     func makeButton(name: String, text: String, width: CGFloat,
                             height: CGFloat = 46, fontSize: CGFloat = 18,
-                            accent: UIColor? = nil, textColor: UIColor? = nil) -> SKNode {
+                            accent: UIColor? = nil, textColor: UIColor? = nil,
+                            active: Bool = false) -> SKNode {
         let node = SKNode()
         node.name = name
-        let borde = accent ?? gold
         let sombra = SKShapeNode(rectOf: CGSize(width: width, height: height),
-                                 cornerRadius: height / 2)
+                                 cornerRadius: min(14, height / 2))
         sombra.fillColor = piedraSombra
         sombra.strokeColor = .clear
         sombra.position = CGPoint(x: 0, y: -3)
         node.addChild(sombra)
-        let bg = SKShapeNode(rectOf: CGSize(width: width, height: height), cornerRadius: height / 2)
-        bg.fillColor = piedra
-        bg.strokeColor = borde.withAlphaComponent(0.85)
-        bg.lineWidth = 1.8
-        node.addChild(bg)
-        let filo = SKShapeNode(rectOf: CGSize(width: max(8, width - 7), height: max(8, height - 7)),
-                               cornerRadius: max(4, (height - 7) / 2))
-        filo.fillColor = .clear
-        filo.strokeColor = UIColor.white.withAlphaComponent(0.13)
-        filo.lineWidth = 1
-        node.addChild(filo)
-        node.addChild(makeLabel(text, size: fontSize, color: textColor))
+        let usaTextura = width >= MenuStyle.buttonTextureMinWidth
+            && safeTexture(MenuStyle.buttonTexture) != nil
+        if usaTextura {
+            let bg = safeSprite(active || accent != nil
+                                ? MenuStyle.buttonActiveTexture
+                                : MenuStyle.buttonTexture,
+                                fallback: piedra)
+            bg.name = "piedraBg"
+            bg.size = CGSize(width: width, height: height)
+            bg.centerRect = MenuStyle.buttonCenterRect
+            node.addChild(bg)
+        } else {
+            let borde = accent ?? gold
+            let bg = SKShapeNode(rectOf: CGSize(width: width, height: height),
+                                 cornerRadius: min(12, height / 2))
+            bg.fillColor = piedra
+            bg.strokeColor = borde.withAlphaComponent(0.85)
+            bg.lineWidth = 1.8
+            node.addChild(bg)
+            let filo = SKShapeNode(rectOf: CGSize(width: max(8, width - 7),
+                                                  height: max(8, height - 7)),
+                                   cornerRadius: max(4, min(9, (height - 7) / 2)))
+            filo.fillColor = .clear
+            filo.strokeColor = UIColor.white.withAlphaComponent(0.13)
+            filo.lineWidth = 1
+            node.addChild(filo)
+        }
+        // Letras doradas grabadas (serif monumental), como la referencia A.
+        let label = makeLabel(text, size: fontSize,
+                              color: textColor ?? MenuStyle.titleColor,
+                              display: true)
+        label.name = "btnLabel"
+        // Auto-ajuste: un texto largo (confirmaciones de Ajustes en los
+        // dos idiomas) se encoge en horizontal antes que salirse de la
+        // losa o pisar los rombos laterales.
+        let disponible = max(30, width - (usaTextura ? 92 : 14))
+        let anchoTexto = label.frame.width
+        if anchoTexto > disponible {
+            label.xScale = disponible / anchoTexto
+        }
+        node.addChild(label)
         return node
     }
 
@@ -895,6 +1037,17 @@ final class GameScene: SKScene {
     /// espera nada: virar tiene que ser al instante.
     func pressFeedback(_ node: SKNode, then: (() -> Void)? = nil) {
         node.removeAction(forKey: "toque")
+        // La losa se enciende en oro al presionarla y vuelve sola.
+        if let bg = node.childNode(withName: "piedraBg") as? SKSpriteNode,
+           let activo = safeTexture(MenuStyle.buttonActiveTexture) {
+            let antes = bg.texture
+            bg.texture = activo
+            bg.removeAction(forKey: "piedraActiva")
+            bg.run(SKAction.sequence([
+                SKAction.wait(forDuration: 0.22),
+                SKAction.run { [weak bg] in bg?.texture = antes },
+            ]), withKey: "piedraActiva")
+        }
         let baja = SKAction.scale(to: 0.93, duration: 0.05)
         baja.timingMode = .easeOut
         let sube = easeOutBackSuave(SKAction.scale(to: 1.0, duration: 0.14))
@@ -1075,6 +1228,7 @@ final class GameScene: SKScene {
         hudNode.isHidden = false
         refreshHUDMode()
         placeHUD(animated: false)
+        setCaonaHUDVisible(true)
         state = .playing
         recalibrateSensorKeepingBoard()
         dropInBoard()
@@ -1537,7 +1691,8 @@ final class GameScene: SKScene {
         let gained = matches.count * 100 * chain + max(0, matches.count - 3) * 150 * chain
         score += gained
         if chain >= 2 {
-            floatingText("¡CADENA x\(chain)!", at: center,
+            setCaonaMood(.celebra)
+            floatingText(tx(.chainText, ["\(chain)"]), at: center,
                          size: min(42, 30 + CGFloat(chain) * 3),
                          color: chain >= 3 ? gemColor(4) : gold)
         } else {
@@ -1672,8 +1827,8 @@ final class GameScene: SKScene {
             refreshRootOverlays()
             refreshMudOverlays()
             SoundEngine.shared.play("roots")
-            floatingText(!freed.isEmpty && habiaLodo ? "¡Raíces y lodo sueltos!"
-                            : (!freed.isEmpty ? "¡Raíces sueltas!" : "¡Lodo suelto!"),
+            floatingText(tx(!freed.isEmpty && habiaLodo ? .rootsAndMudFree
+                            : (!freed.isEmpty ? .rootsFree : .mudFree)),
                          at: boardCenter, size: 20, color: gemColor(2))
         }
         // El multiplicador de amatista se aparta ANTES de asentar: la
@@ -1831,6 +1986,9 @@ final class GameScene: SKScene {
         // girar fuera trampa.
         let gemsOut = result.expelled.filter { !$0.gem.isRock }.count
         if !result.expelled.isEmpty {
+            // Dolor solo si perdió corazón de verdad (Mina: gemsOut > 0
+            // y quedaban corazones que perder).
+            if !inCombat && gemsOut > 0 && hearts > 0 { setCaonaMood(.dolor) }
             if !inCombat { hearts = max(0, hearts - gemsOut) }
             SoundEngine.shared.play("warning")
             haptic(.heavy)
@@ -1859,7 +2017,7 @@ final class GameScene: SKScene {
                     syncShownCombat()
                     showPlayerDamage(hit, at: boardCenter)
                 } else {
-                    floatingText("¡Roca fuera!", at: boardCenter, size: 19)
+                    floatingText(tx(.rockOut), at: boardCenter, size: 19)
                 }
             } else {
                 floatingText("-\(gemsOut) ♥", at: boardCenter, size: 30)
@@ -1942,7 +2100,7 @@ final class GameScene: SKScene {
                 updateCombatTimers(dt)
             } else if level != lastLevel {
                 lastLevel = level
-                floatingText("NIVEL \(level)", at: boardCenter, size: 28)
+                floatingText(tx(.levelText, ["\(level)"]), at: boardCenter, size: 28)
                 SoundEngine.shared.play("warning", volume: 0.5)
                 updateHUD()
             }
@@ -1962,7 +2120,8 @@ final class GameScene: SKScene {
 
         switch state {
         case .splash:
-            showTitle()
+            // Saltar el splash va al selector si toca idioma, no al título.
+            if LanguageStore.needsChoice() { showLanguage() } else { showTitle() }
         case .title:
             // 0.7.2: en la intro, tocar en CUALQUIER parte lleva al
             // menú, no solo el botón PRESS START. Si el toque cayó en
@@ -1984,7 +2143,7 @@ final class GameScene: SKScene {
                     SKAction.run { [weak self] in self?.menuTapEnCurso = false },
                 ]))
             }
-        case .menu, .map, .intro, .paused, .gameOver, .combatEnd, .settings, .freeMode, .bestiary:
+        case .menu, .map, .intro, .paused, .gameOver, .combatEnd, .settings, .freeMode, .bestiary, .language:
             // El botón se hunde y a los 50 ms actúa; el candado evita que
             // un doble toque rápido dispare dos pantallas.
             guard !menuTapEnCurso, let hit = buttonHit(at: point) else { return }
@@ -2089,15 +2248,15 @@ final class GameScene: SKScene {
                 SoundEngine.shared.play("denied", volume: 0.8)
             case .rock:
                 SoundEngine.shared.play("rock", volume: 0.7)
-                floatingText("Roca: rómpela con un match pegado",
+                floatingText(tx(.rockHint),
                              at: cellCenter(from), size: 15, color: ink)
             case .roots:
                 SoundEngine.shared.play("roots", volume: 0.8)
-                floatingText("Enredada: vira el teléfono",
+                floatingText(tx(.tangledHint),
                              at: cellCenter(from), size: 15, color: gemColor(2))
             case .mud:
                 SoundEngine.shared.play("denied", volume: 0.8)
-                floatingText("Embarrada: haz match al lado o vira",
+                floatingText(tx(.muddyHint),
                              at: cellCenter(from), size: 15, color: ink)
             }
             if let g = board.gem(at: from), let node = nodesByID[g.id] {
@@ -2174,7 +2333,7 @@ final class GameScene: SKScene {
         // multiplicador son automáticos y sus indicadores no se tocan.
         case "btnPause":
             if !busy {
-                SoundEngine.shared.play("click")
+                playStone()
                 showPause()
             }
             return true

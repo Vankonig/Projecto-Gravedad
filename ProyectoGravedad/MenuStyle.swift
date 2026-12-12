@@ -1,15 +1,21 @@
 import SpriteKit
 import UIKit
 
-// Borikén 0.7.0 — MENÚ DE VERDAD: un solo lenguaje visual para menú
-// principal, mapa, pausa, Ajustes, Bestiario, victoria y derrota.
+// Borikén 0.8.0 — MENÚ A, PIEDRA MONUMENTAL (la Opción A que eligió
+// William): panel de piedra tallada con oro (`panel-piedra`), botones
+// de losa (`boton-piedra` / `-activo`) y letras doradas grabadas en
+// TODAS las pantallas: principal, Ajustes, Aventura/mapa, selección
+// de nivel/dificultad, pausa, victoria, derrota y Bestiario. Sin
+// coquí, sin retrato y sin info de Caona en los menús: Caona vive en
+// el HUD de combate y reacciona ahí (ver GameSceneCombat).
 //
-// La regla es corta: piedra tallada + oro, UNA sola familia de fuente
-// (Avenir Next; la Georgia-Bold de los títulos se fue en la 0.6.0 porque
-// dos familias peleaban entre sí), jerarquía clara por tamaño/peso y
-// botones grandes y legibles. Todo lo que una pantalla de menú dibuja
-// sale de aquí: si una pantalla usa un número que no está en este
-// archivo, es un número que se coló y hay que traerlo aquí.
+// La regla es corta: piedra tallada + oro, fuente monumental
+// (Georgia-Bold, la serif grabada de la referencia A) en títulos y
+// botones, Avenir Next en cuerpo/notas para que lo largo se lea,
+// jerarquía clara por tamaño y botones grandes y legibles. Todo lo
+// que una pantalla de menú dibuja sale de aquí: si una pantalla usa
+// un número que no está en este archivo, es un número que se coló y
+// hay que traerlo aquí.
 //
 // Por qué existe este archivo y no un tema en cada pantalla: en la 0.5.0
 // cada pantalla ponía sus propios tamaños (títulos 25/27, botones
@@ -36,10 +42,28 @@ import UIKit
 // gravedades antes del push (checklist en INTEGRACION-070.md, §0).
 
 enum MenuStyle {
-    /// LA familia: Avenir Next en toda la UI, títulos incluidos.
+    /// Monumental grabada (títulos y botones, menú A) y Avenir Next
+    /// para cuerpo/notas/HUD.
+    static let fontDisplay = "Georgia-Bold"
     static let fontFamily = "AvenirNext"
     static let fontHeavy = "AvenirNext-Heavy"
     static let fontMedium = "AvenirNext-DemiBold"
+
+    /// Texturas del menú A y su 9-slice (ver tools/add_assets_080.py:
+    /// panel instalado a 331x520 pt @2x, botón a 260x52 pt @3x, para
+    /// que las esquinas del centerRect midan lo que deben en puntos).
+    static let panelTexture = "panel-piedra"
+    static let panelCenterRect = CGRect(x: 0.12, y: 0.07, width: 0.76, height: 0.86)
+    static let buttonTexture = "boton-piedra"
+    static let buttonActiveTexture = "boton-piedra-activo"
+    static let buttonCenterRect = CGRect(x: 0.17, y: 0.24, width: 0.66, height: 0.52)
+    /// Ancho útil dentro del panel contenido (331 pt en 390): el marco
+    /// tallado se come ~40 pt por lado, así que el contenido vive en
+    /// ±124 y los botones anchos miden 248, no 260-292 como antes.
+    static let contentWidth: CGFloat = 248
+    /// Botones más estrechos que esto usan losa dibujada (los rombos
+    /// laterales de la textura no caben): teclas, ‹ ›, HUD.
+    static let buttonTextureMinWidth: CGFloat = 118
 
     /// Jerarquía (tamaño en pt, peso): título > sección > botón >
     /// cuerpo > nota. Un título nunca baja de 25 ni un botón de 18.

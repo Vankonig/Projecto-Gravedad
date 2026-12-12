@@ -1552,10 +1552,10 @@ def test_050() -> None:
     p.liberate_node(1, "hard")
     check_eq("...y en Hard marca el segundo, sin tocar el tercero ni el nodo 2",
              (p.checks_for(1), p.checks_for(2)), ((True, True, False), (False, False, False)))
-    check_eq("color del check: dorado en Normal/Hard, violeta en Caos",
+    check_eq("color del check: verde en Normal/Hard (0.8.0), violeta en Caos",
              (p.check_mark(1, "normal"), p.check_mark(1, "hard"),
               p.check_mark(1, "chaos")),
-             ((True, "dorado"), (True, "dorado"), (False, "violeta")))
+             ((True, "verde"), (True, "verde"), (False, "violeta")))
 
     # Diario 0.6.0: SPAWN aleatorio (nodo), no jefe. Día 345 (11 dic):
     # spawn nº 45 de la lista (índice 44) = nodo 49, tramo 5, regla por
@@ -1876,10 +1876,10 @@ def test_060() -> None:
     store = {k: 1 for k in C.GameKeys.ALL_KEYS}
     store["otraClaveDelSistema"] = 9
     borradas = C.DeveloperWipe.wipe(store)
-    check_eq("el borrado total quita TODAS las claves del juego (15, incluidas Caos y la legada)",
+    check_eq("el borrado total quita TODAS las claves del juego (17 en 0.8.0, incluidas Caos, legada, idioma y reseteo)",
              (len(borradas), sorted(borradas) == sorted(C.GameKeys.ALL_KEYS),
               set(C.GameKeys.NORMAL_WIPE_KEYS) < set(C.GameKeys.ALL_KEYS)),
-             (15, True, True))
+             (17, True, True))
     check_eq("...y no toca claves que no son del juego",
              store, {"otraClaveDelSistema": 9})
     check("las claves nuevas 0.6.0/0.7.0 están en la lista de borrado total",
@@ -1916,10 +1916,11 @@ def test_060() -> None:
               / "ProyectoGravedad" / "GameScene.swift").read_text()
     escena = (_pl.Path(__file__).resolve().parent.parent
               / "ProyectoGravedad" / "GameScene.swift").read_text()
-    check("los títulos ya no usan Georgia-Bold (una sola familia)",
-          "display ? MenuStyle.fontHeavy" in escena
-          and not any("Georgia" in line for line in escena.splitlines()
-                      if "fontNamed" in line))
+    # 0.8.0 menú A: títulos/botones en serif monumental grabada
+    # (Georgia-Bold vía MenuStyle.fontDisplay), cuerpo en Avenir.
+    check("menú A: títulos en fuente monumental (fontDisplay)",
+          "display ? MenuStyle.fontDisplay" in escena
+          and 'fontDisplay = "Georgia-Bold"' in menu)
     swift_todo = ""
     for _f in (_pl.Path(__file__).resolve().parent.parent
                / "ProyectoGravedad").glob("*.swift"):
@@ -2267,9 +2268,9 @@ def test_070() -> None:
 
     # --- Versión 0.7.0 y puerta de calidad de los menús ---
     yml = (root / "project.yml").read_text()
-    check_eq("project.yml: 0.7.2 / build 11",
-             ('MARKETING_VERSION: "0.7.2"' in yml,
-              'CURRENT_PROJECT_VERSION: "11"' in yml), (True, True))
+    check_eq("project.yml: 0.8.0 / build 12",
+             ('MARKETING_VERSION: "0.8.0"' in yml,
+              'CURRENT_PROJECT_VERSION: "12"' in yml), (True, True))
     integ = (root / "tools" / "INTEGRACION-070.md").read_text()
     check("INTEGRACION-070: puerta de calidad de menús (no se sube si un menú se ve viejo)",
           "no se sube" in integ and "se corrige primero" in integ)
