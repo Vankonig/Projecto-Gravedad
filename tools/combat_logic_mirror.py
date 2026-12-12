@@ -33,6 +33,11 @@ GREEN_GEMS_PER_SHIELD = 3     # 1 escudo por cada 3 verdes (cadena incluida)
 GREEN_GEMS_PER_HEART_CHARGE = 3  # 1 carga de Corazón por cada 3 verdes
 CEMI_DAMAGE = 40  # 0.6.0: William la bajó de 60; fijo, sin cadena ni multiplicador
 CEMI_HEART_CHARGE = 2
+# 0.7.0, SOL (Piedra del Sol taíno): 25 perforante (William lo bajó de 45:
+# su valor es la limpieza, no el daño) + 1 escudo (tope 5). Sin cadena ni
+# multiplicador, sin cargas de Corazón. Limpia TODO el lodo y la oscuridad.
+SUN_DAMAGE = 25
+SUN_SHIELD = 1
 CHARGE_PER_GEM = 1              # guanín y amatista, 1 por gema
 
 GRAVITY_HIT_PER_GEM = 4         # extra por CADA gema en un Golpe
@@ -50,6 +55,7 @@ GRAVITY_MULTIPLIER_STEPS = ((9, 25), (6, 20), (3, 15))  # (cargas, décimas)
 EXPELLED_DAMAGE = 1             # 0.6.0: 1 CORAZÓN por gema expulsada (era 4 de 100)
 LINE_GRACE_SECONDS = 3.0        # gracia Normal tras girar (era 3.5)
 HARD_LINE_GRACE_SECONDS = 2.5   # gracia Hard tras girar
+CHAOS_LINE_GRACE_SECONDS = 2.0  # 0.7.0, Caos: gracia tras giro de 2.0 s
 TURN_TRANSITION_SECONDS = 0.42  # giro fluido visual, 0.35-0.5 s, easing
 LATERAL_LINE_FACTOR = 1.5
 
@@ -200,10 +206,12 @@ LEVELS = [
 ]
 
 HARD_HP = {1: 500, 2: 420, 3: 520, 4: 400, 5: 350}
-STAR_TARGETS = {  # objetivo de tiempo para estrellas, por dificultad
-    "normal": {1: 60.0, 2: 90.0, 3: 120.0, 4: 150.0, 5: 180.0},
-    "hard": {1: 120.0, 2: 150.0, 3: 180.0, 4: 210.0, 5: 240.0},
-}
+CHAOS_HP = {1: 1500, 2: 1800, 3: 2000, 4: 2200, 5: 2400}
+CHAOS_LINES = {1: 2.5, 2: 2.0, 3: 2.0, 4: 2.0, 5: 2.0}
+# 0.7.0: SIN ESTRELLAS. La victoria es "¡Completado!" con un check grande
+# (dorado en Normal/Hard, violeta en Caos). Las claves viejas de estrellas
+# (`borikenEstrellas`) no se leen: se ignoran y se borran con el borrado.
+VICTORY_TITLE = "¡Completado!"
 
 
 def hard_spec(number: int):
@@ -232,18 +240,30 @@ def hard_spec(number: int):
                    trick=hard_trick)
 
 
-def star_target_seconds(level: int, hard: bool) -> float:
-    return STAR_TARGETS["hard" if hard else "normal"][level]
-
-
-def stars_for(player_hp: int, seconds: float, level: int, hard: bool) -> int:
-    # 0.6.0: player_hp son CORAZONES (0..10): 3 con 7+, 2 con 4+.
-    target = star_target_seconds(level, hard)
-    if player_hp >= 7 and seconds <= target * 1.15:
-        return 3
-    if player_hp >= 4 and seconds <= target * 1.6:
-        return 2
-    return 1
+def chaos_spec(number: int):
+    """Caos (0.7.0): HP 1500/1800/2000/2200/2400, líneas 2.5/2.0/2.0/2.0/2.0,
+    ataques 2.5 s antes que en Normal, trucos cada 10-12 s (oscuridad 10,
+    lodo 10, viraje 12), gracia 2.0 s. Rocas/raíces = los de Hard."""
+    from dataclasses import replace
+    base = spec(number)
+    if base is None:
+        return None
+    hard = hard_spec(number)
+    if base.trick.kind == "darkness":
+        chaos_trick = BossTrick.darkness(10.0, base.trick.duration)
+    elif base.trick.kind == "mud":
+        chaos_trick = BossTrick.mud(10.0, base.trick.count)
+    else:
+        chaos_trick = BossTrick.none()
+    return replace(base, enemy_hp=CHAOS_HP[number],
+                   attack_interval=base.attack_interval - 2.5,
+                   attack_damage=1,
+                   rocks_per_attack=hard.rocks_per_attack,
+                   roots_per_attack=hard.roots_per_attack,
+                   line_interval=CHAOS_LINES[number],
+                   boss_turn_interval=12.0 if base.boss_turn_interval else 0,
+                   difficulty="chaos", grace_seconds=CHAOS_LINE_GRACE_SECONDS,
+                   trick=chaos_trick)
 
 
 class AdventureLoop:
@@ -275,13 +295,34 @@ class AdventureLoop:
     def boss_node(for_level: int):
         return for_level * 11 if 1 <= for_level <= 5 else None
 
+    # 0.7.0, MAPA AGRUPADO: 5 nodos grandes, uno por animal. Tocar un nodo
+    # grande REVELA sus 10 sombras; revelar no es desbloquear (los spawns
+    # siguen en orden y el boss exige sus 10).
+    @staticmethod
+    def segment_of(node: int) -> int:
+        return AdventureLoop.segment(node)
+
+    @staticmethod
+    def first_node(in_segment: int) -> int:
+        return max(0, min(4, in_segment)) * 11 + 1
+
+    @staticmethod
+    def spawn_nodes_in_segment(segment: int):
+        first = AdventureLoop.first_node(segment)
+        return list(range(first, first + 10))
+
+    @staticmethod
+    def boss_node_in_segment(segment: int):
+        return AdventureLoop.boss_node(segment + 1)
+
 
 @dataclass(frozen=True)
 class ShadowFight:
-    """Pelea contra Sombras del Quebrantador (0.6.0)."""
+    """Pelea contra Sombras del Quebrantador (0.6.0; Caos en 0.7.0)."""
     node: int
     segment: int
     hard: bool
+    chaos: bool  # 0.7.0: tercera dificultad (hard=False en Caos)
     group_size: int
     hp_per_shadow: tuple
     line_interval: float
@@ -295,6 +336,10 @@ class ShadowFight:
     def total_hp(self) -> int:
         return sum(self.hp_per_shadow)
 
+    @property
+    def difficulty(self) -> str:
+        return "chaos" if self.chaos else "hard" if self.hard else "normal"
+
     @staticmethod
     def split_hp(total: int, count: int) -> tuple:
         if count <= 0:
@@ -304,30 +349,55 @@ class ShadowFight:
 
     @staticmethod
     def group_size_for(node: int, hard: bool, roll: float) -> int:
+        return ShadowFight.group_size_for_difficulty(
+            node, "hard" if hard else "normal", roll)
+
+    @staticmethod
+    def group_size_for_difficulty(node: int, difficulty: str, roll: float) -> int:
+        """Normal: pareja 35%. Hard: trío 30%, pareja 35%. Caos (0.7.0):
+        SIEMPRE 3 o 4 sombras (4 el 35%)."""
         if not (1 <= node <= AdventureLoop.NODE_COUNT):
             return 1
-        if hard:
+        if difficulty == "chaos":
+            return 4 if roll < 0.35 else 3
+        if difficulty == "hard":
             return 3 if roll < 0.30 else 2 if roll < 0.65 else 1
         return 2 if roll < 0.35 else 1
 
     @staticmethod
     def for_node(node: int, hard: bool, group_size: int) -> "ShadowFight":
+        return ShadowFight.for_node_difficulty(
+            node, "hard" if hard else "normal", group_size)
+
+    @staticmethod
+    def for_node_difficulty(node: int, difficulty: str,
+                            group_size: int) -> "ShadowFight":
+        """Caos: HP x3 (180/240/300/300/300), línea 2.5 s, ataque cada 9.0 s."""
         seg = AdventureLoop.segment(node)
-        total = ShadowFight.HP_BY_SEGMENT[seg] * (2 if hard else 1)
-        size = max(1, min(3 if hard else 2, group_size))
-        return ShadowFight(node, seg, hard, size,
+        mult = {"chaos": 3, "hard": 2}.get(difficulty, 1)
+        total = ShadowFight.HP_BY_SEGMENT[seg] * mult
+        max_size = {"chaos": 4, "hard": 3}.get(difficulty, 2)
+        size = max(1, min(max_size, group_size))
+        if difficulty == "chaos":
+            line, attack = 2.5, 9.0
+        elif difficulty == "hard":
+            line, attack = ShadowFight.LINE_BY_SEGMENT[seg] - 0.5, 10.5
+        else:
+            line, attack = ShadowFight.LINE_BY_SEGMENT[seg], 12.0
+        return ShadowFight(node, seg, difficulty == "hard",
+                           difficulty == "chaos", size,
                            ShadowFight.split_hp(total, size),
-                           ShadowFight.LINE_BY_SEGMENT[seg] - (0.5 if hard else 0),
-                           10.5 if hard else 12.0, 1)
+                           line, attack, 1)
 
     def as_level_spec(self) -> LevelSpec:
+        grace = (CHAOS_LINE_GRACE_SECONDS if self.chaos
+                 else HARD_LINE_GRACE_SECONDS if self.hard else LINE_GRACE_SECONDS)
         return LevelSpec(100 + self.node, "Aventura",
                          "Sombras del Quebrantador" if self.group_size > 1
                          else "Sombra del Quebrantador",
                          self.total_hp, self.attack_interval, self.attack_damage,
                          0, 0, self.line_interval, 0, False,
-                         "hard" if self.hard else "normal",
-                         HARD_LINE_GRACE_SECONDS if self.hard else LINE_GRACE_SECONDS,
+                         self.difficulty, grace,
                          ("Sombras en la oscuridad.",),
                          "Las sombras se deshacen en luz, libres." if self.group_size > 1
                          else "La sombra se deshace en luz, libre.")
@@ -396,6 +466,13 @@ class MatchEffects:
     heart_charge: int = 0
     gravity_charge: int = 0
     gems: int = 0
+    # 0.7.0, SOL: soles cobrados (0 o 1). Si > 0 la escena limpia TODA la
+    # oscuridad; el tablero ya soltó TODO el lodo en apply_match_step.
+    sun_cleared: int = 0
+
+    @property
+    def clears_darkness(self) -> bool:
+        return self.sun_cleared > 0
 
     @property
     def raw_damage(self) -> int:
@@ -405,7 +482,7 @@ class MatchEffects:
     def compute(cleared_types, lane_clears: int, heart_blasts: int,
                 chain: int, gravity_hit: bool,
                 gravity_multiplier_tenths_value: int = 10,
-                cemi_count: int = 0) -> "MatchEffects":
+                cemi_count: int = 0, sun_count: int = 0) -> "MatchEffects":
         """Un escalón entero.
 
         ``cleared_types``: tipo de CADA gema cobrada (match + barridas +
@@ -438,6 +515,12 @@ class MatchEffects:
         if cemi_count > 0:
             # 0.6.0, CEMÍ: 40 perforante fijo por cemí, sin cadena ni multiplicador.
             packets.append(DamagePacket(5, PIERCING, GEMS, cemi_count * CEMI_DAMAGE))
+        sun_cleared = 0
+        if sun_count > 0:
+            # 0.7.0, SOL: 25 perforante fijo por sol (William lo bajó de 45),
+            # sin cadena ni multiplicador. La limpieza es sun_cleared.
+            packets.append(DamagePacket(6, PIERCING, GEMS, sun_count * SUN_DAMAGE))
+            sun_cleared = sun_count
         if lane_clears > 0:
             packets.append(DamagePacket(
                 None, GRAVITY if gravity_hit else NORMAL, LANE,
@@ -448,15 +531,18 @@ class MatchEffects:
                 scaled(heart_blasts * HEART_BLAST_DAMAGE)))
         # 0.6.0: el AZUL ya no da escudo; la VERDE da 1 escudo por cada 3
         # verdes y 1 carga de Corazón por cada 3 verdes; YA NO CURA (heal=0).
+        # 0.7.0: el SOL da +1 escudo por sol (tope 5 en apply).
         return MatchEffects(
             packets=tuple(packets),
-            shield=(counts[2] * k) // GREEN_GEMS_PER_SHIELD,
+            shield=(counts[2] * k) // GREEN_GEMS_PER_SHIELD
+                   + sun_count * SUN_SHIELD,
             heal=0,
             heart_charge=(counts[3] * CHARGE_PER_GEM * k
                           + (counts[2] * k) // GREEN_GEMS_PER_HEART_CHARGE
                           + cemi_count * CEMI_HEART_CHARGE),
             gravity_charge=counts[4] * CHARGE_PER_GEM * k,
             gems=len(types),
+            sun_cleared=sun_cleared,
         )
 
     @staticmethod
@@ -465,7 +551,8 @@ class MatchEffects:
         return MatchEffects.compute(
             [c.gem.type for c in step.cleared], step.lane_clears,
             step.heart_blasts, chain, gravity_hit,
-            gravity_multiplier_tenths_value, step.cemi_cleared)
+            gravity_multiplier_tenths_value, step.cemi_cleared,
+            step.sun_cleared)
 
 
 @dataclass(frozen=True)
@@ -695,6 +782,17 @@ class BestiaryEntry:
                 5: "El único sapo nativo de Puerto Rico, en peligro "
                    "de extinción, con crestas marcadas sobre los ojos."}.get(level, "")
 
+    SUN_LINE = "El sol viejo de la isla limpia la oscuridad."
+
+    @staticmethod
+    def big_node_art(level: int, liberated: bool):
+        """0.7.0, EL BOSS TE MIRA (solo la sugerencia 3): corrupto en
+        sombra con ojos violetas antes de liberar; sano después.
+        Devuelve (imagen, tratamiento). Sin texto extra. La pelea final
+        contra El Quebrantador y el resumen de la isla NO van en este build."""
+        corrupt, healthy = BestiaryEntry.images_for(level)
+        return (healthy, "sano") if liberated else (corrupt, "sombra-ojos-violetas")
+
     @staticmethod
     def trick_line_for(level: int) -> str:
         return {1: "Tira rocas.",
@@ -713,13 +811,37 @@ class BestiaryEntry:
 
 
 @dataclass
+class RetryContext:
+    """Reintento rápido (0.7.0): nodo + dificultad + diario, sin mapa."""
+    node: int
+    difficulty: str  # normal | hard | chaos
+    is_daily: bool = False
+
+
+@dataclass
+class SegmentState:
+    """Estado de un TRAMO para su nodo grande del mapa (0.7.0)."""
+    segment: int
+    locked: bool
+    shadows_done: int  # 0..10
+    boss_ready: bool
+    boss_done: bool
+    available_node: object = None  # nodo que brilla y pulsa (None si completo)
+
+
+@dataclass
 class GameProgress:
+    """0.7.0: UN SOLO CAMINO (nodos 1..55), CHECKS por dificultad, Caos,
+    mapa agrupado en 5 tramos. Sin estrellas: ni en lógica ni en textos.
+    Migración 0.6.0: un jefe liberado sin sus spawns es el bug, no el
+    jugador: se conceden los 10 spawns de su tramo + el nodo jefe."""
     liberated: set = field(default_factory=set)
     hard_liberated: set = field(default_factory=set)
-    stars: dict = field(default_factory=dict)  # "nivel-dificultad" y "nN-dificultad"
+    chaos_liberated: set = field(default_factory=set)  # 0.7.0
     daily_done: set = field(default_factory=set)  # "yyyy-MM-dd"
     nodes_liberated: set = field(default_factory=set)       # 1..55, Normal
     nodes_hard_liberated: set = field(default_factory=set)  # 1..55, Hard
+    nodes_chaos_liberated: set = field(default_factory=set)  # 1..55, Caos
     shadows_liberated: int = 0  # 0..50
     LEVEL_COUNT = 5
     NODE_COUNT = 55
@@ -727,54 +849,82 @@ class GameProgress:
     def __post_init__(self):
         self.liberated = {n for n in self.liberated if 1 <= n <= self.LEVEL_COUNT}
         self.hard_liberated = {n for n in self.hard_liberated if 1 <= n <= self.LEVEL_COUNT}
-        self.stars = {k: v for k, v in self.stars.items() if 1 <= v <= 3}
+        self.chaos_liberated = {n for n in self.chaos_liberated if 1 <= n <= self.LEVEL_COUNT}
         self.nodes_liberated = {n for n in self.nodes_liberated if 1 <= n <= self.NODE_COUNT}
         self.nodes_hard_liberated = {n for n in self.nodes_hard_liberated if 1 <= n <= self.NODE_COUNT}
+        self.nodes_chaos_liberated = {n for n in self.nodes_chaos_liberated if 1 <= n <= self.NODE_COUNT}
         self.shadows_liberated = max(0, min(50, self.shadows_liberated))
+        # MIGRACIÓN 0.6.0 (idempotente): jefe liberado -> todo su tramo.
+        for level in list(self.liberated):
+            boss = AdventureLoop.boss_node(level)
+            if boss is not None:
+                self.nodes_liberated |= set(range((level - 1) * 11 + 1, boss + 1))
+        for level in list(self.hard_liberated):
+            boss = AdventureLoop.boss_node(level)
+            if boss is not None:
+                self.nodes_hard_liberated |= set(range((level - 1) * 11 + 1, boss + 1))
+        for level in list(self.chaos_liberated):
+            boss = AdventureLoop.boss_node(level)
+            if boss is not None:
+                self.nodes_chaos_liberated |= set(range((level - 1) * 11 + 1, boss + 1))
+
+    # -- Checks (0.7.0, en vez de estrellas) --
+    def checks_for(self, node: int):
+        return (node in self.nodes_liberated,
+                node in self.nodes_hard_liberated,
+                node in self.nodes_chaos_liberated)
 
     @staticmethod
-    def star_key(level: int, hard: bool) -> str:
-        return f"{level}-{'hard' if hard else 'normal'}"
+    def check_color_name(difficulty: str) -> str:
+        return "violeta" if difficulty == "chaos" else "dorado"
 
-    def stars_for(self, level: int, hard: bool) -> int:
-        return self.stars.get(self.star_key(level, hard), 0)
+    def check_mark(self, node: int, difficulty: str):
+        done = {"normal": node in self.nodes_liberated,
+                "hard": node in self.nodes_hard_liberated,
+                "chaos": node in self.nodes_chaos_liberated}[difficulty]
+        return (done, self.check_color_name(difficulty))
 
-    def record_stars(self, level: int, hard: bool, new_stars: int) -> None:
-        key = self.star_key(level, hard)
-        self.stars[key] = max(self.stars.get(key, 0), min(3, max(1, new_stars)))
-
+    # -- Desbloqueo por jefe (delega al nodo jefe) --
     def can_play(self, level: int) -> bool:
-        if not (1 <= level <= self.LEVEL_COUNT):
-            return False
-        return level == 1 or (level - 1) in self.liberated
+        node = AdventureLoop.boss_node(level)
+        return node is not None and self.can_play_node(node, "normal")
 
     def is_liberated(self, level: int) -> bool:
-        return level in self.liberated
+        # 0.7.0: liberado si está en `liberated` O su nodo jefe en nodos.
+        node = AdventureLoop.boss_node(level)
+        return level in self.liberated or (node is not None and node in self.nodes_liberated)
 
     @property
     def all_liberated(self) -> bool:
         return len(self.liberated) >= self.LEVEL_COUNT
 
     def liberate(self, level: int) -> bool:
-        if not (1 <= level <= self.LEVEL_COUNT) or level in self.liberated:
-            return False
-        self.liberated.add(level)
-        return True
+        node = AdventureLoop.boss_node(level)
+        return node is not None and self.liberate_node(node, "normal")
 
     def can_play_hard(self, level: int) -> bool:
-        """Hard SOLO si ese nivel ya se completó en Normal."""
-        if not (1 <= level <= self.LEVEL_COUNT):
-            return False
-        return level in self.liberated
+        node = AdventureLoop.boss_node(level)
+        return node is not None and self.can_play_node(node, "hard")
 
     def is_hard_liberated(self, level: int) -> bool:
-        return level in self.hard_liberated
+        node = AdventureLoop.boss_node(level)
+        return level in self.hard_liberated or (node is not None and node in self.nodes_hard_liberated)
 
     def liberate_hard(self, level: int) -> bool:
-        if not (1 <= level <= self.LEVEL_COUNT) or level in self.hard_liberated:
-            return False
-        self.hard_liberated.add(level)
-        return True
+        node = AdventureLoop.boss_node(level)
+        return node is not None and self.liberate_node(node, "hard")
+
+    def can_play_chaos(self, level: int) -> bool:
+        node = AdventureLoop.boss_node(level)
+        return node is not None and self.can_play_node(node, "chaos")
+
+    def is_chaos_liberated(self, level: int) -> bool:
+        node = AdventureLoop.boss_node(level)
+        return level in self.chaos_liberated or (node is not None and node in self.nodes_chaos_liberated)
+
+    def liberate_chaos(self, level: int) -> bool:
+        node = AdventureLoop.boss_node(level)
+        return node is not None and self.liberate_node(node, "chaos")
 
     def bestiary_unlocked(self, level: int) -> bool:
         node = AdventureLoop.boss_node(level)
@@ -794,49 +944,141 @@ class GameProgress:
                              corrupt, healthy,
                              BestiaryEntry.info_line_for(level))
 
-    # -- Nodos 0.6.0 --
-    def can_play_node(self, node: int) -> bool:
+    def big_node_art(self, level: int):
+        """Arte del nodo grande (0.7.0, el boss te mira)."""
+        return BestiaryEntry.big_node_art(level, self.is_liberated(level))
+
+    def auto_liberation(self, level: int):
+        """Liberación automática: sin selección; directo al Bestiario."""
+        if not self.is_liberated(level):
+            return None
+        return self.bestiary_entry(level)
+
+    # -- Nodos 0.7.0 (LA progresión) --
+    def _set_for(self, difficulty: str) -> set:
+        return {"normal": self.nodes_liberated,
+                "hard": self.nodes_hard_liberated,
+                "chaos": self.nodes_chaos_liberated}[difficulty]
+
+    def can_play_node(self, node: int, difficulty: str = "normal") -> bool:
+        """Normal: 1 siempre; cada nodo abre el siguiente. Hard: solo si
+        ese nodo se completó en Normal. Caos: solo si se completó en Hard.
+        El boss solo se abre al completar sus 10 spawns (cadena)."""
         if not (1 <= node <= self.NODE_COUNT):
             return False
-        return node == 1 or (node - 1) in self.nodes_liberated
+        if difficulty == "normal":
+            return (node == 1 or (node - 1) in self.nodes_liberated
+                    or node in self.nodes_liberated)
+        if difficulty == "hard":
+            return node in self.nodes_liberated or node in self.nodes_hard_liberated
+        return node in self.nodes_hard_liberated or node in self.nodes_chaos_liberated
 
     def is_node_liberated(self, node: int) -> bool:
         return node in self.nodes_liberated
 
     def can_play_hard_node(self, node: int) -> bool:
-        if not (1 <= node <= self.NODE_COUNT):
-            return False
-        return node in self.nodes_liberated
+        return self.can_play_node(node, "hard")
 
     def is_node_hard_liberated(self, node: int) -> bool:
         return node in self.nodes_hard_liberated
 
-    def liberate_node(self, node: int) -> bool:
-        if not (1 <= node <= self.NODE_COUNT) or node in self.nodes_liberated:
+    def can_play_chaos_node(self, node: int) -> bool:
+        return self.can_play_node(node, "chaos")
+
+    def is_node_chaos_liberated(self, node: int) -> bool:
+        return node in self.nodes_chaos_liberated
+
+    def playable_difficulties(self, node: int):
+        return [d for d in ("normal", "hard", "chaos")
+                if self.can_play_node(node, d)]
+
+    def first_incomplete_node(self) -> int:
+        for n in range(1, self.NODE_COUNT + 1):
+            if n not in self.nodes_liberated:
+                return n
+        return self.NODE_COUNT
+
+    # -- Tramos agrupados 0.7.0 (5 nodos grandes) --
+    def is_segment_open(self, segment: int, difficulty: str = "normal") -> bool:
+        if not (0 <= segment <= 4):
             return False
-        self.nodes_liberated.add(node)
+        if segment == 0:
+            return True
+        return segment * 11 in self._set_for(difficulty)
+
+    def segment_spawn_count(self, segment: int, difficulty: str = "normal") -> int:
+        if not (0 <= segment <= 4):
+            return 0
+        owned = self._set_for(difficulty)
+        return sum(1 for n in AdventureLoop.spawn_nodes_in_segment(segment)
+                   if n in owned)
+
+    def segment_shadows_text(self, segment: int) -> str:
+        return (f"Sombras liberadas: "
+                f"{self.segment_spawn_count(segment, 'normal')}/10")
+
+    def can_challenge_boss(self, level: int, difficulty: str = "normal") -> bool:
+        boss = AdventureLoop.boss_node(level)
+        if boss is None:
+            return False
+        return (self.segment_spawn_count(level - 1, difficulty) == 10
+                and self.can_play_node(boss, difficulty))
+
+    def available_node(self, in_segment: int, difficulty: str = "normal"):
+        """Nodo que brilla y pulsa en el tramo (None si completo/cerrado)."""
+        if not (0 <= in_segment <= 4):
+            return None
+        if not self.is_segment_open(in_segment, difficulty):
+            return None
+        nodes = (AdventureLoop.spawn_nodes_in_segment(in_segment)
+                 + [AdventureLoop.boss_node_in_segment(in_segment)])
+        for n in nodes:
+            if (self.can_play_node(n, difficulty)
+                    and not self.check_mark(n, difficulty)[0]):
+                return n
+        return None
+
+    def segment_state(self, segment: int) -> SegmentState:
+        return SegmentState(
+            segment, not self.is_segment_open(segment, "normal"),
+            self.segment_spawn_count(segment, "normal"),
+            self.can_challenge_boss(segment + 1, "normal"),
+            self.is_liberated(segment + 1),
+            self.available_node(segment, "normal"))
+
+    def liberate_node(self, node: int, difficulty: str = "normal") -> bool:
+        if not (1 <= node <= self.NODE_COUNT):
+            return False
+        owned = self._set_for(difficulty)
+        if node in owned:
+            return False
+        owned.add(node)
         if AdventureLoop.is_boss_node(node):
-            self.liberated.add(AdventureLoop.boss_level(node))
+            level = AdventureLoop.boss_level(node)
+            {"normal": self.liberated, "hard": self.hard_liberated,
+             "chaos": self.chaos_liberated}[difficulty].add(level)
         return True
 
     def liberate_hard_node(self, node: int) -> bool:
-        if not (1 <= node <= self.NODE_COUNT) or node in self.nodes_hard_liberated:
-            return False
-        self.nodes_hard_liberated.add(node)
+        return self.liberate_node(node, "hard")
+
+    def liberate_chaos_node(self, node: int) -> bool:
+        return self.liberate_node(node, "chaos")
+
+    def victory_destination(self, node: int) -> str:
+        """boss -> ('bestiary', nivel); spawn con siguiente -> ('next', n);
+        último -> ('map', None)."""
+        if not (1 <= node <= self.NODE_COUNT):
+            return ("map", None)
         if AdventureLoop.is_boss_node(node):
-            self.hard_liberated.add(AdventureLoop.boss_level(node))
-        return True
+            return ("bestiary", AdventureLoop.boss_level(node))
+        if node < self.NODE_COUNT and self.can_play_node(node + 1):
+            return ("next", node + 1)
+        return ("map", None)
 
     @staticmethod
-    def node_star_key(node: int, hard: bool) -> str:
-        return f"n{node}-{'hard' if hard else 'normal'}"
-
-    def node_stars_for(self, node: int, hard: bool) -> int:
-        return self.stars.get(self.node_star_key(node, hard), 0)
-
-    def record_node_stars(self, node: int, hard: bool, new_stars: int) -> None:
-        key = self.node_star_key(node, hard)
-        self.stars[key] = max(self.stars.get(key, 0), min(3, max(1, new_stars)))
+    def retry_context(node: int, difficulty: str, is_daily: bool) -> RetryContext:
+        return RetryContext(node, difficulty, is_daily)
 
     def add_shadows_liberated(self, count: int) -> int:
         self.shadows_liberated = max(0, min(50, self.shadows_liberated + max(0, count)))
@@ -855,10 +1097,14 @@ class GameProgress:
 class GameKeys:
     LIBERATED = "borikenLiberados"
     HARD_LIBERATED = "borikenHardLiberados"
-    STARS = "borikenEstrellas"
+    CHAOS_LIBERATED = "borikenCaosLiberados"  # 0.7.0, NUEVA
+    # LEGADO 0.7.0: la clave vieja de estrellas. YA NO SE LEE NI SE ESCRIBE;
+    # se conserva SOLO para borrarla. Si existe, se ignora: no borra progreso.
+    LEGACY_STARS = "borikenEstrellas"
     DAILY = "borikenDaily"
     NODES = "borikenNodos"
     NODES_HARD = "borikenNodosHard"
+    NODES_CHAOS = "borikenNodosCaos"  # 0.7.0, NUEVA
     SHADOWS = "borikenSombras"
     MINA_RECORD = "record"
     MINA_RECORD_CHAIN = "recordCadena"
@@ -866,12 +1112,14 @@ class GameKeys:
     HAPTICS = "vibracion"
     SENSITIVITY = "sensibilidadAlta"
     DEVELOPER_UNLOCKED = "borikenDevUnlocked"
-    # Borrado normal: progreso, sin récord de Mina ni ajustes.
-    NORMAL_WIPE_KEYS = [LIBERATED, HARD_LIBERATED, STARS, DAILY,
-                        NODES, NODES_HARD, SHADOWS]
-    # Borrado de desarrollador: TODO, incluido récord y ajustes.
-    ALL_KEYS = [LIBERATED, HARD_LIBERATED, STARS, DAILY,
-                NODES, NODES_HARD, SHADOWS,
+    # Borrado normal: progreso (9 claves), sin récord de Mina ni ajustes.
+    NORMAL_WIPE_KEYS = [LIBERATED, HARD_LIBERATED, CHAOS_LIBERATED,
+                        LEGACY_STARS, DAILY,
+                        NODES, NODES_HARD, NODES_CHAOS, SHADOWS]
+    # Borrado de desarrollador: TODO (15 claves), incluido récord y ajustes.
+    ALL_KEYS = [LIBERATED, HARD_LIBERATED, CHAOS_LIBERATED,
+                LEGACY_STARS, DAILY,
+                NODES, NODES_HARD, NODES_CHAOS, SHADOWS,
                 MINA_RECORD, MINA_RECORD_CHAIN,
                 SOUND, HAPTICS, SENSITIVITY, DEVELOPER_UNLOCKED]
 
@@ -910,7 +1158,7 @@ class DeveloperLock:
 
 
 class DeveloperWipe:
-    CONFIRMATION_TEXT = ("¿Seguro? Se borra todo: niveles, estrellas, fragmentos, "
+    CONFIRMATION_TEXT = ("¿Seguro? Se borra todo: niveles, fragmentos, "
                          "Bestiario y récord de Mina Libre")
     KEYS_TO_DELETE = GameKeys.ALL_KEYS
 

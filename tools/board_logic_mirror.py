@@ -42,6 +42,9 @@ HEIGHT = 8   # filas:    y = 0..7
 GEM_TYPES = 5  # tipos de gema válidos: 0..4 (la cemí es el tipo 5, 0.6.0)
 CEMI_TYPE = 5
 MAX_CEMI_ON_BOARD = 1
+# 0.7.0, SOL (Piedra del Sol taíno): tipo 6, disco con rayos, sin cara.
+SUN_TYPE = 6
+MAX_SUN_ON_BOARD = 1
 MAX_MUDDIED = 8
 MIN_FREE_GEMS_MUD = 8
 
@@ -109,10 +112,13 @@ class LineResult:
     new_ids: list[int]
     expelled: list[tuple[Position, Gem]]
     cemi_removed: list[int] = None  # cemís que se fueron con la línea (0.6.0)
+    sun_removed: list[int] = None  # soles que se fueron con la línea (0.7.0)
 
     def __post_init__(self):
         if self.cemi_removed is None:
             object.__setattr__(self, "cemi_removed", [])
+        if self.sun_removed is None:
+            object.__setattr__(self, "sun_removed", [])
 
 
 # --- 0.4.0: formas reales, especiales automáticos y hint ---
@@ -174,6 +180,9 @@ class MatchStep:
     cemi_cleared: int = 0
     cemi_lane_roots: frozenset = frozenset()
     cemi_lane_mud: frozenset = frozenset()
+    # 0.7.0, SOL: soles cobrados (0 o 1). Limpia TODO el lodo y TODA la
+    # oscuridad; no rompe rocas ni suelta raíces.
+    sun_cleared: int = 0
 
     @property
     def is_empty(self) -> bool:
@@ -256,9 +265,19 @@ class Board:
         self.muddy_ids: set[int] = set()   # gemas embarradas (sapo, 0.6.0)
         self.cemi_spawned_this_fight: int = 0
         self.cemi_is_boss_fight: bool = False
+        # 0.7.0, SOL: contadores del sol (nunca con la cemí a la vez).
+        self.sun_spawned_this_fight: int = 0
+        self.sun_is_boss_fight: bool = False
 
     def cemi_count(self) -> int:
         return sum(1 for _, g in self.all_gems() if g.type == CEMI_TYPE)
+
+    def sun_count(self) -> int:
+        return sum(1 for _, g in self.all_gems() if g.type == SUN_TYPE)
+
+    @property
+    def special_on_board(self) -> bool:
+        return self.cemi_count() > 0 or self.sun_count() > 0
 
     def is_muddy(self, gem_id: int) -> bool:
         return gem_id in self.muddy_ids
@@ -266,10 +285,16 @@ class Board:
     def begin_fight(self, is_boss: bool) -> None:
         self.cemi_spawned_this_fight = 0
         self.cemi_is_boss_fight = is_boss
+        self.sun_spawned_this_fight = 0
+        self.sun_is_boss_fight = is_boss
 
     @property
     def cemi_spawn_limit_this_fight(self) -> int:
         return 2 if self.cemi_is_boss_fight else 1
+
+    @property
+    def sun_spawn_limit_this_fight(self) -> int:
+        return 2 if self.sun_is_boss_fight else 1
 
     def spawn_cemi(self, gravity, lane_index: int, first_line: bool,
                    next_id: int):
@@ -278,7 +303,8 @@ class Board:
         el cupo de la pelea (1 en spawns, 2 en bosses), nunca en lane llena.
         Id desde ``next_id`` (en Swift lo pone el tablero)."""
         if (first_line or self.cemi_count() >= MAX_CEMI_ON_BOARD
-                or self.cemi_spawned_this_fight >= self.cemi_spawn_limit_this_fight):
+                or self.cemi_spawned_this_fight >= self.cemi_spawn_limit_this_fight
+                or self.sun_count() > 0):  # 0.7.0: nunca con el sol
             return None
         self.settle(gravity)
         board_lanes = lanes(gravity)
@@ -292,6 +318,29 @@ class Board:
         self.set_gem(spot, cemi)
         self.cemi_spawned_this_fight += 1
         return (spot, cemi)
+
+    def spawn_sun(self, gravity, lane_index: int, first_line: bool,
+                  next_id: int):
+        """Siembra un sol en la lane pedida, o None si no se puede:
+        nunca en la primera línea, nunca si ya hay uno, nunca si hay
+        una cemí (las dos especiales nunca coinciden), nunca si se acabó
+        el cupo de la pelea (1 en spawns, 2 en bosses), nunca en lane llena."""
+        if (first_line or self.sun_count() >= MAX_SUN_ON_BOARD
+                or self.sun_spawned_this_fight >= self.sun_spawn_limit_this_fight
+                or self.cemi_count() > 0):
+            return None
+        self.settle(gravity)
+        board_lanes = lanes(gravity)
+        if not (0 <= lane_index < len(board_lanes)):
+            return None
+        spot = next((q for q in board_lanes[lane_index]
+                     if self.gem_at(q) is None), None)
+        if spot is None:
+            return None
+        sun = Gem(id=next_id, type=SUN_TYPE)
+        self.set_gem(spot, sun)
+        self.sun_spawned_this_fight += 1
+        return (spot, sun)
 
     # ------------------------------------------------------------------
     # Acceso básico (ayudas; en Swift serían el subscript del tablero)
@@ -399,8 +448,8 @@ class Board:
                 gem = self.gem_at(pos) if pos is not None else None
                 if gem is not None and gem.is_rock:
                     gem = None  # la roca rompe la racha, nunca hace match
-                if gem is not None and gem.type == CEMI_TYPE:
-                    run.append(pos)
+                if gem is not None and gem.type in (CEMI_TYPE, SUN_TYPE):
+                    run.append(pos)  # 0.7.0: el sol es comodín como la cemí
                     continue
                 if gem is not None and (run_type is None or gem.type == run_type):
                     run_type = gem.type
@@ -437,6 +486,8 @@ class Board:
         other.muddy_ids = set(self.muddy_ids)
         other.cemi_spawned_this_fight = self.cemi_spawned_this_fight
         other.cemi_is_boss_fight = self.cemi_is_boss_fight
+        other.sun_spawned_this_fight = self.sun_spawned_this_fight
+        other.sun_is_boss_fight = self.sun_is_boss_fight
         return other
 
     def find_runs(self) -> list:
@@ -453,8 +504,8 @@ class Board:
                 gem = self.gem_at(pos) if pos is not None else None
                 if gem is not None and gem.is_rock:
                     gem = None
-                if gem is not None and gem.type == CEMI_TYPE:
-                    run.append(pos)
+                if gem is not None and gem.type in (CEMI_TYPE, SUN_TYPE):
+                    run.append(pos)  # 0.7.0: el sol es comodín como la cemí
                     continue
                 if gem is not None and (run_type is None or gem.type == run_type):
                     run_type = gem.type
@@ -574,6 +625,8 @@ class Board:
                                if (g := self.gem_at(p)) is not None and g.is_rock}
         rocks = tuple((p, self.gem_at(p))
                       for p in sorted(rock_positions, key=lambda p: (p[1], p[0])))
+        # 0.7.0, SOL: soles cobrados (0 o 1); limpia TODO el lodo.
+        sun_cleared = sum(1 for c in cleared if c.gem.type == SUN_TYPE)
         # 0.6.0, CEMÍ: rompe rocas de su lane y suelta raíces/lodo de su lane.
         cemi_positions = [c.pos for c in cleared if c.gem.type == CEMI_TYPE]
         cemi_roots: set = set()
@@ -597,8 +650,10 @@ class Board:
                                           key=lambda p: (p[1], p[0])))
             return MatchStep(tuple(runs), matched, tuple(specials), cleared,
                              rocks, len(cemi_positions),
-                             frozenset(cemi_roots), frozenset(cemi_mud))
-        return MatchStep(tuple(runs), matched, tuple(specials), cleared, rocks)
+                             frozenset(cemi_roots), frozenset(cemi_mud),
+                             sun_cleared)
+        return MatchStep(tuple(runs), matched, tuple(specials), cleared, rocks,
+                         sun_cleared=sun_cleared)
 
     def apply_match_step(self, step: MatchStep) -> None:
         """Limpia lo que el escalón ya cobró en papel: gemas y rocas.
@@ -609,6 +664,8 @@ class Board:
         self.break_rocks({p for p, _ in step.rocks_broken})
         self.release_roots(step.cemi_lane_roots)
         self.release_mud(step.cemi_lane_mud)
+        if step.sun_cleared > 0:  # 0.7.0: el sol limpia TODO el lodo
+            self.release_all_mud()
 
     def release_roots(self, ids) -> set:
         had = set(self.rooted_ids) & set(ids)
@@ -867,8 +924,10 @@ class Board:
 
         # 0.6.0, CEMÍ NO FARMEABLE: la cemí que no se rompió se va CON
         # esta línea, antes de que entre: no cuesta corazón ni se expulsa.
+        # 0.7.0, SOL: lo mismo para el sol (no farmeable).
         removed_cemi = [g for _, g in self.all_gems() if g.type == CEMI_TYPE]
-        for g in removed_cemi:
+        removed_sun = [g for _, g in self.all_gems() if g.type == SUN_TYPE]
+        for g in removed_cemi + removed_sun:
             self.rooted_ids.discard(g.id)
             self.muddy_ids.discard(g.id)
             pos = next(p for p, gem in self.all_gems() if gem.id == g.id)
@@ -894,7 +953,8 @@ class Board:
             self.set_gem(lane[0], new_gem)
             new_ids.append(new_gem.id)
         return LineResult(new_ids=new_ids, expelled=expelled,
-                          cemi_removed=[g.id for g in removed_cemi])
+                          cemi_removed=[g.id for g in removed_cemi],
+                          sun_removed=[g.id for g in removed_sun])
 
     # ------------------------------------------------------------------
     # Resolución de cadenas (referencia para pruebas)

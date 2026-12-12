@@ -1,0 +1,300 @@
+Borikén 0.7.0 — 80 partidas por celda, semilla 20261211
+Líneas Normal 4.5/4.0/3.5/3.5/3.5 s, Hard 3.5/3.0/2.5/3.0/2.5 s, Caos 2.5/2.0/2.0/2.0/2.0 s; gracia 3.0/2.5/2.0 s; Mina 6.0->3.0 s; 10 corazones; escudo tope 5; cemí 40; sol 25 + 1 escudo.
+Daño/gema {0: 7, 1: 3, 2: 3, 3: 5, 4: 4} · Golpe + 4 · rayo + 12 · 5+ + 36 · Corazón 38 / 6 · cristal 50%/150% · expulsada 1 corazón · cemí 40 · sol 25 +1 escudo
+
+1. La Vereda Mojada — Juey Enredado: HP 200, ataca 1 corazón cada 12 s, línea 4.5 s (lateral 6.75 s), objetivo medio ~60 s
+  lento    gana  24/80  pierde  56  victoria mediana   36.4 s  (p25 31 / p75 42)  vida al salir 6  derrota mediana 38 s
+           matches/min 9.1 · giros/min 0.0 · Golpes/min 0.0 · rayos/partida 1 · corazones-5 0.00 · Corazones 0.92 · soles/partida 0.25 · Golpes x1.5+ 0 · cadenas x2+ 2 · expulsadas 3
+  medio    gana  70/80  pierde  10  victoria mediana   33.3 s  (p25 27 / p75 42)  vida al salir 8  derrota mediana 45 s
+           matches/min 10.1 · giros/min 1.6 · Golpes/min 1.3 · rayos/partida 1 · corazones-5 0.04 · Corazones 0.81 · soles/partida 0.23 · Golpes x1.5+ 0 · cadenas x2+ 1 · expulsadas 2
+  bueno    gana  79/80  pierde   1  victoria mediana   31.4 s  (p25 24 / p75 38)  vida al salir 9  derrota mediana 47 s
+           matches/min 12.5 · giros/min 2.5 · Golpes/min 1.8 · rayos/partida 1 · corazones-5 0.00 · Corazones 0.82 · soles/partida 0.16 · Golpes x1.5+ 0 · cadenas x2+ 1 · expulsadas 0
+  dormido  gana   4/80  pierde  76  victoria mediana   32.7 s  (p25 32 / p75 38)  vida al salir 0  derrota mediana 30 s
+           matches/min 5.0 · giros/min 0.0 · Golpes/min 0.0 · rayos/partida 0 · corazones-5 0.00 · Corazones 0.75 · soles/partida 0.25 · Golpes x1.5+ 0 · cadenas x2+ 3 · expulsadas 8
+
+2. Las Raíces de la Ceiba — Guabá de las Raíces: HP 270, ataca 1 corazón cada 11 s, línea 4 s (lateral 6 s), objetivo medio ~90 s
+  lento    gana  10/80  pierde  70  victoria mediana   39.0 s  (p25 32 / p75 50)  vida al salir 6  derrota mediana 36 s
+           matches/min 9.0 · giros/min 1.2 · Golpes/min 0.6 · rayos/partida 0 · corazones-5 0.10 · Corazones 1.20 · soles/partida 0.50 · Golpes x1.5+ 0 · cadenas x2+ 2 · expulsadas 4
+  medio    gana  55/80  pierde  25  victoria mediana   38.5 s  (p25 30 / p75 45)  vida al salir 7  derrota mediana 42 s
+           matches/min 10.9 · giros/min 1.7 · Golpes/min 1.5 · rayos/partida 1 · corazones-5 0.07 · Corazones 1.15 · soles/partida 0.33 · Golpes x1.5+ 0 · cadenas x2+ 1 · expulsadas 2
+  bueno    gana  72/80  pierde   8  victoria mediana   36.5 s  (p25 30 / p75 43)  vida al salir 8  derrota mediana 44 s
+           matches/min 12.4 · giros/min 3.0 · Golpes/min 2.9 · rayos/partida 1 · corazones-5 0.03 · Corazones 1.15 · soles/partida 0.32 · Golpes x1.5+ 1 · cadenas x2+ 1 · expulsadas 2
+  dormido  gana   2/80  pierde  78  victoria mediana   23.3 s  (p25 16 / p75 30)  vida al salir 4  derrota mediana 27 s
+           matches/min 6.7 · giros/min 0.0 · Golpes/min 0.0 · rayos/partida 0 · corazones-5 0.00 · Corazones 2.00 · soles/partida 0.00 · Golpes x1.5+ 0 · cadenas x2+ 2 · expulsadas 4
+
+3. La Boca de la Cueva — El Culebrón: HP 340, ataca 1 corazón cada 11 s, línea 3.5 s (lateral 5.25 s), objetivo medio ~120 s
+  lento    gana   5/80  pierde  75  victoria mediana   35.1 s  (p25 34 / p75 36)  vida al salir 2  derrota mediana 38 s
+           matches/min 7.3 · giros/min 1.5 · Golpes/min 1.7 · rayos/partida 1 · corazones-5 0.20 · Corazones 1.00 · soles/partida 0.00 · Golpes x1.5+ 1 · cadenas x2+ 2 · expulsadas 7
+  medio    gana  38/80  pierde  42  victoria mediana   44.9 s  (p25 35 / p75 49)  vida al salir 6  derrota mediana 47 s
+           matches/min 11.6 · giros/min 2.1 · Golpes/min 2.2 · rayos/partida 1 · corazones-5 0.05 · Corazones 1.58 · soles/partida 0.45 · Golpes x1.5+ 1 · cadenas x2+ 1 · expulsadas 4
+  bueno    gana  71/80  pierde   9  victoria mediana   41.2 s  (p25 30 / p75 50)  vida al salir 8  derrota mediana 52 s
+           matches/min 13.4 · giros/min 3.1 · Golpes/min 3.4 · rayos/partida 1 · corazones-5 0.01 · Corazones 1.42 · soles/partida 0.32 · Golpes x1.5+ 1 · cadenas x2+ 1 · expulsadas 2
+  dormido  gana   3/80  pierde  77  victoria mediana   26.8 s  (p25 26 / p75 33)  vida al salir 7  derrota mediana 27 s
+           matches/min 9.2 · giros/min 0.0 · Golpes/min 2.3 · rayos/partida 1 · corazones-5 0.33 · Corazones 1.67 · soles/partida 0.00 · Golpes x1.5+ 1 · cadenas x2+ 2 · expulsadas 2
+
+4. El Árbol Hueco — Múcaro: HP 330, ataca 1 corazón cada 10 s, línea 3.5 s (lateral 5.25 s), objetivo medio ~150 s
+  lento    gana   6/80  pierde  74  victoria mediana   35.3 s  (p25 33 / p75 42)  vida al salir 2  derrota mediana 34 s
+           matches/min 8.4 · giros/min 0.0 · Golpes/min 0.0 · rayos/partida 1 · corazones-5 0.17 · Corazones 1.83 · soles/partida 0.50 · Golpes x1.5+ 0 · cadenas x2+ 2 · expulsadas 7
+  medio    gana  34/80  pierde  46  victoria mediana   39.9 s  (p25 35 / p75 44)  vida al salir 5  derrota mediana 38 s
+           matches/min 12.2 · giros/min 2.2 · Golpes/min 1.7 · rayos/partida 1 · corazones-5 0.03 · Corazones 1.38 · soles/partida 0.18 · Golpes x1.5+ 1 · cadenas x2+ 1 · expulsadas 4
+  bueno    gana  68/80  pierde  12  victoria mediana   40.1 s  (p25 33 / p75 46)  vida al salir 7  derrota mediana 43 s
+           matches/min 13.1 · giros/min 2.8 · Golpes/min 2.5 · rayos/partida 1 · corazones-5 0.03 · Corazones 1.44 · soles/partida 0.38 · Golpes x1.5+ 1 · cadenas x2+ 1 · expulsadas 3
+  dormido  gana   0/80  pierde  80  derrota mediana 24 s
+           matches/min 2.5 · giros/min 0.0 · Golpes/min 0.0 · rayos/partida 0 · corazones-5 0.00 · Corazones 0.15 · soles/partida 0.06 · Golpes x1.5+ 0 · cadenas x2+ 0 · expulsadas 10
+
+5. La Charca Escondida — Sapo Concho: HP 260, ataca 1 corazón cada 10 s, línea 3.5 s (lateral 5.25 s), objetivo medio ~180 s
+  lento    gana  16/80  pierde  64  victoria mediana   33.1 s  (p25 32 / p75 39)  vida al salir 4  derrota mediana 32 s
+           matches/min 9.3 · giros/min 0.0 · Golpes/min 0.0 · rayos/partida 1 · corazones-5 0.00 · Corazones 1.62 · soles/partida 0.19 · Golpes x1.5+ 0 · cadenas x2+ 2 · expulsadas 5
+  medio    gana  48/80  pierde  32  victoria mediana   32.8 s  (p25 28 / p75 37)  vida al salir 6  derrota mediana 36 s
+           matches/min 10.7 · giros/min 2.2 · Golpes/min 1.8 · rayos/partida 1 · corazones-5 0.04 · Corazones 1.00 · soles/partida 0.31 · Golpes x1.5+ 1 · cadenas x2+ 1 · expulsadas 3
+  bueno    gana  75/80  pierde   5  victoria mediana   33.1 s  (p25 29 / p75 40)  vida al salir 8  derrota mediana 42 s
+           matches/min 13.1 · giros/min 2.6 · Golpes/min 2.3 · rayos/partida 1 · corazones-5 0.03 · Corazones 1.05 · soles/partida 0.31 · Golpes x1.5+ 1 · cadenas x2+ 1 · expulsadas 2
+  dormido  gana   2/80  pierde  78  victoria mediana   29.2 s  (p25 26 / p75 33)  vida al salir 4  derrota mediana 24 s
+           matches/min 7.8 · giros/min 0.0 · Golpes/min 0.0 · rayos/partida 0 · corazones-5 0.50 · Corazones 1.50 · soles/partida 0.00 · Golpes x1.5+ 0 · cadenas x2+ 2 · expulsadas 6
+
+HARD 1. La Vereda Mojada — Juey Enredado: HP 500, ataca 1 corazón cada 10.5 s, línea 3.5 s (lateral 5.25 s), objetivo bueno ~120 s
+  medio    gana  12/80  pierde  68  victoria mediana   57.9 s  (p25 51 / p75 62)  vida al salir 4  derrota mediana 41 s
+           matches/min 12.1 · giros/min 1.9 · Golpes/min 1.9 · rayos/partida 2 · corazones-5 0.08 · Corazones 2.58 · soles/partida 0.50 · Golpes x1.5+ 1 · cadenas x2+ 2 · expulsadas 6
+  bueno    gana  43/80  pierde  37  victoria mediana   56.8 s  (p25 50 / p75 65)  vida al salir 5  derrota mediana 52 s
+           matches/min 13.2 · giros/min 2.7 · Golpes/min 2.5 · rayos/partida 2 · corazones-5 0.21 · Corazones 2.42 · soles/partida 0.40 · Golpes x1.5+ 1 · cadenas x2+ 2 · expulsadas 5
+  dormido  gana   0/80  pierde  80  derrota mediana 24 s
+           matches/min 2.5 · giros/min 0.0 · Golpes/min 0.0 · rayos/partida 0 · corazones-5 0.00 · Corazones 0.17 · soles/partida 0.04 · Golpes x1.5+ 0 · cadenas x2+ 0 · expulsadas 11
+
+HARD 2. Las Raíces de la Ceiba — Guabá de las Raíces: HP 420, ataca 1 corazón cada 9.5 s, línea 3 s (lateral 4.5 s), objetivo bueno ~150 s
+  medio    gana  15/80  pierde  65  victoria mediana   46.0 s  (p25 36 / p75 50)  vida al salir 4  derrota mediana 34 s
+           matches/min 12.5 · giros/min 2.0 · Golpes/min 2.0 · rayos/partida 1 · corazones-5 0.07 · Corazones 1.80 · soles/partida 0.40 · Golpes x1.5+ 1 · cadenas x2+ 2 · expulsadas 5
+  bueno    gana  38/80  pierde  42  victoria mediana   42.7 s  (p25 36 / p75 48)  vida al salir 5  derrota mediana 41 s
+           matches/min 13.5 · giros/min 3.3 · Golpes/min 2.9 · rayos/partida 2 · corazones-5 0.18 · Corazones 1.68 · soles/partida 0.42 · Golpes x1.5+ 1 · cadenas x2+ 2 · expulsadas 5
+  dormido  gana   0/80  pierde  80  derrota mediana 21 s
+           matches/min 2.9 · giros/min 0.0 · Golpes/min 0.0 · rayos/partida 0 · corazones-5 0.00 · Corazones 0.11 · soles/partida 0.04 · Golpes x1.5+ 0 · cadenas x2+ 0 · expulsadas 11
+
+HARD 3. La Boca de la Cueva — El Culebrón: HP 520, ataca 1 corazón cada 9.5 s, línea 2.5 s (lateral 3.75 s), objetivo bueno ~180 s
+  medio    gana  14/80  pierde  66  victoria mediana   38.8 s  (p25 34 / p75 47)  vida al salir 4  derrota mediana 33 s
+           matches/min 12.2 · giros/min 3.0 · Golpes/min 3.3 · rayos/partida 1 · corazones-5 0.07 · Corazones 2.43 · soles/partida 0.36 · Golpes x1.5+ 1 · cadenas x2+ 2 · expulsadas 6
+  bueno    gana  36/80  pierde  44  victoria mediana   39.8 s  (p25 32 / p75 48)  vida al salir 7  derrota mediana 43 s
+           matches/min 13.9 · giros/min 3.4 · Golpes/min 3.8 · rayos/partida 2 · corazones-5 0.11 · Corazones 1.92 · soles/partida 0.42 · Golpes x1.5+ 1 · cadenas x2+ 2 · expulsadas 4
+  dormido  gana   1/80  pierde  79  victoria mediana   29.8 s  (p25 30 / p75 30)  vida al salir 2  derrota mediana 18 s
+           matches/min 6.1 · giros/min 0.0 · Golpes/min 2.0 · rayos/partida 0 · corazones-5 0.00 · Corazones 2.00 · soles/partida 0.00 · Golpes x1.5+ 1 · cadenas x2+ 6 · expulsadas 8
+
+HARD 4. El Árbol Hueco — Múcaro: HP 400, ataca 1 corazón cada 8.5 s, línea 3 s (lateral 4.5 s), objetivo bueno ~210 s
+  medio    gana  16/80  pierde  64  victoria mediana   45.6 s  (p25 42 / p75 52)  vida al salir 2  derrota mediana 32 s
+           matches/min 12.6 · giros/min 2.3 · Golpes/min 2.3 · rayos/partida 1 · corazones-5 0.06 · Corazones 1.88 · soles/partida 0.50 · Golpes x1.5+ 1 · cadenas x2+ 2 · expulsadas 8
+  bueno    gana  48/80  pierde  32  victoria mediana   44.2 s  (p25 39 / p75 47)  vida al salir 6  derrota mediana 43 s
+           matches/min 13.7 · giros/min 3.0 · Golpes/min 3.0 · rayos/partida 1 · corazones-5 0.08 · Corazones 1.85 · soles/partida 0.38 · Golpes x1.5+ 1 · cadenas x2+ 2 · expulsadas 4
+  dormido  gana   1/80  pierde  79  victoria mediana   35.9 s  (p25 36 / p75 36)  vida al salir 0  derrota mediana 21 s
+           matches/min 10.0 · giros/min 0.0 · Golpes/min 0.0 · rayos/partida 1 · corazones-5 0.00 · Corazones 1.00 · soles/partida 1.00 · Golpes x1.5+ 0 · cadenas x2+ 4 · expulsadas 13
+
+HARD 5. La Charca Escondida — Sapo Concho: HP 350, ataca 1 corazón cada 8.5 s, línea 2.5 s (lateral 3.75 s), objetivo bueno ~240 s
+  medio    gana  15/80  pierde  65  victoria mediana   28.2 s  (p25 22 / p75 31)  vida al salir 5  derrota mediana 27 s
+           matches/min 11.0 · giros/min 2.0 · Golpes/min 2.0 · rayos/partida 1 · corazones-5 0.27 · Corazones 1.47 · soles/partida 0.33 · Golpes x1.5+ 1 · cadenas x2+ 2 · expulsadas 5
+  bueno    gana  39/80  pierde  41  victoria mediana   34.4 s  (p25 30 / p75 39)  vida al salir 4  derrota mediana 32 s
+           matches/min 14.9 · giros/min 3.2 · Golpes/min 3.2 · rayos/partida 1 · corazones-5 0.08 · Corazones 1.69 · soles/partida 0.38 · Golpes x1.5+ 1 · cadenas x2+ 1 · expulsadas 6
+  dormido  gana   1/80  pierde  79  victoria mediana   27.0 s  (p25 27 / p75 27)  vida al salir 0  derrota mediana 18 s
+           matches/min 4.4 · giros/min 0.0 · Golpes/min 0.0 · rayos/partida 1 · corazones-5 0.00 · Corazones 2.00 · soles/partida 0.00 · Golpes x1.5+ 0 · cadenas x2+ 4 · expulsadas 12
+
+SPAWN tramo 0 (nodo 1): HP 60, línea 4.5 s, objetivo ~30 s
+  Normal x1 medio gana  78/80  pierde   2  victoria mediana   16.9 s  (p25 12 / p75 22)  vida al salir 10  derrota mediana 22 s
+           matches/min 10.1 · giros/min 0.0 · Golpes/min 0.0 · rayos/partida 0 · corazones-5 0.03 · Corazones 0.05 · soles/partida 0.06 · Golpes x1.5+ 0 · cadenas x2+ 0 · expulsadas 0
+  Normal x2 medio gana  78/80  pierde   2  victoria mediana   18.2 s  (p25 14 / p75 24)  vida al salir 10  derrota mediana 22 s
+           matches/min 10.1 · giros/min 0.0 · Golpes/min 0.0 · rayos/partida 0 · corazones-5 0.03 · Corazones 0.09 · soles/partida 0.10 · Golpes x1.5+ 0 · cadenas x2+ 0 · expulsadas 0
+  Normal x1 bueno gana  80/80  pierde   0  victoria mediana   13.0 s  (p25 11 / p75 17)  vida al salir 10
+           matches/min 13.1 · giros/min 0.0 · Golpes/min 0.0 · rayos/partida 0 · corazones-5 0.00 · Corazones 0.01 · soles/partida 0.03 · Golpes x1.5+ 0 · cadenas x2+ 0 · expulsadas 0
+  Normal x2 bueno gana  80/80  pierde   0  victoria mediana   13.8 s  (p25 12 / p75 18)  vida al salir 10
+           matches/min 12.9 · giros/min 0.0 · Golpes/min 0.0 · rayos/partida 0 · corazones-5 0.00 · Corazones 0.09 · soles/partida 0.05 · Golpes x1.5+ 0 · cadenas x2+ 0 · expulsadas 0
+SPAWN HARD tramo 0 (nodo 1): HP 120, línea 4 s
+  Hard x1 medio gana  73/80  pierde   7  victoria mediana   24.9 s  (p25 21 / p75 30)  vida al salir 9  derrota mediana 34 s
+           matches/min 11.5 · giros/min 0.0 · Golpes/min 0.0 · rayos/partida 0 · corazones-5 0.04 · Corazones 0.36 · soles/partida 0.23 · Golpes x1.5+ 0 · cadenas x2+ 0 · expulsadas 0
+  Hard x2 medio gana  73/80  pierde   7  victoria mediana   26.2 s  (p25 22 / p75 31)  vida al salir 9  derrota mediana 34 s
+           matches/min 11.6 · giros/min 0.0 · Golpes/min 0.0 · rayos/partida 1 · corazones-5 0.04 · Corazones 0.38 · soles/partida 0.26 · Golpes x1.5+ 0 · cadenas x2+ 1 · expulsadas 1
+  Hard x3 medio gana  72/80  pierde   8  victoria mediana   27.2 s  (p25 24 / p75 33)  vida al salir 8  derrota mediana 34 s
+           matches/min 11.6 · giros/min 0.0 · Golpes/min 0.0 · rayos/partida 1 · corazones-5 0.04 · Corazones 0.54 · soles/partida 0.25 · Golpes x1.5+ 0 · cadenas x2+ 1 · expulsadas 2
+  Hard x1 bueno gana  80/80  pierde   0  victoria mediana   20.3 s  (p25 15 / p75 26)  vida al salir 9
+           matches/min 12.6 · giros/min 2.3 · Golpes/min 0.8 · rayos/partida 1 · corazones-5 0.01 · Corazones 0.34 · soles/partida 0.11 · Golpes x1.5+ 0 · cadenas x2+ 0 · expulsadas 0
+  Hard x2 bueno gana  80/80  pierde   0  victoria mediana   21.5 s  (p25 17 / p75 27)  vida al salir 9
+           matches/min 13.1 · giros/min 2.3 · Golpes/min 1.6 · rayos/partida 1 · corazones-5 0.01 · Corazones 0.41 · soles/partida 0.11 · Golpes x1.5+ 0 · cadenas x2+ 0 · expulsadas 0
+  Hard x3 bueno gana  80/80  pierde   0  victoria mediana   24.3 s  (p25 18 / p75 31)  vida al salir 9
+           matches/min 12.9 · giros/min 2.3 · Golpes/min 1.8 · rayos/partida 1 · corazones-5 0.01 · Corazones 0.47 · soles/partida 0.11 · Golpes x1.5+ 0 · cadenas x2+ 1 · expulsadas 0
+
+SPAWN tramo 1 (nodo 12): HP 80, línea 4.25 s, objetivo ~35 s
+  Normal x1 medio gana  77/80  pierde   3  victoria mediana   18.1 s  (p25 15 / p75 24)  vida al salir 10  derrota mediana 29 s
+           matches/min 10.0 · giros/min 0.0 · Golpes/min 0.0 · rayos/partida 1 · corazones-5 0.01 · Corazones 0.23 · soles/partida 0.09 · Golpes x1.5+ 0 · cadenas x2+ 0 · expulsadas 0
+  Normal x2 medio gana  77/80  pierde   3  victoria mediana   20.3 s  (p25 15 / p75 25)  vida al salir 10  derrota mediana 29 s
+           matches/min 10.3 · giros/min 0.0 · Golpes/min 0.0 · rayos/partida 1 · corazones-5 0.01 · Corazones 0.27 · soles/partida 0.12 · Golpes x1.5+ 0 · cadenas x2+ 0 · expulsadas 0
+  Normal x1 bueno gana  80/80  pierde   0  victoria mediana   15.5 s  (p25 12 / p75 20)  vida al salir 10
+           matches/min 12.6 · giros/min 0.0 · Golpes/min 0.0 · rayos/partida 0 · corazones-5 0.05 · Corazones 0.14 · soles/partida 0.06 · Golpes x1.5+ 0 · cadenas x2+ 0 · expulsadas 0
+  Normal x2 bueno gana  80/80  pierde   0  victoria mediana   17.0 s  (p25 13 / p75 22)  vida al salir 10
+           matches/min 12.9 · giros/min 1.0 · Golpes/min 0.0 · rayos/partida 0 · corazones-5 0.05 · Corazones 0.20 · soles/partida 0.09 · Golpes x1.5+ 0 · cadenas x2+ 0 · expulsadas 0
+SPAWN HARD tramo 1 (nodo 12): HP 160, línea 3.75 s
+  Hard x1 medio gana  63/80  pierde  17  victoria mediana   28.2 s  (p25 22 / p75 32)  vida al salir 8  derrota mediana 34 s
+           matches/min 10.4 · giros/min 0.0 · Golpes/min 0.0 · rayos/partida 1 · corazones-5 0.02 · Corazones 0.68 · soles/partida 0.11 · Golpes x1.5+ 0 · cadenas x2+ 1 · expulsadas 2
+  Hard x2 medio gana  63/80  pierde  17  victoria mediana   29.7 s  (p25 25 / p75 36)  vida al salir 7  derrota mediana 34 s
+           matches/min 10.3 · giros/min 0.0 · Golpes/min 0.0 · rayos/partida 1 · corazones-5 0.02 · Corazones 0.73 · soles/partida 0.13 · Golpes x1.5+ 0 · cadenas x2+ 1 · expulsadas 2
+  Hard x3 medio gana  59/80  pierde  21  victoria mediana   30.2 s  (p25 24 / p75 36)  vida al salir 7  derrota mediana 36 s
+           matches/min 10.3 · giros/min 0.0 · Golpes/min 0.0 · rayos/partida 1 · corazones-5 0.03 · Corazones 0.80 · soles/partida 0.14 · Golpes x1.5+ 0 · cadenas x2+ 1 · expulsadas 3
+  Hard x1 bueno gana  79/80  pierde   1  victoria mediana   23.4 s  (p25 18 / p75 28)  vida al salir 9  derrota mediana 26 s
+           matches/min 13.3 · giros/min 2.0 · Golpes/min 2.0 · rayos/partida 1 · corazones-5 0.04 · Corazones 0.56 · soles/partida 0.18 · Golpes x1.5+ 0 · cadenas x2+ 1 · expulsadas 0
+  Hard x2 bueno gana  79/80  pierde   1  victoria mediana   25.1 s  (p25 18 / p75 31)  vida al salir 9  derrota mediana 26 s
+           matches/min 13.2 · giros/min 2.1 · Golpes/min 2.0 · rayos/partida 1 · corazones-5 0.04 · Corazones 0.65 · soles/partida 0.19 · Golpes x1.5+ 0 · cadenas x2+ 1 · expulsadas 0
+  Hard x3 bueno gana  77/80  pierde   3  victoria mediana   27.7 s  (p25 21 / p75 32)  vida al salir 9  derrota mediana 32 s
+           matches/min 13.2 · giros/min 2.0 · Golpes/min 1.9 · rayos/partida 1 · corazones-5 0.04 · Corazones 0.68 · soles/partida 0.21 · Golpes x1.5+ 0 · cadenas x2+ 1 · expulsadas 0
+
+SPAWN tramo 2 (nodo 23): HP 100, línea 4 s, objetivo ~40 s
+  Normal x1 medio gana  75/80  pierde   5  victoria mediana   20.9 s  (p25 15 / p75 24)  vida al salir 10  derrota mediana 27 s
+           matches/min 11.2 · giros/min 0.0 · Golpes/min 0.0 · rayos/partida 0 · corazones-5 0.04 · Corazones 0.31 · soles/partida 0.09 · Golpes x1.5+ 0 · cadenas x2+ 0 · expulsadas 0
+  Normal x2 medio gana  75/80  pierde   5  victoria mediana   22.0 s  (p25 16 / p75 28)  vida al salir 9  derrota mediana 27 s
+           matches/min 11.3 · giros/min 0.0 · Golpes/min 0.0 · rayos/partida 0 · corazones-5 0.04 · Corazones 0.35 · soles/partida 0.11 · Golpes x1.5+ 0 · cadenas x2+ 0 · expulsadas 0
+  Normal x1 bueno gana  79/80  pierde   1  victoria mediana   17.8 s  (p25 14 / p75 23)  vida al salir 10  derrota mediana 37 s
+           matches/min 13.1 · giros/min 2.6 · Golpes/min 2.4 · rayos/partida 0 · corazones-5 0.00 · Corazones 0.24 · soles/partida 0.13 · Golpes x1.5+ 0 · cadenas x2+ 0 · expulsadas 0
+  Normal x2 bueno gana  78/80  pierde   2  victoria mediana   19.6 s  (p25 15 / p75 26)  vida al salir 10  derrota mediana 36 s
+           matches/min 13.4 · giros/min 2.5 · Golpes/min 2.3 · rayos/partida 1 · corazones-5 0.00 · Corazones 0.31 · soles/partida 0.13 · Golpes x1.5+ 0 · cadenas x2+ 0 · expulsadas 0
+SPAWN HARD tramo 2 (nodo 23): HP 200, línea 3.5 s
+  Hard x1 medio gana  58/80  pierde  22  victoria mediana   29.4 s  (p25 24 / p75 35)  vida al salir 8  derrota mediana 35 s
+           matches/min 11.8 · giros/min 2.2 · Golpes/min 2.0 · rayos/partida 1 · corazones-5 0.00 · Corazones 0.86 · soles/partida 0.21 · Golpes x1.5+ 1 · cadenas x2+ 1 · expulsadas 2
+  Hard x2 medio gana  52/80  pierde  28  victoria mediana   29.8 s  (p25 25 / p75 35)  vida al salir 8  derrota mediana 39 s
+           matches/min 11.8 · giros/min 2.3 · Golpes/min 1.9 · rayos/partida 1 · corazones-5 0.00 · Corazones 0.92 · soles/partida 0.19 · Golpes x1.5+ 1 · cadenas x2+ 1 · expulsadas 2
+  Hard x3 medio gana  51/80  pierde  29  victoria mediana   33.3 s  (p25 28 / p75 38)  vida al salir 6  derrota mediana 38 s
+           matches/min 11.8 · giros/min 2.0 · Golpes/min 1.8 · rayos/partida 1 · corazones-5 0.00 · Corazones 1.02 · soles/partida 0.22 · Golpes x1.5+ 1 · cadenas x2+ 1 · expulsadas 4
+  Hard x1 bueno gana  75/80  pierde   5  victoria mediana   27.2 s  (p25 23 / p75 33)  vida al salir 9  derrota mediana 32 s
+           matches/min 14.2 · giros/min 2.9 · Golpes/min 2.9 · rayos/partida 1 · corazones-5 0.00 · Corazones 0.88 · soles/partida 0.25 · Golpes x1.5+ 1 · cadenas x2+ 0 · expulsadas 1
+  Hard x2 bueno gana  74/80  pierde   6  victoria mediana   29.0 s  (p25 25 / p75 35)  vida al salir 9  derrota mediana 35 s
+           matches/min 14.2 · giros/min 3.1 · Golpes/min 3.1 · rayos/partida 1 · corazones-5 0.00 · Corazones 0.93 · soles/partida 0.27 · Golpes x1.5+ 1 · cadenas x2+ 0 · expulsadas 1
+  Hard x3 bueno gana  74/80  pierde   6  victoria mediana   32.5 s  (p25 26 / p75 38)  vida al salir 8  derrota mediana 35 s
+           matches/min 14.0 · giros/min 3.1 · Golpes/min 3.1 · rayos/partida 1 · corazones-5 0.00 · Corazones 1.03 · soles/partida 0.28 · Golpes x1.5+ 1 · cadenas x2+ 1 · expulsadas 2
+
+SPAWN tramo 3 (nodo 34): HP 100, línea 3.75 s, objetivo ~40 s
+  Normal x1 medio gana  76/80  pierde   4  victoria mediana   20.9 s  (p25 16 / p75 25)  vida al salir 10  derrota mediana 30 s
+           matches/min 11.2 · giros/min 0.0 · Golpes/min 0.0 · rayos/partida 0 · corazones-5 0.07 · Corazones 0.24 · soles/partida 0.12 · Golpes x1.5+ 0 · cadenas x2+ 0 · expulsadas 0
+  Normal x2 medio gana  74/80  pierde   6  victoria mediana   22.0 s  (p25 17 / p75 27)  vida al salir 10  derrota mediana 32 s
+           matches/min 11.2 · giros/min 0.0 · Golpes/min 0.0 · rayos/partida 1 · corazones-5 0.07 · Corazones 0.34 · soles/partida 0.12 · Golpes x1.5+ 0 · cadenas x2+ 1 · expulsadas 0
+  Normal x1 bueno gana  78/80  pierde   2  victoria mediana   18.9 s  (p25 15 / p75 23)  vida al salir 10  derrota mediana 28 s
+           matches/min 12.7 · giros/min 2.5 · Golpes/min 0.0 · rayos/partida 0 · corazones-5 0.01 · Corazones 0.23 · soles/partida 0.10 · Golpes x1.5+ 0 · cadenas x2+ 0 · expulsadas 0
+  Normal x2 bueno gana  78/80  pierde   2  victoria mediana   20.3 s  (p25 16 / p75 24)  vida al salir 9  derrota mediana 28 s
+           matches/min 13.0 · giros/min 2.5 · Golpes/min 0.0 · rayos/partida 0 · corazones-5 0.01 · Corazones 0.29 · soles/partida 0.14 · Golpes x1.5+ 0 · cadenas x2+ 0 · expulsadas 0
+SPAWN HARD tramo 3 (nodo 34): HP 200, línea 3.25 s
+  Hard x1 medio gana  50/80  pierde  30  victoria mediana   28.2 s  (p25 23 / p75 33)  vida al salir 7  derrota mediana 34 s
+           matches/min 11.4 · giros/min 1.4 · Golpes/min 0.0 · rayos/partida 1 · corazones-5 0.08 · Corazones 0.86 · soles/partida 0.16 · Golpes x1.5+ 0 · cadenas x2+ 1 · expulsadas 3
+  Hard x2 medio gana  47/80  pierde  33  victoria mediana   30.4 s  (p25 25 / p75 35)  vida al salir 7  derrota mediana 34 s
+           matches/min 11.7 · giros/min 1.4 · Golpes/min 1.2 · rayos/partida 1 · corazones-5 0.09 · Corazones 1.00 · soles/partida 0.17 · Golpes x1.5+ 0 · cadenas x2+ 1 · expulsadas 3
+  Hard x3 medio gana  45/80  pierde  35  victoria mediana   30.8 s  (p25 26 / p75 38)  vida al salir 7  derrota mediana 34 s
+           matches/min 11.8 · giros/min 1.5 · Golpes/min 1.4 · rayos/partida 1 · corazones-5 0.07 · Corazones 1.16 · soles/partida 0.20 · Golpes x1.5+ 0 · cadenas x2+ 1 · expulsadas 3
+  Hard x1 bueno gana  69/80  pierde  11  victoria mediana   28.4 s  (p25 23 / p75 33)  vida al salir 8  derrota mediana 35 s
+           matches/min 13.6 · giros/min 2.5 · Golpes/min 2.3 · rayos/partida 1 · corazones-5 0.01 · Corazones 0.74 · soles/partida 0.22 · Golpes x1.5+ 1 · cadenas x2+ 1 · expulsadas 2
+  Hard x2 bueno gana  69/80  pierde  11  victoria mediana   29.5 s  (p25 24 / p75 34)  vida al salir 8  derrota mediana 35 s
+           matches/min 13.9 · giros/min 2.5 · Golpes/min 2.1 · rayos/partida 1 · corazones-5 0.01 · Corazones 0.77 · soles/partida 0.22 · Golpes x1.5+ 1 · cadenas x2+ 1 · expulsadas 2
+  Hard x3 bueno gana  67/80  pierde  13  victoria mediana   31.1 s  (p25 25 / p75 36)  vida al salir 7  derrota mediana 36 s
+           matches/min 13.8 · giros/min 2.7 · Golpes/min 2.3 · rayos/partida 1 · corazones-5 0.01 · Corazones 0.85 · soles/partida 0.24 · Golpes x1.5+ 1 · cadenas x2+ 1 · expulsadas 3
+
+SPAWN tramo 4 (nodo 45): HP 100, línea 3.5 s, objetivo ~45 s
+  Normal x1 medio gana  73/80  pierde   7  victoria mediana   19.3 s  (p25 15 / p75 24)  vida al salir 9  derrota mediana 29 s
+           matches/min 10.8 · giros/min 0.0 · Golpes/min 0.0 · rayos/partida 0 · corazones-5 0.03 · Corazones 0.27 · soles/partida 0.11 · Golpes x1.5+ 0 · cadenas x2+ 1 · expulsadas 0
+  Normal x2 medio gana  69/80  pierde  11  victoria mediana   21.2 s  (p25 18 / p75 26)  vida al salir 9  derrota mediana 30 s
+           matches/min 10.6 · giros/min 0.0 · Golpes/min 0.0 · rayos/partida 1 · corazones-5 0.03 · Corazones 0.35 · soles/partida 0.12 · Golpes x1.5+ 0 · cadenas x2+ 1 · expulsadas 0
+  Normal x1 bueno gana  80/80  pierde   0  victoria mediana   19.2 s  (p25 14 / p75 24)  vida al salir 10
+           matches/min 13.0 · giros/min 2.4 · Golpes/min 2.2 · rayos/partida 0 · corazones-5 0.03 · Corazones 0.23 · soles/partida 0.11 · Golpes x1.5+ 0 · cadenas x2+ 0 · expulsadas 0
+  Normal x2 bueno gana  80/80  pierde   0  victoria mediana   21.1 s  (p25 16 / p75 25)  vida al salir 9
+           matches/min 13.0 · giros/min 2.5 · Golpes/min 2.3 · rayos/partida 1 · corazones-5 0.03 · Corazones 0.25 · soles/partida 0.11 · Golpes x1.5+ 0 · cadenas x2+ 0 · expulsadas 0
+SPAWN HARD tramo 4 (nodo 45): HP 200, línea 3 s
+  Hard x1 medio gana  46/80  pierde  34  victoria mediana   27.8 s  (p25 22 / p75 32)  vida al salir 7  derrota mediana 28 s
+           matches/min 11.6 · giros/min 1.7 · Golpes/min 1.6 · rayos/partida 1 · corazones-5 0.04 · Corazones 0.83 · soles/partida 0.22 · Golpes x1.5+ 0 · cadenas x2+ 1 · expulsadas 3
+  Hard x2 medio gana  46/80  pierde  34  victoria mediana   30.0 s  (p25 24 / p75 33)  vida al salir 6  derrota mediana 28 s
+           matches/min 11.6 · giros/min 1.8 · Golpes/min 1.7 · rayos/partida 1 · corazones-5 0.04 · Corazones 0.89 · soles/partida 0.22 · Golpes x1.5+ 0 · cadenas x2+ 1 · expulsadas 3
+  Hard x3 medio gana  42/80  pierde  38  victoria mediana   29.9 s  (p25 24 / p75 35)  vida al salir 6  derrota mediana 30 s
+           matches/min 11.6 · giros/min 1.6 · Golpes/min 1.5 · rayos/partida 1 · corazones-5 0.05 · Corazones 0.90 · soles/partida 0.21 · Golpes x1.5+ 0 · cadenas x2+ 2 · expulsadas 3
+  Hard x1 bueno gana  68/80  pierde  12  victoria mediana   27.3 s  (p25 24 / p75 34)  vida al salir 8  derrota mediana 32 s
+           matches/min 13.8 · giros/min 2.2 · Golpes/min 2.1 · rayos/partida 1 · corazones-5 0.04 · Corazones 0.71 · soles/partida 0.29 · Golpes x1.5+ 1 · cadenas x2+ 1 · expulsadas 3
+  Hard x2 bueno gana  64/80  pierde  16  victoria mediana   28.0 s  (p25 24 / p75 34)  vida al salir 8  derrota mediana 32 s
+           matches/min 13.8 · giros/min 2.3 · Golpes/min 2.1 · rayos/partida 1 · corazones-5 0.05 · Corazones 0.78 · soles/partida 0.31 · Golpes x1.5+ 1 · cadenas x2+ 1 · expulsadas 2
+  Hard x3 bueno gana  61/80  pierde  19  victoria mediana   29.6 s  (p25 26 / p75 35)  vida al salir 8  derrota mediana 33 s
+           matches/min 13.8 · giros/min 2.2 · Golpes/min 2.1 · rayos/partida 1 · corazones-5 0.05 · Corazones 0.87 · soles/partida 0.36 · Golpes x1.5+ 1 · cadenas x2+ 1 · expulsadas 3
+
+CAOS 1. La Vereda Mojada — Juey Enredado: HP 1500, ataca 1 corazón cada 9.5 s, línea 2.5 s (lateral 3.75 s), objetivo: solo el bueno, con suerte
+  medio    gana   0/80  pierde  80  derrota mediana 28 s
+           matches/min 9.8 · giros/min 0.0 · Golpes/min 0.0 · rayos/partida 1 · corazones-5 0.04 · Corazones 0.84 · soles/partida 0.10 · Golpes x1.5+ 0 · cadenas x2+ 0 · expulsadas 11
+  bueno    gana   0/80  pierde  80  derrota mediana 42 s
+           matches/min 13.2 · giros/min 2.0 · Golpes/min 1.5 · rayos/partida 1 · corazones-5 0.05 · Corazones 1.95 · soles/partida 0.28 · Golpes x1.5+ 1 · cadenas x2+ 1 · expulsadas 11
+  dormido  gana   0/80  pierde  80  derrota mediana 18 s
+           matches/min 3.4 · giros/min 0.0 · Golpes/min 0.0 · rayos/partida 0 · corazones-5 0.00 · Corazones 0.21 · soles/partida 0.04 · Golpes x1.5+ 0 · cadenas x2+ 0 · expulsadas 12
+
+CAOS 2. Las Raíces de la Ceiba — Guabá de las Raíces: HP 1800, ataca 1 corazón cada 8.5 s, línea 2 s (lateral 3 s), objetivo: solo el bueno, con suerte
+  medio    gana   0/80  pierde  80  derrota mediana 23 s
+           matches/min 10.2 · giros/min 0.0 · Golpes/min 0.0 · rayos/partida 1 · corazones-5 0.07 · Corazones 0.69 · soles/partida 0.20 · Golpes x1.5+ 0 · cadenas x2+ 0 · expulsadas 11
+  bueno    gana   0/80  pierde  80  derrota mediana 28 s
+           matches/min 13.2 · giros/min 1.9 · Golpes/min 1.6 · rayos/partida 1 · corazones-5 0.04 · Corazones 1.60 · soles/partida 0.29 · Golpes x1.5+ 0 · cadenas x2+ 1 · expulsadas 11
+  dormido  gana   0/80  pierde  80  derrota mediana 15 s
+           matches/min 4.1 · giros/min 0.0 · Golpes/min 0.0 · rayos/partida 0 · corazones-5 0.00 · Corazones 0.10 · soles/partida 0.05 · Golpes x1.5+ 0 · cadenas x2+ 0 · expulsadas 12
+
+CAOS 3. La Boca de la Cueva — El Culebrón: HP 2000, ataca 1 corazón cada 8.5 s, línea 2 s (lateral 3 s), objetivo: solo el bueno, con suerte
+  medio    gana   0/80  pierde  80  derrota mediana 26 s
+           matches/min 11.3 · giros/min 0.0 · Golpes/min 0.0 · rayos/partida 1 · corazones-5 0.03 · Corazones 0.90 · soles/partida 0.15 · Golpes x1.5+ 0 · cadenas x2+ 1 · expulsadas 11
+  bueno    gana   1/80  pierde  79  victoria mediana   70.2 s  (p25 70 / p75 70)  vida al salir 4  derrota mediana 36 s
+           matches/min 15.4 · giros/min 6.8 · Golpes/min 8.6 · rayos/partida 5 · corazones-5 1.00 · Corazones 3.00 · soles/partida 1.00 · Golpes x1.5+ 3 · cadenas x2+ 3 · expulsadas 8
+  dormido  gana   0/80  pierde  80  derrota mediana 15 s
+           matches/min 4.1 · giros/min 0.0 · Golpes/min 0.0 · rayos/partida 0 · corazones-5 0.01 · Corazones 0.28 · soles/partida 0.06 · Golpes x1.5+ 0 · cadenas x2+ 0 · expulsadas 12
+
+CAOS 4. El Árbol Hueco — Múcaro: HP 2200, ataca 1 corazón cada 7.5 s, línea 2 s (lateral 3 s), objetivo: solo el bueno, con suerte
+  medio    gana   0/80  pierde  80  derrota mediana 22 s
+           matches/min 10.9 · giros/min 0.0 · Golpes/min 0.0 · rayos/partida 1 · corazones-5 0.03 · Corazones 0.54 · soles/partida 0.23 · Golpes x1.5+ 0 · cadenas x2+ 0 · expulsadas 11
+  bueno    gana   0/80  pierde  80  derrota mediana 30 s
+           matches/min 13.6 · giros/min 2.3 · Golpes/min 1.8 · rayos/partida 1 · corazones-5 0.05 · Corazones 1.31 · soles/partida 0.33 · Golpes x1.5+ 1 · cadenas x2+ 1 · expulsadas 10
+  dormido  gana   0/80  pierde  80  derrota mediana 15 s
+           matches/min 4.1 · giros/min 0.0 · Golpes/min 0.0 · rayos/partida 0 · corazones-5 0.01 · Corazones 0.07 · soles/partida 0.04 · Golpes x1.5+ 0 · cadenas x2+ 0 · expulsadas 12
+
+CAOS 5. La Charca Escondida — Sapo Concho: HP 2400, ataca 1 corazón cada 7.5 s, línea 2 s (lateral 3 s), objetivo: solo el bueno, con suerte
+  medio    gana   0/80  pierde  80  derrota mediana 21 s
+           matches/min 9.7 · giros/min 0.0 · Golpes/min 0.0 · rayos/partida 1 · corazones-5 0.03 · Corazones 0.80 · soles/partida 0.19 · Golpes x1.5+ 0 · cadenas x2+ 0 · expulsadas 10
+  bueno    gana   0/80  pierde  80  derrota mediana 27 s
+           matches/min 13.1 · giros/min 1.5 · Golpes/min 0.0 · rayos/partida 1 · corazones-5 0.04 · Corazones 1.35 · soles/partida 0.23 · Golpes x1.5+ 0 · cadenas x2+ 1 · expulsadas 10
+  dormido  gana   0/80  pierde  80  derrota mediana 15 s
+           matches/min 4.1 · giros/min 0.0 · Golpes/min 0.0 · rayos/partida 0 · corazones-5 0.00 · Corazones 0.24 · soles/partida 0.04 · Golpes x1.5+ 0 · cadenas x2+ 0 · expulsadas 12
+
+SPAWN CAOS tramo 0 (nodo 1): HP 180, línea 2.5 s, grupos de 3-4
+  Caos x3 medio gana  31/80  pierde  49  victoria mediana   22.4 s  (p25 20 / p75 27)  vida al salir 6  derrota mediana 26 s
+           matches/min 12.9 · giros/min 0.0 · Golpes/min 0.0 · rayos/partida 1 · corazones-5 0.03 · Corazones 0.90 · soles/partida 0.13 · Golpes x1.5+ 0 · cadenas x2+ 1 · expulsadas 4
+  Caos x4 medio gana  32/80  pierde  48  victoria mediana   24.4 s  (p25 22 / p75 30)  vida al salir 5  derrota mediana 26 s
+           matches/min 12.2 · giros/min 0.0 · Golpes/min 0.0 · rayos/partida 1 · corazones-5 0.06 · Corazones 0.94 · soles/partida 0.12 · Golpes x1.5+ 0 · cadenas x2+ 1 · expulsadas 5
+  Caos x3 bueno gana  64/80  pierde  16  victoria mediana   24.4 s  (p25 19 / p75 30)  vida al salir 7  derrota mediana 25 s
+           matches/min 14.6 · giros/min 3.1 · Golpes/min 2.9 · rayos/partida 1 · corazones-5 0.03 · Corazones 0.80 · soles/partida 0.25 · Golpes x1.5+ 1 · cadenas x2+ 1 · expulsadas 2
+  Caos x4 bueno gana  64/80  pierde  16  victoria mediana   25.7 s  (p25 21 / p75 31)  vida al salir 6  derrota mediana 25 s
+           matches/min 14.6 · giros/min 3.0 · Golpes/min 2.9 · rayos/partida 1 · corazones-5 0.03 · Corazones 0.83 · soles/partida 0.25 · Golpes x1.5+ 1 · cadenas x2+ 1 · expulsadas 3
+
+SPAWN CAOS tramo 1 (nodo 12): HP 240, línea 2.5 s, grupos de 3-4
+  Caos x3 medio gana  21/80  pierde  59  victoria mediana   26.9 s  (p25 24 / p75 33)  vida al salir 5  derrota mediana 25 s
+           matches/min 13.4 · giros/min 0.0 · Golpes/min 0.0 · rayos/partida 1 · corazones-5 0.05 · Corazones 1.10 · soles/partida 0.38 · Golpes x1.5+ 0 · cadenas x2+ 2 · expulsadas 4
+  Caos x4 medio gana  21/80  pierde  59  victoria mediana   27.1 s  (p25 25 / p75 34)  vida al salir 5  derrota mediana 25 s
+           matches/min 13.0 · giros/min 0.0 · Golpes/min 0.0 · rayos/partida 1 · corazones-5 0.05 · Corazones 1.19 · soles/partida 0.43 · Golpes x1.5+ 0 · cadenas x2+ 2 · expulsadas 6
+  Caos x3 bueno gana  52/80  pierde  28  victoria mediana   29.2 s  (p25 24 / p75 34)  vida al salir 6  derrota mediana 31 s
+           matches/min 14.0 · giros/min 2.5 · Golpes/min 2.5 · rayos/partida 2 · corazones-5 0.06 · Corazones 1.04 · soles/partida 0.27 · Golpes x1.5+ 1 · cadenas x2+ 1 · expulsadas 4
+  Caos x4 bueno gana  48/80  pierde  32  victoria mediana   29.8 s  (p25 26 / p75 34)  vida al salir 6  derrota mediana 31 s
+           matches/min 14.0 · giros/min 2.9 · Golpes/min 2.4 · rayos/partida 2 · corazones-5 0.06 · Corazones 1.10 · soles/partida 0.25 · Golpes x1.5+ 1 · cadenas x2+ 1 · expulsadas 4
+
+SPAWN CAOS tramo 2 (nodo 23): HP 300, línea 2.5 s, grupos de 3-4
+  Caos x3 medio gana  14/80  pierde  66  victoria mediana   32.4 s  (p25 26 / p75 37)  vida al salir 3  derrota mediana 28 s
+           matches/min 12.6 · giros/min 0.0 · Golpes/min 0.0 · rayos/partida 2 · corazones-5 0.14 · Corazones 1.79 · soles/partida 0.07 · Golpes x1.5+ 0 · cadenas x2+ 2 · expulsadas 8
+  Caos x4 medio gana  11/80  pierde  69  victoria mediana   33.4 s  (p25 25 / p75 37)  vida al salir 4  derrota mediana 28 s
+           matches/min 12.6 · giros/min 1.6 · Golpes/min 1.6 · rayos/partida 2 · corazones-5 0.18 · Corazones 1.64 · soles/partida 0.09 · Golpes x1.5+ 0 · cadenas x2+ 2 · expulsadas 8
+  Caos x3 bueno gana  40/80  pierde  40  victoria mediana   34.3 s  (p25 29 / p75 37)  vida al salir 5  derrota mediana 33 s
+           matches/min 14.4 · giros/min 3.3 · Golpes/min 3.1 · rayos/partida 2 · corazones-5 0.12 · Corazones 1.27 · soles/partida 0.33 · Golpes x1.5+ 1 · cadenas x2+ 1 · expulsadas 5
+  Caos x4 bueno gana  39/80  pierde  41  victoria mediana   35.2 s  (p25 29 / p75 39)  vida al salir 5  derrota mediana 33 s
+           matches/min 14.3 · giros/min 3.3 · Golpes/min 3.3 · rayos/partida 1 · corazones-5 0.13 · Corazones 1.31 · soles/partida 0.31 · Golpes x1.5+ 1 · cadenas x2+ 1 · expulsadas 6
+
+SPAWN CAOS tramo 3 (nodo 34): HP 300, línea 2.5 s, grupos de 3-4
+  Caos x3 medio gana  18/80  pierde  62  victoria mediana   28.2 s  (p25 27 / p75 35)  vida al salir 6  derrota mediana 28 s
+           matches/min 12.3 · giros/min 2.1 · Golpes/min 2.1 · rayos/partida 1 · corazones-5 0.11 · Corazones 1.56 · soles/partida 0.22 · Golpes x1.5+ 0 · cadenas x2+ 2 · expulsadas 6
+  Caos x4 medio gana  16/80  pierde  64  victoria mediana   28.8 s  (p25 27 / p75 37)  vida al salir 5  derrota mediana 28 s
+           matches/min 11.7 · giros/min 2.1 · Golpes/min 1.9 · rayos/partida 1 · corazones-5 0.19 · Corazones 1.56 · soles/partida 0.25 · Golpes x1.5+ 0 · cadenas x2+ 2 · expulsadas 6
+  Caos x3 bueno gana  37/80  pierde  43  victoria mediana   33.8 s  (p25 31 / p75 38)  vida al salir 5  derrota mediana 32 s
+           matches/min 14.0 · giros/min 3.6 · Golpes/min 3.3 · rayos/partida 1 · corazones-5 0.03 · Corazones 1.46 · soles/partida 0.14 · Golpes x1.5+ 1 · cadenas x2+ 1 · expulsadas 5
+  Caos x4 bueno gana  36/80  pierde  44  victoria mediana   34.3 s  (p25 29 / p75 39)  vida al salir 5  derrota mediana 32 s
+           matches/min 14.1 · giros/min 3.5 · Golpes/min 3.4 · rayos/partida 1 · corazones-5 0.03 · Corazones 1.44 · soles/partida 0.14 · Golpes x1.5+ 1 · cadenas x2+ 2 · expulsadas 5
+
+SPAWN CAOS tramo 4 (nodo 45): HP 300, línea 2.5 s, grupos de 3-4
+  Caos x3 medio gana   7/80  pierde  73  victoria mediana   26.8 s  (p25 20 / p75 29)  vida al salir 5  derrota mediana 27 s
+           matches/min 11.7 · giros/min 0.0 · Golpes/min 0.0 · rayos/partida 2 · corazones-5 0.14 · Corazones 1.57 · soles/partida 0.00 · Golpes x1.5+ 0 · cadenas x2+ 2 · expulsadas 3
+  Caos x4 medio gana   6/80  pierde  74  victoria mediana   28.6 s  (p25 27 / p75 32)  vida al salir 6  derrota mediana 27 s
+           matches/min 11.1 · giros/min 0.0 · Golpes/min 0.0 · rayos/partida 2 · corazones-5 0.17 · Corazones 1.67 · soles/partida 0.00 · Golpes x1.5+ 0 · cadenas x2+ 2 · expulsadas 4
+  Caos x3 bueno gana  40/80  pierde  40  victoria mediana   32.8 s  (p25 27 / p75 35)  vida al salir 5  derrota mediana 31 s
+           matches/min 14.2 · giros/min 3.5 · Golpes/min 3.3 · rayos/partida 1 · corazones-5 0.07 · Corazones 1.43 · soles/partida 0.30 · Golpes x1.5+ 1 · cadenas x2+ 1 · expulsadas 4
+  Caos x4 bueno gana  36/80  pierde  44  victoria mediana   34.1 s  (p25 31 / p75 37)  vida al salir 5  derrota mediana 33 s
+           matches/min 14.3 · giros/min 3.5 · Golpes/min 3.5 · rayos/partida 2 · corazones-5 0.06 · Corazones 1.47 · soles/partida 0.33 · Golpes x1.5+ 1 · cadenas x2+ 2 · expulsadas 4
+
+Mina Libre: línea 0s->6.00s · 60s->5.00s · 120s->4.00s · 180s->3.00s · 240s->3.00s · 600s->3.00s (vertical; lateral x1.5). 0.6.0: 6.0 - t/60, suelo 3.0.

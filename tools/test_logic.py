@@ -1277,12 +1277,16 @@ def test_levels_and_progress() -> None:
              + [C.mina_line_interval(0, False)],
              [6.0, 5.0, 4.0, 3.0, 3.0, 3.0, 9.0])
 
+    # 0.7.0, UN SOLO CAMINO: los jefes NO se juegan por camino directo:
+    # el jefe 1 exige sus 10 spawns (nodos 1-10); de entrada ningún jefe
+    # es jugable, solo el nodo 1. `liberate(nivel)` marca su nodo jefe.
     p = C.GameProgress()
-    check_eq("de entrada solo el 1", [p.can_play(n) for n in (1, 2, 3, 4, 5)],
-             [True, False, False, False, False])
-    check_eq("liberar el 1 abre el 2 y se puede rejugar el 1",
-             (p.liberate(1), p.can_play(1), p.can_play(2), p.can_play(3)),
-             (True, True, True, False))
+    check_eq("de entrada ningún jefe es jugable (exigen sus 10 spawns); solo el nodo 1",
+             ([p.can_play(n) for n in (1, 2, 3, 4, 5)], p.can_play_node(1)),
+             ([False] * 5, True))
+    check_eq("liberar al Juey abre su rejuego y el tramo 2, no al jefe 2",
+             (p.liberate(1), p.can_play(1), p.can_play(2), p.can_play_node(12)),
+             (True, True, False, True))
     check_eq("liberar dos veces no da fragmento nuevo", p.liberate(1), False)
     p.liberate(2); p.liberate(3)
     check_eq("con 3 de 5 no está todo liberado", (p.all_liberated, p.can_play(3)), (False, True))
@@ -1496,9 +1500,10 @@ def test_050() -> None:
     # que curaba, diario por jefe). Todos sus números cambiaron por
     # decisión de la 0.6.0, así que se reescribe entera: 5 jefes, 10
     # corazones, diario por spawn. Lo que NO cambió (Hard solo tras su
-    # Normal, estrellas con el mejor, diario determinista, sin Caos) se
-    # vuelve a comprobar con los números nuevos.
-    section("19. 0.6.0: Hard x5, estrellas en corazones, diario por spawn")
+    # Normal, diario determinista) se vuelve a comprobar con los números
+    # nuevos. En la 0.7.0 las estrellas se acabaron: aquí se comprueban
+    # los CHECKS que las sustituyen (y Caos vive en la §21).
+    section("19. 0.6.0: Hard x5, diario por spawn, checks (0.7.0)")
     from board_logic_mirror import Board, Gravity as _G
     h1, h2, h3, h4, h5 = (C.hard_spec(n) for n in (1, 2, 3, 4, 5))
     check_eq("Hard: HP 500/420/520/400/350, líneas 3.5/3.0/2.5/3.0/2.5, viraje 15 s solo el 3",
@@ -1531,22 +1536,26 @@ def test_050() -> None:
              (p.can_play_hard(1), p.can_play_hard(2), p.liberate_hard(1),
               p.is_hard_liberated(1), p.liberate_hard(1)),
              (True, False, True, True, False))
-    check_eq("Hard no da fragmento Normal nuevo ni abre el nivel 2",
-             (p.is_liberated(2), p.can_play(2)), (False, True))
+    check_eq("0.7.0: Hard no abre el jefe 2 (el jefe 2 exige sus 10 spawns en Normal)",
+             (p.is_liberated(2), p.can_play(2)), (False, False))
 
-    # Estrellas EN CORAZONES: 3 con 7+ corazones, 2 con 4+.
-    check_eq("estrellas Normal: 3 con vida y tiempo, 2 a medias, 1 por ganar",
-             [C.stars_for(hp, t, 1, False) for hp, t in
-              ((8, 55), (8, 80), (5, 90), (1, 200), (10, 69))],
-             [3, 2, 2, 1, 3])
-    check_eq("estrellas Hard: objetivo 120/150/180/210/240 s, no el de Normal",
-             [C.stars_for(8, 110, 1, True), C.stars_for(8, 160, 1, False),
-              C.stars_for(8, 200, 3, True), C.stars_for(8, 200, 5, True)],
-             [3, 1, 3, 3])
-    p.record_stars(1, False, 2); p.record_stars(1, False, 1)
-    check_eq("guardar estrellas: el mejor se queda, por dificultad",
-             (p.stars_for(1, False), p.stars_for(1, True)),
-             (2, 0))
+    # 0.7.0, CHECKS EN VEZ DE ESTRELLAS: completar el nodo = check, sin
+    # tiempos ni corazones. No existe stars_for ni objetivo por tiempo.
+    check("sin estrellas en la lógica 0.7.0 (ni función ni objetivos)",
+          not hasattr(C, "stars_for")
+          and not hasattr(C, "star_target_seconds")
+          and not hasattr(C, "STAR_TARGETS"))
+    check_eq("victoria 0.7.0: título '¡Completado!', sin estrellas",
+             C.VICTORY_TITLE, "¡Completado!")
+    check_eq("checks: liberar el nodo 1 en Normal marca solo su check Normal",
+             (p.liberate_node(1, "normal"), p.checks_for(1)), (True, (True, False, False)))
+    p.liberate_node(1, "hard")
+    check_eq("...y en Hard marca el segundo, sin tocar el tercero ni el nodo 2",
+             (p.checks_for(1), p.checks_for(2)), ((True, True, False), (False, False, False)))
+    check_eq("color del check: dorado en Normal/Hard, violeta en Caos",
+             (p.check_mark(1, "normal"), p.check_mark(1, "hard"),
+              p.check_mark(1, "chaos")),
+             ((True, "dorado"), (True, "dorado"), (False, "violeta")))
 
     # Diario 0.6.0: SPAWN aleatorio (nodo), no jefe. Día 345 (11 dic):
     # spawn nº 45 de la lista (índice 44) = nodo 49, tramo 5, regla por
@@ -1581,8 +1590,10 @@ def test_050() -> None:
               "Algo respira dentro de la cueva.", "Algo parpadea en la oscuridad.",
               "Algo se mueve bajo el lodo."])
 
-    # Sin Caos (decisión de William, 0.5.0, intacta en la 0.6.0):
-    # arriba/abajo con gravedad abajo sigue siendo ilegal en todas partes.
+    # 0.7.0: Caos SÍ existe como dificultad (ver §21); lo que sigue sin
+    # existir es el "Modo Caos" LIBRE de mover gemas en cualquier
+    # dirección (rechazado en la 0.5.0): arriba/abajo con gravedad abajo
+    # sigue siendo ilegal en todas partes.
     b = Board()
     check_eq("arriba/abajo con gravedad abajo es ilegal, siempre",
              (b.is_legal_swap((2, 2), (2, 3), _G.DOWN),
@@ -1590,7 +1601,9 @@ def test_050() -> None:
     check_eq("el Bestiario se llena solo al liberar el NODO JEFE (11/22/33/44/55)",
              (C.GameProgress().bestiary_unlocked(1),
               C.GameProgress(nodes_liberated={11}).bestiary_unlocked(1),
-              C.GameProgress({1}).bestiary_unlocked(1)), (False, True, False))
+              # 0.7.0, MIGRACIÓN: un jefe liberado a la vieja (sin nodos)
+              # concede todo su tramo, así que el Bestiario también se abre.
+              C.GameProgress({1}).bestiary_unlocked(1)), (False, True, True))
     check_eq("gracia Normal 3.0, Hard 2.5, giro fluido 0.42 s",
              (C.LINE_GRACE_SECONDS, C.HARD_LINE_GRACE_SECONDS,
               C.TURN_TRANSITION_SECONDS), (3.0, 2.5, 0.42))
@@ -1750,13 +1763,11 @@ def test_060() -> None:
              (pr.is_liberated(1), pr.bestiary_unlocked(1),
               pr.bestiary_entry(1).name if pr.bestiary_entry(1) else None),
              (True, True, "Juey Enredado"))
-    check_eq("estrellas de nodo y de jefe no chocan (claves distintas)",
-             (C.GameProgress.node_star_key(1, False), C.GameProgress.star_key(1, False)),
-             ("n1-normal", "1-normal"))
-    pr.record_node_stars(node=1, hard=False, new_stars=3)
-    pr.record_stars(1, False, 2)
-    check_eq("estrellas por nodo y por jefe se guardan aparte",
-             (pr.node_stars_for(1, False), pr.stars_for(1, False)), (3, 2))
+    check_eq("checks por nodo y por dificultad no chocan (conjuntos aparte)",
+             (pr.checks_for(1), pr.checks_for(11)), ((True, False, False), (True, False, False)))
+    pr.liberate_node(1, "chaos")
+    check_eq("el check de Caos es independiente del de Normal/Hard",
+             pr.checks_for(1), (True, False, True))
 
     # --- Spawns: HP/línea por tramo, parejas y tríos ---
     check_eq("HP Normal por tramo 60/80/100/100/100; Hard x2",
@@ -1859,21 +1870,30 @@ def test_060() -> None:
     dev2 = C.DeveloperLock()
     check_eq("un dígito no numérico se ignora",
              (dev2.enter_digit("x"), dev2.buffer), (False, ""))
-    check_eq("texto de confirmación del borrado total, exacto",
+    check_eq("texto de confirmación del borrado total, exacto (0.7.0: sin estrellas)",
              C.DeveloperWipe.CONFIRMATION_TEXT,
-             "¿Seguro? Se borra todo: niveles, estrellas, fragmentos, Bestiario y récord de Mina Libre")
+             "¿Seguro? Se borra todo: niveles, fragmentos, Bestiario y récord de Mina Libre")
     store = {k: 1 for k in C.GameKeys.ALL_KEYS}
     store["otraClaveDelSistema"] = 9
     borradas = C.DeveloperWipe.wipe(store)
-    check_eq("el borrado total quita TODAS las claves del juego (13, incluidas las nuevas 0.6.0)",
+    check_eq("el borrado total quita TODAS las claves del juego (15, incluidas Caos y la legada)",
              (len(borradas), sorted(borradas) == sorted(C.GameKeys.ALL_KEYS),
               set(C.GameKeys.NORMAL_WIPE_KEYS) < set(C.GameKeys.ALL_KEYS)),
-             (13, True, True))
+             (15, True, True))
     check_eq("...y no toca claves que no son del juego",
              store, {"otraClaveDelSistema": 9})
-    check("las claves nuevas 0.6.0 están en la lista de borrado total",
+    check("las claves nuevas 0.6.0/0.7.0 están en la lista de borrado total",
           all(k in C.GameKeys.ALL_KEYS for k in
-              ["borikenNodos", "borikenNodosHard", "borikenSombras", "borikenDevUnlocked"]))
+              ["borikenNodos", "borikenNodosHard", "borikenSombras", "borikenDevUnlocked",
+               "borikenNodosCaos", "borikenCaosLiberados"]))
+    check("la clave vieja de estrellas solo se borra, nunca se lee (legado)",
+          C.GameKeys.LEGACY_STARS == "borikenEstrellas"
+          and C.GameKeys.LEGACY_STARS in C.GameKeys.ALL_KEYS
+          and C.GameKeys.LEGACY_STARS in C.GameKeys.NORMAL_WIPE_KEYS)
+    check_eq("borrado normal 0.7.0: 9 claves, sin récord ni ajustes",
+             (len(C.GameKeys.NORMAL_WIPE_KEYS),
+              "record" not in C.GameKeys.NORMAL_WIPE_KEYS),
+             (9, True))
     check("el borrado NORMAL no quita el récord de la Mina",
           "record" not in C.GameKeys.NORMAL_WIPE_KEYS
           and "borikenNodos" in C.GameKeys.NORMAL_WIPE_KEYS)
@@ -1926,13 +1946,350 @@ def test_060() -> None:
              (st.enemy_hp, st.player_hp), (350, 10))
     pr = C.GameProgress(nodes_liberated={n for n in range(1, 56)},
                         nodes_hard_liberated={n for n in range(1, 56)},
+                        nodes_chaos_liberated={n for n in range(1, 56)},
                         shadows_liberated=50)
-    check_eq("mapa 55 completo: 55 nodos, 50 sombras, todo liberado",
-             (len(pr.nodes_liberated), pr.shadows_liberated, pr.all_nodes_liberated),
-             (55, 50, True))
+    check_eq("mapa 55 completo: 55 nodos, 50 sombras, todo liberado (x3 dificultades)",
+             (len(pr.nodes_liberated), len(pr.nodes_chaos_liberated),
+              pr.shadows_liberated, pr.all_nodes_liberated),
+             (55, 55, 50, True))
     check_eq("borrar progreso deja un GameProgress vacío y válido",
              (C.GameProgress().nodes_liberated, C.GameProgress().liberated,
               C.GameProgress().shadows_liberated), (set(), set(), 0))
+
+
+# ======================================================================
+# 21. 0.7.0: bug de los spawns (UN SOLO CAMINO), Caos, sol 25,
+#     checks, mapa agrupado en 5 tramos, boss te mira, reintento
+# ======================================================================
+
+def test_070() -> None:
+    section("21. 0.7.0: spawns jugables, Caos, sol 25, checks, mapa agrupado")
+    from board_logic_mirror import (
+        SUN_TYPE, Board, Gem, Gravity as _G, MAX_SUN_ON_BOARD,
+    )
+    import pathlib as _pl
+    root = _pl.Path(__file__).resolve().parent.parent
+
+    # --- BUG PRIORIDAD 1: los 50 spawns jugables en orden ---
+    # Causa raíz (ver DESBLOQUEO-070.md): en la 0.6.0 la escena mandaba
+    # los nodos 1...5 por el camino viejo de jefe y la victoria de jefe
+    # nunca escribía nodesLiberated: el nodo 2 no se abría jamás.
+    pr = C.GameProgress()
+    check_eq("de cero: SOLO el nodo 1 jugable (ni el 2, ni el 11, ni el 55)",
+             (pr.can_play_node(1), pr.can_play_node(2),
+              pr.can_play_node(11), pr.can_play_node(55)),
+             (True, False, False, False))
+    check_eq("de cero: ningún jefe jugable por camino directo (exige sus 10 spawns)",
+             [pr.can_play(n) for n in (1, 2, 3, 4, 5)], [False] * 5)
+    check_eq("de cero: el boss 1 NO se puede retar (0/10 sombras)",
+             (pr.can_challenge_boss(1, "normal"),
+              pr.segment_spawn_count(0, "normal"),
+              pr.segment_shadows_text(0)),
+             (False, 0, "Sombras liberadas: 0/10"))
+    # Jugar el tramo 1 entero, nodo a nodo, en orden.
+    for n in range(1, 10):
+        check(pr.can_play_node(n), f"tramo 1: el nodo {n} se abre al liberar el anterior")
+        check_eq(f"tramo 1: liberar el {n} abre el {n + 1} y no más",
+                 (pr.liberate_node(n), pr.can_play_node(n + 1)), (True, True))
+    check_eq("con 9/10 el boss sigue bloqueado",
+             (pr.can_challenge_boss(1, "normal"), pr.can_play_node(11)), (False, False))
+    pr.liberate_node(10)
+    check_eq("con 10/10: el boss 1 se puede retar y el nodo 11 se abre",
+             (pr.can_challenge_boss(1, "normal"), pr.can_play_node(11),
+              pr.segment_shadows_text(0), pr.segment_state(0).boss_ready),
+             (True, True, "Sombras liberadas: 10/10", True))
+    check_eq("destino tras ganar el spawn 10: al boss (siguiente nodo)",
+             pr.victory_destination(10), ("next", 11))
+    pr.liberate_node(11)
+    check_eq("al liberar al Juey: fragmento + Bestiario + tramo 2 abierto",
+             (pr.is_liberated(1), pr.bestiary_unlocked(1),
+              pr.is_segment_open(1, "normal"),
+              pr.victory_destination(11)),
+             (True, True, True, ("bestiary", 1)))
+    check_eq("tramo 2: su primer spawn (12) jugable, su boss (22) aún no",
+             (pr.can_play_node(12), pr.can_challenge_boss(2, "normal"),
+              pr.segment_state(1).available_node), (True, False, 12))
+    # Los 5 tramos en orden: el tramo k+1 exige el boss k.
+    full = C.GameProgress()
+    for tramo in range(5):
+        first = tramo * 11 + 1
+        check_eq(f"tramo {tramo + 1}: cerrado hasta liberar al animal anterior",
+                 full.is_segment_open(tramo, "normal"), tramo == 0 or full.is_liberated(tramo))
+        for n in range(first, first + 11):
+            full.liberate_node(n)
+    check_eq("los 5 tramos, en orden, liberan los 55 nodos y los 5 jefes",
+             (len(full.nodes_liberated), full.all_liberated,
+              full.victory_destination(55)), (55, True, ("bestiary", 5)))
+
+    # --- Mapa agrupado: estados del nodo grande ---
+    pr = C.GameProgress()
+    check_eq("nodo grande 1 (tramo 0): abierto, 0/10, brilla el nodo 1",
+             (pr.segment_state(0).locked, pr.segment_state(0).shadows_done,
+              pr.segment_state(0).boss_ready, pr.segment_state(0).boss_done,
+              pr.segment_state(0).available_node),
+             (False, 0, False, False, 1))
+    check_eq("nodo grande 2: con candado hasta liberar al Juey",
+             (pr.segment_state(1).locked, pr.segment_state(1).available_node),
+             (True, None))
+    for n in range(1, 12):
+        pr.liberate_node(n)
+    check_eq("nodo grande 1 tras liberar al Juey: check, sin nodo que brille",
+             (pr.segment_state(0).locked, pr.segment_state(0).shadows_done,
+              pr.segment_state(0).boss_done, pr.segment_state(0).available_node),
+             (False, 10, True, None))
+    check_eq("tramos: 10 spawns por tramo, en orden (1-10, 12-21, ...)",
+             [C.AdventureLoop.spawn_nodes_in_segment(t) for t in range(5)],
+             [list(range(1, 11)), list(range(12, 22)), list(range(23, 33)),
+              list(range(34, 44)), list(range(45, 55))])
+    check_eq("nodos boss por tramo: 11/22/33/44/55",
+             [C.AdventureLoop.boss_node_in_segment(t) for t in range(5)],
+             [11, 22, 33, 44, 55])
+
+    # --- Migración 0.6.0: el bug era nuestro, no del jugador ---
+    old = C.GameProgress(liberated={1, 3}, hard_liberated={2})
+    check_eq("migrar jefe 1 liberado a la vieja: todo su tramo en Normal",
+             (sorted(n for n in old.nodes_liberated if n <= 11),
+              old.is_liberated(1), old.bestiary_unlocked(1),
+              old.is_segment_open(1, "normal")),
+             (list(range(1, 12)), True, True, True))
+    check_eq("migrar jefe 3: su tramo (23-33) en Normal",
+             (23 in old.nodes_liberated, 33 in old.nodes_liberated,
+              12 in old.nodes_liberated), (True, True, False))
+    check_eq("migrar Hard del jefe 2: su tramo (12-22) en Hard",
+             (12 in old.nodes_hard_liberated, 22 in old.nodes_hard_liberated,
+              old.is_hard_liberated(2)), (True, True, True))
+    check_eq("migrar no regala el tramo 5 (el boss 4 no estaba liberado)",
+             (old.is_segment_open(4, "normal"), 45 in old.nodes_liberated),
+             (False, False))
+
+    # --- HARD MÁS RÁPIDO DE VERDAD (auditoría de TODOS los temporizadores) ---
+    # Números VERIFICADOS EN CÓDIGO (la tarea citó 20/15 s para Juey/Guabá
+    # y 16/12 s para sombras: esos números NO son los del código. El código
+    # 0.6.0, ya balanceado, tiene Juey 12.0/10.5, Guabá 11.0/9.5 y sombras
+    # 12.0/10.5; cambiarlos a 20/15 haría los jefes más fáciles y rompería
+    # el balance 0.6.0 sin que William lo pidiera. Lo que manda es el
+    # invariante Hard < Normal en TODO, que se comprueba aquí).
+    for n in (1, 2, 3, 4, 5):
+        norm, hard, caos = C.spec(n), C.hard_spec(n), C.chaos_spec(n)
+        check(f"jefe {n}: línea Normal {norm.line_interval} > Hard {hard.line_interval} > Caos {caos.line_interval}",
+              norm.line_interval > hard.line_interval > caos.line_interval)
+        check(f"jefe {n}: ataque Normal {norm.attack_interval} > Hard {hard.attack_interval} > Caos {caos.attack_interval}",
+              norm.attack_interval > hard.attack_interval > caos.attack_interval)
+        check(f"jefe {n}: truco/viraje Normal {norm.trick.interval or norm.boss_turn_interval} > Hard > Caos",
+              (norm.trick.interval or norm.boss_turn_interval)
+              > (hard.trick.interval or hard.boss_turn_interval)
+              > (caos.trick.interval or caos.boss_turn_interval)
+              if (norm.trick.interval or norm.boss_turn_interval) else True)
+        check(f"jefe {n}: gracia Normal {norm.grace_seconds} > Hard {hard.grace_seconds} > Caos {caos.grace_seconds}",
+              norm.grace_seconds > hard.grace_seconds > caos.grace_seconds)
+    check_eq("ataques reales en código (no 20/15): Juey 12.0/10.5/9.5, Guabá 11.0/9.5/8.5",
+             [(C.spec(n).attack_interval, C.hard_spec(n).attack_interval,
+               C.chaos_spec(n).attack_interval) for n in (1, 2)],
+             [(12.0, 10.5, 9.5), (11.0, 9.5, 8.5)])
+    check_eq("sombras: línea Normal 4.5-3.5 > Hard -0.5 > Caos 2.5; ataque 12.0 > 10.5 > 9.0",
+             [(C.ShadowFight.for_node_difficulty(1, d, 1).line_interval,
+               C.ShadowFight.for_node_difficulty(1, d, 1).attack_interval)
+              for d in ("normal", "hard", "chaos")],
+             [(4.5, 12.0), (4.0, 10.5), (2.5, 9.0)])
+
+    # --- CAOS: desbloqueo, números, grupos ---
+    check_eq("Caos jefes: HP 1500/1800/2000/2200/2400, líneas 2.5/2.0/2.0/2.0/2.0",
+             [(C.chaos_spec(n).enemy_hp, C.chaos_spec(n).line_interval) for n in (1, 2, 3, 4, 5)],
+             [(1500, 2.5), (1800, 2.0), (2000, 2.0), (2200, 2.0), (2400, 2.0)])
+    check_eq("Caos: trucos cada 10-12 s (oscuridad 10, lodo 10, viraje 12)",
+             [(C.chaos_spec(n).trick.interval if C.chaos_spec(n).trick.interval else
+               C.chaos_spec(n).boss_turn_interval) for n in (1, 2, 3, 4, 5)],
+             [0.0, 0.0, 12.0, 10.0, 10.0])
+    check_eq("Caos: mismo fragmento y misterio que Normal, dificultad marcada",
+             [(C.chaos_spec(n).difficulty, C.chaos_spec(n).freed_line == C.spec(n).freed_line)
+              for n in (1, 2, 3, 4, 5)],
+             [("chaos", True)] * 5)
+    check("Caos de nivel que no existe: None",
+          C.chaos_spec(7) is None and C.chaos_spec(0) is None)
+    pr = C.GameProgress()
+    check_eq("Caos por nodo: cerrado hasta completar ese nodo en Hard",
+             (pr.can_play_chaos_node(1), pr.can_play_node(1, "chaos")), (False, False))
+    pr.liberate_node(1, "normal")
+    check_eq("...con Normal hecho, Caos sigue cerrado (falta Hard)",
+             pr.can_play_chaos_node(1), False)
+    pr.liberate_node(1, "hard")
+    check_eq("...con Hard hecho, Caos se abre para ESE nodo, no para el 2",
+             (pr.can_play_chaos_node(1), pr.can_play_chaos_node(2)), (True, False))
+    check_eq("dificultades jugables del nodo 1: las 3; del 2: solo Normal",
+             (pr.playable_difficulties(1), pr.playable_difficulties(2)),
+             (["normal", "hard", "chaos"], ["normal"]))
+    check_eq("grupo Caos: siempre 3 o 4 (roll 0.34 -> 4, 0.35 -> 3)",
+             [C.ShadowFight.group_size_for_difficulty(5, "chaos", r)
+              for r in (0.0, 0.34, 0.35, 0.99)], [4, 4, 3, 3])
+    check_eq("spawn Caos: HP x3 (180/240/300/300/300), línea 2.5, ataque 9.0",
+             [(C.ShadowFight.for_node_difficulty(n, "chaos", 1).total_hp,
+               C.ShadowFight.for_node_difficulty(n, "chaos", 1).line_interval,
+               C.ShadowFight.for_node_difficulty(n, "chaos", 1).attack_interval)
+              for n in (1, 12, 23, 34, 45)],
+             [(180, 2.5, 9.0), (240, 2.5, 9.0), (300, 2.5, 9.0),
+              (300, 2.5, 9.0), (300, 2.5, 9.0)])
+    check_eq("HP repartido en Caos: 180 en 4 = 45/45/45/45; 300 en 3 = 100 x3",
+             (C.ShadowFight.split_hp(180, 4), C.ShadowFight.split_hp(300, 3)),
+             ((45, 45, 45, 45), (100, 100, 100)))
+    check_eq("grupo de 4 en Caos suma 4 sombras liberadas",
+             C.GameProgress().add_shadows_liberated(4), 4)
+
+    # --- PIEDRA DEL SOL (tipo 6, 25 perforante, William lo bajó de 45) ---
+    check_eq("sol: 25 de daño perforante (NO 45), +1 escudo",
+             (C.SUN_DAMAGE, C.SUN_SHIELD), (25, 1))
+    check_eq("línea del sol, exacta (tutorial/Bestiario)",
+             C.BestiaryEntry.SUN_LINE, "El sol viejo de la isla limpia la oscuridad.")
+    b = make_board((0, 0, 1, 0), (1, 0, 2, 0))
+    b.set_gem((2, 0), Gem(id=3, type=SUN_TYPE))
+    step = b.find_match_step(DOWN)
+    check_eq("el sol es comodín como la cemí: 2 rojas + sol = match, sol cobrado",
+             (len(step.matched), step.sun_cleared, step.cemi_cleared), (3, 1, 0))
+    st = C.CombatState(C.spec(3))   # culebrón con cristal
+    fx = C.MatchEffects.compute_step(step, 1, False)
+    done = st.apply(fx)
+    check_eq("25 perforante atraviesa el cristal entero (rojas 14 -> 7, sol 25 -> 25)",
+             (done.damage_dealt, st.enemy_hp), (7 + 25, 340 - 32))
+    check_eq("el sol da +1 escudo (y las rojas su daño, sin cargas de Corazón)",
+             (done.shield_gained, done.heart_charge_gained), (1, 0))
+    check_eq("el sol marca que limpia la oscuridad (clears_darkness)",
+             fx.clears_darkness, True)
+    # Tope de escudo: con 5, el sol no suma un sexto.
+    st = C.CombatState(C.spec(1)); st.shield = 5
+    done = st.apply(C.MatchEffects.compute([0, 0, 0], 0, 0, 1, False, sun_count=1))
+    check_eq("sol con 5 escudos: no suma un sexto, pero pega sus 25",
+             (st.shield, done.shield_gained, done.damage_dealt), (5, 0, 21 + 25))
+    # Limpieza: el sol suelta TODO el lodo del tablero.
+    b = make_board(*[(x, 0, x + 1, x % 5) for x in range(6)]
+                   + [(x, 1, x + 7, (x + 1) % 5) for x in range(4)])
+    b.mud_gems([1, 2, 3, 4, 5, 6], max_muddied=8, min_free=0)
+    b.set_gem((2, 0), Gem(id=3, type=SUN_TYPE)) if False else None
+    b2 = make_board((0, 0, 1, 0), (1, 0, 2, 0), (3, 0, 4, 1), (4, 0, 5, 1), (5, 0, 6, 2))
+    b2.set_gem((2, 0), Gem(id=3, type=SUN_TYPE))
+    b2.mud_gems([1, 2, 4, 5, 6], max_muddied=8, min_free=0)
+    step2 = b2.find_match_step(DOWN)
+    b2.apply_match_step(step2)
+    check_eq("el sol limpia TODO el lodo (no solo su lane)",
+             (step2.sun_cleared, b2.muddy_ids), (1, set()))
+    # El sol NO rompe rocas de su lane (eso es la cemí): una roca LEJOS
+    # en su lane (no pegada al match) sigue en pie con el sol. (Una roca
+    # pegada al match se rompe por el match mismo, sol o no.)
+    b3 = make_board((0, 0, 1, 0), (1, 0, 2, 0))
+    b3.set_gem((2, 0), Gem(id=3, type=SUN_TYPE))
+    b3.set_gem((2, 3), Gem(id=90, type=-1, is_rock=True))
+    step3 = b3.find_match_step(DOWN)
+    check_eq("el sol no rompe la roca lejana de su lane (la cemí sí)",
+             [p for p, _ in step3.rocks_broken], [])
+    # Nunca con la cemí a la vez, en ningún sentido.
+    b = Board(); b.begin_fight(is_boss=False)
+    check_eq("siembra el sol en spawn (cupo 1)",
+             (b.spawn_sun(DOWN, 0, first_line=False, next_id=1) is not None,
+              b.sun_count(), b.cemi_count()), (True, 1, 0))
+    check_eq("con el sol en tablero, la cemí no se siembra",
+             b.spawn_cemi(DOWN, 1, first_line=False, next_id=2), None)
+    b.clear(b.find_matches())
+    b2 = Board(); b2.begin_fight(is_boss=False)
+    b2.spawn_cemi(DOWN, 0, first_line=False, next_id=1)
+    check_eq("con la cemí en tablero, el sol no se siembra",
+             b2.spawn_sun(DOWN, 1, first_line=False, next_id=2), None)
+    check_eq("el sol nunca sale en la primera línea",
+             Board().spawn_sun(DOWN, 0, first_line=True, next_id=1), None)
+    # Cupo por pelea: 1 en spawns, 2 en bosses.
+    b.clear({(b.all_gems()[0][0])})
+    check_eq("cupo de sol en spawn agotado tras 1 siembra",
+             b.spawn_sun(DOWN, 1, first_line=False, next_id=10), None)
+    bb = Board(); bb.begin_fight(is_boss=True)
+    bb.spawn_sun(DOWN, 0, first_line=False, next_id=1)
+    bb.clear({(bb.all_gems()[0][0])})
+    check_eq("en jefe caben 2 soles por pelea",
+             bb.spawn_sun(DOWN, 1, first_line=False, next_id=2) is not None, True)
+    check_eq("tercer sol en jefe: no",
+             bb.spawn_sun(DOWN, 2, first_line=False, next_id=3), None)
+    # No farmeable: se va con la siguiente línea, sin costar.
+    b = Board()
+    b.set_gem((0, 0), Gem(id=7, type=SUN_TYPE))
+    b.set_gem((1, 0), Gem(id=8, type=0))
+    r = b.insert_line(DOWN, [0, 1, 2, 3, 4, 0], next_id=100)
+    check_eq("el sol se va con la línea: en sun_removed, fuera, sin costar",
+             (r.sun_removed, b.sun_count(), r.expelled), ([7], 0, []))
+    # La copia conserva los contadores del sol (el hint no lo farmea).
+    b = Board(); b.begin_fight(is_boss=True)
+    b.spawn_sun(DOWN, 0, first_line=False, next_id=1)
+    c = b.copy()
+    check_eq("copia del tablero: contadores de sol intactos",
+             (c.sun_spawned_this_fight, c.sun_is_boss_fight), (1, True))
+    # La cemí queda como está: 40, +2 Corazón, rompe rocas.
+    check_eq("cemí intacta: 40 perforante, +2 cargas",
+             (C.CEMI_DAMAGE, C.CEMI_HEART_CHARGE), (40, 2))
+
+    # --- Liberación automática + reintento rápido ---
+    pr = C.GameProgress()
+    check_eq("sin liberar, no hay liberación automática (None, sin selección)",
+             pr.auto_liberation(1), None)
+    for n in range(1, 12):
+        pr.liberate_node(n)
+    check_eq("al derrotar al boss: directo a su entrada del Bestiario",
+             (pr.auto_liberation(1).name if pr.auto_liberation(1) else None,
+              pr.auto_liberation(1).info_line if pr.auto_liberation(1) else None),
+             ("Juey Enredado",
+              "Cangrejo de tierra que vive en cuevas que excava en la costa y sale de noche a comer."))
+    check("no existe ningún estado de 'seleccionar animal a liberar'",
+          not hasattr(C.GameProgress, "select_liberation")
+          and not hasattr(C, "LiberationChoice"))
+    ctx = C.GameProgress.retry_context(23, "hard", False)
+    check_eq("reintento rápido: mismo nodo, misma dificultad, sin mapa",
+             (ctx.node, ctx.difficulty, ctx.is_daily), (23, "hard", False))
+    ctxd = C.GameProgress.retry_context(49, "normal", True)
+    check_eq("reintento del diario: mismo nodo y mismo día",
+             (ctxd.node, ctxd.is_daily), (49, True))
+
+    # --- EL BOSS TE MIRA (solo la sugerencia 3) ---
+    check_eq("nodo grande, sin liberar: corrupto en sombra, ojos violetas",
+             [C.BestiaryEntry.big_node_art(n, False) for n in (1, 2, 3, 4, 5)],
+             [("bestiario-juey", "sombra-ojos-violetas"),
+              ("bestiario-guaba", "sombra-ojos-violetas"),
+              ("bestiario-culebron", "sombra-ojos-violetas"),
+              ("bestiario-mucaro", "sombra-ojos-violetas"),
+              ("bestiario-sapo", "sombra-ojos-violetas")])
+    check_eq("nodo grande, liberado: mismo nodo, versión sana",
+             [C.BestiaryEntry.big_node_art(n, True) for n in (1, 2, 3, 4, 5)],
+             [("juey-sano", "sano"), ("guaba-sana", "sano"),
+              ("culebron-sano", "sano"), ("mucaro-sano", "sano"),
+              ("sapo-sano", "sano")])
+    check_eq("el arte del nodo grande cambia al liberar (sin texto extra)",
+             (C.GameProgress().big_node_art(1),
+              C.GameProgress(nodes_liberated={11}).big_node_art(1),
+              C.GameProgress(liberated={1}).big_node_art(1)),
+             (("bestiario-juey", "sombra-ojos-violetas"),
+              ("juey-sano", "sano"),
+              ("juey-sano", "sano")))
+    check_eq("sin jefe 6 ni pelea final contra El Quebrantador en este build",
+             (len(C.LEVELS), C.spec(6), C.chaos_spec(6)), (5, None, None))
+
+    # --- Versión 0.7.0 y puerta de calidad de los menús ---
+    yml = (root / "project.yml").read_text()
+    check_eq("project.yml: 0.7.0 / build 9",
+             ('MARKETING_VERSION: "0.7.0"' in yml,
+              'CURRENT_PROJECT_VERSION: "9"' in yml), (True, True))
+    integ = (root / "tools" / "INTEGRACION-070.md").read_text()
+    check("INTEGRACION-070: puerta de calidad de menús (no se sube si un menú se ve viejo)",
+          "no se sube" in integ and "se corrige primero" in integ)
+    check("INTEGRACION-070: rediseño a pantalla completa, 4 botones grandes, 4 gravedades, maquetas",
+          all(frase in integ for frase in
+              ["pantalla completa", "4 botones grandes", "4 gravedades", "maquetas"]))
+    check("INTEGRACION-070: IPA Boriken-0.7.0.ipa",
+          "Boriken-0.7.0.ipa" in integ)
+    check("cero '45' como daño del sol en la lógica (25, William lo bajó)",
+          C.SUN_DAMAGE == 25)
+    swift_todo = ""
+    for _f in (root / "ProyectoGravedad").glob("*.swift"):
+        swift_todo += _f.read_text()
+    check("cero 'croa' en el código Swift (Kukú dice 'co-quí')",
+          "croa" not in swift_todo.lower())
+    sin_comentarios = "\n".join(
+        linea.split("//")[0] for linea in swift_todo.splitlines())
+    check("'Modo Caos' no existe como modo (solo se niega en comentarios)",
+          "modo caos" not in sin_comentarios.lower())
+
 
 
 def main() -> int:
@@ -1958,6 +2315,7 @@ def main() -> int:
     test_auto_loop()
     test_050()
     test_060()
+    test_070()
 
     print(f"\n{'=' * 70}")
     if _failed:
