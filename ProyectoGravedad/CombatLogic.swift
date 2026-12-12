@@ -650,8 +650,14 @@ enum AdventureLoop {
     /// Tramo 0...4 de un nodo 1...55.
     static func segmentOf(node: Int) -> Int { segment(node) }
     /// Primer nodo de un tramo (su spawn nº 1): 1/12/23/34/45.
+    /// 0.7.1, HOTFIX DEL BLOQUEO TOTAL: el clamp es a 0, NO a 1. Con
+    /// `max(1, ...)` el tramo 0 empezaba en el nodo 12: el mapa del
+    /// Juey enseñaba las sombras 12...21 (todas con candado sin el nodo
+    /// 11) y el nodo 1, el único abierto, no aparecía en ningún tramo.
+    /// El espejo Python siempre tuvo `max(0, ...)`; por eso las pruebas
+    /// pasaban y el iPhone no. Ver tools/DESBLOQUEO-071.md.
     static func firstNode(inSegment segment: Int) -> Int {
-        max(1, min(4, segment)) * 11 + 1
+        max(0, min(4, segment)) * 11 + 1
     }
     /// Los 10 spawns de un tramo, en orden (sin el boss).
     static func spawnNodes(inSegment segment: Int) -> [Int] {
@@ -1231,9 +1237,26 @@ struct GameProgress: Equatable {
         self.nodesHardLiberated = nodesHardLiberated.filter { $0 >= 1 && $0 <= GameProgress.nodeCount }
         self.nodesChaosLiberated = nodesChaosLiberated.filter { $0 >= 1 && $0 <= GameProgress.nodeCount }
         self.shadowsLiberated = max(0, min(50, shadowsLiberated))
+        // 0.7.1, REPARACIÓN EN AMBOS SENTIDOS (idempotente, no borra
+        // nada): si el NODO jefe consta liberado pero su espejo de jefe
+        // no (guardado parcial, o una victoria que solo escribió nodos),
+        // el espejo se rellena ANTES de conceder tramos. Sin esto, el
+        // contador "Fragmentos X de 5" (que lee `liberated.count`)
+        // podía decir 0 con el jefe ya liberado en nodos, y el tramo
+        // quedaba sin sus spawns concedidos.
+        for level in 1...GameProgress.levelCount {
+            guard let boss = AdventureLoop.bossNode(forLevel: level) else { continue }
+            if self.nodesLiberated.contains(boss) { self.liberated.insert(level) }
+            if self.nodesHardLiberated.contains(boss) { self.hardLiberated.insert(level) }
+            if self.nodesChaosLiberated.contains(boss) { self.chaosLiberated.insert(level) }
+        }
         // MIGRACIÓN 0.6.0: un jefe liberado sin sus spawns es el bug.
         // Se conceden los 10 spawns de su tramo + el nodo jefe, en esa
         // dificultad. Idempotente: si los nodos ya estaban, no cambia nada.
+        // Corre en CADA arranque (la escena construye `GameProgress` al
+        // cargar), así que un estado bloqueado guardado por la 0.7.0 se
+        // repara solo al abrir la 0.7.1, sin tocar fragmentos, checks
+        // ni récord: solo se AÑADE lo ya ganado.
         for level in self.liberated {
             if let boss = AdventureLoop.bossNode(forLevel: level) {
                 for n in ((level - 1) * 11 + 1)...boss { self.nodesLiberated.insert(n) }
@@ -1425,6 +1448,22 @@ struct GameProgress: Equatable {
     func firstIncompleteNode() -> Int {
         (1...GameProgress.nodeCount).first { !nodesLiberated.contains($0) }
             ?? GameProgress.nodeCount
+    }
+
+    /// 0.7.1: todos los nodos jugables en una dificultad (desbloqueados
+    /// o rejuego). En Normal NUNCA es vacío: el nodo 1 siempre está.
+    func playableNodes(difficulty: Difficulty = .normal) -> [Int] {
+        (1...GameProgress.nodeCount).filter { canPlayNode($0, difficulty: difficulty) }
+    }
+
+    /// 0.7.1, LA GARANTÍA ANTI-BLOQUEO: siempre hay un siguiente nodo
+    /// jugable en Normal. Es el primer incompleto: si es el 1, está
+    /// abierto por regla; si es n > 1, el n-1 consta liberado (si no,
+    /// el primer incompleto sería anterior) y la cadena lo abre; si
+    /// todo está liberado, el 55 se rejuega. Ningún estado guardado,
+    /// migrado o borrado puede dejar cero nodos disponibles.
+    func nextPlayableNode() -> Int {
+        firstIncompleteNode()
     }
 
     // MARK: - Tramos agrupados 0.7.0 (5 nodos grandes)

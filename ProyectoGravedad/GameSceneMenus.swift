@@ -4,15 +4,17 @@ import UIKit
 // Borikén — pantallas: splash, título, mapa de 5 nodos grandes, intro de
 // nivel, pausa, fin de la Mina, animal liberado y derrota.
 //
-// 0.7.0, MENÚS A PANTALLA COMPLETA (puerta de calidad, INTEGRACION-070
-// §0): cada pantalla ocupa la pantalla entera — fondo de la isla de
-// noche (`fondo-menu-noche`) + panel grande de piedra tallada con filo
-// de oro grueso —, una sola familia de fuente (Avenir Next, ver
-// `MenuStyle`), botones grandes de piedra con texto dorado y nada
-// solapado en las 4 gravedades. Los paneles pequeños flotantes de la
-// 0.6.0 (`makeOverlay` + panel de 326-336 pt sobre el tablero) son EL
-// VIEJO y no quedan en ninguna pantalla: si una pantalla se sigue
-// viendo así, no pasa la puerta y no se sube.
+// 0.7.1, PANELES CONTENIDOS (hotfix): el panel gigante a pantalla
+// completa de la 0.7.0 tapaba hasta la página de inicio y William lo
+// rechazó en su iPhone. El estilo se queda (isla de noche, piedra
+// tallada con filo de oro grueso, una sola familia de fuente — Avenir
+// Next, ver `MenuStyle` —, botones grandes de piedra con texto
+// dorado); el tamaño no: cada menú es un panel centrado de máximo
+// 85% del ancho y 70% del alto del jugador (`makeContainedMenu`),
+// con la escena visible alrededor por los cuatro lados y nada
+// solapado en las 4 gravedades. La intro/página de inicio no lleva
+// panel: su arte se ve completo. Si un panel vuelve a cubrir casi
+// toda la pantalla, es el bug de la 0.7.0 otra vez.
 //
 // Texto mínimo y con raíz, sin apresurar la historia (regla de William):
 // guanín, ciba, jagüey, coquí, juey, guabá, culebrón. Sin protagonista con
@@ -29,7 +31,7 @@ enum Arranque {
 
 extension GameScene {
 
-    // MARK: - Medidas del jugador y pantalla completa (0.7.0)
+    // MARK: - Medidas del jugador y panel contenido (0.7.1)
 
     /// Ancho/alto DEL JUGADOR: en coordenadas del jugador la pantalla
     /// es 390x844 SIEMPRE (en lateral, hudNode/overlay giran: playerW es
@@ -58,21 +60,24 @@ extension GameScene {
         for (_, node) in cellNodes { node.isHidden = !visible }
     }
 
-    /// 0.7.0, PANTALLA COMPLETA: fondo a pantalla completa + panel
-    /// grande de piedra con filo de oro grueso que cubre casi toda la
-    /// pantalla. Es lo que TODAS las pantallas de menú usan; nada flota
-    /// pequeño sobre el tablero. El fondo por defecto es la isla de
-    /// noche (`fondo-menu-noche`); el TÍTULO conserva su arte propio
-    /// (`intro-0.6`, INTEGRACION-070: el asset no se renombra).
-    func makeFullScreenMenu(background: String = "fondo-menu-noche") -> SKNode {
-        let node = makeOverlay(dim: 0.0)
-        let bg = safeSprite(background,
-                            fallback: UIColor(red: 0.05, green: 0.06, blue: 0.12, alpha: 1))
-        bg.size = CGSize(width: playerW + 4, height: playerH + 4)
-        bg.zPosition = -2
-        node.addChild(bg)
-        let pw = playerW - 2 * MenuStyle.fullPanelMargin
-        let ph = playerH - 2 * MenuStyle.fullPanelMargin
+    /// 0.7.1, PANEL CONTENIDO: panel de piedra centrado, máximo 85%
+    /// del ancho y 70% del alto del jugador, sobre la escena tal cual
+    /// está (sin sprite de fondo que la tape: el fondo de la escena ya
+    /// es la isla de noche en menú/mapa, y el tablero en pausa/
+    /// victoria/derrota/intro de nivel). `dim` oscurece un poco la
+    /// escena para que el panel se lea; la escena se sigue viendo
+    /// alrededor por los cuatro lados. Cada pantalla pide su
+    /// `panelHeight` y coloca su contenido dentro de ±panelHeight/2.
+    /// En 390x844 el techo es 331,5 x 590,8 pt: quedan ~29 pt de
+    /// escena a cada lado y ~127 arriba/abajo, lejos de la isla
+    /// dinámica. De lado el overlay gira con la gravedad, así que las
+    /// fracciones son las mismas en coordenadas del jugador.
+    func makeContainedMenu(panelHeight: CGFloat, dim: CGFloat = 0.35) -> SKNode {
+        let node = makeOverlay(dim: dim)
+        let pw = max(120, min(playerW * MenuStyle.panelWidthFraction,
+                              MenuStyle.panelMaxWidth))
+        let ph = max(120, min(panelHeight,
+                              playerH * MenuStyle.panelHeightFraction))
         let sombra = SKShapeNode(rectOf: CGSize(width: pw, height: ph), cornerRadius: 22)
         sombra.fillColor = piedraSombra
         sombra.strokeColor = .clear
@@ -131,9 +136,12 @@ extension GameScene {
         }
     }
 
-    /// Panel pequeño de piedra (SOLO dentro de una pantalla completa,
-    /// p. ej. el teclado de Desarrollador). Nunca es la pantalla entera.
+    /// Panel pequeño de piedra (solo dentro de un panel contenido, si
+    /// alguna pantalla lo necesita). Nunca es la pantalla entera, y
+    /// nunca pasa del techo contenido de `MenuStyle`.
     func makeMenuPanel(width: CGFloat, height: CGFloat) -> SKShapeNode {
+        let width = max(40, min(width, playerW * MenuStyle.panelWidthFraction))
+        let height = max(40, min(height, playerH * MenuStyle.panelHeightFraction))
         let panel = SKShapeNode(rectOf: CGSize(width: width, height: height), cornerRadius: 22)
         panel.fillColor = UIColor(red: 0.08, green: 0.07, blue: 0.15, alpha: 0.97)
         panel.strokeColor = gold.withAlphaComponent(0.8)
@@ -323,7 +331,10 @@ extension GameScene {
         SoundEngine.shared.startAmbience()
         SoundEngine.shared.play("coqui", volume: 0.45)   // un coquí, bajito
         setBackground("intro-0.6")
-        let node = makeFullScreenMenu(background: "intro-0.6")
+        // 0.7.1: la página de inicio NO lleva panel (ni marco): la
+        // isla, Caona, el título y PRESS START se ven completos sobre
+        // el arte. Overlay pelado, sin oscurecer.
+        let node = makeOverlay(dim: 0.0)
         node.zRotation = 0
         let top = playerH / 2 - topShift
         let bot = playerH / 2 - botShift
@@ -332,20 +343,19 @@ extension GameScene {
         // fragmentos (Caona y Kukú mirando El Yunque). El título es el
         // sprite titulo-boriken.png: el label de código de 54 pt se fue,
         // porque los dos títulos a la vez se duplicaban.
+        // 0.7.1: tampoco van la fila de fragmentos ni el "Fragmentos
+        // X de 5" en la intro (William, captura de la 0.7.0); los
+        // fragmentos se siguen viendo en mapa, victoria y Bestiario.
         let titulo = safeSprite("titulo-boriken", fallback: gold)
         let tw: CGFloat = 330
         titulo.size = CGSize(width: tw, height: tw * 490.0 / 1245.0)
         titulo.position = CGPoint(x: 0, y: top - 150)
         node.addChild(titulo)
 
-        let version = makeLabel("0.7.0 · 5 niveles · Vankonig Studios", size: 14,
+        let version = makeLabel("0.7.1 · 5 niveles · Vankonig Studios", size: 14,
                                 color: MenuStyle.titleColor, heavy: false)
         version.position = CGPoint(x: 0, y: titulo.position.y - titulo.size.height / 2 - 26)
         node.addChild(version)
-        fragmentRow(into: node, at: CGPoint(x: 0, y: version.position.y - 34), size: 30)
-        let fragLabel = makeLabel("Fragmentos  \(progress.liberated.count) de 5", size: 15, color: gold)
-        fragLabel.position = CGPoint(x: 0, y: version.position.y - 72)
-        node.addChild(fragLabel)
 
         let press = makeButton(name: "btnPressStart", text: "PRESS START", width: 248, height: 58, fontSize: 25)
         press.position = CGPoint(x: 0, y: -70)
@@ -402,9 +412,12 @@ extension GameScene {
         titulo.position = CGPoint(x: 0, y: h / 2 - 22)
         node.addChild(titulo)
         let abierto = progress.canPlayNode(reto.node)
+        // Con wrap: la regla larga + "· bloqueado" no cabe en una
+        // línea de la tarjeta contenida (292 pt) y se salía por los lados.
         let regla = makeLabel("\(reto.ruleText) · Nodo \(reto.node)" + (abierto ? "" : " · bloqueado"),
-                              size: 13, color: ink.withAlphaComponent(0.85), heavy: false)
-        regla.position = CGPoint(x: 0, y: -h / 2 + 20)
+                              size: 13, color: ink.withAlphaComponent(0.85), heavy: false,
+                              wrapWidth: max(80, w - 24))
+        regla.position = CGPoint(x: 0, y: -h / 2 + 22)
         node.addChild(regla)
         return node
     }
@@ -419,10 +432,10 @@ extension GameScene {
         resetOrientation()
         setBoardVisible(false)
         setBackground("fondo-menu-noche")
-        let node = makeFullScreenMenu()
+        // 0.7.1: panel contenido de 520 pt (61,6% del alto en 844),
+        // centrado sobre la isla de noche, visible alrededor.
+        let node = makeContainedMenu(panelHeight: 520, dim: 0.0)
         node.zRotation = 0
-        let top = playerH / 2 - topShift
-        let bot = playerH / 2 - botShift
         let reto = dailyChallengeToday()
 
         // Cabecera: Caona + fragmentos, en franja, no en tarjeta flotante.
@@ -443,45 +456,44 @@ extension GameScene {
             ("btnBestiary", "BESTIARIO"),
             ("btnSettings", "AJUSTES"),
         ]
-        caona.size = CGSize(width: 92, height: 92)
-        caona.position = CGPoint(x: -112, y: top - 80)
+        // Dentro del panel (±280): cabecera, 4 botones, tarjeta, pista.
+        caona.size = CGSize(width: 80, height: 80)
+        caona.position = CGPoint(x: -105, y: 194)
         node.addChild(caona)
-        nombre.position = CGPoint(x: 16, y: top - 52)
+        nombre.position = CGPoint(x: 28, y: 220)
         node.addChild(nombre)
-        rol.position = CGPoint(x: 16, y: top - 82)
+        rol.position = CGPoint(x: 28, y: 192)
         node.addChild(rol)
-        fragmentRow(into: node, at: CGPoint(x: 16, y: top - 116), size: 28)
+        fragmentRow(into: node, at: CGPoint(x: 28, y: 162), size: 24)
         for (i, item) in items.enumerated() {
             let b = makeButton(name: item.0, text: item.1, width: 260,
-                               height: 52, fontSize: 19)
-            b.position = CGPoint(x: 0, y: top - 226 - CGFloat(i) * 60)
+                               height: 50, fontSize: 19)
+            b.position = CGPoint(x: 0, y: 100 - CGFloat(i) * 56)
             node.addChild(b)
         }
-        let tarjeta = dailyCard(reto: reto, width: 300, height: 76)
-        tarjeta.position = CGPoint(x: 0, y: top - 226 - 3 * 60 - 72)
+        let tarjeta = dailyCard(reto: reto, width: 292, height: 72)
+        tarjeta.position = CGPoint(x: 0, y: -140)
         node.addChild(tarjeta)
-        hint.position = CGPoint(x: 0, y: -bot + 52)
+        hint.position = CGPoint(x: 0, y: -216)
         node.addChild(hint)
-        let kuku = kukuSprite(size: 60)
-        // Abajo a la izquierda, fuera del camino de los botones.
-        kuku.position = CGPoint(x: -playerW / 2 + 56, y: -bot + 120)
+        let kuku = kukuSprite(size: 56)
+        // Fuera del panel, abajo a la izquierda sobre la isla visible.
+        kuku.position = CGPoint(x: -playerW / 2 + 52, y: -playerH / 2 + 76)
         node.addChild(kuku)
     }
 
-    // MARK: - Ajustes / Bestiario / Dificultad (0.7.0, pantalla completa)
+    // MARK: - Ajustes / Bestiario / Dificultad (0.7.1, panel contenido)
 
     func showSettings() {
         state = .settings
-        let node = makeFullScreenMenu()
-        let top = playerH / 2 - topShift
-        let bot = playerH / 2 - botShift
+        // Panel contenido de 470 pt (55,7% del alto en 844).
+        let node = makeContainedMenu(panelHeight: 470)
         if devCodeMode {
             // TECLADO DE DESARROLLADOR: 4 puntos (uno lleno por dígito
             // tecleado) y teclas 0-9. Los dígitos NUNCA se ven: ni aquí,
-            // ni en ningún texto visible, ni en el README. El teclado es
-            // un panel pequeño DENTRO de la pantalla completa.
+            // ni en ningún texto visible, ni en el README.
             let title = makeLabel("DESARROLLADOR", size: 24, color: gold)
-            title.position = CGPoint(x: 0, y: top - 52)
+            title.position = CGPoint(x: 0, y: 188)
             node.addChild(title)
             for i in 0..<4 {
                 let punto = SKShapeNode(circleOfRadius: 9)
@@ -489,11 +501,11 @@ extension GameScene {
                     ? gold : UIColor.black.withAlphaComponent(0.6)
                 punto.strokeColor = gold.withAlphaComponent(0.7)
                 punto.lineWidth = 1.5
-                punto.position = CGPoint(x: CGFloat(i) * 30 - 45, y: top - 92)
+                punto.position = CGPoint(x: CGFloat(i) * 30 - 45, y: 148)
                 node.addChild(punto)
             }
             let teclas = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "C", "0", "‹"]
-            let keyY0 = top - 150
+            let keyY0: CGFloat = 96
             let keyGap: CGFloat = 52
             for (i, tecla) in teclas.enumerated() {
                 let row = i / 3, col = i % 3
@@ -505,13 +517,13 @@ extension GameScene {
             }
             let nota = makeLabel("Teclea el código para abrir la sección Desarrollador.",
                                  size: 13, color: ink.withAlphaComponent(0.75),
-                                 heavy: false, wrapWidth: 300)
-            nota.position = CGPoint(x: 0, y: keyY0 - 3 * keyGap - 44)
+                                 heavy: false, wrapWidth: 290)
+            nota.position = CGPoint(x: 0, y: keyY0 - 3 * keyGap - 46)
             node.addChild(nota)
             return
         }
         let title = makeLabel("AJUSTES", size: MenuStyle.displayTitleSize, color: gold)
-        title.position = CGPoint(x: 0, y: top - 52)
+        title.position = CGPoint(x: 0, y: 188)
         node.addChild(title)
         let desbloqueado = devLock.unlocked
         let items: [(String, String)] = [
@@ -528,15 +540,15 @@ extension GameScene {
         ]
         for (i, item) in items.enumerated() {
             let b = makeButton(name: item.0, text: item.1, width: 276, height: 44, fontSize: 16)
-            b.position = CGPoint(x: 0, y: top - 116 - CGFloat(i) * 48)
+            b.position = CGPoint(x: 0, y: 128 - CGFloat(i) * 48)
             node.addChild(b)
         }
         let notaText = devWipeArmed
             ? DeveloperWipe.confirmationText
             : "Borrar quita liberados, Hard, Caos, diario, nodos y sombras. El récord de la Mina se queda."
         let nota = makeLabel(notaText,
-                             size: 13, color: ink.withAlphaComponent(0.75), heavy: false, wrapWidth: 300)
-        nota.position = CGPoint(x: 0, y: -bot + 56)
+                             size: 13, color: ink.withAlphaComponent(0.75), heavy: false, wrapWidth: 290)
+        nota.position = CGPoint(x: 0, y: -182)
         node.addChild(nota)
     }
 
@@ -546,20 +558,19 @@ extension GameScene {
     /// "???" y corrupta. Abajo, la Piedra del Sol con su línea.
     func showBestiary() {
         state = .bestiary
-        let node = makeFullScreenMenu()
-        let top = playerH / 2 - topShift
-        let bot = playerH / 2 - botShift
+        // Panel contenido de 590 pt (69,9% del alto en 844, el techo).
+        let node = makeContainedMenu(panelHeight: 590)
         let level = bestiaryPage
         let entry = progress.bestiaryEntry(level)
         let abierto = entry != nil
         let imgs = BestiaryEntry.images(for: level)
 
         let title = makeLabel("BESTIARIO", size: MenuStyle.displayTitleSize, color: gold)
-        title.position = CGPoint(x: 0, y: top - 52)
+        title.position = CGPoint(x: 0, y: 256)
         node.addChild(title)
         let pagina = makeLabel("\(level) / 5", size: 14,
                                color: ink.withAlphaComponent(0.8), heavy: false)
-        pagina.position = CGPoint(x: 0, y: top - 92)
+        pagina.position = CGPoint(x: 0, y: 222)
         node.addChild(pagina)
 
         let corrupta = safeSprite(imgs.corrupt,
@@ -570,18 +581,18 @@ extension GameScene {
         let fragmento = makeLabel(abierto ? (entry?.fragmentLine ?? "") : "",
                                   size: 14, color: gold, heavy: false)
         let info = makeLabel(abierto ? (entry?.infoLine ?? "") : "Libera al animal para verlo.",
-                             size: 14, heavy: false, wrapWidth: 320)
+                             size: 14, heavy: false, wrapWidth: 296)
         let truco = makeLabel(abierto ? (entry?.trickLine ?? "") : "",
                               size: 14, color: ink.withAlphaComponent(0.8),
-                              heavy: false, wrapWidth: 320)
+                              heavy: false, wrapWidth: 296)
         let pista = makeLabel(abierto ? (entry?.nextHint ?? "") : "",
                               size: 13, color: HUDPalette.cristal,
-                              heavy: false, wrapWidth: 320)
-        corrupta.size = CGSize(width: 150, height: 150)
-        corrupta.position = CGPoint(x: -82, y: top - 190)
+                              heavy: false, wrapWidth: 296)
+        corrupta.size = CGSize(width: 128, height: 128)
+        corrupta.position = CGPoint(x: -70, y: 142)
         node.addChild(corrupta)
-        sana.size = CGSize(width: 150, height: 150)
-        sana.position = CGPoint(x: 82, y: top - 190)
+        sana.size = CGSize(width: 128, height: 128)
+        sana.position = CGPoint(x: 70, y: 142)
         sana.alpha = abierto ? 1 : 0.25
         node.addChild(sana)
         if !abierto {
@@ -589,39 +600,39 @@ extension GameScene {
             candado.position = sana.position
             node.addChild(candado)
         }
-        nombre.position = CGPoint(x: 0, y: top - 292)
+        nombre.position = CGPoint(x: 0, y: 58)
         node.addChild(nombre)
-        fragmento.position = CGPoint(x: 0, y: top - 322)
+        fragmento.position = CGPoint(x: 0, y: 32)
         node.addChild(fragmento)
-        info.position = CGPoint(x: 0, y: top - 358)
+        info.position = CGPoint(x: 0, y: 2)
         node.addChild(info)
-        truco.position = CGPoint(x: 0, y: top - 396)
+        truco.position = CGPoint(x: 0, y: -36)
         node.addChild(truco)
-        pista.position = CGPoint(x: 0, y: top - 430)
+        pista.position = CGPoint(x: 0, y: -70)
         node.addChild(pista)
         // 0.7.0, PIEDRA DEL SOL: la gema grande + su línea, en el
         // Bestiario (y en el tutorial del nodo 1, ver showLevelIntro).
         let sol = safeSprite("gema-sol-grande", fallback: gemColor(3))
-        sol.size = CGSize(width: 44, height: 44)
+        sol.size = CGSize(width: 38, height: 38)
         let solLinea = makeLabel(BestiaryEntry.sunLine, size: 13,
-                                 color: gold, heavy: false, wrapWidth: 280)
-        sol.position = CGPoint(x: -150, y: top - 480)
+                                 color: gold, heavy: false, wrapWidth: 232)
+        sol.position = CGPoint(x: -132, y: -112)
         node.addChild(sol)
-        solLinea.position = CGPoint(x: 10, y: top - 480)
+        solLinea.position = CGPoint(x: 14, y: -112)
         node.addChild(solLinea)
-        fragmentRow(into: node, at: CGPoint(x: 0, y: top - 540), size: 30)
+        fragmentRow(into: node, at: CGPoint(x: 0, y: -158), size: 26)
         let fragLabel = makeLabel("Fragmentos  \(progress.liberated.count) de 5", size: 14,
                                   color: ink.withAlphaComponent(0.8), heavy: false)
-        fragLabel.position = CGPoint(x: 0, y: top - 578)
+        fragLabel.position = CGPoint(x: 0, y: -188)
         node.addChild(fragLabel)
-        let prev = makeButton(name: "btnBestPrev", text: "‹", width: 64, height: 44, fontSize: 20)
-        prev.position = CGPoint(x: -110, y: top - 640)
+        let prev = makeButton(name: "btnBestPrev", text: "‹", width: 56, height: 44, fontSize: 20)
+        prev.position = CGPoint(x: -108, y: -240)
         node.addChild(prev)
-        let back = makeButton(name: "btnMenu", text: "‹ Menú", width: 150, height: 44, fontSize: 17)
-        back.position = CGPoint(x: 0, y: top - 640)
+        let back = makeButton(name: "btnMenu", text: "‹ Menú", width: 140, height: 44, fontSize: 17)
+        back.position = CGPoint(x: 0, y: -240)
         node.addChild(back)
-        let next = makeButton(name: "btnBestNext", text: "›", width: 64, height: 44, fontSize: 20)
-        next.position = CGPoint(x: 110, y: top - 640)
+        let next = makeButton(name: "btnBestNext", text: "›", width: 56, height: 44, fontSize: 20)
+        next.position = CGPoint(x: 108, y: -240)
         node.addChild(next)
     }
 
@@ -636,19 +647,20 @@ extension GameScene {
         let titleText = isBoss
             ? (LevelSpec.spec(AdventureLoop.bossLevel(forNode: level))?.enemy ?? "Jefe")
             : "Sombras del Quebrantador"
-        let node = makeFullScreenMenu()
-        let top = playerH / 2 - topShift
-        let bot = playerH / 2 - botShift
+        // Panel contenido de 500 pt (59,2% del alto en 844).
+        let node = makeContainedMenu(panelHeight: 500)
 
-        let title = makeLabel(titleText, size: 24, color: gold, wrapWidth: playerW - 60)
-        title.position = CGPoint(x: 0, y: top - 52)
+        // "Sombras del Quebrantador" a 24 pt mide ~323 pt y se salía
+        // del panel contenido (296 útiles): a 21 pt cabe en una línea.
+        let title = makeLabel(titleText, size: isBoss ? 24 : 21, color: gold, wrapWidth: 296)
+        title.position = CGPoint(x: 0, y: 206)
         node.addChild(title)
         let subtitulo = makeLabel("Nodo \(level) · Tramo \(seg + 1)" + (isBoss ? " · Jefe" : ""),
                                   size: 15, color: ink.withAlphaComponent(0.85), heavy: false)
-        subtitulo.position = CGPoint(x: 0, y: top - 88)
+        subtitulo.position = CGPoint(x: 0, y: 172)
         node.addChild(subtitulo)
         let checks = checksRow(node: level, size: 20, gap: 8)
-        checks.position = CGPoint(x: 0, y: top - 122)
+        checks.position = CGPoint(x: 0, y: 140)
         node.addChild(checks)
 
         let dificultades: [(String, String, Difficulty, Bool, Bool)] = [
@@ -660,16 +672,16 @@ extension GameScene {
              progress.checkMark(node: level, difficulty: .chaos).done),
         ]
         for (i, d) in dificultades.enumerated() {
-            let y = top - 190 - CGFloat(i) * 64
+            let y = 80 - CGFloat(i) * 62
             let b = makeButton(name: d.0, text: d.3 ? d.1 : "\(d.1) 🔒",
-                               width: 300, height: 56, fontSize: 19,
+                               width: 292, height: 54, fontSize: 19,
                                accent: d.2 == .chaos ? HUDPalette.cristal : nil,
                                textColor: d.2 == .chaos ? HUDPalette.cristal : nil)
             b.position = CGPoint(x: 0, y: y)
             node.addChild(b)
             if d.4 {
                 let check = checkSprite(done: true, chaos: d.2 == .chaos, size: 26)
-                check.position = CGPoint(x: 118, y: y + 22)
+                check.position = CGPoint(x: 114, y: y + 21)
                 node.addChild(check)
             }
         }
@@ -684,11 +696,11 @@ extension GameScene {
             notaText = "Caos: más vida, líneas rapidísimas, en grupos de 3 o 4 sombras."
         }
         let nota = makeLabel(notaText, size: 14, color: ink.withAlphaComponent(0.8),
-                             heavy: false, wrapWidth: playerW - 80)
-        nota.position = CGPoint(x: 0, y: top - 190 - 2 * 64 - 52)
+                             heavy: false, wrapWidth: 296)
+        nota.position = CGPoint(x: 0, y: -104)
         node.addChild(nota)
         let back = makeButton(name: "btnDiffBack", text: "‹ Mapa", width: 180, height: 44, fontSize: 17)
-        back.position = CGPoint(x: 0, y: -bot + 52)
+        back.position = CGPoint(x: 0, y: -188)
         node.addChild(back)
     }
 
@@ -702,7 +714,7 @@ extension GameScene {
         node.name = "btnNode\(n)"
         let open = progress.canPlayNode(n)
         let done = progress.isNodeLiberated(n)
-        let ring = SKShapeNode(circleOfRadius: 19)
+        let ring = SKShapeNode(circleOfRadius: 18)
         ring.fillColor = UIColor(red: 0.07, green: 0.06, blue: 0.14, alpha: 0.90)
         ring.strokeColor = done ? gold : (open ? ink.withAlphaComponent(0.85)
                                           : ink.withAlphaComponent(0.30))
@@ -718,7 +730,7 @@ extension GameScene {
             node.addChild(lock)
         }
         let checks = checksRow(node: n, size: 11, gap: 2)
-        checks.position = CGPoint(x: 0, y: -9)
+        checks.position = CGPoint(x: 0, y: -8)
         node.addChild(checks)
         if available { pulseNode(node) }
         return node
@@ -738,115 +750,116 @@ extension GameScene {
         resetOrientation()
         setBoardVisible(false)
         setBackground("fondo-menu-noche")
-        let node = makeFullScreenMenu()
+        // 0.7.1: panel contenido de 590 pt (69,9% del alto en 844, el
+        // techo), centrado sobre la isla de noche visible alrededor.
+        let node = makeContainedMenu(panelHeight: 590, dim: 0.0)
         node.zRotation = 0
-        let top = playerH / 2 - topShift
-        let bot = playerH / 2 - botShift
         if expandedSegment == nil {
             expandedSegment = AdventureLoop.segmentOf(node: progress.firstIncompleteNode())
         }
 
-        let home = makeButton(name: "btnHome", text: "‹ Título", width: 96, height: 36, fontSize: 15)
-        home.position = CGPoint(x: -playerW / 2 + 60, y: top - 48)
+        let home = makeButton(name: "btnHome", text: "‹ Título", width: 84, height: 34, fontSize: 14)
+        home.position = CGPoint(x: -118, y: 252)
         node.addChild(home)
-        let title = makeLabel("AVENTURA", size: 30,
+        let title = makeLabel("AVENTURA", size: 28,
                               color: gold, display: true)
-        title.position = CGPoint(x: 0, y: top - 50)
+        title.position = CGPoint(x: 34, y: 252)
         node.addChild(title)
         let sombras = makeLabel(progress.shadowsFreedText, size: 15, color: gold)
-        sombras.position = CGPoint(x: 0, y: top - 86)
+        sombras.position = CGPoint(x: 0, y: 220)
         node.addChild(sombras)
-        fragmentRow(into: node, at: CGPoint(x: 0, y: top - 116), size: 22)
+        fragmentRow(into: node, at: CGPoint(x: 0, y: 194), size: 20)
 
 
-        // En vertical: 5 filas; la expandida crece y enseña sus sombras.
-        var y = top - 140
+        // 5 filas dentro del panel (±295): la expandida (230) enseña
+        // sus sombras y las cerradas miden 50; total 446, de 172 a -274.
+        var y: CGFloat = 172
         for seg in 0..<5 {
             let st = progress.segmentState(seg)
             let level = seg + 1
             let expandido = expandedSegment == seg
-            let h: CGFloat = expandido ? 260 : 72
+            let h: CGFloat = expandido ? 230 : 50
             let cy = y - h / 2
             let fila = SKNode()
             fila.name = "btnBigSeg\(seg)"
             fila.position = CGPoint(x: 0, y: cy)
             node.addChild(fila)
             if expandido {
-                let med = medallion(image: bigNodeImageName(level: level), radius: 42,
+                let med = medallion(image: bigNodeImageName(level: level), radius: 34,
                                     ringColor: gold)
-                med.position = CGPoint(x: 0, y: h / 2 - 43)
+                med.position = CGPoint(x: -110, y: 72)
                 if st.locked { med.alpha = 0.55 }
                 fila.addChild(med)
                 if st.bossDone {
-                    let check = checkSprite(done: true, chaos: false, size: 28)
-                    check.position = CGPoint(x: 36, y: h / 2 - 16)
+                    let check = checkSprite(done: true, chaos: false, size: 24)
+                    check.position = CGPoint(x: -84, y: 100)
                     fila.addChild(check)
                 }
-                let nombre = makeLabel(bossName(level: level), size: 20, color: gold)
-                nombre.position = CGPoint(x: 0, y: h / 2 - 100)
+                let nombre = makeLabel(bossName(level: level), size: 19, color: gold)
+                nombre.position = CGPoint(x: 38, y: 94)
                 fila.addChild(nombre)
                 let contador = makeLabel(progress.segmentShadowsText(seg), size: 13,
                                          color: ink.withAlphaComponent(0.85), heavy: false)
-                contador.position = CGPoint(x: -70, y: h / 2 - 128)
+                contador.position = CGPoint(x: 38, y: 66)
                 fila.addChild(contador)
                 let checks = checksRow(node: AdventureLoop.bossNode(inSegment: seg) ?? 11,
-                                       size: 16, gap: 6)
-                checks.position = CGPoint(x: 75, y: h / 2 - 128)
+                                       size: 15, gap: 6)
+                checks.position = CGPoint(x: 38, y: 42)
                 fila.addChild(checks)
                 for (i, n) in AdventureLoop.spawnNodes(inSegment: seg).enumerated() {
                     let row = i / 5, col = i % 5
                     let s = mapShadowNode(n, available: st.availableNode == n)
                     s.position = CGPoint(x: CGFloat(col - 2) * 44,
-                                         y: h / 2 - 162 - CGFloat(row) * 48)
+                                         y: 4 - CGFloat(row) * 42)
                     fila.addChild(s)
                 }
                 if st.bossDone {
                     let done = makeLabel("Jefe liberado", size: 14, color: gold)
-                    done.position = CGPoint(x: 0, y: -h / 2 + 18)
+                    done.position = CGPoint(x: 0, y: -84)
                     fila.addChild(done)
                 } else if st.bossReady {
                     let retar = makeButton(name: "btnBoss\(seg)", text: "RETAR AL JEFE ›",
-                                           width: 240, height: 40, fontSize: 16,
+                                           width: 240, height: 36, fontSize: 16,
                                            accent: HUDPalette.cristal, textColor: HUDPalette.cristal)
-                    retar.position = CGPoint(x: 0, y: -h / 2 + 18)
+                    retar.position = CGPoint(x: 0, y: -84)
                     fila.addChild(retar)
                     pulseNode(med)
                 } else {
                     let espera = makeLabel("El jefe se reta con 10/10 sombras", size: 13,
                                            color: ink.withAlphaComponent(0.75), heavy: false)
-                    espera.position = CGPoint(x: 0, y: -h / 2 + 18)
+                    espera.position = CGPoint(x: 0, y: -84)
                     fila.addChild(espera)
                 }
             } else {
-                let med = medallion(image: bigNodeImageName(level: level), radius: 30,
+                let med = medallion(image: bigNodeImageName(level: level), radius: 22,
                                     ringColor: st.bossDone ? gold
                                         : (st.locked ? ink.withAlphaComponent(0.3) : gold))
-                med.position = CGPoint(x: -140, y: 0)
+                med.position = CGPoint(x: -128, y: 0)
                 if st.locked { med.alpha = 0.55 }
                 fila.addChild(med)
                 if st.bossDone {
-                    let check = checkSprite(done: true, chaos: false, size: 26)
-                    check.position = CGPoint(x: -116, y: 24)
+                    let check = checkSprite(done: true, chaos: false, size: 22)
+                    check.position = CGPoint(x: -108, y: 16)
                     fila.addChild(check)
                 }
                 if st.locked {
-                    let lock = makeLabel("🔒", size: 20)
+                    let lock = makeLabel("🔒", size: 16)
                     lock.position = med.position
                     fila.addChild(lock)
                 }
-                let nombre = makeLabel(bossName(level: level), size: 19, color: gold)
-                nombre.position = CGPoint(x: 10, y: 18)
+                let nombre = makeLabel(bossName(level: level), size: 18, color: gold)
+                nombre.position = CGPoint(x: 28, y: 13)
                 fila.addChild(nombre)
                 let contador = makeLabel(progress.segmentShadowsText(seg), size: 12,
                                          color: ink.withAlphaComponent(0.85), heavy: false)
-                contador.position = CGPoint(x: 10, y: -6)
+                contador.position = CGPoint(x: -8, y: -14)
                 fila.addChild(contador)
                 let checks = checksRow(node: AdventureLoop.bossNode(inSegment: seg) ?? 11,
-                                       size: 14, gap: 5)
-                checks.position = CGPoint(x: 10, y: -22)
+                                       size: 13, gap: 4)
+                checks.position = CGPoint(x: 92, y: -14)
                 fila.addChild(checks)
             }
-            y -= h + 6
+            y -= h + 4
         }
     }
 
@@ -854,19 +867,20 @@ extension GameScene {
 
     func showLevelIntro(_ spec: LevelSpec, hard: Bool = false) {
         setBoardVisible(true)
-        let node = makeFullScreenMenu()
-        let top = playerH / 2 - topShift
-        let bot = playerH / 2 - botShift
+        // Panel contenido de 560 pt (66,4% del alto en 844); el
+        // tablero se ve alrededor, oscurecido un poco.
+        let node = makeContainedMenu(panelHeight: 560, dim: 0.45)
         let isSpawn = spec.number > 100
         let nodo = currentNode()
         let caos = combatDifficulty == .chaos
 
         let place = makeLabel(spec.place, size: 15, color: ink.withAlphaComponent(0.8))
-        // 0.7.0: el nombre de los spawns ("Sombras del Quebrantador",
-        // 364 pt a 27 pt) no cabe en una línea de 330 pt y se partía en
-        // dos, pisando el lugar de arriba. A 23 pt cabe (310 pt).
-        let name = makeLabel(spec.enemy, size: isSpawn ? 23 : 27, color: gold,
-                             wrapWidth: playerW - 60)
+        // El nombre de los spawns ("Sombras del Quebrantador", 364 pt
+        // a 27 pt) tiene que caber en una línea dentro del panel
+        // contenido (296 pt útiles): a 21 pt mide ~283 pt. A 23 pt
+        // (310 pt) se partía en dos y pisaba el lugar de arriba.
+        let name = makeLabel(spec.enemy, size: isSpawn ? 21 : 27, color: gold,
+                             wrapWidth: 296)
         let portrait = safeSprite(isSpawn ? "sombra-spawn" : spec.enemyImage,
                                   fallback: UIColor(red: 0.25, green: 0.18, blue: 0.35, alpha: 1))
         let misterio = makeLabel(spec.mysteryLine, size: 19, heavy: false, wrapWidth: 292)
@@ -878,53 +892,53 @@ extension GameScene {
         let start = makeButton(name: "btnStartLevel", text: "A LIBERARLO", width: 260,
                                height: 54, fontSize: 21)
         let map = makeButton(name: "btnMap", text: "Mapa", width: 150, height: 44, fontSize: 16)
-        place.position = CGPoint(x: 0, y: top - 64)
+        place.position = CGPoint(x: 0, y: 240)
         node.addChild(place)
-        name.position = CGPoint(x: 0, y: top - 96)
+        name.position = CGPoint(x: 0, y: 210)
         node.addChild(name)
-        portrait.size = CGSize(width: 128, height: 128)
-        portrait.position = CGPoint(x: 0, y: top - 192)
+        portrait.size = CGSize(width: 116, height: 116)
+        portrait.position = CGPoint(x: 0, y: 130)
         node.addChild(portrait)
         if hard {
             // Sello Hard violeta y legible sobre el retrato.
             let marco = safeSprite("hard-marco", fallback: UIColor(red: 0.5, green: 0.2, blue: 0.8, alpha: 1))
-            marco.size = CGSize(width: 150, height: 150)
+            marco.size = CGSize(width: 136, height: 136)
             marco.position = portrait.position
             node.addChild(marco)
         }
         if caos {
             let marca = safeSprite("caos-marca", fallback: HUDPalette.cristal)
-            marca.size = CGSize(width: 60, height: 60)
-            marca.position = CGPoint(x: 56, y: top - 136)
+            marca.size = CGSize(width: 54, height: 54)
+            marca.position = CGPoint(x: 52, y: 176)
             node.addChild(marca)
         }
         let sello = makeLabel(caos ? "CAOS" : (hard ? "HARD" : ""), size: 20,
                               color: HUDPalette.cristal)
-        sello.position = CGPoint(x: 0, y: top - 272)
+        sello.position = CGPoint(x: 0, y: 56)
         node.addChild(sello)
-        misterio.position = CGPoint(x: 0, y: top - 308)
+        misterio.position = CGPoint(x: 0, y: 20)
         node.addChild(misterio)
         if nodo == 1 {
             // Tutorial del primer nodo: la Piedra del Sol, una línea.
             let sol = safeSprite("gema-sol", fallback: gemColor(3))
-            sol.size = CGSize(width: 40, height: 40)
-            sol.position = CGPoint(x: -120, y: top - 360)
+            sol.size = CGSize(width: 38, height: 38)
+            sol.position = CGPoint(x: -122, y: -30)
             node.addChild(sol)
             let solLinea = makeLabel(BestiaryEntry.sunLine, size: 13, color: gold,
-                                     heavy: false, wrapWidth: 240)
-            solLinea.position = CGPoint(x: 20, y: top - 360)
+                                     heavy: false, wrapWidth: 228)
+            solLinea.position = CGPoint(x: 18, y: -30)
             node.addChild(solLinea)
         }
-        numbers.position = CGPoint(x: 0, y: top - (nodo == 1 ? 404 : 352))
+        numbers.position = CGPoint(x: 0, y: nodo == 1 ? -76 : -44)
         node.addChild(numbers)
         // Caona, pequeña, en la esquina inferior: ella es quien va.
         let caona = safeSprite("caona-retrato", fallback: gemColor(3))
-        caona.size = CGSize(width: 44, height: 44)
-        caona.position = CGPoint(x: -playerW / 2 + 50, y: -bot + 60)
+        caona.size = CGSize(width: 42, height: 42)
+        caona.position = CGPoint(x: -128, y: -214)
         node.addChild(caona)
-        start.position = CGPoint(x: 0, y: -bot + 140)
+        start.position = CGPoint(x: 0, y: -152)
         node.addChild(start)
-        map.position = CGPoint(x: 0, y: -bot + 82)
+        map.position = CGPoint(x: 0, y: -214)
         node.addChild(map)
     }
 
@@ -932,11 +946,11 @@ extension GameScene {
 
     func showPause() {
         state = .paused
-        let node = makeFullScreenMenu()
-        let top = playerH / 2 - topShift
-        let bot = playerH / 2 - botShift
+        // Panel contenido de 480 pt (56,9% del alto en 844); el
+        // tablero se ve alrededor, oscurecido un poco.
+        let node = makeContainedMenu(panelHeight: 480, dim: 0.45)
         let title = makeLabel("PAUSA", size: MenuStyle.displayTitleSize, color: gold)
-        title.position = CGPoint(x: 0, y: top - 52)
+        title.position = CGPoint(x: 0, y: 196)
         node.addChild(title)
 
         let primarios: [(String, String)] = [
@@ -952,29 +966,28 @@ extension GameScene {
         ]
         for (i, item) in primarios.enumerated() {
             let b = makeButton(name: item.0, text: item.1, width: 260, height: 52, fontSize: 18)
-            b.position = CGPoint(x: 0, y: top - 130 - CGFloat(i) * 60)
+            b.position = CGPoint(x: 0, y: 136 - CGFloat(i) * 58)
             node.addChild(b)
         }
         for (i, item) in secundarios.enumerated() {
             let col = i % 2, row = i / 2
-            let b = makeButton(name: item.0, text: item.1, width: 160, height: 44, fontSize: 14)
-            b.position = CGPoint(x: CGFloat(col == 0 ? -85 : 85),
-                                 y: top - 340 - CGFloat(row) * 52)
+            let b = makeButton(name: item.0, text: item.1, width: 152, height: 44, fontSize: 14)
+            b.position = CGPoint(x: CGFloat(col == 0 ? -80 : 80),
+                                 y: -62 - CGFloat(row) * 50)
             node.addChild(b)
         }
-        fragmentRow(into: node, at: CGPoint(x: 0, y: -bot + 120), size: 28)
+        fragmentRow(into: node, at: CGPoint(x: 0, y: -170), size: 26)
         let fragLabel = makeLabel("Fragmentos  \(progress.liberated.count) de 5", size: 14,
                                   color: ink.withAlphaComponent(0.8), heavy: false)
-        fragLabel.position = CGPoint(x: 0, y: -bot + 82)
+        fragLabel.position = CGPoint(x: 0, y: -202)
         node.addChild(fragLabel)
     }
 
     // MARK: - Fin de la Mina
 
     func showGameOver(newRecord: Bool) {
-        let node = makeFullScreenMenu()
-        let top = playerH / 2 - topShift
-        let bot = playerH / 2 - botShift
+        // Panel contenido de 340 pt (40,3% del alto en 844).
+        let node = makeContainedMenu(panelHeight: 340, dim: 0.45)
         let title = makeLabel("LA MINA NO AGUANTÓ", size: 28, color: gold)
         let pts = scoreFormatter.string(from: NSNumber(value: score)) ?? "\(score)"
         let big = makeLabel("\(pts) pts", size: 40)
@@ -986,17 +999,17 @@ extension GameScene {
             size: 17, color: gold)
         let again = makeButton(name: "btnAgain", text: "Otra vez", width: 260, height: 52, fontSize: 20)
         let home = makeButton(name: "btnHome", text: "Título", width: 260, height: 44, fontSize: 17)
-        title.position = CGPoint(x: 0, y: top - 52)
+        title.position = CGPoint(x: 0, y: 132)
         node.addChild(title)
-        big.position = CGPoint(x: 0, y: top - 122)
+        big.position = CGPoint(x: 0, y: 80)
         node.addChild(big)
-        chain.position = CGPoint(x: 0, y: top - 172)
+        chain.position = CGPoint(x: 0, y: 38)
         node.addChild(chain)
-        r.position = CGPoint(x: 0, y: top - 208)
+        r.position = CGPoint(x: 0, y: 8)
         node.addChild(r)
-        again.position = CGPoint(x: 0, y: top - 300)
+        again.position = CGPoint(x: 0, y: -56)
         node.addChild(again)
-        home.position = CGPoint(x: 0, y: top - 360)
+        home.position = CGPoint(x: 0, y: -112)
         node.addChild(home)
     }
 
@@ -1014,13 +1027,13 @@ extension GameScene {
         victoryNextNode = nil
         victoryBestiaryLevel = nil
         let caos = combatDifficulty == .chaos
-        let node = makeFullScreenMenu()
-        let top = playerH / 2 - topShift
-        let bot = playerH / 2 - botShift
+        // Panel contenido de 540 pt (64,0% del alto en 844); el
+        // tablero se ve alrededor, oscurecido un poco.
+        let node = makeContainedMenu(panelHeight: 540, dim: 0.45)
 
         let title = makeLabel(VictoryText.title, size: MenuStyle.displayTitleSize,
                               color: caos ? HUDPalette.cristal : gold)
-        let check = checkSprite(done: true, chaos: caos, size: 90)
+        let check = checkSprite(done: true, chaos: caos, size: 84)
         let portrait: SKSpriteNode
         if isBoss {
             // Liberación: el cristal violeta se rompe y aparece la
@@ -1034,9 +1047,9 @@ extension GameScene {
             portrait = safeSprite("sombra-spawn",
                                   fallback: UIColor(red: 0.25, green: 0.18, blue: 0.35, alpha: 1))
         }
-        portrait.size = CGSize(width: 96, height: 96)
+        portrait.size = CGSize(width: 92, height: 92)
         let heart = safeSprite("heart", fallback: gemColor(0))
-        heart.size = CGSize(width: 82, height: 82)
+        heart.size = CGSize(width: 78, height: 78)
         heart.run(SKAction.repeatForever(SKAction.sequence([
             SKAction.scale(to: 1.10, duration: 0.55),
             SKAction.scale(to: 1.0, duration: 0.55),
@@ -1055,19 +1068,19 @@ extension GameScene {
             : "El Quebrantador pierde otra sombra. Sigue.",
             size: 13, color: HUDPalette.cristal, heavy: false, wrapWidth: 292)
 
-        title.position = CGPoint(x: 0, y: top - 52)
+        title.position = CGPoint(x: 0, y: 228)
         node.addChild(title)
-        check.position = CGPoint(x: 0, y: top - 128)
+        check.position = CGPoint(x: 0, y: 160)
         node.addChild(check)
-        portrait.position = CGPoint(x: -78, y: top - 232)
+        portrait.position = CGPoint(x: -74, y: 64)
         node.addChild(portrait)
-        heart.position = CGPoint(x: 78, y: top - 232)
+        heart.position = CGPoint(x: 74, y: 64)
         node.addChild(heart)
-        freed.position = CGPoint(x: 0, y: top - 308)
+        freed.position = CGPoint(x: 0, y: -14)
         node.addChild(freed)
-        frag.position = CGPoint(x: 0, y: top - 344)
+        frag.position = CGPoint(x: 0, y: -50)
         node.addChild(frag)
-        amenaza.position = CGPoint(x: 0, y: top - 380)
+        amenaza.position = CGPoint(x: 0, y: -84)
         node.addChild(amenaza)
         if newFragment && isBoss {
             let f = safeSprite("fragmento-corazon", fallback: gemColor(3))
@@ -1101,23 +1114,23 @@ extension GameScene {
             primary = nil
         }
         if let p = primary {
-            p.position = CGPoint(x: 0, y: -40)
+            p.position = CGPoint(x: 0, y: -146)
             node.addChild(p)
         }
-        let mapBtn = makeButton(name: "btnMap", text: "Mapa", width: 170, height: 44, fontSize: 15)
-        mapBtn.position = CGPoint(x: -95, y: -110)
+        let mapBtn = makeButton(name: "btnMap", text: "Mapa", width: 152, height: 44, fontSize: 15)
+        mapBtn.position = CGPoint(x: -80, y: -212)
         node.addChild(mapBtn)
-        let again = makeButton(name: "btnRetry", text: "Rejugar el nodo", width: 170, height: 44, fontSize: 15)
-        again.position = CGPoint(x: 95, y: -110)
+        let again = makeButton(name: "btnRetry", text: "Rejugar el nodo", width: 152, height: 44, fontSize: 15)
+        again.position = CGPoint(x: 80, y: -212)
         node.addChild(again)
     }
 
     func showCombatDefeat(_ spec: LevelSpec) {
         let isBoss = AdventureLoop.isBossNode(currentNode())
         let caos = combatDifficulty == .chaos
-        let node = makeFullScreenMenu()
-        let top = playerH / 2 - topShift
-        let bot = playerH / 2 - botShift
+        // Panel contenido de 470 pt (55,7% del alto en 844); el
+        // tablero se ve alrededor, oscurecido un poco.
+        let node = makeContainedMenu(panelHeight: 470, dim: 0.45)
         let title = makeLabel(isBoss ? "EL CRISTAL AGUANTÓ" : "LA SOMBRA AGUANTÓ",
                               size: 26, color: caos ? HUDPalette.cristal : gold)
         let portrait = safeSprite(spec.number > 100 ? "sombra-spawn" : spec.enemyImage,
@@ -1130,28 +1143,28 @@ extension GameScene {
         let retry = makeButton(name: "btnRetry", text: "OTRA VEZ, YA", width: 260,
                                height: 52, fontSize: 20)
         let map = makeButton(name: "btnMap", text: "Mapa", width: 180, height: 44, fontSize: 17)
-        title.position = CGPoint(x: 0, y: top - 52)
+        title.position = CGPoint(x: 0, y: 196)
         node.addChild(title)
-        portrait.position = CGPoint(x: 0, y: top - 150)
+        portrait.position = CGPoint(x: 0, y: 118)
         node.addChild(portrait)
         if caos {
             let marca = safeSprite("caos-marca", fallback: HUDPalette.cristal)
             marca.size = CGSize(width: 52, height: 52)
-            marca.position = CGPoint(x: 48, y: top - 102)
+            marca.position = CGPoint(x: 48, y: 164)
             node.addChild(marca)
         }
-        line.position = CGPoint(x: 0, y: top - 240)
+        line.position = CGPoint(x: 0, y: 34)
         node.addChild(line)
-        retry.position = CGPoint(x: 0, y: top - 320)
+        retry.position = CGPoint(x: 0, y: -46)
         node.addChild(retry)
-        map.position = CGPoint(x: 0, y: top - 380)
+        map.position = CGPoint(x: 0, y: -108)
         node.addChild(map)
-        let kuku = kukuSprite(size: 64)
-        kuku.position = CGPoint(x: -playerW / 2 + 60, y: -bot + 80)
+        let kuku = kukuSprite(size: 54)
+        kuku.position = CGPoint(x: -112, y: -186)
         node.addChild(kuku)
         let animo = makeLabel("Caona no se rinde.", size: 15,
                               color: ink.withAlphaComponent(0.85), heavy: false)
-        animo.position = CGPoint(x: 0, y: -bot + 80)
+        animo.position = CGPoint(x: 24, y: -186)
         node.addChild(animo)
     }
 

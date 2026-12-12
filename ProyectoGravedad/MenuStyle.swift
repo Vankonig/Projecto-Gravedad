@@ -17,13 +17,16 @@ import UIKit
 // se veía armado con piezas de juegos distintos. Aquí vive la rejilla
 // y la escena solo la aplica (ver INTEGRACION-070.md, §0).
 //
-// 0.7.0, PANTALLA COMPLETA: los menús ya no son paneles pequeños
-// flotando sobre el tablero. Cada pantalla ocupa la pantalla entera:
-// fondo de la isla de noche (`fondo-menu-noche`) + panel de piedra
-// grande con filo de oro grueso que cubre casi toda la pantalla
-// (`fullPanelMargin`, `goldBorderWidth`). Los paneles pequeños de
-// 326-336 pt solo viven DENTRO de una pantalla completa (p. ej. el
-// teclado de Desarrollador) y nunca como la pantalla entera.
+// 0.7.1, PANEL CONTENIDO (hotfix): el panel a pantalla completa de la
+// 0.7.0 fue un error de interpretación — William lo vio en su iPhone
+// tapando hasta la página de inicio ("te dije que cambiaras el menú no
+// que lo agrandaras"). El estilo nuevo se queda (isla de noche, piedra
+// tallada + oro, una sola fuente, botones grandes); lo que cambia es
+// el TAMAÑO: cada menú es un panel de piedra CONTENIDO y centrado,
+// máximo `panelWidthFraction` (85%) del ancho y `panelHeightFraction`
+// (70%) del alto del jugador, con la escena/arte visible alrededor por
+// los cuatro lados. La página de inicio/intro no lleva panel ninguno:
+// la isla, el título y PRESS START se ven completos.
 //
 // NADA SOLAPADO EN LAS 4 GRAVEDADES: los menús viven en el overlay del
 // HUD, que rota con la gravedad como todo el HUD (`moveHUD` /
@@ -41,7 +44,7 @@ enum MenuStyle {
     /// Jerarquía (tamaño en pt, peso): título > sección > botón >
     /// cuerpo > nota. Un título nunca baja de 25 ni un botón de 18.
     static let titleSize: CGFloat = 27
-    /// Título de pantalla completa (AVENTURA, BESTIARIO, ¡Completado!):
+    /// Título grande de pantalla (AVENTURA, BESTIARIO, ¡Completado!):
     /// enorme, pero en la misma familia y el mismo oro que el resto.
     static let displayTitleSize: CGFloat = 34
     static let sectionSize: CGFloat = 20
@@ -58,15 +61,18 @@ enum MenuStyle {
     static let buttonSpacing: CGFloat = 56
 
     /// Paneles: piedra oscura con filo de oro, radios de HUDPalette.
-    /// Ancho máximo 336 pt (cabe en portrait y de lado sin recortar)
-    /// para paneles *dentro* de una pantalla completa. La pantalla
-    /// completa en sí usa `fullPanelMargin`: el panel grande cubre
-    /// casi toda la pantalla, con el fondo de noche asomando en el borde.
+    /// 0.7.1, CONTENIDOS: el panel de cada menú mide como máximo el
+    /// 85% del ancho y el 70% del alto DEL JUGADOR (390x844 siempre,
+    /// también de lado: el overlay gira con la gravedad), centrado,
+    /// con la escena visible alrededor. En 390x844 eso es 331,5 x
+    /// 590,8 pt como techo; cada pantalla pide su alto (ver
+    /// `makeContainedMenu`) y nunca pasa de ahí. El ancho además se
+    /// topa en 336 pt para que en teléfonos grandes no se estire.
+    static let panelWidthFraction: CGFloat = 0.85
+    static let panelHeightFraction: CGFloat = 0.70
     static let panelMaxWidth: CGFloat = 336
     static let panelCornerRadius: CGFloat = HUDPalette.radioTarjeta
-    /// Margen del panel grande a pantalla completa (8 pt por lado) y
-    /// grosor de su filo de oro (grueso, que se vea tallado).
-    static let fullPanelMargin: CGFloat = 8
+    /// Grosor del filo de oro del panel (grueso, que se vea tallado).
     static let goldBorderWidth: CGFloat = 3.5
 
     /// Colores: los de HUDPalette, sin inventar otros. Título en oro
