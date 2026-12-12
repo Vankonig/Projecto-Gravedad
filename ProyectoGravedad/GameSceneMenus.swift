@@ -632,7 +632,7 @@ extension GameScene {
     func showDifficulty(level: Int) {
         pendingLevel = level
         let isBoss = AdventureLoop.isBossNode(level)
-        let seg = AdventureLoop.segmentOf(level)
+        let seg = AdventureLoop.segmentOf(node: level)
         let titleText = isBoss
             ? (LevelSpec.spec(AdventureLoop.bossLevel(forNode: level))?.enemy ?? "Jefe")
             : "Sombras del Quebrantador"
@@ -743,7 +743,7 @@ extension GameScene {
         let top = playerH / 2 - topShift
         let bot = playerH / 2 - botShift
         if expandedSegment == nil {
-            expandedSegment = AdventureLoop.segmentOf(progress.firstIncompleteNode())
+            expandedSegment = AdventureLoop.segmentOf(node: progress.firstIncompleteNode())
         }
 
         let home = makeButton(name: "btnHome", text: "‹ Título", width: 96, height: 36, fontSize: 15)
@@ -1243,7 +1243,7 @@ extension GameScene {
             // la progresión; se dice y ya.
             if progress.canPlayNode(reto.node) {
                 SoundEngine.shared.play("click")
-                startCombat(level: reto.node, daily: reto)
+                startCombat(level: reto.node, difficulty: .normal, daily: reto)
             } else {
                 SoundEngine.shared.play("denied")
                 haptic(.rigid)
@@ -1343,7 +1343,7 @@ extension GameScene {
         case "btnPlay":
             SoundEngine.shared.play("click")
             // El mapa abre en el tramo del primer nodo sin liberar.
-            expandedSegment = AdventureLoop.segmentOf(progress.firstIncompleteNode())
+            expandedSegment = AdventureLoop.segmentOf(node: progress.firstIncompleteNode())
             showMap()
         case "btnMina", "btnAgain":
             SoundEngine.shared.play("click")
