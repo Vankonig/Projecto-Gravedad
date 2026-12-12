@@ -304,6 +304,9 @@ class AdventureLoop:
 
     @staticmethod
     def first_node(in_segment: int) -> int:
+        # 0.7.1: clamp a 0. El Swift de la 0.7.0 tenía max(1, ...) y el
+        # tramo 0 empezaba en el nodo 12 (bloqueo total en el iPhone);
+        # este espejo siempre tuvo max(0, ...). Ver DESBLOQUEO-071.md.
         return max(0, min(4, in_segment)) * 11 + 1
 
     @staticmethod
@@ -854,6 +857,18 @@ class GameProgress:
         self.nodes_hard_liberated = {n for n in self.nodes_hard_liberated if 1 <= n <= self.NODE_COUNT}
         self.nodes_chaos_liberated = {n for n in self.nodes_chaos_liberated if 1 <= n <= self.NODE_COUNT}
         self.shadows_liberated = max(0, min(50, self.shadows_liberated))
+        # 0.7.1, REPARACIÓN EN AMBOS SENTIDOS (idempotente, no borra
+        # nada): nodo jefe liberado sin su espejo de jefe -> el espejo
+        # se rellena antes de conceder tramos (el contador de
+        # fragmentos lee `liberated`).
+        for level in range(1, self.LEVEL_COUNT + 1):
+            boss = AdventureLoop.boss_node(level)
+            if boss in self.nodes_liberated:
+                self.liberated.add(level)
+            if boss in self.nodes_hard_liberated:
+                self.hard_liberated.add(level)
+            if boss in self.nodes_chaos_liberated:
+                self.chaos_liberated.add(level)
         # MIGRACIÓN 0.6.0 (idempotente): jefe liberado -> todo su tramo.
         for level in list(self.liberated):
             boss = AdventureLoop.boss_node(level)
@@ -997,6 +1012,18 @@ class GameProgress:
             if n not in self.nodes_liberated:
                 return n
         return self.NODE_COUNT
+
+    def playable_nodes(self, difficulty: str = "normal"):
+        """0.7.1: nodos jugables (desbloqueados o rejuego). En Normal
+        nunca es vacío: el nodo 1 siempre está."""
+        return [n for n in range(1, self.NODE_COUNT + 1)
+                if self.can_play_node(n, difficulty)]
+
+    def next_playable_node(self) -> int:
+        """0.7.1, GARANTÍA ANTI-BLOQUEO: el primer incompleto siempre
+        se puede jugar en Normal (el 1 por regla; n > 1 porque el
+        n-1 consta liberado; todo liberado -> rejuego del 55)."""
+        return self.first_incomplete_node()
 
     # -- Tramos agrupados 0.7.0 (5 nodos grandes) --
     def is_segment_open(self, segment: int, difficulty: str = "normal") -> bool:
