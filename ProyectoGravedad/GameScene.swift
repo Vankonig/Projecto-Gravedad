@@ -223,7 +223,12 @@ final class GameScene: SKScene {
     /// reubicada de lado sin tapar el tablero. Tres niveles como el
     /// enemigo: wrap = layout, react = sacudida/saltito, sprite =
     /// expresión (normal/dolor/celebra). Vuelve a normal sola.
+    /// 0.8.3 (§6): un cuarto nivel quieto, `caonaMarcoNode`, la
+    /// tableta arqueada de piedra tallada DETRÁS del portrait: vive en
+    /// el wrap (no en el react), así las reacciones mueven solo a
+    /// Caona y el marco se queda. Lo dibuja `setCaonaPortraitSize`.
     let caonaWrap = SKNode()
+    let caonaMarcoNode = SKNode()
     let caonaReactNode = SKNode()
     var caonaSprite = SKSpriteNode()
     var caonaDolorUntil: TimeInterval = 0
@@ -724,8 +729,13 @@ final class GameScene: SKScene {
 
         // Caona del HUD (0.8.0): nace oculta; la enseñan beginCombat /
         // startGame y la esconden los menús (makeContainedMenu).
+        // 0.8.3: el marco de piedra va primero y un pelo detrás
+        // (z -1 dentro del wrap): el portrait reacciona encima y la
+        // tableta ni se entera. `placeHUD` de abajo le da su tamaño.
         caonaWrap.zPosition = 2
         caonaWrap.isHidden = true
+        caonaMarcoNode.zPosition = -1
+        caonaWrap.addChild(caonaMarcoNode)
         caonaWrap.addChild(caonaReactNode)
         caonaReactNode.addChild(caonaSprite)
         setSpriteImage(caonaSprite, "caona-normal", fallback: gemColor(3))
@@ -796,6 +806,111 @@ final class GameScene: SKScene {
         if visible { setCaonaMood(.normal) }
     }
 
+    /// 0.8.3 (§6, pedido de William): el portrait de Caona y su marco
+    /// de piedra se miden en un solo sitio. Sustituye a los 4 ajustes
+    /// directos de `caonaSprite.size` (44 combate vertical, 56
+    /// combate lateral, 52/56 Mina): el arte no se toca (misma cara,
+    /// mismo vestuario, 3 reacciones sobre `caonaReactNode`) y detrás,
+    /// en `caonaMarcoNode`, se redibuja la tableta arqueada de piedra
+    /// tallada a las proporciones de `CaonaFrame083` (1,22x1,24 del
+    /// portrait: crece ~5-6 pt por lado, sin tapar tablero ni
+    /// salirse de su hueco). Diseño geométrico original: arco de
+    /// piedra marrón con filo de oro grueso, hueco y anillo interior
+    /// tallados alrededor del arte circular, disco dorado pequeño en
+    /// lo alto del arco, dos rombitos de oro a los lados cosiendo el
+    /// anillo y plinto de piedra abajo, como base. Sin símbolos
+    /// sagrados copiados, sin soles con cara, sin texto. Se redibuja
+    /// en cada layout (gravedad/modo), nunca por frame: son 8 formas.
+    func setCaonaPortraitSize(_ lado: CGFloat) {
+        caonaSprite.size = CGSize(width: lado, height: lado)
+        caonaMarcoNode.removeAllChildren()
+        let marco = CaonaFrame083.frameSize(portraitSize: Double(lado))
+        let hw = CGFloat(marco.width) / 2
+        let hh = CGFloat(marco.height) / 2
+        // Tableta arqueada: lados rectos y semicírculo arriba; el
+        // arranque del arco cae casi en el centro (hh - hw = 0,01x).
+        func arcoPath(semiancho: CGFloat, semialto: CGFloat) -> CGPath {
+            let p = CGMutablePath()
+            let arranque = semialto - semiancho
+            p.move(to: CGPoint(x: -semiancho, y: -semialto))
+            p.addLine(to: CGPoint(x: -semiancho, y: arranque))
+            p.addArc(center: CGPoint(x: 0, y: arranque),
+                     radius: semiancho,
+                     startAngle: .pi, endAngle: 0, clockwise: true)
+            p.addLine(to: CGPoint(x: semiancho, y: -semialto))
+            p.closeSubpath()
+            return p
+        }
+        let sombra = SKShapeNode(path: arcoPath(semiancho: hw, semialto: hh))
+        sombra.fillColor = piedraSombra
+        sombra.strokeColor = .clear
+        sombra.position = CGPoint(x: 0, y: -2.5)
+        caonaMarcoNode.addChild(sombra)
+        let tableta = SKShapeNode(path: arcoPath(semiancho: hw, semialto: hh))
+        tableta.fillColor = piedra
+        tableta.strokeColor = gold.withAlphaComponent(0.95)
+        tableta.lineWidth = CGFloat(CaonaFrame083.goldBorderRatio) * lado
+        caonaMarcoNode.addChild(tableta)
+        // Hueco tallado tras el arte circular y su anillo de filo
+        // tenue: el portrait (radio 0,50x) respira dentro del anillo
+        // (0,54x) sin tocarlo.
+        let radioAnillo = CGFloat(CaonaFrame083.innerRingRadiusRatio) * lado
+        let hueco = SKShapeNode(circleOfRadius: radioAnillo)
+        hueco.fillColor = HUDPalette.piedraHondo.withAlphaComponent(0.55)
+        hueco.strokeColor = .clear
+        caonaMarcoNode.addChild(hueco)
+        let anillo = SKShapeNode(circleOfRadius: radioAnillo)
+        anillo.fillColor = .clear
+        anillo.strokeColor = gold.withAlphaComponent(0.45)
+        anillo.lineWidth = CGFloat(CaonaFrame083.innerRingWidthRatio) * lado
+        caonaMarcoNode.addChild(anillo)
+        // Plinto: losa oscura con filo de oro bajo el portrait; su
+        // techo (-0,50x) toca el borde inferior del arte y su fondo
+        // (-0,62x) coincide con el fondo de la tableta. Va tras el
+        // anillo: el anillo se mete detrás del plinto, no lo cruza.
+        let plintoAlto = CGFloat(CaonaFrame083.plinthHeightRatio) * lado
+        let plinto = SKShapeNode(
+            rectOf: CGSize(
+                width: CGFloat(CaonaFrame083.plinthWidthRatio) * lado,
+                height: plintoAlto),
+            cornerRadius: plintoAlto * 0.35)
+        plinto.fillColor = HUDPalette.piedra
+        plinto.strokeColor = gold.withAlphaComponent(0.9)
+        plinto.lineWidth = max(1.2, lado * 0.03)
+        plinto.position = CGPoint(
+            x: 0, y: CGFloat(CaonaFrame083.plinthCenterYRatio) * lado)
+        caonaMarcoNode.addChild(plinto)
+        // Disco dorado en lo alto del arco, con el borde sombreado:
+        // remache de oro sobre la banda de piedra, sin cara ni rayos.
+        let disco = SKShapeNode(
+            circleOfRadius: CGFloat(CaonaFrame083.discRadiusRatio) * lado)
+        disco.fillColor = gold
+        disco.strokeColor = HUDPalette.oroSombra
+        disco.lineWidth = max(0.8, lado * 0.018)
+        disco.position = CGPoint(
+            x: 0, y: CGFloat(CaonaFrame083.discCenterYRatio) * lado)
+        caonaMarcoNode.addChild(disco)
+        // Rombitos de oro a los lados, sobre el anillo: la punta de
+        // dentro se mete tras el arte circular y la de fuera queda
+        // dentro del filo de la tableta (0,605x < 0,61x).
+        let romboLado = lado
+            * CGFloat(CaonaFrame083.diamondDiagonalRatio)
+            / CGFloat(2).squareRoot()
+        for signo in [-1, 1] {
+            let rombo = SKShapeNode(
+                rectOf: CGSize(width: romboLado, height: romboLado))
+            rombo.fillColor = gold
+            rombo.strokeColor = HUDPalette.oroSombra.withAlphaComponent(0.9)
+            rombo.lineWidth = max(0.7, lado * 0.015)
+            rombo.zRotation = .pi / 4
+            rombo.position = CGPoint(
+                x: CGFloat(signo)
+                    * CGFloat(CaonaFrame083.diamondCenterXRatio) * lado,
+                y: 0)
+            caonaMarcoNode.addChild(rombo)
+        }
+    }
+
     /// El HUD vive en "coordenadas del jugador" dentro de hudNode: arriba
     /// es en contra de la gravedad, abajo es hacia la gravedad. Al girar,
     /// hudNode rota y estos puestos se recalculan, porque con el tablero
@@ -838,8 +953,10 @@ final class GameScene: SKScene {
             moveHUD(btnLine, to: CGPoint(x: -52, y: zonaAbajo), animated: animated)
             moveHUD(btnPause, to: CGPoint(x: 34, y: zonaAbajo), animated: animated)
             moveHUD(btnCW, to: CGPoint(x: borde, y: zonaAbajo), animated: animated)
-            // Caona entre pausa y ↻, sin tapar tablero ni botones.
-            caonaSprite.size = CGSize(width: 52, height: 52)
+            // Caona entre pausa y ↻, sin tapar tablero ni botones
+            // (0.8.3: con su marco de piedra, que crece ~6 pt por lado
+            // y sigue sin tocar pausa ni ↻).
+            setCaonaPortraitSize(52)
             moveHUD(caonaWrap, to: CGPoint(x: 96, y: zonaAbajo), animated: animated)
         } else {
             let izq = -playerW / 2 + margenSeguro(ins.left)
@@ -860,7 +977,7 @@ final class GameScene: SKScene {
             moveHUD(btnCCW, to: CGPoint(x: xDer - 25, y: -32), animated: animated)
             moveHUD(btnCW, to: CGPoint(x: xDer + 25, y: -32), animated: animated)
             // De lado, Caona baja a la franja del marcador, bajo la línea.
-            caonaSprite.size = CGSize(width: 56, height: 56)
+            setCaonaPortraitSize(56)
             moveHUD(caonaWrap, to: CGPoint(x: xIzq, y: -84), animated: animated)
         }
     }
@@ -1127,28 +1244,71 @@ final class GameScene: SKScene {
         return node
     }
 
+    /// Botón redondo del juego (↺ ↻ ❚❚). 0.8.3 (§6, pedido de
+    /// William): medallón de piedra tallada con la estética de los
+    /// menús, medidas de `GameButtonStyle083` — sombra, disco de
+    /// piedra marrón, filo de oro GRUESO (3 pt; el circulito plano
+    /// viejo llevaba 2,2), hueco interior hundido con su anillo
+    /// tallado, rombitos de oro arriba y abajo sobre el borde (como
+    /// las flechas del Bestiario) y glifo dorado grande (21 pt) y
+    /// legible dentro del anillo. Mismo tamaño dibujado de siempre
+    /// (radio 21) y mismo hit 48x48 registrado: las posiciones del
+    /// HUD no se mueven en ninguna gravedad. Lo visual vive en
+    /// `btnInner` para hundirse al tocar, con su sonidito de piedra
+    /// de siempre (lo pone quien actúa). `btnLine` (+LÍNEA) ya es
+    /// losa de piedra dibujada por `makeButton` y no pasa por aquí.
     func makeCircleButton(name: String, text: String) -> SKNode {
         let node = SKNode()
         node.name = name
-        registerHit(node, width: 48, height: 48)
+        registerHit(node, width: CGFloat(GameButtonStyle083.hitWidth),
+                    height: CGFloat(GameButtonStyle083.hitHeight))
         let inner = SKNode()
         inner.name = "btnInner"
-        let sombra = SKShapeNode(circleOfRadius: 21)
+        let radio = CGFloat(GameButtonStyle083.drawnRadius)
+        let sombra = SKShapeNode(circleOfRadius: radio)
         sombra.fillColor = piedraSombra
         sombra.strokeColor = .clear
-        sombra.position = CGPoint(x: 0, y: -3)
+        sombra.position = CGPoint(
+            x: 0, y: CGFloat(GameButtonStyle083.shadowOffsetY))
         inner.addChild(sombra)
-        let bg = SKShapeNode(circleOfRadius: 21)
+        let bg = SKShapeNode(circleOfRadius: radio)
         bg.fillColor = piedra
         bg.strokeColor = gold.withAlphaComponent(0.95)
-        bg.lineWidth = 2.2
+        bg.lineWidth = CGFloat(GameButtonStyle083.goldBorderWidth)
         inner.addChild(bg)
-        let filo = SKShapeNode(circleOfRadius: 17.5)
-        filo.fillColor = .clear
-        filo.strokeColor = gold.withAlphaComponent(0.38)
-        filo.lineWidth = 1
-        inner.addChild(filo)
-        inner.addChild(makeLabel(text, size: 19))
+        // Hueco hundido dentro del anillo: un punto más hondo que el
+        // disco, para que el glifo parezca grabado en la piedra y no
+        // pegado encima.
+        let radioAnillo = CGFloat(GameButtonStyle083.innerRingRadius)
+        let hueco = SKShapeNode(circleOfRadius: radioAnillo)
+        hueco.fillColor = HUDPalette.piedraHondo.withAlphaComponent(0.55)
+        hueco.strokeColor = .clear
+        inner.addChild(hueco)
+        let anillo = SKShapeNode(circleOfRadius: radioAnillo)
+        anillo.fillColor = .clear
+        anillo.strokeColor = gold.withAlphaComponent(0.45)
+        anillo.lineWidth = CGFloat(GameButtonStyle083.innerRingWidth)
+        inner.addChild(anillo)
+        // Rombitos de oro arriba/abajo, remachando el filo grueso:
+        // la punta asoma sobre el borde (22,7) sin salirse del hit
+        // (24) y la de dentro no toca el glifo.
+        let romboLado = CGFloat(GameButtonStyle083.diamondSize)
+        for signo in [-1, 1] {
+            let rombo = SKShapeNode(
+                rectOf: CGSize(width: romboLado, height: romboLado))
+            rombo.fillColor = gold
+            rombo.strokeColor = HUDPalette.oroSombra.withAlphaComponent(0.9)
+            rombo.lineWidth = 0.8
+            rombo.zRotation = .pi / 4
+            rombo.position = CGPoint(
+                x: 0,
+                y: CGFloat(signo)
+                    * CGFloat(GameButtonStyle083.diamondOffsetY))
+            inner.addChild(rombo)
+        }
+        inner.addChild(makeLabel(
+            text, size: CGFloat(GameButtonStyle083.glyphSize),
+            color: MenuStyle.titleColor))
         node.addChild(inner)
         return node
     }

@@ -99,27 +99,27 @@ table = {}
 for m in re.finditer(r'\.(\w+): \("((?:[^"\\]|\\.)*)", "((?:[^"\\]|\\.)*)"\)',
                      loc):
     table[m.group(1)] = (m.group(2), m.group(3))
-check("180 claves (184-4), enum = tabla",
-      len(enum_keys) == len(table) == 180
+check("176 claves (0.8.3 supersede), enum = tabla",
+      len(enum_keys) == len(table) == 176
       and sorted(enum_keys) == sorted(table))
 check("fuera deleteProgress*/developerWipeNote de la tabla",
       not any(k in table for k in ["deleteProgress",
                                    "deleteProgressConfirm",
                                    "deleteProgressNote",
                                    "developerWipeNote"]))
-check("volver sin «‹»: Menú/Menu, Mapa/Map, Título/Title",
-      table.get("backToMenu") == ("Menú", "Menu")
-      and table.get("backToMap") == ("Mapa", "Map")
-      and table.get("backToTitle") == ("Título", "Title")
+check("volver sin «‹» y único en 0.8.3: Atrás/Back (.back)",
+      table.get("back") == ("Atrás", "Back")
+      and not any(k in table for k in ["backToMenu", "backToMap",
+                                       "backToTitle", "titleButton"])
       and not any("‹" in es + en for es, en in table.values()))
 check("borrado corto ES/EN que cabe en 248",
       table.get("developerWipe") == ("Borrar todo", "Delete everything")
       and table.get("developerWipeConfirm")
       == ("¿Seguro? Toca otra vez", "Sure? Tap again"))
 yml = (ROOT / "project.yml").read_text()
-check("project.yml 0.8.2 build 14, bundle intacto",
-      'MARKETING_VERSION: "0.8.2"' in yml
-      and 'CURRENT_PROJECT_VERSION: "14"' in yml
+check("project.yml 0.8.3 build 15, bundle intacto",
+      'MARKETING_VERSION: "0.8.3"' in yml
+      and 'CURRENT_PROJECT_VERSION: "15"' in yml
       and "com.vankonig.proyectogravedad" in yml)
 check("asset splash-sol instalado (xcassets)",
       (SWIFT / "Assets.xcassets" / "splash-sol.imageset").is_dir())
@@ -157,7 +157,7 @@ for pantalla, firma, layout in [
         ("idioma", "func showLanguage()", "LanguageLayout082"),
         ("dificultad", "func showDifficulty(level: Int)",
          "DifficultyLayout082"),
-        ("mapa", "func showMap()", "MapLayout082"),
+        ("mapa", "func showMap()", "MapLayout083"),  # 0.8.3 supersede
         ("victoria", "func showCombatVictory(", "VictoryLayout082"),
         ("derrota", "func showCombatDefeat(", "DefeatLayout082"),
         ("intro de nivel", "func showLevelIntro(", "LevelIntroLayout082"),
@@ -173,9 +173,9 @@ usadas = set(re.findall(r"tx\(\.(\w+)", escena)) | \
 check(f"claves L10n usadas en escena existen ({len(usadas)} usadas)",
       usadas <= set(enum_keys),
       f"faltan (borradas en 0.8.2): {sorted(usadas - set(enum_keys))}")
-check("fallback de versión en intro actualizado a 0.8.2",
-      '?? "0.8.2"' in menus and '?? "0.8.1"' not in menus,
-      "showTitle sigue con fallback 0.8.1")
+check("fallback de versión en intro actualizado a 0.8.3",
+      '?? "0.8.3"' in menus and '?? "0.8.2"' not in menus,
+      "showTitle sigue con fallback 0.8.2")
 botones_malos = [(m.group(0), float(m.group(1)))
                  for m in re.finditer(r"fontSize: ([0-9.]+)", menus)
                  if float(m.group(1)) < 16]

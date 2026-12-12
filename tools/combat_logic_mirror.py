@@ -1105,9 +1105,8 @@ class GameProgress:
         return sum(1 for n in AdventureLoop.spawn_nodes_in_segment(segment)
                    if n in owned)
 
-    def segment_shadows_text(self, segment: int) -> str:
-        return (f"Sombras liberadas: "
-                f"{self.segment_spawn_count(segment, 'normal')}/10")
+    # 0.8.3: sin segment_shadows_text (fuera contadores por animal;
+    # el conteo segment_spawn_count sigue, solo no se pinta).
 
     def can_challenge_boss(self, level: int, difficulty: str = "normal") -> bool:
         boss = AdventureLoop.boss_node(level)
@@ -1351,6 +1350,8 @@ class SplashSol:
     """0.8.2: splash del sol dorado con una pasada de brillo que lo
     cruza de izquierda a derecha. Fuera Kukú del splash (sigue en el
     juego) y sin co-quí en el splash. Saltable tocando, total 2.70 s.
+    0.8.3 (añadido de William): brillo SOLO sobre el disco del sol,
+    sin banda sobre el texto VANKONIG STUDIOS (SHINE_ON_NAME=False).
     Espeja CombatLogic.SplashSol."""
     TOTAL_SECONDS = 2.70
     SKIPPABLE_BY_TAP = True
@@ -1364,6 +1365,7 @@ class SplashSol:
     SHINE_WIDTH_FRACTION = 0.22
     SHINE_ANGLE_DEGREES = -18.0
     SHINE_PEAK_ALPHA = 0.55
+    SHINE_ON_NAME = False  # 0.8.3: sin brillo sobre VANKONIG STUDIOS
     BACKGROUND_ASSET = "splash-sol"
     SUN_CENTER_X_FRACTION = 0.503
     SUN_CENTER_Y_FROM_TOP_FRACTION = 0.430
@@ -1404,3 +1406,12 @@ class ButtonStoneSound:
     """0.8.0: sonido de botón de piedra (button-stone.wav)."""
     RESOURCE_NAME = "button-stone"
     VOLUME = 0.55
+
+
+
+class LockedStoneSound:
+    """0.8.3: golpe sordo de piedra para nodo/boss/tramo bloqueado
+    (locked-stone.wav), distinto de button-stone y denied. Respeta
+    SoundEngine.enabled como todo sonido."""
+    RESOURCE_NAME = "locked-stone"
+    VOLUME = 0.6

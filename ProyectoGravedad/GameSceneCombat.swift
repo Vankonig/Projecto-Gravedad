@@ -371,8 +371,10 @@ extension GameScene {
         let x0 = -cardW / 2 + 12
         // 0.8.0: Caona (44 pt) a la izquierda de la fila de vida; los
         // 10 corazones se quedan en fila, un pelo más pequeños (16),
-        // sin tapar tablero ni robar la fila de manos.
-        caonaSprite.size = CGSize(width: 44, height: 44)
+        // sin tapar tablero ni robar la fila de manos. 0.8.3: con su
+        // marco de piedra (crece ~5 pt por lado: asoma 3 pt sobre la
+        // tarjeta, sin llegar al tablero, y no toca los corazones).
+        setCaonaPortraitSize(44)
         moveHUD(caonaWrap, to: CGPoint(x: x0 + 22, y: fila1), animated: animated)
         let vidaX0 = x0 + 50
         let vidaW = cardW - 24 - 50 - 78 - 42 - 16
@@ -451,7 +453,7 @@ extension GameScene {
         shieldPill.resize(width: propiaW - 18, height: 22)
         shieldPill.label.fontSize = 12.5
         moveHUD(shieldPill, to: CGPoint(x: propiaX, y: cardH / 2 - 126), animated: animated)
-        caonaSprite.size = CGSize(width: 56, height: 56)
+        setCaonaPortraitSize(56)
         moveHUD(caonaWrap, to: CGPoint(x: propiaX, y: cardH / 2 - 170), animated: animated)
         heartChip?.layout(width: propiaW - 16, height: 48, stacked: true)
         if let chip = heartChip {

@@ -1,6 +1,6 @@
 import Foundation
 
-// Borikén: El Corazón Roto — 0.8.2 (build 14): textos ES/EN.
+// Borikén: El Corazón Roto — 0.8.3 (build 15): textos ES/EN.
 //
 // LÓGICA PURA: este archivo no importa SpriteKit ni UIKit. La escena
 // pide cada texto visible con `L10n.t(.clave, idioma)` (o con
@@ -57,6 +57,20 @@ import Foundation
 // «¿Seguro? Toca otra vez»/«Sure? Tap again»: a 16 pt Georgia-Bold
 // caben en la losa de 248 (útil 178 con rombos; estimación en
 // `MenuTextWidth082`, tools/test_082.py).
+//
+// 0.8.3 (feedback de William, foto del mapa Adventure): el volver
+// de TODOS los menús secundarios dice Back/Atrás con una clave
+// única `.back` (mapa, Ajustes, Bestiario, dificultad, intro de
+// nivel, derrota, fin de la Mina y la tecla del teclado
+// Desarrollador), y fuera los contadores blancos por animal del
+// mapa. Salen 5 claves y entra 1 (180 -> 176): `backToMenu`,
+// `backToMap`, `backToTitle` y `titleButton` (cuatro nombres para
+// el mismo volver) y `shadowsFreedSegment` (el «0/10» por animal;
+// queda solo el contador amarillo global «0/50»). `mapButton`
+// («Mapa/Map») se queda SOLO para la pareja de victoria
+// Mapa/Rejugar, que es acción, no volver. Las acciones no se
+// renombran: Rejugar/Replay, Siguiente nodo, OTRA VEZ, Seguir
+// jugando y salir al mapa/título de pausa quedan como están.
 
 /// Idioma del juego. El valor guardado es el rawValue («es»/«en»).
 enum GameLanguage: String, CaseIterable, Equatable {
@@ -89,7 +103,9 @@ enum L10nKey: String, CaseIterable {
     case settingsTitle, soundSetting, vibrationSetting, sensitivitySetting
     case yes, no, sensitivityHigh, sensitivityNormal
     case developer, developerLocked, developerWipe, developerWipeConfirm
-    case developerCodeNote, backToMenu
+    case developerCodeNote
+    // Volver de todos los menús secundarios (0.8.3: clave única)
+    case back
     // Bestiario
     case bestiaryTitle, bestiaryLockedInfo, sunLine, bestiaryPage
     case bestiaryInfo1, bestiaryInfo2, bestiaryInfo3, bestiaryInfo4, bestiaryInfo5
@@ -99,8 +115,7 @@ enum L10nKey: String, CaseIterable {
     case difficultyNormal, difficultyHard, difficultyChaos
     case shadowsOfQuebrantador, nodeSegment, bossSuffix
     case chaosUnlockNote, hardUnlockNote, chaosBossNote, chaosShadowNote
-    case backToMap, backToTitle, adventureTitle
-    case shadowsFreedSegment, shadowsFreedGlobal
+    case adventureTitle, shadowsFreedGlobal
     case bossFreed, challengeBoss, bossNeedsShadows
     case lockedSegmentMessage, completeShadowsFirst, freePreviousNode
     case dailyLockedMessage, completeNormalFirst, completeHardFirst
@@ -116,7 +131,7 @@ enum L10nKey: String, CaseIterable {
     case turnSetting, sensorCentered, centerSensor
     // Fin de la Mina Libre
     case minaFell, points, maxChain, noChains, newRecord, recordLine
-    case playAgain, titleButton
+    case playAgain
     // Victoria y derrota
     case victoryTitle, viewInBestiary, nextNode, replayNode
     case allFragments, fragmentAlready, nodeFreedLine
@@ -198,7 +213,7 @@ enum L10n {
         .developerWipe: ("Borrar todo", "Delete everything"),
         .developerWipeConfirm: ("¿Seguro? Toca otra vez", "Sure? Tap again"),
         .developerCodeNote: ("Teclea el código para abrir la sección Desarrollador.", "Type the code to open the Developer section."),
-        .backToMenu: ("Menú", "Menu"),
+        .back: ("Atrás", "Back"),
         .bestiaryTitle: ("BESTIARIO", "BESTIARY"),
         .bestiaryLockedInfo: ("Libera al animal para verlo.", "Free the animal to see it."),
         .sunLine: ("El sol viejo de la isla limpia la oscuridad.", "The island's old sun cleans the darkness."),
@@ -228,10 +243,7 @@ enum L10n {
         .hardUnlockNote: ("Hard se desbloquea al completar este nodo en Normal.", "Hard unlocks when you complete this node on Normal."),
         .chaosBossNote: ("Caos: más vida, líneas rapidísimas, trucos cada 10–12 s.", "Chaos: more health, super-fast lines, tricks every 10–12 s."),
         .chaosShadowNote: ("Caos: más vida, líneas rapidísimas, en grupos de 3 o 4 sombras.", "Chaos: more health, super-fast lines, in groups of 3 or 4 shadows."),
-        .backToMap: ("Mapa", "Map"),
-        .backToTitle: ("Título", "Title"),
         .adventureTitle: ("AVENTURA", "ADVENTURE"),
-        .shadowsFreedSegment: ("Sombras liberadas: {0}/10", "Shadows freed: {0}/10"),
         .shadowsFreedGlobal: ("Sombras liberadas: {0}/50", "Shadows freed: {0}/50"),
         .bossFreed: ("Jefe liberado", "Boss freed"),
         .challengeBoss: ("RETAR AL JEFE ›", "CHALLENGE THE BOSS ›"),
@@ -285,7 +297,6 @@ enum L10n {
         .newRecord: ("¡NUEVO RÉCORD!", "NEW RECORD!"),
         .recordLine: ("Récord: {0} pts", "Record: {0} pts"),
         .playAgain: ("Otra vez", "Play again"),
-        .titleButton: ("Título", "Title"),
         .victoryTitle: ("¡Completado!", "Completed!"),
         .viewInBestiary: ("Ver en el Bestiario ›", "See it in the Bestiary ›"),
         .nextNode: ("Siguiente nodo ›", "Next node ›"),

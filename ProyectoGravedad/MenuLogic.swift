@@ -1,8 +1,9 @@
 import Foundation
 
-// Borikén: El Corazón Roto — 0.8.2 (build 14): geometría y reglas
+// Borikén: El Corazón Roto — 0.8.3 (build 15): geometría y reglas
 // puras de menús. SIN SpriteKit ni UIKit: números y rectángulos que
-// la escena aplica y que `tools/test_081.py`/`test_082.py` prueban en el espejo
+// la escena aplica y que `tools/test_081.py`/`test_082.py`/`test_083.py`
+// prueban en el espejo
 // `tools/menu_logic_mirror.py`. Si un número cambia aquí, cambia
 // también allí y en `MenuStyle` (que lo expone en CGFloat).
 //
@@ -36,6 +37,15 @@ import Foundation
 // (regla general) y un layout 082 por pantalla. Contrato en
 // `tools/INTEGRACION-082.md`; los layouts 081 se conservan como
 // historia probada, pero ya no mandan en pantalla.
+//
+// 0.8.3 (feedback de William, foto del mapa Adventure): fuera los
+// contadores blancos «Shadows freed: 0/10» por animal (queda solo
+// el amarillo global 0/50 centrado), ADVENTURE baja y se centra
+// dentro del recuadro, el volver de todos los menús secundarios
+// dice Back/Atrás en piedra, y los nodos de selección son tabletas
+// de piedra, no circulitos negros. Geometría del mapa en
+// `MapLayout083` al final; contrato en `tools/INTEGRACION-083.md`.
+// Los layouts 082 se conservan como historia probada.
 
 /// Rectángulo táctil de un botón: EXACTAMENTE el rectángulo
 /// dibujado, en coordenadas del jugador (origen en el centro del
@@ -722,4 +732,304 @@ enum GameOverLayout082 {
     static let homeY = -109.0
     static let homeWidth = 248.0
     static let homeHeight = 48.0
+}
+
+// MARK: - 0.8.3: mapa Adventure sin contadores por animal
+//
+// Todo en coordenadas del jugador, origen en el centro del panel
+// (contenido 510, visual 590, marco interior ±231 x ±124 de
+// `MenuPanel082`). Título y contador amarillo centrados en x=0
+// dentro del recuadro, SIN botón encima del título: el volver
+// (Back/Atrás) baja a su propio botón de piedra bajo las filas.
+// El contador amarillo global «Sombras liberadas: X/50» es el
+// ÚNICO contador de sombras del mapa: fuera los blancos por
+// animal (el conteo por tramo sigue en la lógica, no se pinta).
+// Bloque completo [222, -228], centrado en y=0 dentro del marco.
+// Añadidos 083: iconitos de piedra del menú principal (§5) y
+// botones del juego en piedra + marco del portrait de Caona
+// (§6, `GameButtonStyle083`/`CaonaFrame083` al final).
+
+/// Mapa 083: título AVENTURA/ADVENTURE centrado y dentro del
+/// marco, un solo contador, filas 176/40, Back de piedra abajo,
+/// tramo expandido con tabletas de piedra y tramo cerrado
+/// compacto. Contrato exacto en `tools/INTEGRACION-083.md` §1.
+enum MapLayout083 {
+    static let panelContentHeight = 510.0
+    /// Título: x=0, y=208, 28 pt; borde superior ~222 < 231,
+    /// dentro del marco y sin botón encima.
+    static let titleCenterX = 0.0
+    static let titleY = 208.0
+    static let titleFontSize = 28.0
+    /// Contador amarillo global: x=0, y=178, 15,5 pt, oro.
+    /// «Sombras liberadas: X/50» / «Shadows freed: X/50».
+    static let shadowsCenterX = 0.0
+    static let shadowsY = 178.0
+    static let shadowsFontSize = 15.5
+    /// Sin contadores blancos por animal: solo el global.
+    static let hasSegmentCounters = false
+    /// Filas: arriba y=164; expandida 176, cerradas 40, hueco 3,
+    /// ancho 248. Total 176 + 4x40 + 4x3 = 348, fondo y=-184.
+    static let rowsTopY = 164.0
+    static let expandedRowHeight = 176.0
+    static let closedRowHeight = 40.0
+    static let rowGap = 3.0
+    static let rowWidth = 248.0
+    static let rowsTotalHeight = 348.0
+    static let rowsBottomY = -184.0
+    /// Back del mapa: 160x40 a 17 pt en x=0, y=-208 (fondo -228,
+    /// dentro del marco), textura `boton-piedra`, texto
+    /// Back/Atrás (clave única `.back`).
+    static let backWidth = 160.0
+    static let backHeight = 40.0
+    static let backFontSize = 17.0
+    static let backCenterX = 0.0
+    static let backY = -208.0
+    static let backTexture = "boton-piedra"
+    /// Bloque del mapa [222, -228], centrado en y=0.
+    static let blockTopY = 222.0
+    static let blockBottomY = -228.0
+
+    // Tramo expandido, relativo al centro de la fila (±88):
+    /// Medallón con marco elemental D=44 (marco ~75x66) en
+    /// x=-84, y=50. Bloqueado: alfa 0,55 y candado piedra+oro
+    /// de 16 sobre el medallón, nunca sobre el nombre. Sin
+    /// badge de check sobre el marco.
+    static let expandedMedallionD = 44.0
+    static let expandedFrameWidth = 75.0
+    static let expandedFrameHeight = 66.0
+    static let expandedMedallionX = -84.0
+    static let expandedMedallionY = 50.0
+    static let expandedLockedAlpha = 0.55
+    static let expandedLockSize = 16.0
+    static let hasCheckBadgeOnFrame = false
+    /// Nombre del boss centrado en x=42, y=68, 16,5 pt.
+    static let expandedNameCenterX = 42.0
+    static let expandedNameY = 68.0
+    static let expandedNameFontSize = 16.5
+    /// Checks del boss (Normal/Hard/Caos) en x=42, y=42,
+    /// medallones de piedra de 18 pt, hueco 6 (conjunto 9..75).
+    static let expandedBossChecksCenterX = 42.0
+    static let expandedBossChecksY = 42.0
+    static let expandedBossCheckSize = 18.0
+    static let expandedBossCheckGap = 6.0
+    /// 10 tabletas de piedra 46x40 en rejilla 5x2: columnas
+    /// x=-98/-49/0/49/98 (conjunto -121..121, dentro de ±124),
+    /// filas y=8 e y=-34. Losa piedra monumental (sombra, fondo
+    /// marrón, filo de oro interior), esquinas redondeadas;
+    /// nada de círculos negros de borde fino. Filo: oro si
+    /// abierta, verde si liberada, oro tenue y alfa menor si
+    /// bloqueada; la disponible pulsa.
+    static let tabletWidth = 46.0
+    static let tabletHeight = 40.0
+    static let tabletColumnXs = [-98.0, -49.0, 0.0, 49.0, 98.0]
+    static let tabletRowYs = [8.0, -34.0]
+    /// Dentro de la tableta: número (13 pt) o candado (15)
+    /// centrado en y=8; checks de dificultad en y=-11,
+    /// medallones de 13 pt, hueco 1 (verde / verde / verde con
+    /// filo violeta; vacío = surco). Hit registrado 46x44.
+    static let tabletNumberFontSize = 13.0
+    static let tabletNumberY = 8.0
+    static let tabletLockSize = 15.0
+    static let tabletChecksY = -11.0
+    static let tabletCheckSize = 13.0
+    static let tabletCheckGap = 1.0
+    static let tabletHitWidth = 46.0
+    static let tabletHitHeight = 44.0
+    /// Abajo del expandido: «El jefe se reta con 10/10 sombras»
+    /// / «The boss opens at 10/10 shadows» centrado en y=-72 a
+    /// 13,5 pt, o «Jefe liberado/Boss freed» en y=-72, o botón
+    /// RETAR AL JEFE 228x36 a 16 pt en y=-70.
+    static let expandedBottomY = -72.0
+    static let bossNeedsFontSize = 13.5
+    static let challengeWidth = 228.0
+    static let challengeHeight = 36.0
+    static let challengeFontSize = 16.0
+    static let challengeY = -70.0
+
+    // Tramo cerrado (alto 40, relativo al centro):
+    /// Medallón D=24 (marco ~41x36) en x=-100, y=0; candado de
+    /// 16 sobre el medallón si bloqueado; sin badge de check.
+    static let closedMedallionD = 24.0
+    static let closedFrameWidth = 41.0
+    static let closedFrameHeight = 36.0
+    static let closedMedallionX = -100.0
+    static let closedMedallionY = 0.0
+    static let closedLockSize = 16.0
+    /// Nombre alineado a la izquierda desde x=-74, y=0, 15,5 pt,
+    /// ancho máximo 137 (encoger solo si se pasa): su borde
+    /// derecho queda en 63, sin tocar los checks.
+    static let closedNameLeftX = -74.0
+    static let closedNameY = 0.0
+    static let closedNameFontSize = 15.5
+    static let closedNameMaxWidth = 137.0
+    /// Checks del boss en x=94, y=0, medallones de 16 pt,
+    /// hueco 3 (conjunto 67..121, sin tocar el nombre). Sin
+    /// contador blanco; la fila de Sapo Concho queda dentro del
+    /// marco con aire (fondo de filas -184, Back en -208).
+    static let closedBossChecksCenterX = 94.0
+    static let closedBossChecksY = 0.0
+    static let closedBossCheckSize = 16.0
+    static let closedBossCheckGap = 3.0
+}
+
+/// Iconitos de piedra del menú principal 083 (sugerencia aprobada
+/// por William): medallita tallada (círculo de piedra marrón, filo
+/// de oro, glifo dorado dibujado en escena, sin emoji ni palabras)
+/// a la izquierda de cada botón, dentro del botón y de su hit box,
+/// hundiéndose con él (hija de `btnInner`). Icono en x=-88 con
+/// radio 16 (conjunto -104..-72, dentro de los ±124 del botón de
+/// 248) y etiqueta desplazada a x=+14 en los 5 botones para
+/// alinear limpio sin descentrar el menú; botones y bloque como
+/// en la 0.8.2 (`MainMenuLayout082`).
+enum MainMenuIcon083 {
+    /// Pares botón -> icono, en el orden del menú: brújula =
+    /// Aventura, pico = Modo Libre, huella = Bestiario, sol =
+    /// Desafío Diario, engranaje = Ajustes.
+    static let iconByButton = [("btnPlay", "compass"),
+                               ("btnFree", "pick"),
+                               ("btnBestiary", "paw"),
+                               ("btnDaily", "sun"),
+                               ("btnSettings", "gear")]
+    static let iconCenterX = -88.0
+    static let iconRadius = 16.0
+    static let labelShiftX = 14.0
+}
+
+/// Botones tocables dentro del juego 083 (§6 del contrato,
+/// pedido de William): `btnCCW`/`btnCW` (↺ ↻) y `btnPause`
+/// (❚❚) como medallón de piedra tallada, la misma estética de
+/// los menús — sombra, disco de piedra marrón, filo de oro
+/// GRUESO (3 pt: más que el 2,2 del circulito plano viejo y que
+/// el 2,4 de las flechas del Bestiario), anillo interior tallado
+/// y rombitos de oro arriba/abajo sobre el borde, como las
+/// flechas del Bestiario — con el glifo dorado grande (21 pt,
+/// antes 19) y legible dentro del anillo. Mismo tamaño dibujado
+/// de siempre (radio 21) y mismo hit 48x48: las posiciones del
+/// HUD no se mueven, no tapan tablero ni pelean con la Dynamic
+/// Island en las 4 gravedades. Lo visual vive en `btnInner`
+/// para hundirse al tocar (`MenuPressFeedback`), con su
+/// sonidito de piedra de siempre. `btnLine` (+LÍNEA, solo Mina)
+/// sigue siendo losa de piedra dibujada de 92x44 a 16 pt, texto
+/// dorado. Los chips Corazón/gravedad no son botones
+/// (automáticos) y no se tocan: ya viven en tarjeta de piedra.
+enum GameButtonStyle083 {
+    /// Botones medallón del juego, en orden de creación.
+    static let buttonNames = ["btnCCW", "btnCW", "btnPause"]
+    /// Radio dibujado del medallón (diámetro 42, como siempre).
+    static let drawnRadius = 21.0
+    /// Hit registrado 48x48: 3 pt de dedo por lado sobre lo
+    /// dibujado, por encima del mínimo táctil de 44.
+    static let hitWidth = 48.0
+    static let hitHeight = 48.0
+    /// Filo de oro grueso del borde (el circulito viejo: 2,2).
+    static let goldBorderWidth = 3.0
+    /// Anillo interior tallado: radio y grosor de su filo tenue.
+    static let innerRingRadius = 17.5
+    static let innerRingWidth = 1.2
+    /// Glifo dorado (↺ ↻ ❚❚): grande y legible, dentro del
+    /// anillo interior (diámetro 35) sin tocar los rombitos.
+    static let glyphSize = 21.0
+    /// Rombitos de oro arriba/abajo sobre el borde: lado del
+    /// cuadrado girado y distancia de su centro al centro del
+    /// medallón. Su punta llega a 18,5 + 6/√2 ≈ 22,7: asoma
+    /// sobre el borde (21) sin salirse del hit (24).
+    static let diamondSize = 6.0
+    static let diamondOffsetY = 18.5
+    /// Sombra del medallón, desplazada hacia abajo como en las
+    /// losas de los menús.
+    static let shadowOffsetY = -3.0
+    /// `btnLine` (+LÍNEA, solo Mina): losa de piedra dibujada
+    /// de siempre, texto dorado a 16 pt.
+    static let lineButtonWidth = 92.0
+    static let lineButtonHeight = 44.0
+    static let lineButtonFontSize = 16.0
+
+    /// Rectángulo táctil del medallón centrado en
+    /// (`centerX`, `centerY`): 48x48 entero, bordes incluidos.
+    static func hitRect(centerX: Double, centerY: Double) -> MenuHitRect {
+        MenuHitGeometry.hitRect(centerX: centerX, centerY: centerY,
+                                width: hitWidth, height: hitHeight)
+    }
+}
+
+/// Marco/diseño del portrait de Caona en combate y Mina 083
+/// (§6 del contrato, pedido de William): tableta arqueada de
+/// piedra tallada DETRÁS del portrait — arco de piedra marrón
+/// con filo de oro, filo interior, disco dorado pequeño en lo
+/// alto del arco, dos rombitos de oro a los lados y plinto de
+/// piedra abajo. Diseño geométrico original, sin símbolos
+/// sagrados copiados ni soles con cara, sin texto. El arte
+/// circular de Caona no se toca: misma cara, mismo vestuario,
+/// 3 reacciones (normal/dolor/celebración) sobre
+/// `caonaReactNode`; el marco vive en `caonaWrap` detrás de ese
+/// nodo, así las reacciones mueven el portrait y el marco se
+/// queda quieto.
+///
+/// Todo son proporciones respecto al tamaño del portrait, para
+/// escalar con un solo helper de escena
+/// `setCaonaPortraitSize(_:)` en los 4 sitios de siempre: 44
+/// combate vertical, 56 combate lateral, 52 Mina vertical y 56
+/// Mina lateral. El marco crece ~5-6 pt por lado sobre el
+/// portrait (ancho 1,22x, alto 1,24x) y nunca más de 7: no
+/// tapa el tablero ni se sale de los huecos actuales del HUD.
+enum CaonaFrame083 {
+    /// Tamaños del portrait en los 4 sitios, en este orden:
+    /// combate vertical, combate lateral, Mina vertical, Mina
+    /// lateral. Son los de siempre; el marco escala con ellos.
+    static let portraitSizes = [44.0, 56.0, 52.0, 56.0]
+    /// Ancho y alto del marco como múltiplos del portrait:
+    /// crece (1,22-1)/2 = 0,11x por lado en horizontal y
+    /// (1,24-1)/2 = 0,12x en vertical (44 -> 4,8/5,3 pt por
+    /// lado; 56 -> 6,2/6,7 pt), siempre bajo el techo de 7.
+    static let frameWidthRatio = 1.22
+    static let frameHeightRatio = 1.24
+    /// Techo de crecimiento por lado sobre el portrait (pt):
+    /// el marco no se sale de su hueco en ningún tamaño.
+    static let maxGrowthPerSide = 7.0
+    /// Filo de oro del arco, como fracción del portrait
+    /// (44 -> ~2,0 pt; 56 -> ~2,5 pt).
+    static let goldBorderRatio = 0.045
+    /// Filo interior tallado: anillo de radio 0,54x (diámetro
+    /// 1,08x, justo por fuera del arte circular) y grosor
+    /// 0,025x.
+    static let innerRingRadiusRatio = 0.54
+    static let innerRingWidthRatio = 0.025
+    /// Disco dorado pequeño en lo alto del arco: radio 0,06x
+    /// con el centro a 0,55x sobre el centro del portrait; su
+    /// borde superior (0,61x) queda dentro del arco (0,62x),
+    /// sin crecer el conjunto, y el inferior (0,49x) apenas
+    /// roza el borde superior del arte circular (0,50x).
+    static let discRadiusRatio = 0.06
+    static let discCenterYRatio = 0.55
+    /// Rombitos de oro a los lados: diagonal 0,11x, centros a
+    /// ±0,55x sobre el eje horizontal; su punta (0,605x) queda
+    /// dentro del ancho del marco (0,61x).
+    static let diamondDiagonalRatio = 0.11
+    static let diamondCenterXRatio = 0.55
+    /// Plinto de piedra abajo: ancho 0,92x y alto 0,12x, con
+    /// el centro a -0,56x; su fondo (-0,62x) coincide con el
+    /// fondo del marco y su techo (-0,50x) con el borde
+    /// inferior del portrait, como una base que lo sostiene.
+    static let plinthWidthRatio = 0.92
+    static let plinthHeightRatio = 0.12
+    static let plinthCenterYRatio = -0.56
+
+    /// Tamaño del marco para un portrait de `portraitSize` pt:
+    /// (ancho, alto) = portrait x (1,22, 1,24). Ej.: 44 ->
+    /// 53,7x54,6; 52 -> 63,4x64,5; 56 -> 68,3x69,4.
+    static func frameSize(portraitSize: Double)
+        -> (width: Double, height: Double) {
+        (width: portraitSize * frameWidthRatio,
+         height: portraitSize * frameHeightRatio)
+    }
+
+    /// Cuánto crece el marco por lado sobre el portrait, en
+    /// horizontal y en vertical (pt): ~5-6 en los 4 tamaños,
+    /// nunca más de `maxGrowthPerSide`.
+    static func growthPerSide(portraitSize: Double)
+        -> (x: Double, y: Double) {
+        let marco = frameSize(portraitSize: portraitSize)
+        return (x: (marco.width - portraitSize) / 2,
+                y: (marco.height - portraitSize) / 2)
+    }
 }

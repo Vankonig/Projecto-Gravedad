@@ -1588,8 +1588,12 @@ struct GameProgress: Equatable {
     }
 
     /// Sombras (nodos de spawn) completadas en un tramo y dificultad,
-    /// 0...10. Es el contador "Sombras liberadas: X/10" DENTRO de cada
-    /// tramo (X = nodos, no sombras individuales: 10 enemigos = 10 nodos).
+    /// 0...10 (X = nodos, no sombras individuales: 10 enemigos = 10
+    /// nodos). 0.8.3: el conteo por tramo sigue en la lógica (manda
+    /// en `canChallengeBoss` y `segmentState`), pero ya NO se pinta:
+    /// William pidió fuera los contadores blancos por animal del
+    /// mapa; queda solo el amarillo global «X/50»
+    /// (`shadowsFreedText`).
     func segmentSpawnCount(_ segment: Int, difficulty: Difficulty) -> Int {
         guard segment >= 0, segment <= 4 else { return 0 }
         let set: Set<Int>
@@ -1599,18 +1603,6 @@ struct GameProgress: Equatable {
         case .chaos: set = nodesChaosLiberated
         }
         return AdventureLoop.spawnNodes(inSegment: segment).filter { set.contains($0) }.count
-    }
-
-    /// Texto del contador dentro de un tramo (Normal): "Sombras
-    /// liberadas: X/10". El contador global "X/50" sigue en
-    /// `shadowsFreedText` (sombras individuales).
-    func segmentShadowsText(_ segment: Int) -> String {
-        segmentShadowsText(segment, in: .es)
-    }
-    /// 0.8.0: el contador del tramo en el idioma elegido.
-    func segmentShadowsText(_ segment: Int, in language: GameLanguage) -> String {
-        L10n.t(.shadowsFreedSegment, language,
-               ["\(segmentSpawnCount(segment, difficulty: .normal))"])
     }
 
     /// ¿Se puede retar al boss de este tramo en esta dificultad? SOLO
@@ -2105,7 +2097,7 @@ enum CheckStyle {
     }
 }
 
-// MARK: - Splash sol dorado (0.8.2): brillo que cruza el sol
+// MARK: - Splash sol dorado (0.8.2; 0.8.3 brillo solo sobre el sol)
 //
 // William escogió el splash del sol dorado (guardado en la 0.8.1
 // como segundo favorito) con un brillo que cruza el sol de un lado
@@ -2127,8 +2119,13 @@ enum CheckStyle {
 // `shineAngleDegrees`. Arte instalado: `splash-sol` (1170x2532,
 // concepts/0.8.2/README-0.8.2.md): disco del sol centrado en
 // (0,503, 0,430 desde arriba) con radio 0,178 del ancho; con
-// rayos, radio 0,336. La escena enmascara la banda a ese círculo
-// si quiere el brillo solo sobre el disco.
+// rayos, radio 0,336. La escena enmascara la banda a ese círculo:
+// el brillo vive SOLO sobre el disco. 0.8.3 (añadido de William):
+// fuera la banda de brillo sobre el texto VANKONIG STUDIOS de
+// abajo; el nombre queda quieto (`shineOnName = false`) y la
+// escena ya no crea ni la banda ni la elipse del nombre. Todo lo
+// demás igual: fondo `splash-sol`, silencio, 2,70 s, saltable
+// tocando.
 enum SplashSol {
     /// Fondo del splash (asset instalado por el agente de arte).
     static let backgroundAsset = "splash-sol"
@@ -2163,6 +2160,10 @@ enum SplashSol {
     static let shineWidthFraction = 0.22
     static let shineAngleDegrees = -18.0
     static let shinePeakAlpha = 0.55
+    /// 0.8.3 (añadido de William): SIN brillo sobre el texto
+    /// VANKONIG STUDIOS; la única banda es la que cruza el disco
+    /// del sol y el nombre queda quieto.
+    static let shineOnName = false
 
     /// Medidas concretas para un tamaño de jugador dado (origen en
     /// el centro, como el resto de menús): centros X de entrada y
@@ -2210,4 +2211,20 @@ enum ButtonStoneSound {
     static let resourceName = "button-stone"
     /// Volumen sugerido: discreto, debajo de los efectos de combate.
     static let volume = 0.55
+}
+
+// MARK: - Sonido de nodo bloqueado (0.8.3)
+//
+// Sugerencia aprobada por William: golpe sordo de piedra nuevo,
+// `locked-stone.wav` (procedural, ~0,28 s, grave y apagado,
+// distinto del sonidito de botón y del «denied»), al tocar nodo
+// de sombra bloqueado, boss bloqueado o tramo bloqueado en el
+// mapa. El nodo disponible suena normal (piedra de botón).
+// Respeta sonido apagado (`SoundEngine.enabled`, como todo: el
+// `play` ya guarda `enabled`, la escena no necesita otro chequeo).
+enum LockedStoneSound {
+    /// Nombre del recurso (sin extensión), para SoundEngine.play.
+    static let resourceName = "locked-stone"
+    /// Volumen discreto: se oye sordo, sin tapar el resto.
+    static let volume = 0.6
 }

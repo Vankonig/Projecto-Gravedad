@@ -1984,9 +1984,8 @@ def test_070() -> None:
              [pr.can_play(n) for n in (1, 2, 3, 4, 5)], [False] * 5)
     check_eq("de cero: el boss 1 NO se puede retar (0/10 sombras)",
              (pr.can_challenge_boss(1, "normal"),
-              pr.segment_spawn_count(0, "normal"),
-              pr.segment_shadows_text(0)),
-             (False, 0, "Sombras liberadas: 0/10"))
+              pr.segment_spawn_count(0, "normal")),
+             (False, 0))  # 0.8.3: sin contador por tramo pintado
     # Jugar el tramo 1 entero, nodo a nodo, en orden.
     for n in range(1, 10):
         check(pr.can_play_node(n), f"tramo 1: el nodo {n} se abre al liberar el anterior")
@@ -1997,8 +1996,9 @@ def test_070() -> None:
     pr.liberate_node(10)
     check_eq("con 10/10: el boss 1 se puede retar y el nodo 11 se abre",
              (pr.can_challenge_boss(1, "normal"), pr.can_play_node(11),
-              pr.segment_shadows_text(0), pr.segment_state(0).boss_ready),
-             (True, True, "Sombras liberadas: 10/10", True))
+              pr.segment_spawn_count(0, "normal"),
+              pr.segment_state(0).boss_ready),
+             (True, True, 10, True))
     check_eq("destino tras ganar el spawn 10: al boss (siguiente nodo)",
              pr.victory_destination(10), ("next", 11))
     pr.liberate_node(11)
@@ -2268,9 +2268,9 @@ def test_070() -> None:
 
     # --- Versión 0.7.0 y puerta de calidad de los menús ---
     yml = (root / "project.yml").read_text()
-    check_eq("project.yml: 0.8.2 / build 14",
-             ('MARKETING_VERSION: "0.8.2"' in yml,
-              'CURRENT_PROJECT_VERSION: "14"' in yml), (True, True))
+    check_eq("project.yml: 0.8.3 / build 15",
+             ('MARKETING_VERSION: "0.8.3"' in yml,
+              'CURRENT_PROJECT_VERSION: "15"' in yml), (True, True))
     integ = (root / "tools" / "INTEGRACION-070.md").read_text()
     check("INTEGRACION-070: puerta de calidad de menús (no se sube si un menú se ve viejo)",
           "no se sube" in integ and "se corrige primero" in integ)

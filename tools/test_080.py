@@ -65,7 +65,7 @@ check("claves del enum = claves de la tabla, sin duplicados",
       f"enum {len(enum_keys)}, tabla {len(table)}, "
       f"solo enum {sorted(set(enum_keys)-set(table))}, "
       f"solo tabla {sorted(set(table)-set(enum_keys))}")
-check("0.8.2: 180 claves (184 - 4 del borrado normal/nota de Ajustes)", len(table) == 180,
+check("0.8.3: 176 claves (180 - 5 de volver/contador + 1 .back)", len(table) == 176,
       f"hay {len(table)}")
 check("ningún texto vacío en ES ni EN",
       all(es.strip() and en.strip() for es, en in table.values()))
@@ -181,7 +181,6 @@ for token in ["func placeName(in language: GameLanguage)",
               "static func trickLine(for level: Int, in language: GameLanguage)",
               "static func nextHint(after level: Int, in language: GameLanguage)",
               "static func sunLine(in language: GameLanguage)",
-              "func segmentShadowsText(_ segment: Int, in language: GameLanguage)",
               "func shadowsFreedText(in language: GameLanguage)",
               "static func confirmationText(in language: GameLanguage)"]:
     check(f"existe {token.split('(')[0]}", token in combat)
@@ -340,11 +339,11 @@ check("constantes del sonido sincronizadas",
       and C.ButtonStoneSound.VOLUME == 0.55
       and '"button-stone"' in combat)
 
-section("8. Versión 0.8.2/14, bundle y balance 0.7.2 intacto")
+section("8. Versión 0.8.3/15, bundle y balance 0.7.2 intacto")
 yml = (ROOT / "project.yml").read_text()
-check("project.yml: 0.8.2 / build 14, bundle intacto",
-      'MARKETING_VERSION: "0.8.2"' in yml
-      and 'CURRENT_PROJECT_VERSION: "14"' in yml
+check("project.yml: 0.8.3 / build 15, bundle intacto",
+      'MARKETING_VERSION: "0.8.3"' in yml
+      and 'CURRENT_PROJECT_VERSION: "15"' in yml
       and "PRODUCT_BUNDLE_IDENTIFIER: com.vankonig.proyectogravedad" in yml)
 check("HP de jefes 0.7.2 intactos (Normal/Hard/Caos)",
       [C.spec(i).enemy_hp for i in range(1, 6)] == [240, 325, 410, 395, 310]

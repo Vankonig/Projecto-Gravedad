@@ -1,10 +1,14 @@
-"""Espejo en Python de ``MenuLogic.swift`` (Borikén 0.8.2, build 14).
+"""Espejo en Python de ``MenuLogic.swift`` (Borikén 0.8.3, build 15).
 
 Geometría táctil de botones (rectángulo completo), tamaños mínimos
 de texto de menú, menú principal limpio, pausa legible, flechas del
-Bestiario y hundimiento al tocar. Mismos números que el Swift; si
-cambia un número en un sitio, cambia en el otro y se corre
-``python3 tools/test_081.py`` y ``test_082.py``.
+Bestiario, hundimiento al tocar, mapa Adventure 083 (un solo
+contador amarillo, Back abajo, tabletas de piedra) y §6 083
+(botones del juego en piedra y marco del portrait de Caona).
+Mismos números
+que el Swift; si cambia un número en un sitio, cambia en el otro y
+se corre ``python3 tools/test_081.py``, ``test_082.py`` y
+``test_083.py``.
 """
 
 from __future__ import annotations
@@ -522,3 +526,154 @@ class GameOverLayout082:
     HOME_Y = -109.0
     HOME_WIDTH = 248.0
     HOME_HEIGHT = 48.0
+
+
+# --- 0.8.3: mapa Adventure sin contadores por animal ----------------------
+class MapLayout083:
+    PANEL_CONTENT_HEIGHT = 510.0
+    TITLE_CENTER_X = 0.0
+    TITLE_Y = 208.0
+    TITLE_FONT_SIZE = 28.0
+    SHADOWS_CENTER_X = 0.0
+    SHADOWS_Y = 178.0
+    SHADOWS_FONT_SIZE = 15.5
+    HAS_SEGMENT_COUNTERS = False
+    ROWS_TOP_Y = 164.0
+    EXPANDED_ROW_HEIGHT = 176.0
+    CLOSED_ROW_HEIGHT = 40.0
+    ROW_GAP = 3.0
+    ROW_WIDTH = 248.0
+    ROWS_TOTAL_HEIGHT = 348.0
+    ROWS_BOTTOM_Y = -184.0
+    BACK_WIDTH = 160.0
+    BACK_HEIGHT = 40.0
+    BACK_FONT_SIZE = 17.0
+    BACK_CENTER_X = 0.0
+    BACK_Y = -208.0
+    BACK_TEXTURE = "boton-piedra"
+    BLOCK_TOP_Y = 222.0
+    BLOCK_BOTTOM_Y = -228.0
+    # Tramo expandido (relativo al centro de la fila, ±88)
+    EXPANDED_MEDALLION_D = 44.0
+    EXPANDED_FRAME_WIDTH = 75.0
+    EXPANDED_FRAME_HEIGHT = 66.0
+    EXPANDED_MEDALLION_X = -84.0
+    EXPANDED_MEDALLION_Y = 50.0
+    EXPANDED_LOCKED_ALPHA = 0.55
+    EXPANDED_LOCK_SIZE = 16.0
+    HAS_CHECK_BADGE_ON_FRAME = False
+    EXPANDED_NAME_CENTER_X = 42.0
+    EXPANDED_NAME_Y = 68.0
+    EXPANDED_NAME_FONT_SIZE = 16.5
+    EXPANDED_BOSS_CHECKS_CENTER_X = 42.0
+    EXPANDED_BOSS_CHECKS_Y = 42.0
+    EXPANDED_BOSS_CHECK_SIZE = 18.0
+    EXPANDED_BOSS_CHECK_GAP = 6.0
+    TABLET_WIDTH = 46.0
+    TABLET_HEIGHT = 40.0
+    TABLET_COLUMN_XS = [-98.0, -49.0, 0.0, 49.0, 98.0]
+    TABLET_ROW_YS = [8.0, -34.0]
+    TABLET_NUMBER_FONT_SIZE = 13.0
+    TABLET_NUMBER_Y = 8.0
+    TABLET_LOCK_SIZE = 15.0
+    TABLET_CHECKS_Y = -11.0
+    TABLET_CHECK_SIZE = 13.0
+    TABLET_CHECK_GAP = 1.0
+    TABLET_HIT_WIDTH = 46.0
+    TABLET_HIT_HEIGHT = 44.0
+    EXPANDED_BOTTOM_Y = -72.0
+    BOSS_NEEDS_FONT_SIZE = 13.5
+    CHALLENGE_WIDTH = 228.0
+    CHALLENGE_HEIGHT = 36.0
+    CHALLENGE_FONT_SIZE = 16.0
+    CHALLENGE_Y = -70.0
+    # Tramo cerrado (alto 40, relativo al centro)
+    CLOSED_MEDALLION_D = 24.0
+    CLOSED_FRAME_WIDTH = 41.0
+    CLOSED_FRAME_HEIGHT = 36.0
+    CLOSED_MEDALLION_X = -100.0
+    CLOSED_MEDALLION_Y = 0.0
+    CLOSED_LOCK_SIZE = 16.0
+    CLOSED_NAME_LEFT_X = -74.0
+    CLOSED_NAME_Y = 0.0
+    CLOSED_NAME_FONT_SIZE = 15.5
+    CLOSED_NAME_MAX_WIDTH = 137.0
+    CLOSED_BOSS_CHECKS_CENTER_X = 94.0
+    CLOSED_BOSS_CHECKS_Y = 0.0
+    CLOSED_BOSS_CHECK_SIZE = 16.0
+    CLOSED_BOSS_CHECK_GAP = 3.0
+
+
+
+class MainMenuIcon083:
+    # Pares botón -> icono en orden de menú: brújula/pico/huella/
+    # sol/engranaje. Icono dentro del botón de 248 y de su hit box.
+    ICON_BY_BUTTON = [("btnPlay", "compass"), ("btnFree", "pick"),
+                      ("btnBestiary", "paw"), ("btnDaily", "sun"),
+                      ("btnSettings", "gear")]
+    ICON_CENTER_X = -88.0
+    ICON_RADIUS = 16.0
+    LABEL_SHIFT_X = 14.0
+
+
+# --- 0.8.3 §6: botones del juego en piedra + marco de Caona --------------
+class GameButtonStyle083:
+    # Medallón de piedra tallada para btnCCW/btnCW/btnPause: mismo
+    # radio dibujado e hit 48x48 de siempre, filo de oro grueso
+    # (3 > 2.2 del circulito plano viejo), anillo interior,
+    # rombitos arriba/abajo y glifo dorado grande en btnInner.
+    # btnLine (+LÍNEA, solo Mina) sigue losa de piedra 92x44.
+    BUTTON_NAMES = ["btnCCW", "btnCW", "btnPause"]
+    DRAWN_RADIUS = 21.0
+    HIT_WIDTH = 48.0
+    HIT_HEIGHT = 48.0
+    GOLD_BORDER_WIDTH = 3.0
+    INNER_RING_RADIUS = 17.5
+    INNER_RING_WIDTH = 1.2
+    GLYPH_SIZE = 21.0
+    DIAMOND_SIZE = 6.0
+    DIAMOND_OFFSET_Y = 18.5
+    SHADOW_OFFSET_Y = -3.0
+    LINE_BUTTON_WIDTH = 92.0
+    LINE_BUTTON_HEIGHT = 44.0
+    LINE_BUTTON_FONT_SIZE = 16.0
+
+    @staticmethod
+    def hit_rect(center_x, center_y):
+        return MenuHitGeometry.hit_rect(
+            center_x, center_y,
+            GameButtonStyle083.HIT_WIDTH, GameButtonStyle083.HIT_HEIGHT)
+
+
+class CaonaFrame083:
+    # Tableta arqueada de piedra detrás del portrait de Caona
+    # (arte y 3 reacciones intactos, marco en caonaWrap detrás de
+    # caonaReactNode): proporciones respecto al portrait, escala
+    # vía setCaonaPortraitSize en los 4 sitios (44 combate
+    # vertical, 56 lateral, 52/56 Mina) creciendo ~5-6pt por
+    # lado y nunca más de 7.
+    PORTRAIT_SIZES = [44.0, 56.0, 52.0, 56.0]
+    FRAME_WIDTH_RATIO = 1.22
+    FRAME_HEIGHT_RATIO = 1.24
+    MAX_GROWTH_PER_SIDE = 7.0
+    GOLD_BORDER_RATIO = 0.045
+    INNER_RING_RADIUS_RATIO = 0.54
+    INNER_RING_WIDTH_RATIO = 0.025
+    DISC_RADIUS_RATIO = 0.06
+    DISC_CENTER_Y_RATIO = 0.55
+    DIAMOND_DIAGONAL_RATIO = 0.11
+    DIAMOND_CENTER_X_RATIO = 0.55
+    PLINTH_WIDTH_RATIO = 0.92
+    PLINTH_HEIGHT_RATIO = 0.12
+    PLINTH_CENTER_Y_RATIO = -0.56
+
+    @staticmethod
+    def frame_size(portrait_size):
+        return (portrait_size * CaonaFrame083.FRAME_WIDTH_RATIO,
+                portrait_size * CaonaFrame083.FRAME_HEIGHT_RATIO)
+
+    @staticmethod
+    def growth_per_side(portrait_size):
+        ancho, alto = CaonaFrame083.frame_size(portrait_size)
+        return ((ancho - portrait_size) / 2,
+                (alto - portrait_size) / 2)

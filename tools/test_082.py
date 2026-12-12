@@ -137,10 +137,10 @@ check("un solo botón de borrado y sin nota inferior",
 textos_ajustes = [
     ("Sonido: Sí", 17), ("Vibración: Sí", 17), ("Sensibilidad: Normal", 17),
     ("Idioma: Español", 17), ("Desarrollador", 17), ("Borrar todo", 17),
-    ("Menú", 17), ("¿Seguro? Toca otra vez", 16),
+    ("Atrás", 17), ("¿Seguro? Toca otra vez", 16),
     ("Sound: Yes", 17), ("Vibration: Yes", 17), ("Sensitivity: Normal", 17),
     ("Language: English", 17), ("Developer", 17),
-    ("Delete everything", 17), ("Menu", 17), ("Sure? Tap again", 16),
+    ("Delete everything", 17), ("Back", 17), ("Sure? Tap again", 16),
 ]
 anchos = [(t, pt, M.MenuTextWidth082.estimated_georgia_bold_width(t, pt))
           for t, pt in textos_ajustes]
@@ -245,9 +245,9 @@ for nombre in ["PauseLayout082", "LanguageLayout082", "DifficultyLayout082",
           f"enum {nombre}" in menu_swift)
 
 # --- 6. Localización 0.8.2 ----------------------------------------------------
-section("6. Localización: 184 -> 180 claves, volver sin «‹», un borrado")
-check("180 claves enum = tabla, sin duplicados",
-      len(enum_keys) == len(table) == 180
+section("6. Localización: 176 claves (0.8.3 supersede), volver Back/Atrás, un borrado")
+check("176 claves enum = tabla, sin duplicados",
+      len(enum_keys) == len(table) == 176
       and sorted(enum_keys) == sorted(table))
 fuera = ["deleteProgress", "deleteProgressConfirm", "deleteProgressNote",
          "developerWipeNote"]
@@ -255,10 +255,10 @@ check(f"4 claves fuera: {', '.join(fuera)}",
       not any(k in table for k in fuera)
       and not any(k in loc_swift.split("enum L10n {")[0]
                   .split("case ")[-1] for k in fuera))
-check("volver sin «‹»: Menú/Menu, Mapa/Map, Título/Title",
-      table["backToMenu"] == ("Menú", "Menu")
-      and table["backToMap"] == ("Mapa", "Map")
-      and table["backToTitle"] == ("Título", "Title")
+check("volver sin «‹» y único en 0.8.3: Atrás/Back (.back)",
+      table["back"] == ("Atrás", "Back")
+      and not any(k in table for k in ["backToMenu", "backToMap",
+                                       "backToTitle", "titleButton"])
       and not any("‹" in es + en for es, en in table.values()))
 check("borrado único corto ES/EN: Borrar todo / ¿Seguro? Toca otra vez",
       table["developerWipe"] == ("Borrar todo", "Delete everything")
@@ -271,7 +271,7 @@ check("ningún texto vacío y los {n} coinciden entre ES y EN",
                != sorted(re.findall(r"\{\d+\}", en))])
 # Sin español en EN en las claves tocadas (la barrida completa con lista
 # blanca vive en test_080.py y sigue corriendo en la suite).
-tocadas = ["backToMenu", "backToMap", "backToTitle",
+tocadas = ["back",
            "developerWipe", "developerWipeConfirm"]
 check("claves tocadas: EN sin acentos ni signos españoles",
       not any(re.search(r"[áéíóúñ¡¿]", table[k][1]) for k in tocadas))
@@ -342,16 +342,16 @@ check("normalWipeKeys se conserva SOLO como base de Reset080 (9+2=11)",
       and "GameKeys.normalWipeKeys" in combat_swift)
 
 # --- 9. Versión, progreso, HP ---------------------------------------------------
-section("9. Versión 0.8.2/14, sin reseteo nuevo, HP 0.7.2 intactos")
+section("9. Versión 0.8.3/15, sin reseteo nuevo, HP 0.7.2 intactos")
 yml = (ROOT / "project.yml").read_text()
-check("project.yml: 0.8.2 / build 14, bundle intacto",
-      'MARKETING_VERSION: "0.8.2"' in yml
-      and 'CURRENT_PROJECT_VERSION: "14"' in yml
+check("project.yml: 0.8.3 / build 15, bundle intacto",
+      'MARKETING_VERSION: "0.8.3"' in yml
+      and 'CURRENT_PROJECT_VERSION: "15"' in yml
       and "PRODUCT_BUNDLE_IDENTIFIER: com.vankonig.proyectogravedad" in yml)
 store = {C.GameKeys.RESET_080: True, C.GameKeys.LANGUAGE: "en",
          C.GameKeys.NODES: [1, 2, 3], "record": 777}
 antes = dict(store)
-check("0.8.2 no resetea: progreso e idioma se conservan",
+check("0.8.3 no resetea: progreso e idioma se conservan",
       C.Reset080.apply_if_needed(store) is False and store == antes
       and C.LanguageStore.current(store) == "en")
 check("HP jefes/sombras 0.7.2 e icono intactos",
