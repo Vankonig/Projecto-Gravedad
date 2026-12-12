@@ -50,6 +50,9 @@ extension GameScene {
         let golpe = cause == .gravityTurn
         let fx = MatchEffects.compute(step: step, chain: chain, gravityHit: golpe,
                                       gravityMultiplierTenths: multiplierTenths)
+        // 0.7.0, SOL: el escudo ANTES de cobrar, para saber si el +1 del
+        // sol cabe (tope 5): si ya estaba en 5, no se enseña "+1 escudo".
+        let escudoAntes = combat?.shield ?? 0
         guard let done = combat?.apply(fx) else {
             completion(matched)
             return
@@ -80,6 +83,24 @@ extension GameScene {
         if step.cemiCleared > 0 {
             SoundEngine.shared.play("special")
             floatingText("¡CEMÍ! 40 perforante", at: centro, size: 26, color: gold)
+        }
+        // 0.7.0, SOL: 25 perforante (fijo, sin cadena ni multiplicador),
+        // +1 escudo (tope 5) y limpieza TOTAL: el lodo ya lo soltó
+        // `applyMatchStep` y la oscuridad del Múcaro se quita al instante
+        // (se resetea el truco y se esconde el velo). Destello dorado.
+        if step.sunCleared > 0 {
+            SoundEngine.shared.play("special")
+            floatingText("¡LUZ DEL SOL! 25 perforante", at: centro, size: 26, color: gold)
+            if escudoAntes < CombatBalance.shieldMax {
+                floatingText("+1 escudo", at: offsetPoint(centro, up: 30),
+                             size: 19, color: gemColor(1))
+            }
+            sparks(at: centro, count: 18, color: gold)
+            trickTimer = 0
+            darknessNode?.removeAction(forKey: "oscuridad")
+            darknessNode?.isHidden = true
+            darknessNode?.alpha = 0
+            refreshMudOverlays()
         }
         mostrarEspeciales(step)
         // Las gemas cobradas: las del match estallan ya, las que barrió el

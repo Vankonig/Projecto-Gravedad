@@ -78,7 +78,15 @@ final class GameScene: SKScene {
 
     var inCombat: Bool { if case .combat(_) = mode { return true }; return false }
     // 0.5.0: dificultad del combate en curso y desafío diario.
+    // 0.7.0: TRES dificultades (`combatDifficulty` manda; `combatHard` /
+    // `combatChaos` son sus espejos booleanos para el código que los lee).
     var combatHard = false
+    var combatChaos = false
+    var combatDifficulty: Difficulty { combatChaos ? .chaos : combatHard ? .hard : .normal }
+    /// 0.7.0, REINTENTO RÁPIDO: lo que se guarda al empezar CADA pelea
+    /// (nodo, dificultad, diario) para que "Reintentar" en derrota y
+    /// "Reiniciar" en pausa vuelvan a la MISMA pelea sin pasar por el mapa.
+    var retryContext: RetryContext?
     var dailyChallenge: DailyChallenge?
     var dailyDateKey = ""
     // Kukú guía silencioso: sprite temporal que salta a la gema de la pista.
@@ -89,12 +97,27 @@ final class GameScene: SKScene {
     var trickTimer: TimeInterval = 0
     var fightLines = 0
     var darknessNode: SKShapeNode?
+    /// 0.7.0, CAOS: vignette violeta (`tinte-caos`) sobre el tablero
+    /// durante una pelea en Caos. Vive junto al velo de oscuridad del
+    /// Múcaro (misma z, por debajo del HUD) y nunca bloquea el tacto.
+    var chaosTintNode: SKSpriteNode?
     var devLock = DeveloperLock()
     var devCodeMode = false       // Ajustes muestra el teclado de 4 dígitos
     var devWipeArmed = false      // borrar TODO: primer toque arma, segundo borra
-    var mapSegment = 0            // tramo del mapa de 55 (0...4)
+    // 0.7.0: el mapa ya no pagina por tramo (`mapSegment` se fue con las
+    // pestañas TRAMO); el tramo EXPANDIDO es el estado (`nil` = ninguno
+    // expandido; `showMap` expande el del primer nodo sin liberar).
+    var expandedSegment: Int?     // tramo expandido del mapa agrupado (0...4)
+    /// 0.7.0, DESTINO DE VICTORIA: lo que `showCombatVictory` calculó
+    /// con `victoryDestination(node:)`: jefe -> nivel del Bestiario;
+    /// spawn con siguiente -> nodo siguiente. Lo lee `btnNext` /
+    /// `btnVictoryBestiary` en `handleMenuButton`.
+    var victoryNextNode: Int?
+    var victoryBestiaryLevel: Int?
     var bestiaryPage = 1          // Bestiario, 1...5
-    var lastStars = 1             // estrellas de la última victoria (las calcula checkCombatEnd)
+    // 0.7.0: la victoria ya no tiene estrellas (checks, no estrellas).
+    // `lastStars` se fue con ellas; el check grande lo dibuja
+    // `showCombatVictory` con `checkMark(node:difficulty:)`.
     // 0.6.0, HUD DE 10 CORAZONES: una fila de sprites (lleno/vacío).
     var heartsRow: [SKSpriteNode] = []
     var heartFullTexture: SKTexture?
@@ -174,6 +197,10 @@ final class GameScene: SKScene {
     // 0.5.0, HARD: overlay violeta + cristal grande sobre el retrato.
     var hardMarcoNode = SKSpriteNode()
     var hardCristalNode = SKSpriteNode()
+    /// 0.7.0, CAOS: remolino violeta (`caos-marca`) sobre el retrato
+    /// enemigo durante una pelea en Caos. Se construye en
+    /// `buildCombatHUD`, junto al marco Hard.
+    var chaosMarkNode = SKSpriteNode()
     let possessedGlow = SKShapeNode()
     let attackRingTrack = SKShapeNode()
     let attackRing = SKShapeNode()
@@ -287,16 +314,18 @@ final class GameScene: SKScene {
         SoundEngine.shared.enabled = defaults.bool(forKey: "sonido")
         vibracion = defaults.bool(forKey: "vibracion")
         sensibilidadAlta = defaults.bool(forKey: "sensibilidadAlta")
-        // 0.6.0: se cargan también los nodos 55 (borikenNodos/Hard) y
-        // las sombras (borikenSombras); las claves viejas se leen igual.
+        // 0.7.0: se cargan también los nodos 55 (borikenNodos/Hard/Caos)
+        // y las sombras (borikenSombras). La clave vieja de estrellas
+        // (`borikenEstrellas`) NO se lee: solo se borra con los borrados.
         progress = GameProgress(
-            liberated: Set(defaults.array(forKey: "borikenLiberados") as? [Int] ?? []),
-            hardLiberated: Set(defaults.array(forKey: "borikenHardLiberados") as? [Int] ?? []),
-            stars: (defaults.dictionary(forKey: "borikenEstrellas") as? [String: Int]) ?? [:],
-            dailyDone: Set(defaults.array(forKey: "borikenDaily") as? [String] ?? []),
-            nodesLiberated: Set(defaults.array(forKey: "borikenNodos") as? [Int] ?? []),
-            nodesHardLiberated: Set(defaults.array(forKey: "borikenNodosHard") as? [Int] ?? []),
-            shadowsLiberated: defaults.integer(forKey: "borikenSombras"))
+            liberated: Set(defaults.array(forKey: GameKeys.liberated) as? [Int] ?? []),
+            hardLiberated: Set(defaults.array(forKey: GameKeys.hardLiberated) as? [Int] ?? []),
+            chaosLiberated: Set(defaults.array(forKey: GameKeys.chaosLiberated) as? [Int] ?? []),
+            dailyDone: Set(defaults.array(forKey: GameKeys.daily) as? [String] ?? []),
+            nodesLiberated: Set(defaults.array(forKey: GameKeys.nodes) as? [Int] ?? []),
+            nodesHardLiberated: Set(defaults.array(forKey: GameKeys.nodesHard) as? [Int] ?? []),
+            nodesChaosLiberated: Set(defaults.array(forKey: GameKeys.nodesChaos) as? [Int] ?? []),
+            shadowsLiberated: defaults.integer(forKey: GameKeys.shadows))
         // 0.6.0: Desarrollador desbloqueado persiste en borikenDevUnlocked.
         devLock.unlocked = defaults.bool(forKey: GameKeys.developerUnlocked)
 
@@ -439,6 +468,7 @@ final class GameScene: SKScene {
         case 1: return UIColor(red: 0.20, green: 0.55, blue: 0.90, alpha: 1)   // crisocola
         case 2: return UIColor(red: 0.25, green: 0.72, blue: 0.38, alpha: 1)   // serpentinita
         case 3: return UIColor(red: 1.0, green: 0.78, blue: 0.25, alpha: 1)    // guanín
+        case 6: return UIColor(red: 1.0, green: 0.62, blue: 0.15, alpha: 1)    // sol: dorado/naranja
         default: return UIColor(red: 0.66, green: 0.42, blue: 0.95, alpha: 1)  // amatista
         }
     }
@@ -645,6 +675,20 @@ final class GameScene: SKScene {
         addChild(velo)
         darknessNode = velo
 
+        // 0.7.0, CAOS: tinte violeta sobre el tablero en peleas Caos.
+        // El PNG ya trae el centro transparente (vignette): no tapa el
+        // centro del tablero, solo oscurece los bordes en violeta.
+        let tinte = safeSprite("tinte-caos",
+                               fallback: UIColor(red: 0.18, green: 0.05, blue: 0.38, alpha: 1))
+        tinte.size = CGSize(width: max(100, size.width * 1.4),
+                            height: max(100, size.height * 1.4))
+        tinte.position = boardCenter
+        tinte.zPosition = 15
+        tinte.alpha = 0.85
+        tinte.isHidden = true
+        addChild(tinte)
+        chaosTintNode = tinte
+
         hudNode.isHidden = true
         placeHUD(animated: false)
         updateHUD()
@@ -774,9 +818,11 @@ final class GameScene: SKScene {
     let piedraSombra = UIColor.black.withAlphaComponent(0.55)
 
     func makeButton(name: String, text: String, width: CGFloat,
-                            height: CGFloat = 46, fontSize: CGFloat = 18) -> SKNode {
+                            height: CGFloat = 46, fontSize: CGFloat = 18,
+                            accent: UIColor? = nil, textColor: UIColor? = nil) -> SKNode {
         let node = SKNode()
         node.name = name
+        let borde = accent ?? gold
         let sombra = SKShapeNode(rectOf: CGSize(width: width, height: height),
                                  cornerRadius: height / 2)
         sombra.fillColor = piedraSombra
@@ -785,7 +831,7 @@ final class GameScene: SKScene {
         node.addChild(sombra)
         let bg = SKShapeNode(rectOf: CGSize(width: width, height: height), cornerRadius: height / 2)
         bg.fillColor = piedra
-        bg.strokeColor = gold.withAlphaComponent(0.85)
+        bg.strokeColor = borde.withAlphaComponent(0.85)
         bg.lineWidth = 1.8
         node.addChild(bg)
         let filo = SKShapeNode(rectOf: CGSize(width: max(8, width - 7), height: max(8, height - 7)),
@@ -794,7 +840,7 @@ final class GameScene: SKScene {
         filo.strokeColor = UIColor.white.withAlphaComponent(0.13)
         filo.lineWidth = 1
         node.addChild(filo)
-        node.addChild(makeLabel(text, size: fontSize))
+        node.addChild(makeLabel(text, size: fontSize, color: textColor))
         return node
     }
 
@@ -962,6 +1008,7 @@ final class GameScene: SKScene {
         darknessNode?.removeAction(forKey: "oscuridad")
         darknessNode?.isHidden = true
         darknessNode?.alpha = 0
+        chaosTintNode?.isHidden = true   // 0.7.0: el tinte Caos muere con la pelea
         centerRequestedInPause = false
         physicalGravity = .down
         gravity = .down
@@ -1059,9 +1106,12 @@ final class GameScene: SKScene {
         if let node = nodesByID[gem.id] { return node }
         // 0.6.0, CEMÍ: el tipo 5 es la piedra de tres puntas
         // (gema-cemi.png); "gem5" no existe y saldría un cuadrado de color.
+        // 0.7.0, SOL: el tipo 6 es la piedra del sol (gema-sol.png),
+        // disco con rayos triangulares, SIN cara.
         let node = gem.isRock
             ? safeSprite("rock", fallback: UIColor(red: 0.42, green: 0.38, blue: 0.36, alpha: 1))
-            : safeSprite(gem.type == Board.cemiType ? "gema-cemi" : "gem\(gem.type)",
+            : safeSprite(gem.type == Board.cemiType ? "gema-cemi"
+                         : gem.type == Board.sunType ? "gema-sol" : "gem\(gem.type)",
                          fallback: gemColor(gem.type))
         node.size = CGSize(width: max(10, cell * 0.96), height: max(10, cell * 0.96))
         node.position = spawn
@@ -1738,14 +1788,28 @@ final class GameScene: SKScene {
         // 0.6.0, CEMÍ: una por pelea en spawns, dos en jefes; nunca en la
         // primera línea. Si la línea se llevó una sin romper, su nodo
         // muere aquí (la lógica ya la quitó del tablero).
+        // 0.7.0, SOL: igual que la cemí, su nodo muere aquí si la línea
+        // se lo llevó (`sunRemoved`).
         fightLines += 1
-        for id in result.cemiRemoved {
+        for id in result.cemiRemoved + result.sunRemoved {
             nodesByID[id]?.removeFromParent()
             nodesByID[id] = nil
         }
         refreshMudOverlays()
         if inCombat,
            let placed = board.spawnCemi(gravity: gravity,
+               laneIndex: Int.random(in: 0..<count), firstLine: fightLines <= 1) {
+            let target = cellCenter(placed.pos)
+            let spawn = CGPoint(x: target.x + CGFloat(gravity.dx) * cell * 1.25,
+                                y: target.y + CGFloat(gravity.dy) * cell * 1.25)
+            _ = ensureNode(for: placed.gem, spawn: spawn)
+        }
+        // 0.7.0, SOL: raro a propósito, ~1 de cada 6 líneas a partir de
+        // la 2ª (15% por línea). La lógica (`spawnSun`) solo aplica los
+        // topes (máx 1 en tablero, 1 por pelea en spawns / 2 en jefes,
+        // nunca con la cemí); la rareza la pone la escena, aquí.
+        if inCombat, fightLines >= 2, Double.random(in: 0...1) < 0.15,
+           let placed = board.spawnSun(gravity: gravity,
                laneIndex: Int.random(in: 0..<count), firstLine: fightLines <= 1) {
             let target = cellCenter(placed.pos)
             let spawn = CGPoint(x: target.x + CGFloat(gravity.dx) * cell * 1.25,

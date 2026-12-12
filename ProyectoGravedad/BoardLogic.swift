@@ -21,7 +21,7 @@ struct Pos: Hashable, Equatable {
 
 struct Gem: Equatable {
     let id: Int      // único por pieza, para animar el nodo correcto
-    let type: Int    // 0...4 en gemas; 5 = cemí (0.6.0); -1 en rocas
+    let type: Int    // 0...4 en gemas; 5 = cemí (0.6.0); 6 = sol (0.7.0); -1 en rocas
     var isRock = false
 }
 
@@ -46,11 +46,16 @@ struct LineResult {
     /// farmeable; salir con la línea no cuesta corazón, a diferencia de
     /// una gema expulsada por desborde).
     let cemiRemoved: [Int]
+    /// 0.7.0, SOL: igual que la cemí — soles que se fueron con esta
+    /// línea sin romperse (no farmeable, no cuesta corazón).
+    let sunRemoved: [Int]
 
-    init(newIDs: [Int], expelled: [(pos: Pos, gem: Gem)], cemiRemoved: [Int] = []) {
+    init(newIDs: [Int], expelled: [(pos: Pos, gem: Gem)], cemiRemoved: [Int] = [],
+         sunRemoved: [Int] = []) {
         self.newIDs = newIDs
         self.expelled = expelled
         self.cemiRemoved = cemiRemoved
+        self.sunRemoved = sunRemoved
     }
 }
 
@@ -119,6 +124,12 @@ struct MatchStep {
     /// solo se liberan). Vacío si no se cobró ninguna cemí.
     let cemiLaneRoots: Set<Int>
     let cemiLaneMud: Set<Int>
+    /// 0.7.0, SOL: cuántos soles se cobraron en este escalón (0 o 1,
+    /// nunca más: hay como mucho uno en el tablero, y nunca con cemí).
+    /// El sol limpia TODO el lodo del tablero (ver `applyMatchStep`) y
+    /// TODA la oscuridad (la escena resetea el truco al ver `sunCleared`
+    /// en el `MatchEffects`); no rompe rocas ni suelta raíces.
+    let sunCleared: Int
 
     var isEmpty: Bool { matched.isEmpty }
     var clearedPositions: Set<Pos> { Set(cleared.map { $0.pos }) }
@@ -180,6 +191,13 @@ final class Board {
     /// `spawnCemi`, con sus límites por pelea.
     static let cemiType = 5
     static let maxCemiOnBoard = 1
+    /// 0.7.0, SOL (Piedra del Sol taíno, tipo 6): disco con rayos
+    /// triangulares, dorado/naranja, SIN cara. NO sale en las líneas
+    /// (randomLineTypes es 0..<5); solo la siembra la escena con
+    /// `spawnSun`, con sus límites por pelea. Nunca coincide con la cemí
+    /// en el tablero: las dos especiales comparten un solo hueco.
+    static let sunType = 6
+    static let maxSunOnBoard = 1
     static let maxMuddied = 8
     static let minFreeGemsMud = 8
 
@@ -199,6 +217,11 @@ final class Board {
     /// pelea de jefe (límite 1 por pelea en spawns, 2 en bosses).
     private(set) var cemiSpawnedThisFight = 0
     private(set) var cemiIsBossFight = false
+    /// 0.7.0, SOL: lo mismo para el sol (límite 1 por pelea en spawns,
+    /// 2 en bosses). Cemí y sol NUNCA coinciden en el tablero: las dos
+    /// siembras se niegan si la otra especial está presente.
+    private(set) var sunSpawnedThisFight = 0
+    private(set) var sunIsBossFight = false
 
     init() {
         cells = Array(repeating: nil, count: Board.cols * Board.rows)
@@ -245,18 +268,30 @@ final class Board {
 
     var cemiCount: Int { cells.compactMap { $0 }.filter { $0.type == Board.cemiType }.count }
 
+    /// 0.7.0, SOL: cuántos soles hay en el tablero (0 o 1).
+    var sunCount: Int { cells.compactMap { $0 }.filter { $0.type == Board.sunType }.count }
+
+    /// 0.7.0: hay alguna especial en el tablero (cemí o sol, nunca las dos).
+    var specialOnBoard: Bool { cemiCount > 0 || sunCount > 0 }
+
     func isMuddy(_ id: Int) -> Bool { muddyIDs.contains(id) }
 
-    /// Empieza una pelea: a cero el contador de cemís de la pelea y el
-    /// tipo de pelea (manda el límite 1/2). La escena lo llama en
-    /// `startCombat`, después de sembrar el tablero.
+    /// Empieza una pelea: a cero el contador de cemís Y de soles de la
+    /// pelea y el tipo de pelea (manda el límite 1/2). La escena lo llama
+    /// en `startCombat`, después de sembrar el tablero.
     func beginFight(isBoss: Bool) {
         cemiSpawnedThisFight = 0
         cemiIsBossFight = isBoss
+        sunSpawnedThisFight = 0
+        sunIsBossFight = isBoss
     }
 
     /// Límite de cemís sembradas en esta pelea: 1 en spawns, 2 en bosses.
     var cemiSpawnLimitThisFight: Int { cemiIsBossFight ? 2 : 1 }
+
+    /// 0.7.0, SOL: límite de soles sembrados en esta pelea: 1 en spawns,
+    /// 2 en bosses (igual que la cemí; rara y limitada, no farmeable).
+    var sunSpawnLimitThisFight: Int { sunIsBossFight ? 2 : 1 }
 
     /// Siembra UNA cemí en la lane pedida (primera celda libre desde el
     /// borde de la gravedad, como una roca), o `nil` si no se puede:
@@ -266,7 +301,8 @@ final class Board {
     func spawnCemi(gravity: Gravity, laneIndex: Int, firstLine: Bool) -> (pos: Pos, gem: Gem)? {
         guard !firstLine,
               cemiCount < Board.maxCemiOnBoard,
-              cemiSpawnedThisFight < cemiSpawnLimitThisFight else { return nil }
+              cemiSpawnedThisFight < cemiSpawnLimitThisFight,
+              sunCount == 0 else { return nil }  // 0.7.0: nunca con el sol
         settle(gravity)
         let allLanes = lanes(gravity)
         guard laneIndex >= 0, laneIndex < allLanes.count else { return nil }
@@ -278,6 +314,31 @@ final class Board {
     }
 
     func makeCemi() -> Gem { makeGem(type: Board.cemiType) }
+
+    /// 0.7.0, SOL: siembra UN sol en la lane pedida (primera celda libre
+    /// desde el borde de la gravedad, como una roca), o `nil` si no se
+    /// puede: nunca en la primera línea, nunca si ya hay uno en el
+    /// tablero, nunca si hay una cemí (las dos especiales nunca
+    /// coinciden), nunca si se acabó el cupo de la pelea, nunca si la
+    /// lane está llena. La escena elige la lane al azar y, para que el
+    /// sol sea raro, solo lo intenta ~1 de cada 6 líneas (ver
+    /// INTEGRACION-070.md); aquí solo mandan los topes.
+    func spawnSun(gravity: Gravity, laneIndex: Int, firstLine: Bool) -> (pos: Pos, gem: Gem)? {
+        guard !firstLine,
+              sunCount < Board.maxSunOnBoard,
+              sunSpawnedThisFight < sunSpawnLimitThisFight,
+              cemiCount == 0 else { return nil }
+        settle(gravity)
+        let allLanes = lanes(gravity)
+        guard laneIndex >= 0, laneIndex < allLanes.count else { return nil }
+        guard let spot = allLanes[laneIndex].first(where: { gem(at: $0) == nil }) else { return nil }
+        let sun = makeGem(type: Board.sunType)
+        set(sun, at: spot)
+        sunSpawnedThisFight += 1
+        return (pos: spot, gem: sun)
+    }
+
+    func makeSun() -> Gem { makeGem(type: Board.sunType) }
 
     /// Gemas de verdad (sin rocas): lo que el jugador puede cobrar.
     var playableGemCount: Int { gemCount - rockCount }
@@ -361,6 +422,7 @@ final class Board {
             // con la cemí dentro. Una racha vale si tiene 3+ celdas, al
             // menos 2 gemas de verdad del mismo tipo, y la cemí no pone
             // el tipo (una racha de solo cemís no existe: hay 1 máximo).
+            // 0.7.0: el SOL (tipo 6) es comodín igual que la cemí.
             var run: [Pos] = []
             var runType: Int? = nil
             var runReal = 0
@@ -374,7 +436,7 @@ final class Board {
                 // Una roca rompe la racha igual que un hueco: nunca hace
                 // match, ni siquiera con otras dos rocas.
                 if let g = gem(at: p), !g.isRock {
-                    if g.type == Board.cemiType {
+                    if g.type == Board.cemiType || g.type == Board.sunType {
                         run.append(p)
                     } else if runType == nil || g.type == runType {
                         runType = g.type
@@ -418,6 +480,8 @@ final class Board {
         other.muddyIDs = muddyIDs
         other.cemiSpawnedThisFight = cemiSpawnedThisFight
         other.cemiIsBossFight = cemiIsBossFight
+        other.sunSpawnedThisFight = sunSpawnedThisFight
+        other.sunIsBossFight = sunIsBossFight
         return other
     }
 
@@ -432,6 +496,7 @@ final class Board {
             // Como en findMatches: la cemí adopta el tipo de la racha.
             // El MatchRun lleva el tipo ADOPTADO (la cemí cobra como X,
             // y su daño perforante lo cobra CombatLogic por tipo 5).
+            // 0.7.0: el sol (tipo 6) es comodín igual que la cemí.
             var run: [Pos] = []
             var runType: Int? = nil
             var runReal = 0
@@ -446,7 +511,7 @@ final class Board {
             }
             for p in line {
                 if let g = gem(at: p), !g.isRock {
-                    if g.type == Board.cemiType {
+                    if g.type == Board.cemiType || g.type == Board.sunType {
                         run.append(p)
                     } else if runType == nil || g.type == runType {
                         runType = g.type
@@ -601,6 +666,10 @@ final class Board {
         }
         let rocks: [(pos: Pos, gem: Gem)] = rockPositions.sorted(by: byYX)
             .compactMap { p in gem(at: p).map { (pos: p, gem: $0) } }
+        // 0.7.0, SOL: soles cobrados en este escalón (0 o 1). El sol no
+        // rompe rocas ni suelta raíces: su limpieza es TODO el lodo del
+        // tablero (ver `applyMatchStep`) y TODA la oscuridad (la escena).
+        let sunCleared = cleared.filter { $0.gem.type == Board.sunType }.count
         // 0.6.0, CEMÍ: si se cobró una cemí, rompe las rocas DE SU LANE
         // y suelta las raíces y el lodo DE SU LANE (las gemas se quedan).
         // La lane es la de la gravedad, como el rayo.
@@ -624,11 +693,13 @@ final class Board {
             return MatchStep(runs: runs, matched: matched, specials: specials,
                              cleared: cleared, rocksBroken: allRocks,
                              cemiCleared: cemiPositions.count,
-                             cemiLaneRoots: cemiLaneRoots, cemiLaneMud: cemiLaneMud)
+                             cemiLaneRoots: cemiLaneRoots, cemiLaneMud: cemiLaneMud,
+                             sunCleared: sunCleared)
         }
         return MatchStep(runs: runs, matched: matched, specials: specials,
                          cleared: cleared, rocksBroken: rocks,
-                         cemiCleared: 0, cemiLaneRoots: [], cemiLaneMud: [])
+                         cemiCleared: 0, cemiLaneRoots: [], cemiLaneMud: [],
+                         sunCleared: sunCleared)
     }
 
     /// Limpia lo que el escalón ya cobró en papel: gemas (con sus raíces)
@@ -638,6 +709,10 @@ final class Board {
         breakRocks(at: Set(step.rocksBroken.map { $0.pos }))
         releaseRoots(step.cemiLaneRoots)
         releaseMud(step.cemiLaneMud)
+        // 0.7.0, SOL: si se cobró un sol, TODO el lodo del tablero se
+        // suelta (las gemas se quedan). La oscuridad la quita la escena
+        // al ver `sunCleared` en el `MatchEffects` (resetea el truco).
+        if step.sunCleared > 0 { _ = releaseAllMud() }
     }
 
     /// Suelta las raíces de estos ids (sin tocar las gemas).
@@ -926,8 +1001,10 @@ final class Board {
         // esta línea, antes de que entre: no cuesta corazón, no se
         // expulsa por desborde y no bloquea la lane (la lane pierde una
         // gema antes de juzgar si estaba llena).
+        // 0.7.0, SOL: lo mismo para el sol (no farmeable).
         let removedCemi = allGems.filter { $0.gem.type == Board.cemiType }
-        for entry in removedCemi {
+        let removedSun = allGems.filter { $0.gem.type == Board.sunType }
+        for entry in removedCemi + removedSun {
             rootedIDs.remove(entry.gem.id)
             muddyIDs.remove(entry.gem.id)
             set(nil, at: entry.pos)
@@ -952,6 +1029,7 @@ final class Board {
             newIDs.append(g.id)
         }
         return LineResult(newIDs: newIDs, expelled: expelled,
-                          cemiRemoved: removedCemi.map { $0.gem.id })
+                          cemiRemoved: removedCemi.map { $0.gem.id },
+                          sunRemoved: removedSun.map { $0.gem.id })
     }
 }

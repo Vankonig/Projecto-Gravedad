@@ -36,6 +36,24 @@ import Foundation
 // El bot ve todos los swaps antes de «no verlos», así que es un suelo
 // optimista, no una promesa: el playtest de William manda.
 //
+// 0.7.0: UN SOLO CAMINO (el bug de los spawns). En la 0.6.0 había DOS
+// progresiones paralelas que nunca se sincronizaron: jefes 1...5 por
+// `liberated` y nodos 1...55 por `nodesLiberated`. La escena mandaba los
+// nodos 1...5 por el camino viejo de jefe, y la victoria de jefe nunca
+// escribía `nodesLiberated`: el nodo 2 no se abría jamás y solo se podía
+// luchar con los 5 animales. En la 0.7.0 los nodos 1...55 SON la
+// progresión (jefes = nodos 11/22/33/44/55); `canPlay(level)` y
+// `liberate(level)` delegan al nodo jefe. Ver DESBLOQUEO-070.md.
+// 0.7.0: dificultad CAOS por nodo (tras su Hard); CHECKS por dificultad
+// en vez de estrellas (las estrellas se acabaron: ni en lógica ni en
+// textos visibles); Piedra del Sol (tipo 6, 25 perforante, limpia lodo
+// y oscuridad, +1 escudo); liberación automática al Bestiario.
+// Números de ataque verificados en código (NO los 20/15 s que se
+// citaron en la tarea: Juey ataca cada 12.0 s Normal / 10.5 s Hard,
+// Guabá 11.0/9.5, sombras 12.0/10.5; todos Hard < Normal, ver
+// NOTAS-0.7.0.md). El sol es 25 perforante (William lo bajó de 45:
+// su valor es la limpieza, no el daño).
+//
 // LA HISTORIA, LO MÍNIMO Y SIN APRESURAR (regla de William): el corazón de
 // cuarzo de la isla se partió y los fragmentos tienen a los animales
 // poseídos. No se mata a nadie: ganar un nivel es LIBERAR al animal y
@@ -54,6 +72,12 @@ import Foundation
 //                          2 cargas de Corazón; rompe rocas y suelta
 //                          raíces/lodo en su lane. Comodín: adopta el
 //                          tipo de la racha que toca (ver BoardLogic).
+//   6 sol (0.7.0)      -> 25 de daño PERFORANTE (William lo bajó de
+//                          45: su valor es la limpieza, no el daño) +
+//                          limpia TODO el lodo y TODA la oscuridad +
+//                          1 escudo (tope 5). Comodín igual que la cemí.
+//                          Máx 1 en tablero, 1 por pelea en spawns y 2
+//                          en bosses, nunca con la cemí a la vez.
 
 // MARK: - Balance (TODOS los números de combate viven aquí)
 
@@ -86,6 +110,13 @@ enum CombatBalance {
     static let cemiDamage = 40
     /// 0.6.0, CEMÍ: +2 cargas de Corazón por cemí cobrada.
     static let cemiHeartCharge = 2
+    /// 0.7.0, SOL (Piedra del Sol taíno): 25 de daño perforante por sol
+    /// cobrado (William lo bajó de 45: su valor es la limpieza, no el
+    /// daño). Fijo, sin cadena ni multiplicador, como la cemí. +1
+    /// escudo (tope 5, lo aplica `CombatState.apply` con el resto del
+    /// escudo del escalón) y limpieza total de lodo y oscuridad.
+    static let sunDamage = 25
+    static let sunShield = 1
     static let chargePerGem = 1           // guanín y amatista, 1 por gema
 
     /// GOLPE DE GRAVEDAD: daño extra por CADA gema cobrada en la cascada
@@ -125,6 +156,8 @@ enum CombatBalance {
     /// gratis) y 2.5 s en Hard (`hardLineGraceSeconds`).
     static let lineGraceSeconds = 3.0
     static let hardLineGraceSeconds = 2.5
+    /// 0.7.0, CAOS: gracia tras giro de 2.0 s (más corta que Hard 2.5).
+    static let chaosLineGraceSeconds = 2.0
     /// 0.5.0, GIRO FLUIDO: la transición visual del giro dura 0.42 s
     /// (0.35–0.5 s) con easing; la LÓGICA no cambia y el tablero se
     /// asienta determinista al final (`snapGemsToLogic`). El sensor
@@ -265,7 +298,11 @@ func crystalStageFor(enemyHP: Int, maxHP: Int) -> CrystalStage {
 // pedía castigar la expulsada, que es justo lo contrario de lo pedido.
 // Los ataques no se tocaron (8/10/12): la presión nueva es el ritmo.
 
-enum Difficulty: Equatable { case normal, hard }
+/// 0.7.0: TRES dificultades por nodo. Caos es solo una dificultad
+/// más dura, mismas reglas de gravedad (NO es el "Modo Caos" libre de
+/// mover gemas en cualquier dirección, rechazado en la 0.5.0: ese modo
+/// no existe). En textos visibles solo "Caos", nunca "Modo Caos".
+enum Difficulty: Equatable { case normal, hard, chaos }
 
 /// 0.6.0, TRUCOS DE JEFE (solo Múcaro y Sapo Concho; los tres primeros
 /// siguen con rocas/raíces/viraje/cristal). La oscuridad NO cambia la
@@ -466,31 +503,56 @@ struct LevelSpec {
             tutorial: base.tutorial, freedLine: base.freedLine)
     }
 
-    /// Tiempo objetivo para las estrellas, por nivel y dificultad.
-    static func starTargetSeconds(level: Int, hard: Bool) -> Double {
-        hard ? [1: 120.0, 2: 150.0, 3: 180.0, 4: 210.0, 5: 240.0][level] ?? 150.0
-             : [1: 60.0, 2: 90.0, 3: 120.0, 4: 150.0, 5: 180.0][level] ?? 90.0
+    /// CAOS (0.7.0): tercera dificultad por jefe, por encima de Hard.
+    /// Se desbloquea SOLO al completar ESE jefe en Hard. Mismo fragmento,
+    /// misma línea de misterio, mismas reglas de gravedad. Números:
+    /// HP 1500/1800/2000/2200/2400; líneas 2.5/2.0/2.0/2.0/2.0 s;
+    /// ataques 2.5 s antes que en Normal (9.5/8.5/8.5/7.5/7.5 s, todos
+    /// más rápidos que su Hard); trucos cada 10-12 s (oscuridad 10 s,
+    /// lodo 10 s, viraje del culebrón 12 s); gracia tras giro 2.0 s.
+    /// Rocas/raíces por ataque = los de Hard (la presión es la velocidad
+    /// y el HP, no más rocas). Modelo en tools/balance_070.py: Caos es
+    /// para el bueno, y aun así duro (ver NOTAS-0.7.0.md, números honestos).
+    static func chaosSpec(_ number: Int) -> LevelSpec? {
+        guard let base = spec(number) else { return nil }
+        let chaosTrick: BossTrick
+        switch base.trick {
+        case .darkness(_, let d): chaosTrick = .darkness(interval: 10.0, duration: d)
+        case .mud(_, let c): chaosTrick = .mud(interval: 10.0, count: c)
+        case .none: chaosTrick = .none
+        }
+        let hard = hardSpec(number)
+        return LevelSpec(
+            number: base.number, place: base.place, enemy: base.enemy,
+            enemyImage: base.enemyImage, backgroundImage: base.backgroundImage,
+            enemyHP: [1: 1500, 2: 1800, 3: 2000, 4: 2200, 5: 2400][number] ?? base.enemyHP,
+            attackInterval: base.attackInterval - 2.5,
+            attackDamage: 1,
+            rocksPerAttack: hard?.rocksPerAttack ?? base.rocksPerAttack,
+            rootsPerAttack: hard?.rootsPerAttack ?? base.rootsPerAttack,
+            lineInterval: [1: 2.5, 2: 2.0, 3: 2.0, 4: 2.0, 5: 2.0][number] ?? base.lineInterval,
+            bossTurnInterval: base.bossTurnInterval > 0 ? 12.0 : 0,
+            bossShield: base.bossShield,
+            trick: chaosTrick,
+            difficulty: .chaos,
+            graceSeconds: CombatBalance.chaosLineGraceSeconds,
+            tutorial: base.tutorial, freedLine: base.freedLine)
     }
 }
 
-/// ESTRELLAS (0.5.0): 1–3 por nivel Y dificultad, según vida restante y
-/// tiempo. 3 = saliste con ≥70 de vida y dentro del objetivo ×1.15;
-/// 2 = ≥40 de vida y dentro del objetivo ×1.6; 1 = lo liberaste.
-/// Se guardan por separado (`borikenEstrellas`, clave "nivel-dificultad").
-/// 0.6.0: estrellas en CORAZONES (playerHP ahora es 0...10): 3 con
-/// 7+ corazones y dentro del objetivo x1.15; 2 con 4+ y dentro de x1.6.
-func starsFor(playerHP: Int, seconds: Double, level: Int, hard: Bool) -> Int {
-    let target = LevelSpec.starTargetSeconds(level: level, hard: hard)
-    if playerHP >= 7 && seconds <= target * 1.15 { return 3 }
-    if playerHP >= 4 && seconds <= target * 1.6 { return 2 }
-    return 1
+/// Victoria (0.7.0): sin estrellas. El título es siempre este, con un
+/// check grande (la escena dibuja el check; el color lo da
+/// `GameProgress.checkMark(node:difficulty:)` — dorado en Normal/Hard,
+/// violeta en Caos).
+enum VictoryText {
+    static let title = "¡Completado!"
 }
 
 /// DESAFÍO DIARIO (0.5.0): sin servidor, rotación por fecha. El nivel
 /// rota con el día del año y la regla con el día del mes: líneas
 /// rapidísimas (intervalo ×0.65), Golpes de Gravedad ×2, o ataques con
 /// 1.5× de intervalo (respiro). Mismo fragmento si es tu primera vez en
-/// ese nivel; si ya lo liberaste, solo estrellas diarias aparte.
+/// ese nivel; si ya lo liberaste, el diario solo marca el día.
 /// DESAFÍO DIARIO (0.6.0): ya no es un jefe 1-3, es un SPAWN aleatorio
 /// del loop de 55 nodos, con una regla rara por fecha. El nodo rota con
 /// el día del año entre los 50 spawns; la regla, con el día del mes:
@@ -524,13 +586,13 @@ struct DailyChallenge: Equatable {
         switch rule {
         case .rapidLines:
             fight = ShadowFight(node: fight.node, segment: fight.segment,
-                hard: fight.hard, groupSize: fight.groupSize,
+                hard: fight.hard, chaos: fight.chaos, groupSize: fight.groupSize,
                 hpPerShadow: fight.hpPerShadow,
                 lineInterval: fight.lineInterval * 0.65,
                 attackInterval: fight.attackInterval, attackDamage: fight.attackDamage)
         case .slowAttacks:
             fight = ShadowFight(node: fight.node, segment: fight.segment,
-                hard: fight.hard, groupSize: fight.groupSize,
+                hard: fight.hard, chaos: fight.chaos, groupSize: fight.groupSize,
                 hpPerShadow: fight.hpPerShadow,
                 lineInterval: fight.lineInterval,
                 attackInterval: fight.attackInterval * 1.5, attackDamage: fight.attackDamage)
@@ -572,6 +634,34 @@ enum AdventureLoop {
         guard level >= 1, level <= 5 else { return nil }
         return level * 11
     }
+
+    // MARK: - Mapa agrupado 0.7.0 (5 nodos grandes, no 55 sueltos)
+    //
+    // El mapa ya NO es una lista larga de 55 nodos sueltos: son 5 NODOS
+    // GRANDES, uno por animal boss. Tocar un nodo grande una vez REVELA
+    // sus 10 sombras dentro de ese tramo (la escena expande el tramo);
+    // revelar NO es desbloquear: dentro del tramo los spawns siguen en
+    // orden secuencial (cada uno abre el siguiente) y el boss sigue
+    // bloqueado hasta completar los 10. Cada tramo se desbloquea en
+    // orden: el tramo del siguiente animal se abre al liberar al animal
+    // anterior. El contador "Sombras liberadas: X/10" vive dentro de
+    // cada tramo (X = nodos de spawn completados en Normal, 0...10) y el
+    // nodo grande muestra su check cuando el boss está completado.
+    /// Tramo 0...4 de un nodo 1...55.
+    static func segmentOf(node: Int) -> Int { segment(node) }
+    /// Primer nodo de un tramo (su spawn nº 1): 1/12/23/34/45.
+    static func firstNode(inSegment segment: Int) -> Int {
+        max(1, min(4, segment)) * 11 + 1
+    }
+    /// Los 10 spawns de un tramo, en orden (sin el boss).
+    static func spawnNodes(inSegment segment: Int) -> [Int] {
+        let first = firstNode(inSegment: segment)
+        return Array(first...(first + 9))
+    }
+    /// El nodo boss de un tramo (11/22/33/44/55).
+    static func bossNode(inSegment segment: Int) -> Int? {
+        bossNode(forLevel: segment + 1)
+    }
 }
 
 /// Una pelea contra Sombras del Quebrantador (negras/violetas, sin truco).
@@ -583,7 +673,12 @@ struct ShadowFight: Equatable {
     let node: Int
     let segment: Int
     let hard: Bool
-    let groupSize: Int          // 1 solo, 2 en pareja, 3 en trío (Hard)
+    /// 0.7.0, CAOS: pelea en Caos (tercera dificultad). `hard` se queda
+    /// para no romper la escena 0.6.0: en Caos, `hard` es false y manda
+    /// `chaos`. `difficulty` es la fuente única para la escena nueva.
+    let chaos: Bool
+    var difficulty: Difficulty { chaos ? .chaos : hard ? .hard : .normal }
+    let groupSize: Int          // 1 solo, 2 en pareja, 3 en trío, 4 en Caos
     let hpPerShadow: [Int]      // HP repartido, suma = HP total
     let lineInterval: Double
     let attackInterval: Double
@@ -605,25 +700,44 @@ struct ShadowFight: Equatable {
 
     /// Tamaño del grupo según el azar de la escena (`roll` 0...1):
     /// Normal: pareja (2) el 35% de las veces, nunca trío. Hard: trío (3)
-    /// el 30%, pareja el 35%, solo el resto. Si un trío se vuelve
-    /// imposible, la perilla es el HP por sombra, NO la línea.
+    /// el 30%, pareja el 35%, solo el resto. Caos (0.7.0): SIEMPRE 3 o 4
+    /// sombras (4 el 35% de las veces): el grupo nunca es pequeño.
+    /// Si un grupo se vuelve imposible, la perilla es el HP por sombra,
+    /// NO la línea.
     static func groupSizeFor(node: Int, hard: Bool, roll: Double) -> Int {
+        groupSizeFor(node: node, difficulty: hard ? .hard : .normal, roll: roll)
+    }
+
+    static func groupSizeFor(node: Int, difficulty: Difficulty, roll: Double) -> Int {
         guard (1...AdventureLoop.nodeCount).contains(node) else { return 1 }
-        if hard {
+        switch difficulty {
+        case .chaos:
+            return roll < 0.35 ? 4 : 3
+        case .hard:
             return roll < 0.30 ? 3 : roll < 0.65 ? 2 : 1
+        case .normal:
+            return roll < 0.35 ? 2 : 1
         }
-        return roll < 0.35 ? 2 : 1
     }
 
     static func forNode(_ node: Int, hard: Bool, groupSize: Int) -> ShadowFight {
+        forNode(node, difficulty: hard ? .hard : .normal, groupSize: groupSize)
+    }
+
+    /// 0.7.0, CAOS: HP total x3 de Normal (180/240/300/300/300), línea
+    /// 2.5 s en todos los tramos, ataque 1 corazón cada 9.0 s, grupos
+    /// de 3-4 sombras. Hard sigue x2 / línea −0.5 s / ataque 10.5 s.
+    static func forNode(_ node: Int, difficulty: Difficulty, groupSize: Int) -> ShadowFight {
         let seg = AdventureLoop.segment(node)
-        let total = hpBySegment[seg] * (hard ? 2 : 1)
-        let size = max(1, min(hard ? 3 : 2, groupSize))
-        let line = lineBySegment[seg] - (hard ? 0.5 : 0)
-        return ShadowFight(node: node, segment: seg, hard: hard,
+        let hard = difficulty == .hard
+        let chaos = difficulty == .chaos
+        let total = hpBySegment[seg] * (chaos ? 3 : hard ? 2 : 1)
+        let size = max(1, min(chaos ? 4 : hard ? 3 : 2, groupSize))
+        let line = chaos ? 2.5 : lineBySegment[seg] - (hard ? 0.5 : 0)
+        return ShadowFight(node: node, segment: seg, hard: hard, chaos: chaos,
             groupSize: size, hpPerShadow: splitHP(total: total, count: size),
             lineInterval: line,
-            attackInterval: hard ? 10.5 : 12.0, attackDamage: 1)
+            attackInterval: chaos ? 9.0 : hard ? 10.5 : 12.0, attackDamage: 1)
     }
 
     /// Como `LevelSpec` para la escena (número 100+nodo).
@@ -639,7 +753,7 @@ struct ShadowFight: Equatable {
             lineInterval: lineInterval,
             bossTurnInterval: 0, bossShield: false,
             trick: .none,
-            difficulty: hard ? .hard : .normal,
+            difficulty: difficulty,
             graceSeconds: hard ? CombatBalance.hardLineGraceSeconds : CombatBalance.lineGraceSeconds,
             tutorial: ["Sombras en la oscuridad."],
             freedLine: groupSize > 1
@@ -688,6 +802,11 @@ struct MatchEffects: Equatable {
     var heartCharge = 0
     var gravityCharge = 0
     var gems = 0
+    /// 0.7.0, SOL: soles cobrados en este escalón (0 o 1). Si es > 0 la
+    /// escena limpia TODA la oscuridad (resetea el truco del Múcaro) y
+    /// el tablero ya soltó TODO el lodo en `applyMatchStep`.
+    var sunCleared = 0
+    var clearsDarkness: Bool { sunCleared > 0 }
 
     var rawDamage: Int { packets.reduce(0) { $0 + $1.raw } }
 
@@ -697,10 +816,14 @@ struct MatchEffects: Equatable {
     /// sin match no existe.
     /// `cemiCount`: cemís cobradas en este escalón (0 o 1). Su daño es
     /// fijo (40 perforante, sin cadena ni multiplicador) y da +2 cargas.
+    /// `sunCount`: soles cobrados (0 o 1). Su daño es fijo (25 perforante,
+    /// William lo bajó de 45) y da +1 escudo (tope 5, lo aplica `apply`
+    /// con el resto del escudo del escalón). No da cargas de Corazón:
+    /// su valor es la limpieza, no el daño.
     static func compute(clearedTypes: [Int], laneClears: Int, heartBlasts: Int,
                         chain: Int, gravityHit: Bool,
                         gravityMultiplierTenths: Int = 10,
-                        cemiCount: Int = 0) -> MatchEffects {
+                        cemiCount: Int = 0, sunCount: Int = 0) -> MatchEffects {
         guard !clearedTypes.isEmpty else { return MatchEffects() }
         let k = max(1, chain)
         var counts = [Int](repeating: 0, count: 5)
@@ -730,6 +853,17 @@ struct MatchEffects: Equatable {
                 gemType: Board.cemiType, kind: .piercing, source: .gems,
                 raw: cemiCount * CombatBalance.cemiDamage))
         }
+        if sunCount > 0 {
+            // 0.7.0, SOL: 25 perforante fijo por sol (William lo bajó de
+            // 45), sin cadena ni multiplicador. La limpieza de lodo y
+            // oscuridad no es un paquete: es `sunCleared` (el tablero
+            // soltó el lodo en `applyMatchStep`; la escena quita la
+            // oscuridad al ver `clearsDarkness`).
+            fx.packets.append(DamagePacket(
+                gemType: Board.sunType, kind: .piercing, source: .gems,
+                raw: sunCount * CombatBalance.sunDamage))
+            fx.sunCleared = sunCount
+        }
         if laneClears > 0 {
             fx.packets.append(DamagePacket(
                 gemType: nil, kind: gravityHit ? .gravity : .normal,
@@ -746,7 +880,9 @@ struct MatchEffects: Equatable {
         // 3 verdes, cadena incluida) y un poco de carga de Corazón (1 por
         // cada 3 verdes). La verde YA NO CURA: `heal` queda siempre a 0
         // (el campo se conserva para no romper la escena, que lo lee).
+        // 0.7.0: el SOL da +1 escudo por sol cobrado (tope 5 en `apply`).
         fx.shield = (counts[2] * k) / CombatBalance.greenGemsPerShield
+            + sunCount * CombatBalance.sunShield
         fx.heal = 0
         fx.heartCharge = counts[3] * CombatBalance.chargePerGem * k
             + (counts[2] * k) / CombatBalance.greenGemsPerHeartCharge
@@ -762,7 +898,7 @@ struct MatchEffects: Equatable {
                 laneClears: step.laneClears, heartBlasts: step.heartBlasts,
                 chain: chain, gravityHit: gravityHit,
                 gravityMultiplierTenths: gravityMultiplierTenths,
-                cemiCount: step.cemiCleared)
+                cemiCount: step.cemiCleared, sunCount: step.sunCleared)
     }
 }
 
@@ -988,70 +1124,221 @@ struct CombatState {
     }
 }
 
-// MARK: - Progreso (3 niveles, desbloqueo secuencial; 0.5.0: Hard,
-// estrellas y diario aparte; las claves viejas NO cambian)
+// MARK: - Progreso (0.7.0: UN SOLO CAMINO, checks, Caos)
+//
+// EL BUG DE LA 0.6.0 Y SU ARREGLO (ver DESBLOQUEO-070.md): había DOS
+// progresiones paralelas — jefes 1...5 por `liberated` y nodos 1...55
+// por `nodesLiberated` — que nunca se sincronizaron. La escena mandaba
+// los nodos 1...5 por el camino viejo de jefe y la victoria de jefe
+// nunca escribía `nodesLiberated`: el nodo 2 no se abría jamás y solo
+// se podía luchar con los 5 animales. En la 0.7.0 los nodos 1...55 SON
+// la progresión: los jefes SON los nodos 11/22/33/44/55, y `canPlay`,
+// `liberate`, `canPlayHard` y `liberateHard` delegan al nodo jefe.
+// `canPlayNode` es la única puerta de entrada al mapa (la escena ya no
+// pregunta por jefe, pregunta por nodo + dificultad).
+//
+// CHECKS, NO ESTRELLAS (0.7.0): cada nodo tiene un check por dificultad
+// completada (Normal/Hard/Caos). No hay 1-3 por tiempo ni por corazones:
+// completar el nodo = check. La victoria enseña "¡Completado!" con un
+// check grande (`VictoryText.title`). En el mapa, 3 checks pequeños por
+// nodo (uno por dificultad); el check de Caos es VIOLETA, los de
+// Normal/Hard son DORADOS (`checkMark(node:difficulty:)`).
+//
+// MIGRACIÓN 0.6.0 -> 0.7.0 (en `init`, automática e idempotente): un
+// jefe liberado en la 0.6.0 sin sus 10 spawns liberados es el bug, no
+// el jugador: se le conceden los 10 spawns de su tramo + el nodo jefe
+// en esa dificultad (Normal y/o Hard). Fragmentos, checks y récord
+// sobreviven; nada se pierde y nada se regala que el jugador no hubiera
+// ganado jugando. Las claves viejas de estrellas (`borikenEstrellas`)
+// NO se leen: se ignoran y se borran con el borrado (ver `GameKeys`).
+
+/// Destino tras una victoria, para que la escena no improvise.
+/// La liberación es AUTOMÁTICA (0.7.0): al derrotar a un boss no hay
+/// pantalla de selección de a quién liberar — el cristal violeta se
+/// rompe, aparece la versión sana, el fragmento se cose en el corazón
+/// del mapa y de ahí se va DIRECTO a su entrada del Bestiario.
+/// No existe ningún estado de "seleccionar animal a liberar".
+enum VictoryDestination: Equatable {
+    /// Jefe liberado: directo a su entrada del Bestiario (nivel 1...5).
+    case bestiary(level: Int)
+    /// Spawn liberado y queda siguiente jugable: al siguiente nodo.
+    case nextNode(node: Int)
+    /// Último nodo (55) o sin siguiente: al mapa.
+    case map
+}
+
+/// Reintento rápido (0.7.0): lo que la escena guarda al empezar CADA
+/// pelea para que "Reintentar" en derrota (y "Reiniciar" en pausa)
+/// vuelva a la MISMA pelea sin pasar por el mapa. No hay selección:
+/// mismo nodo, misma dificultad, mismo reto diario si lo había.
+struct RetryContext: Equatable {
+    let node: Int            // nodo 1...55 (jefe = 11/22/33/44/55)
+    let difficulty: Difficulty
+    let isDaily: Bool        // true: es el Desafío Diario de hoy
+}
+
+/// Estado de un TRAMO para su nodo grande del mapa (0.7.0, mapa
+/// agrupado): candado, contador X/10, si el boss ya se puede retar,
+/// si ya está completado (el nodo grande muestra su check) y qué nodo
+/// brilla y pulsa dentro del tramo (`availableNode`, nil si completo).
+struct SegmentState: Equatable {
+    let segment: Int         // tramo 0...4 (animal 1...5)
+    let locked: Bool         // tramo cerrado: nodo grande con candado
+    let shadowsDone: Int     // 0...10 (contador "Sombras liberadas: X/10")
+    let bossReady: Bool      // 10/10: el boss ya se puede retar
+    let bossDone: Bool       // boss completado: check en el nodo grande
+    let availableNode: Int?  // nodo que brilla y pulsa (nil si completo)
+}
 
 struct GameProgress: Equatable {
     /// 0.6.0: ahora hay 5 jefes (Juey, Guabá, Culebrón, Múcaro, Sapo).
     static let levelCount = 5
     static let nodeCount = AdventureLoop.nodeCount
     /// Jefes liberados 1...5 (clave vieja `borikenLiberados`, intacta).
+    /// En la 0.7.0 es un ESPEJO del nodo jefe liberado en Normal
+    /// (`liberateNode` lo sincroniza); la fuente es `nodesLiberated`.
     var liberated: Set<Int> = []
     /// Hard completado por jefe (clave vieja `borikenHardLiberados`).
+    /// Espejo de `nodesHardLiberated` en el nodo jefe.
     var hardLiberated: Set<Int> = []
-    /// Estrellas por "nivel-dificultad" ("1-normal"..."5-hard") Y por
-    /// nodo ("n12-normal"...), 1...3. Clave `borikenEstrellas`; el mejor
-    /// resultado manda. Las claves de nodo llevan la "n" para no chocar
-    /// con las de jefe (el nodo 1 es un spawn, el jefe 1 es el Juey).
-    var stars: [String: Int] = [:]
+    /// 0.7.0, CAOS completado por jefe. Espejo de `nodesChaosLiberated`
+    /// en el nodo jefe (clave NUEVA `borikenCaosLiberados`).
+    var chaosLiberated: Set<Int> = []
     /// Días (yyyy-MM-dd) con el desafío diario completado.
     var dailyDone: Set<String> = []
-    /// 0.6.0, claves NUEVAS: nodos liberados en Normal (`borikenNodos`)
-    /// y en Hard (`borikenNodosHard`), 1...55.
+    /// Nodos liberados en Normal (`borikenNodos`), 1...55. LA fuente.
     var nodesLiberated: Set<Int> = []
+    /// Nodos liberados en Hard (`borikenNodosHard`), 1...55.
     var nodesHardLiberated: Set<Int> = []
-    /// 0.6.0, clave NUEVA `borikenSombras`: sombras individuales
-    /// liberadas, 0...50 (una pareja suma 2, un trío suma 3).
+    /// 0.7.0, nodos liberados en Caos (clave NUEVA `borikenNodosCaos`).
+    var nodesChaosLiberated: Set<Int> = []
+    /// 0.6.0, clave `borikenSombras`: sombras individuales liberadas,
+    /// 0...50 (una pareja suma 2, un trío suma 3, un grupo de 4 suma 4).
     var shadowsLiberated: Int = 0
 
     init(liberated: Set<Int> = [], hardLiberated: Set<Int> = [],
-         stars: [String: Int] = [:], dailyDone: Set<String> = [],
+         chaosLiberated: Set<Int> = [], dailyDone: Set<String> = [],
          nodesLiberated: Set<Int> = [], nodesHardLiberated: Set<Int> = [],
+         nodesChaosLiberated: Set<Int> = [],
          shadowsLiberated: Int = 0) {
         // Solo niveles/nodos que existen: un UserDefaults viejo o tocado
         // a mano no puede desbloquear un nivel 7 ni un nodo 99.
         self.liberated = liberated.filter { $0 >= 1 && $0 <= GameProgress.levelCount }
         self.hardLiberated = hardLiberated.filter { $0 >= 1 && $0 <= GameProgress.levelCount }
-        self.stars = stars.filter { $0.value >= 1 && $0.value <= 3 }
+        self.chaosLiberated = chaosLiberated.filter { $0 >= 1 && $0 <= GameProgress.levelCount }
         self.dailyDone = dailyDone
         self.nodesLiberated = nodesLiberated.filter { $0 >= 1 && $0 <= GameProgress.nodeCount }
         self.nodesHardLiberated = nodesHardLiberated.filter { $0 >= 1 && $0 <= GameProgress.nodeCount }
+        self.nodesChaosLiberated = nodesChaosLiberated.filter { $0 >= 1 && $0 <= GameProgress.nodeCount }
         self.shadowsLiberated = max(0, min(50, shadowsLiberated))
+        // MIGRACIÓN 0.6.0: un jefe liberado sin sus spawns es el bug.
+        // Se conceden los 10 spawns de su tramo + el nodo jefe, en esa
+        // dificultad. Idempotente: si los nodos ya estaban, no cambia nada.
+        for level in self.liberated {
+            if let boss = AdventureLoop.bossNode(forLevel: level) {
+                for n in ((level - 1) * 11 + 1)...boss { self.nodesLiberated.insert(n) }
+            }
+        }
+        for level in self.hardLiberated {
+            if let boss = AdventureLoop.bossNode(forLevel: level) {
+                for n in ((level - 1) * 11 + 1)...boss { self.nodesHardLiberated.insert(n) }
+            }
+        }
+        for level in self.chaosLiberated {
+            if let boss = AdventureLoop.bossNode(forLevel: level) {
+                for n in ((level - 1) * 11 + 1)...boss { self.nodesChaosLiberated.insert(n) }
+            }
+        }
     }
 
-    static func starKey(level: Int, hard: Bool) -> String {
-        "\(level)-\(hard ? "hard" : "normal")"
+    // MARK: - Checks (0.7.0, en vez de estrellas)
+
+    /// Checks de un nodo: (Normal, Hard, Caos). Un check = ese nodo
+    /// completado en esa dificultad. Sin tiempos ni corazones: completar
+    /// es el check.
+    func checksFor(_ node: Int) -> (normal: Bool, hard: Bool, chaos: Bool) {
+        (nodesLiberated.contains(node), nodesHardLiberated.contains(node),
+         nodesChaosLiberated.contains(node))
     }
-    func starsFor(level: Int, hard: Bool) -> Int {
-        stars[GameProgress.starKey(level: level, hard: hard)] ?? 0
+
+    /// Color del check de una dificultad: dorado en Normal/Hard, VIOLETA
+    /// en Caos (0.7.0). La escena dibuja el check con este color.
+    static func checkColorName(difficulty: Difficulty) -> String {
+        difficulty == .chaos ? "violeta" : "dorado"
     }
-    mutating func recordStars(level: Int, hard: Bool, stars newStars: Int) {
-        let key = GameProgress.starKey(level: level, hard: hard)
-        stars[key] = max(stars[key] ?? 0, min(3, max(1, newStars)))
+
+    /// Check de un nodo en una dificultad: hecho o no, y de qué color.
+    func checkMark(node: Int, difficulty: Difficulty) -> (done: Bool, color: String) {
+        let done: Bool
+        switch difficulty {
+        case .normal: done = nodesLiberated.contains(node)
+        case .hard: done = nodesHardLiberated.contains(node)
+        case .chaos: done = nodesChaosLiberated.contains(node)
+        }
+        return (done, GameProgress.checkColorName(difficulty: difficulty))
     }
-    /// Hard se desbloquea SOLO al completar ESE jefe en Normal.
+
+    // MARK: - Desbloqueo por jefe (delega al nodo jefe, 0.7.0)
+
+    /// El jefe 1...5 SOLO se juega como su nodo jefe (11/22/33/44/55),
+    /// que a su vez exige sus 10 spawns en Normal. No hay camino directo
+    /// por jefe: el mapa pregunta por nodo, y esto existe para que el
+    /// código viejo que preguntaba por jefe siga respondiendo bien.
+    func canPlay(_ level: Int) -> Bool {
+        guard let node = AdventureLoop.bossNode(forLevel: level) else { return false }
+        return canPlayNode(node, difficulty: .normal)
+    }
+
+    /// 0.7.0: el jefe está liberado si está en `liberated` O si su nodo
+    /// jefe está en `nodesLiberated`: las dos fuentes dicen lo mismo y
+    /// ninguna puede dejar al jefe "a medias" (la escena carga ambas
+    /// claves y `liberateNode` escribe ambas).
+    func isLiberated(_ level: Int) -> Bool {
+        liberated.contains(level)
+            || (AdventureLoop.bossNode(forLevel: level)).map { nodesLiberated.contains($0) } ?? false
+    }
+
+    var allLiberated: Bool { liberated.count >= GameProgress.levelCount }
+
+    /// Libera al jefe liberando su NODO JEFE en Normal (sincroniza
+    /// `liberated`, fragmento y Bestiario). Devuelve true si era nuevo.
+    @discardableResult
+    mutating func liberate(_ level: Int) -> Bool {
+        guard let node = AdventureLoop.bossNode(forLevel: level) else { return false }
+        return liberateNode(node, difficulty: .normal)
+    }
+
+    /// Hard por jefe: SOLO si ese jefe ya se completó en Normal
+    /// (su nodo jefe en Normal). Delega al nodo.
     func canPlayHard(_ level: Int) -> Bool {
-        guard level >= 1, level <= GameProgress.levelCount else { return false }
-        return liberated.contains(level)
+        guard let node = AdventureLoop.bossNode(forLevel: level) else { return false }
+        return canPlayNode(node, difficulty: .hard)
     }
-    func isHardLiberated(_ level: Int) -> Bool { hardLiberated.contains(level) }
+    func isHardLiberated(_ level: Int) -> Bool {
+        hardLiberated.contains(level)
+            || (AdventureLoop.bossNode(forLevel: level)).map { nodesHardLiberated.contains($0) } ?? false
+    }
     @discardableResult
     mutating func liberateHard(_ level: Int) -> Bool {
-        guard level >= 1, level <= GameProgress.levelCount,
-              !hardLiberated.contains(level) else { return false }
-        hardLiberated.insert(level)
-        return true
+        guard let node = AdventureLoop.bossNode(forLevel: level) else { return false }
+        return liberateNode(node, difficulty: .hard)
     }
+
+    /// Caos por jefe: SOLO si ese jefe ya se completó en Hard.
+    func canPlayChaos(_ level: Int) -> Bool {
+        guard let node = AdventureLoop.bossNode(forLevel: level) else { return false }
+        return canPlayNode(node, difficulty: .chaos)
+    }
+    func isChaosLiberated(_ level: Int) -> Bool {
+        chaosLiberated.contains(level)
+            || (AdventureLoop.bossNode(forLevel: level)).map { nodesChaosLiberated.contains($0) } ?? false
+    }
+    @discardableResult
+    mutating func liberateChaos(_ level: Int) -> Bool {
+        guard let node = AdventureLoop.bossNode(forLevel: level) else { return false }
+        return liberateNode(node, difficulty: .chaos)
+    }
+
     /// Bestiario (0.6.0, 5 entradas): se llena DESPUÉS de liberar al
     /// animal, es decir, al liberar su NODO JEFE (11/22/33/44/55).
     func bestiaryUnlocked(_ level: Int) -> Bool {
@@ -1072,76 +1359,213 @@ struct GameProgress: Equatable {
             infoLine: BestiaryEntry.infoLine(for: level))
     }
 
-    /// El jefe 1 siempre; cada uno abre el siguiente. Los liberados se
-    /// rejuegan. (Camino directo por jefe; el mapa usa `canPlayNode`.)
-    func canPlay(_ level: Int) -> Bool {
-        guard level >= 1, level <= GameProgress.levelCount else { return false }
-        return level == 1 || liberated.contains(level - 1)
+    /// Arte del nodo grande de un animal en el mapa (0.7.0, el boss te
+    /// mira): corrupto en sombra con ojos violetas antes de liberarlo,
+    /// sano después. La escena lo pregunta por nivel; no hay texto extra.
+    func bigNodeArt(level: Int) -> (image: String, treatment: String) {
+        BestiaryEntry.bigNodeArt(level: level, liberated: isLiberated(level))
     }
 
-    func isLiberated(_ level: Int) -> Bool { liberated.contains(level) }
-
-    var allLiberated: Bool { liberated.count >= GameProgress.levelCount }
-
-    /// Devuelve true si este fragmento era nuevo.
-    @discardableResult
-    mutating func liberate(_ level: Int) -> Bool {
-        guard level >= 1, level <= GameProgress.levelCount,
-              !liberated.contains(level) else { return false }
-        liberated.insert(level)
-        return true
+    /// Liberación AUTOMÁTICA (0.7.0): tras derrotar a un boss, la
+    /// escena NO pregunta a quién liberar: llama a esto y va directo
+    /// a la entrada del Bestiario que devuelve (o `nil` si el nivel no
+    /// es un jefe liberado). El cristal violeta se rompe, aparece la
+    /// versión sana y el fragmento se cose en el corazón del mapa: todo
+    /// eso es animación de la escena; aquí solo está el destino.
+    func autoLiberation(level: Int) -> BestiaryEntry? {
+        guard isLiberated(level) else { return nil }
+        return bestiaryEntry(level)
     }
 
-    // MARK: - Nodos 0.6.0
+    // MARK: - Nodos 0.7.0 (LA progresión)
 
-    /// El nodo 1 siempre; cada nodo abre el siguiente. Los liberados se
-    /// rejuegan, en Normal y en Hard por separado.
-    func canPlayNode(_ node: Int) -> Bool {
+    /// UN SOLO CONTRATO (ver DESBLOQUEO-070.md). Normal: el nodo 1
+    /// siempre; cada nodo abre el siguiente en ESA dificultad. Hard:
+    /// SOLO si ese nodo ya se completó en Normal. Caos: SOLO si ese
+    /// nodo ya se completó en Hard. El boss de cada tramo (11/22/33/
+    /// 44/55) solo se abre al completar sus 10 spawns en esa dificultad,
+    /// porque el nodo anterior al boss es su spawn nº 10. Los liberados
+    /// se rejuegan en cualquier dificultad desbloqueada.
+    func canPlayNode(_ node: Int, difficulty: Difficulty) -> Bool {
         guard node >= 1, node <= GameProgress.nodeCount else { return false }
-        return node == 1 || nodesLiberated.contains(node - 1)
+        // Rejuego: lo liberado en ESA dificultad se rejuega siempre,
+        // aunque el predecesor no conste (p. ej. `liberate(nivel)` o un
+        // guardado migrado). El desbloqueo nuevo sigue siendo secuencial.
+        switch difficulty {
+        case .normal:
+            return node == 1 || nodesLiberated.contains(node - 1)
+                || nodesLiberated.contains(node)
+        case .hard:
+            return nodesLiberated.contains(node)
+                || nodesHardLiberated.contains(node)
+        case .chaos:
+            return nodesHardLiberated.contains(node)
+                || nodesChaosLiberated.contains(node)
+        }
     }
+    /// Atajo Normal (el que usaba el mapa 0.6.0).
+    func canPlayNode(_ node: Int) -> Bool { canPlayNode(node, difficulty: .normal) }
     func isNodeLiberated(_ node: Int) -> Bool { nodesLiberated.contains(node) }
     /// Hard por nodo: SOLO si ese nodo ya se completó en Normal.
-    func canPlayHardNode(_ node: Int) -> Bool {
-        guard node >= 1, node <= GameProgress.nodeCount else { return false }
-        return nodesLiberated.contains(node)
-    }
+    func canPlayHardNode(_ node: Int) -> Bool { canPlayNode(node, difficulty: .hard) }
     func isNodeHardLiberated(_ node: Int) -> Bool { nodesHardLiberated.contains(node) }
-    /// Libera un nodo; si es nodo jefe, libera también al jefe (fragmento
-    /// + Bestiario) en el camino viejo, para que nada de la 0.5.0 se quede
-    /// a medias. Devuelve true si el nodo era nuevo.
+    /// Caos por nodo: SOLO si ese nodo ya se completó en Hard.
+    func canPlayChaosNode(_ node: Int) -> Bool { canPlayNode(node, difficulty: .chaos) }
+    func isNodeChaosLiberated(_ node: Int) -> Bool { nodesChaosLiberated.contains(node) }
+
+    /// Dificultades jugables de un nodo, en orden (para el selector de
+    /// dificultad del mapa: Normal siempre que esté abierto; Hard y Caos
+    /// solo si están desbloqueadas; las bloqueadas se enseñan con candado).
+    func playableDifficulties(node: Int) -> [Difficulty] {
+        [.normal, .hard, .chaos].filter { canPlayNode(node, difficulty: $0) }
+    }
+
+    /// Primer nodo sin liberar en Normal (para el botón AVENTURA: el
+    /// mapa abre en su tramo). 55 si todo está liberado.
+    func firstIncompleteNode() -> Int {
+        (1...GameProgress.nodeCount).first { !nodesLiberated.contains($0) }
+            ?? GameProgress.nodeCount
+    }
+
+    // MARK: - Tramos agrupados 0.7.0 (5 nodos grandes)
+
+    /// ¿Está abierto este tramo (0...4) en esta dificultad? El tramo 0
+    /// siempre. Cada tramo siguiente se abre al liberar al animal
+    /// anterior (su nodo boss) EN ESA DIFICULTAD. El mapa usa Normal
+    /// para el candado del nodo grande; Hard/Caos se miran por nodo.
+    func isSegmentOpen(_ segment: Int, difficulty: Difficulty) -> Bool {
+        guard segment >= 0, segment <= 4 else { return false }
+        if segment == 0 { return true }
+        let prevBoss = segment * 11   // nodo boss del tramo anterior
+        switch difficulty {
+        case .normal: return nodesLiberated.contains(prevBoss)
+        case .hard: return nodesHardLiberated.contains(prevBoss)
+        case .chaos: return nodesChaosLiberated.contains(prevBoss)
+        }
+    }
+
+    /// Sombras (nodos de spawn) completadas en un tramo y dificultad,
+    /// 0...10. Es el contador "Sombras liberadas: X/10" DENTRO de cada
+    /// tramo (X = nodos, no sombras individuales: 10 enemigos = 10 nodos).
+    func segmentSpawnCount(_ segment: Int, difficulty: Difficulty) -> Int {
+        guard segment >= 0, segment <= 4 else { return 0 }
+        let set: Set<Int>
+        switch difficulty {
+        case .normal: set = nodesLiberated
+        case .hard: set = nodesHardLiberated
+        case .chaos: set = nodesChaosLiberated
+        }
+        return AdventureLoop.spawnNodes(inSegment: segment).filter { set.contains($0) }.count
+    }
+
+    /// Texto del contador dentro de un tramo (Normal): "Sombras
+    /// liberadas: X/10". El contador global "X/50" sigue en
+    /// `shadowsFreedText` (sombras individuales).
+    func segmentShadowsText(_ segment: Int) -> String {
+        "Sombras liberadas: \(segmentSpawnCount(segment, difficulty: .normal))/10"
+    }
+
+    /// ¿Se puede retar al boss de este tramo en esta dificultad? SOLO
+    /// cuando sus 10 sombras están completadas en ESA dificultad (el
+    /// boss sigue bloqueado hasta completar sus 10). Equivale a
+    /// `canPlayNode(nodoBoss)` por la cadena secuencial, pero explícito
+    /// para que la escena no tenga que deducirlo.
+    func canChallengeBoss(level: Int, difficulty: Difficulty) -> Bool {
+        guard level >= 1, level <= GameProgress.levelCount,
+              let boss = AdventureLoop.bossNode(forLevel: level) else { return false }
+        return segmentSpawnCount(level - 1, difficulty: difficulty) == 10
+            && canPlayNode(boss, difficulty: difficulty)
+    }
+
+    /// El nodo que BRILLA Y PULSA dentro de un tramo y dificultad: el
+    /// primer nodo jugable aún sin completar (spawn en orden, o el boss
+    /// si sus 10 sombras ya están). `nil` si el tramo está completo en
+    /// esa dificultad (entonces el nodo grande muestra su check).
+    func availableNode(inSegment segment: Int, difficulty: Difficulty) -> Int? {
+        guard segment >= 0, segment <= 4,
+              isSegmentOpen(segment, difficulty: difficulty) else { return nil }
+        let nodes = AdventureLoop.spawnNodes(inSegment: segment)
+            + [AdventureLoop.bossNode(inSegment: segment)].compactMap { $0 }
+        return nodes.first { canPlayNode($0, difficulty: difficulty)
+            && !checkMark(node: $0, difficulty: difficulty).done }
+    }
+
+    /// Estado completo de un tramo para el nodo grande del mapa
+    /// (dificultad Normal, la del candado principal).
+    func segmentState(_ segment: Int) -> SegmentState {
+        SegmentState(segment: segment,
+                     locked: !isSegmentOpen(segment, difficulty: .normal),
+                     shadowsDone: segmentSpawnCount(segment, difficulty: .normal),
+                     bossReady: canChallengeBoss(level: segment + 1, difficulty: .normal),
+                     bossDone: isLiberated(segment + 1),
+                     availableNode: availableNode(inSegment: segment, difficulty: .normal))
+    }
+
+    /// Libera un nodo en una dificultad; si es nodo jefe, libera también
+    /// al jefe (fragmento + Bestiario) en el espejo de esa dificultad.
+    /// Devuelve true si el nodo era nuevo EN ESA DIFICULTAD.
     @discardableResult
-    mutating func liberateNode(_ node: Int) -> Bool {
-        guard node >= 1, node <= GameProgress.nodeCount,
-              !nodesLiberated.contains(node) else { return false }
-        nodesLiberated.insert(node)
-        if AdventureLoop.isBossNode(node) {
-            liberated.insert(AdventureLoop.bossLevel(forNode: node))
+    mutating func liberateNode(_ node: Int, difficulty: Difficulty) -> Bool {
+        guard node >= 1, node <= GameProgress.nodeCount else { return false }
+        switch difficulty {
+        case .normal:
+            guard !nodesLiberated.contains(node) else { return false }
+            nodesLiberated.insert(node)
+            if AdventureLoop.isBossNode(node) {
+                liberated.insert(AdventureLoop.bossLevel(forNode: node))
+            }
+        case .hard:
+            guard !nodesHardLiberated.contains(node) else { return false }
+            nodesHardLiberated.insert(node)
+            if AdventureLoop.isBossNode(node) {
+                hardLiberated.insert(AdventureLoop.bossLevel(forNode: node))
+            }
+        case .chaos:
+            guard !nodesChaosLiberated.contains(node) else { return false }
+            nodesChaosLiberated.insert(node)
+            if AdventureLoop.isBossNode(node) {
+                chaosLiberated.insert(AdventureLoop.bossLevel(forNode: node))
+            }
         }
         return true
+    }
+    /// Atajos por dificultad (los que usaba la escena 0.6.0).
+    @discardableResult
+    mutating func liberateNode(_ node: Int) -> Bool {
+        liberateNode(node, difficulty: .normal)
     }
     @discardableResult
     mutating func liberateHardNode(_ node: Int) -> Bool {
-        guard node >= 1, node <= GameProgress.nodeCount,
-              !nodesHardLiberated.contains(node) else { return false }
-        nodesHardLiberated.insert(node)
+        liberateNode(node, difficulty: .hard)
+    }
+    @discardableResult
+    mutating func liberateChaosNode(_ node: Int) -> Bool {
+        liberateNode(node, difficulty: .chaos)
+    }
+
+    /// Destino tras ganar un nodo (la escena lo pregunta al mostrar la
+    /// victoria): jefe -> Bestiario directo (liberación automática);
+    /// spawn con siguiente jugable -> siguiente nodo; último nodo -> mapa.
+    func victoryDestination(node: Int) -> VictoryDestination {
+        guard node >= 1, node <= GameProgress.nodeCount else { return .map }
         if AdventureLoop.isBossNode(node) {
-            hardLiberated.insert(AdventureLoop.bossLevel(forNode: node))
+            return .bestiary(level: AdventureLoop.bossLevel(forNode: node))
         }
-        return true
+        if node < GameProgress.nodeCount && canPlayNode(node + 1) {
+            return .nextNode(node: node + 1)
+        }
+        return .map
     }
-    static func nodeStarKey(node: Int, hard: Bool) -> String {
-        "n\(node)-\(hard ? "hard" : "normal")"
+
+    /// Contexto de reintento para la pelea que empieza (la escena lo
+    /// guarda en `startCombat` y lo reusa en "Reintentar"/"Reiniciar"
+    /// sin pasar por el mapa).
+    static func retryContext(node: Int, difficulty: Difficulty, isDaily: Bool) -> RetryContext {
+        RetryContext(node: node, difficulty: difficulty, isDaily: isDaily)
     }
-    func nodeStarsFor(_ node: Int, hard: Bool) -> Int {
-        stars[GameProgress.nodeStarKey(node: node, hard: hard)] ?? 0
-    }
-    mutating func recordNodeStars(node: Int, hard: Bool, stars newStars: Int) {
-        let key = GameProgress.nodeStarKey(node: node, hard: hard)
-        stars[key] = max(stars[key] ?? 0, min(3, max(1, newStars)))
-    }
-    /// Suma sombras individuales liberadas (pareja = 2, trío = 3), con
-    /// tope 50. Devuelve el total nuevo.
+
+    /// Suma sombras individuales liberadas (pareja = 2, trío = 3,
+    /// grupo de 4 en Caos = 4), con tope 50. Devuelve el total nuevo.
     @discardableResult
     mutating func addShadowsLiberated(_ count: Int) -> Int {
         shadowsLiberated = max(0, min(50, shadowsLiberated + max(0, count)))
@@ -1198,6 +1622,28 @@ struct BestiaryEntry: Equatable {
         }
     }
 
+    /// 0.7.0, PIEDRA DEL SOL: una sola línea para el tutorial y el
+    /// Bestiario: "El sol viejo de la isla limpia la oscuridad."
+    /// (Sin cara, sin historia larga: el sol limpia, punto.)
+    static let sunLine = "El sol viejo de la isla limpia la oscuridad."
+
+    /// 0.7.0, EL BOSS TE MIRA (sugerencia 3, la ÚNICA elegida por
+    /// William; la 1 y la 2 NO van): en cada nodo grande del mapa el
+    /// animal corrupto se ve EN SOMBRA con sus ojos violetas brillando
+    /// antes de liberarlo; al liberarlo, ese mismo nodo cambia a su
+    /// versión sana. Sin texto extra: solo la imagen cuenta la historia.
+    /// Aplica a los 5 animales. La pelea final contra El Quebrantador
+    /// y el resumen de la isla NO van en este build.
+    /// `treatment` es lo que la escena aplica sobre `image`: antes de
+    /// liberar, la imagen corrupta oscurecida (sombra) con brillo
+    /// violeta en los ojos; después, la imagen sana tal cual.
+    static func bigNodeArt(level: Int, liberated: Bool) -> (image: String, treatment: String) {
+        let imgs = images(for: level)
+        return liberated
+            ? (imgs.healthy, "sano")
+            : (imgs.corrupt, "sombra-ojos-violetas")
+    }
+
     static func trickLine(for level: Int) -> String {
         switch level {
         case 1: return "Tira rocas."
@@ -1229,10 +1675,19 @@ struct BestiaryEntry: Equatable {
 enum GameKeys {
     static let liberated = "borikenLiberados"
     static let hardLiberated = "borikenHardLiberados"
-    static let stars = "borikenEstrellas"
     static let daily = "borikenDaily"
     static let nodes = "borikenNodos"
     static let nodesHard = "borikenNodosHard"
+    /// 0.7.0, NUEVA: nodos liberados en Caos.
+    static let nodesChaos = "borikenNodosCaos"
+    /// 0.7.0, NUEVA: jefes liberados en Caos (espejo del nodo jefe).
+    static let chaosLiberated = "borikenCaosLiberados"
+    /// LEGADO 0.7.0: la clave vieja de estrellas. YA NO SE LEE NI SE
+    /// ESCRIBE en ningún sitio (los checks viven en los conjuntos de
+    /// nodos); se conserva SOLO para borrarla en el borrado total y
+    /// normal, y así no dejar datos viejos en UserDefaults. Si existe,
+    /// se ignora: no borra progreso.
+    static let legacyStars = "borikenEstrellas"
     static let shadows = "borikenSombras"
     static let minaRecord = "record"
     static let minaRecordChain = "recordCadena"
@@ -1242,16 +1697,19 @@ enum GameKeys {
     static let developerUnlocked = "borikenDevUnlocked"
 
     /// Borrado NORMAL (Ajustes, el de siempre): progreso de Aventura,
-    /// Hard, estrellas, diario y nodos/sombras. El récord de la Mina SE
-    /// QUEDA (decisión 0.5.0, intacta) y los ajustes también.
-    static let normalWipeKeys = [liberated, hardLiberated, stars, daily,
-                                 nodes, nodesHard, shadows]
-    /// Borrado de DESARROLLADOR: TODO, incluido el récord de la Mina y
-    /// los ajustes, y el propio desbloqueo de desarrollador (empezar de
-    /// cero es de cero: al volver al intro, la sección Desarrollador
-    /// vuelve a estar bloqueada).
-    static let allKeys = [liberated, hardLiberated, stars, daily,
-                          nodes, nodesHard, shadows,
+    /// Hard, Caos, diario y nodos/sombras (incluida la clave legada de
+    /// estrellas, para limpiarla). El récord de la Mina SE QUEDA
+    /// (decisión 0.5.0, intacta) y los ajustes también.
+    static let normalWipeKeys = [liberated, hardLiberated, chaosLiberated,
+                                 legacyStars, daily,
+                                 nodes, nodesHard, nodesChaos, shadows]
+    /// Borrado de DESARROLLADOR: TODO (15 claves), incluido el récord
+    /// de la Mina y los ajustes, y el propio desbloqueo de desarrollador
+    /// (empezar de cero es de cero: al volver al intro, la sección
+    /// Desarrollador vuelve a estar bloqueada).
+    static let allKeys = [liberated, hardLiberated, chaosLiberated,
+                          legacyStars, daily,
+                          nodes, nodesHard, nodesChaos, shadows,
                           minaRecord, minaRecordChain,
                           sound, haptics, sensitivity, developerUnlocked]
 }
@@ -1302,6 +1760,6 @@ struct DeveloperLock: Equatable {
 /// y al confirmar borra `GameKeys.allKeys` y vuelve al intro.
 enum DeveloperWipe {
     static let confirmationText =
-        "¿Seguro? Se borra todo: niveles, estrellas, fragmentos, Bestiario y récord de Mina Libre"
+        "¿Seguro? Se borra todo: niveles, fragmentos, Bestiario y récord de Mina Libre"
     static let keysToDelete = GameKeys.allKeys
 }

@@ -110,6 +110,13 @@ extension GameScene {
         hardCristalNode.isHidden = true
         hardCristalNode.zPosition = 6
         enemyPortraitWrap.addChild(hardCristalNode)
+        // 0.7.0, CAOS: remolino violeta (caos-marca) en la esquina del
+        // retrato, solo en peleas Caos. No tapa la cara: asoma arriba a
+        // la derecha del medallón, como un sello.
+        setSpriteImage(chaosMarkNode, "caos-marca", fallback: UIColor(red: 0.66, green: 0.42, blue: 0.95, alpha: 1))
+        chaosMarkNode.isHidden = true
+        chaosMarkNode.zPosition = 7
+        enemyPortraitWrap.addChild(chaosMarkNode)
 
         // Idle: respira. Solo escala Y un 2.5% y X un 1%, lento; vive en
         // el retrato para no pelear con el layout ni con los golpes.
@@ -268,6 +275,10 @@ extension GameScene {
         hardMarcoNode.size = CGSize(width: lado + 26, height: lado + 26)
         hardCristalNode.size = CGSize(width: lado * 0.62, height: lado * 0.62)
         hardCristalNode.position = CGPoint(x: lado / 2, y: -lado / 2)
+        // Caos: la marca es un sello pequeño en la esquina superior del
+        // medallón, que no tapa la cara ni el anillo de ataque.
+        chaosMarkNode.size = CGSize(width: lado * 0.52, height: lado * 0.52)
+        chaosMarkNode.position = CGPoint(x: lado / 2, y: lado / 2)
     }
 
     func placeCombatHUD(animated: Bool) {
@@ -573,35 +584,51 @@ extension GameScene {
 
     // MARK: - Empezar un nivel
 
-    func startCombat(level: Int, hard: Bool = false, daily: DailyChallenge? = nil) {
+    /// 0.7.0, UN SOLO CAMINO: los nodos 1...55 SON la progresión y los
+    /// jefes SON los nodos 11/22/33/44/55. No hay rama vieja de jefe
+    /// (`level <= 5`): un nodo boss construye su spec de jefe EN ESA
+    /// DIFICULTAD (`spec`/`hardSpec`/`chaosSpec`) y un spawn construye
+    /// su `ShadowFight` en esa dificultad. La puerta es siempre
+    /// `canPlayNode(level, difficulty:)`.
+    func startCombat(level: Int, difficulty: Difficulty = .normal, daily: DailyChallenge? = nil) {
+        guard (1...GameProgress.nodeCount).contains(level) else { return }
+        let isBoss = AdventureLoop.isBossNode(level)
         let spec: LevelSpec?
         var sombra: ShadowFight?
         if let daily = daily {
-            // 0.6.0: el diario es un SPAWN (nodo), no un jefe: su
+            // 0.7.0: el diario es un SPAWN (nodo) en Normal: su
             // desbloqueo se mira por nodo, no por nivel.
-            guard progress.canPlayNode(level) else { return }
+            guard progress.canPlayNode(level, difficulty: .normal) else { return }
             sombra = daily.spawnFight()
             spec = daily.modifiedSpec()
-        } else if level > GameProgress.levelCount {
-            // 0.6.0: NODO del loop de 55 (6...55): pelea de sombras en
-            // grupo. El tamaño del grupo es azar de la escena (pareja el
-            // 35% en Normal; en Hard, pareja hasta 65% y trío el 30%).
-            guard progress.canPlayNode(level) else { return }
-            if hard { guard progress.canPlayHardNode(level) else { return } }
-            let tamano = ShadowFight.groupSizeFor(node: level, hard: hard,
-                                                  roll: Double.random(in: 0...1))
-            sombra = ShadowFight.forNode(level, hard: hard, groupSize: tamano)
-            spec = sombra?.asLevelSpec()
-        } else if hard {
-            guard progress.canPlayHard(level) else { return }
-            spec = LevelSpec.hardSpec(level)
+        } else if isBoss {
+            // Nodo boss: spec de jefe en la dificultad pedida.
+            let lvl = AdventureLoop.bossLevel(forNode: level)
+            guard progress.canPlayNode(level, difficulty: difficulty) else { return }
+            switch difficulty {
+            case .normal: spec = LevelSpec.spec(lvl)
+            case .hard: spec = LevelSpec.hardSpec(lvl)
+            case .chaos: spec = LevelSpec.chaosSpec(lvl)
+            }
         } else {
-            guard progress.canPlay(level) else { return }
-            spec = LevelSpec.spec(level)
+            // Spawn: pelea de sombras en grupo. El tamaño del grupo es
+            // azar de la escena (Normal: pareja el 35%; Hard: trío el
+            // 30% / pareja el 35%; Caos: SIEMPRE 3 o 4).
+            guard progress.canPlayNode(level, difficulty: difficulty) else { return }
+            let tamano = ShadowFight.groupSizeFor(node: level, difficulty: difficulty,
+                                                  roll: Double.random(in: 0...1))
+            sombra = ShadowFight.forNode(level, difficulty: difficulty, groupSize: tamano)
+            spec = sombra?.asLevelSpec()
         }
         guard let spec = spec else { return }
-        combatHard = hard
+        // El diario siempre es Normal; fuera de él, manda la dificultad.
+        combatHard = daily == nil && difficulty == .hard
+        combatChaos = daily == nil && difficulty == .chaos
         dailyChallenge = daily
+        // 0.7.0, REINTENTO RÁPIDO: se guarda al empezar CADA pelea.
+        retryContext = GameProgress.retryContext(node: level,
+                                                 difficulty: combatDifficulty,
+                                                 isDaily: daily != nil)
         if let daily = daily {
             let cal = Calendar.current
             let now = Date()
@@ -620,7 +647,7 @@ extension GameScene {
         levelSpec = spec
         combat = spec.number > 100
             ? CombatState(shadow: sombra
-                ?? ShadowFight.forNode(level, hard: hard, groupSize: 1))
+                ?? ShadowFight.forNode(level, difficulty: difficulty, groupSize: 1))
             : CombatState(spec: spec)
         bossDirection = 1
         shownCrystalStage = .intact
@@ -632,15 +659,20 @@ extension GameScene {
         seedBoard()
         // 0.6.0: la cemí sabe si esta pelea es de jefe (cupo 2) o de
         // spawn (cupo 1); el tablero se siembra aquí, en cada pelea.
-        board.beginFight(isBoss: spec.number <= 5)
+        // 0.7.0: el sol usa el mismo cupo (2 en jefes, 1 en spawns).
+        board.beginFight(isBoss: isBoss)
         // 0.6.0: las sombras usan su arte nuevo (sombra-spawn), no el
         // medallón viejo del Quebrantador.
         setSpriteImage(enemyPortrait,
                        spec.number > 100 ? "sombra-spawn" : spec.enemyImage,
                        fallback: UIColor(red: 0.25, green: 0.18, blue: 0.35, alpha: 1))
         // Hard visible desde la intro: marco violeta + cristal grande.
-        hardMarcoNode.isHidden = !hard
-        hardCristalNode.isHidden = !hard
+        // Caos: lo mismo, más la marca del remolino y el tinte violeta
+        // sobre el tablero (la pelea entera se ve negra/violeta).
+        hardMarcoNode.isHidden = !(combatHard || combatChaos)
+        hardCristalNode.isHidden = !(combatHard || combatChaos)
+        chaosMarkNode.isHidden = !combatChaos
+        chaosTintNode?.isHidden = !combatChaos
         enemyReactNode.removeAllActions()
         enemyReactNode.setScale(1)
         enemyReactNode.position = .zero
@@ -658,7 +690,13 @@ extension GameScene {
         placeHUD(animated: false)
         updateHUD()
         state = .intro
-        showLevelIntro(spec, hard: hard)
+        showLevelIntro(spec, hard: combatHard || combatChaos)
+    }
+
+    /// Compatibilidad: las llamadas viejas con `hard:` (diario, reintento)
+    /// siguen valiendo; la dificultad nueva se pide con `difficulty:`.
+    func startCombat(level: Int, hard: Bool = false, daily: DailyChallenge? = nil) {
+        startCombat(level: level, difficulty: hard ? .hard : .normal, daily: daily)
     }
 
     func beginCombat() {
@@ -973,6 +1011,28 @@ extension GameScene {
 
     // MARK: - Fin del combate
 
+    /// 0.7.0: el nodo de la pelea en curso (1...55). El `LevelSpec` de
+    /// un spawn es 100+nodo; el de un jefe es su nivel 1...5, que se
+    /// traduce a su nodo jefe (11/22/33/44/55). Sin `levelSpec`, 1.
+    func currentNode() -> Int {
+        guard let spec = levelSpec else { return 1 }
+        if spec.number > 100 { return spec.number - 100 }
+        return AdventureLoop.bossNode(forLevel: spec.number) ?? spec.number
+    }
+
+    /// 0.7.0: guarda las 6 claves de progreso de nodos/jefes (Normal,
+    /// Hard y Caos, nodos y espejos). Se llama tras CADA victoria; si
+    /// falta una, su check se pierde al cerrar el juego.
+    func saveNodeKeys() {
+        let defaults = UserDefaults.standard
+        defaults.set(Array(progress.nodesLiberated).sorted(), forKey: GameKeys.nodes)
+        defaults.set(Array(progress.nodesHardLiberated).sorted(), forKey: GameKeys.nodesHard)
+        defaults.set(Array(progress.nodesChaosLiberated).sorted(), forKey: GameKeys.nodesChaos)
+        defaults.set(Array(progress.liberated).sorted(), forKey: GameKeys.liberated)
+        defaults.set(Array(progress.hardLiberated).sorted(), forKey: GameKeys.hardLiberated)
+        defaults.set(Array(progress.chaosLiberated).sorted(), forKey: GameKeys.chaosLiberated)
+    }
+
     /// Victoria manda si todo cae a la vez: si la cascada que te dejó a
     /// cero también liberó al animal, lo liberaste. Amable a propósito.
     /// Se mira solo al cerrar cascadas y Corazones, con toda la luz ya
@@ -987,58 +1047,28 @@ extension GameScene {
             busy = false
             pendingGravity = nil
             clearHint()
-            // 0.5.0: estrellas por vida restante y tiempo de pelea
-            // (`elapsed` es el tiempo activo de este combate), Hard
-            // separado, mismo fragmento (no se duplica la historia).
-            // 0.6.0, PELEA DE NODO: objetivo de estrellas 45 s (Normal)
-            // / 60 s (Hard): la pelea de spawn es corta a propósito.
-            let estrellas: Int
-            if spec.number > 100 {
-                let objetivo = combatHard ? 60.0 : 45.0
-                estrellas = c.playerHP >= 7 && elapsed <= objetivo * 1.15 ? 3
-                    : c.playerHP >= 4 && elapsed <= objetivo * 1.6 ? 2 : 1
-            } else {
-                estrellas = starsFor(playerHP: c.playerHP, seconds: elapsed,
-                                     level: spec.number, hard: combatHard)
-            }
-            lastStars = estrellas
-            let isNew: Bool
-            if spec.number > 100 {
-                // 0.6.0, PELEA DE NODO (spawn del loop 55): estrellas por
-                // nodo, se libera el nodo y se suman las sombras del
-                // grupo (pareja = 2, trío = 3). No hay fragmento aquí.
-                let node = spec.number - 100
-                progress.recordNodeStars(node: node, hard: combatHard, stars: estrellas)
-                if combatHard {
-                    isNew = false
-                    _ = progress.liberateHardNode(node)
-                    UserDefaults.standard.set(Array(progress.nodesHardLiberated).sorted(),
-                                              forKey: "borikenNodosHard")
-                } else {
-                    isNew = progress.liberateNode(node)
-                    UserDefaults.standard.set(Array(progress.nodesLiberated).sorted(),
-                                              forKey: "borikenNodos")
-                }
+            // 0.7.0, UN SOLO CAMINO (el arreglo del bug P1): TODA victoria
+            // es victoria de NODO (1...55; los jefes son los nodos
+            // 11/22/33/44/55) y escribe `nodesLiberated` EN ESA
+            // DIFICULTAD con `liberateNode` — que además sincroniza el
+            // espejo del jefe (fragmento + Bestiario) cuando el nodo es
+            // boss. Cero estrellas: ni se calculan ni se guardan ni se
+            // leen (`borikenEstrellas` no se toca aquí).
+            let node = currentNode()
+            let isBoss = AdventureLoop.isBossNode(node)
+            let isNew = progress.liberateNode(node, difficulty: combatDifficulty)
+            saveNodeKeys()
+            if !isBoss {
+                // Spawn: se suman las sombras individuales del grupo
+                // (pareja = 2, trío = 3, grupo de 4 en Caos = 4).
                 let freed = progress.addShadowsLiberated(c.shadowGroup?.hp.count ?? 1)
-                UserDefaults.standard.set(freed, forKey: "borikenSombras")
-            } else if combatHard {
-                progress.recordStars(level: spec.number, hard: combatHard, stars: estrellas)
-                isNew = false
-                _ = progress.liberateHard(spec.number)
-                UserDefaults.standard.set(Array(progress.hardLiberated).sorted(),
-                                          forKey: "borikenHardLiberados")
-            } else {
-                progress.recordStars(level: spec.number, hard: combatHard, stars: estrellas)
-                isNew = progress.liberate(spec.number)
-                UserDefaults.standard.set(Array(progress.liberated).sorted(),
-                                          forKey: "borikenLiberados")
+                UserDefaults.standard.set(freed, forKey: GameKeys.shadows)
             }
-            if let _ = dailyChallenge, !dailyDateKey.isEmpty {
+            if dailyChallenge != nil, !dailyDateKey.isEmpty {
                 progress.dailyDone.insert(dailyDateKey)
                 UserDefaults.standard.set(Array(progress.dailyDone).sorted(),
-                                          forKey: "borikenDaily")
+                                          forKey: GameKeys.daily)
             }
-            UserDefaults.standard.set(progress.stars, forKey: "borikenEstrellas")
             SoundEngine.shared.play("victory")
             SoundEngine.shared.play("coqui", volume: 0.7)
             haptic(.heavy)
