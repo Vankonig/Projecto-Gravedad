@@ -1,7 +1,7 @@
 import SpriteKit
 import UIKit
 
-// Borikén 0.8.0 — MENÚ A, PIEDRA MONUMENTAL (la Opción A que eligió
+// Borikén 0.8.1 — MENÚ A, PIEDRA MONUMENTAL (la Opción A que eligió
 // William): panel de piedra tallada con oro (`panel-piedra`), botones
 // de losa (`boton-piedra` / `-activo`) y letras doradas grabadas en
 // TODAS las pantallas: principal, Ajustes, Aventura/mapa, selección
@@ -62,8 +62,22 @@ enum MenuStyle {
     /// ±124 y los botones anchos miden 248, no 260-292 como antes.
     static let contentWidth: CGFloat = 248
     /// Botones más estrechos que esto usan losa dibujada (los rombos
-    /// laterales de la textura no caben): teclas, ‹ ›, HUD.
-    static let buttonTextureMinWidth: CGFloat = 118
+    /// laterales de la textura no caben): teclas, flechas, HUD y las
+    /// parejas de 120 pt de victoria. 0.8.1: sube de 118 a 150 — a
+    /// 118 la textura dejaba 26 pt útiles de texto y el auto-ajuste
+    /// encogía «Turn: Normal»/«Sensor centered» hasta ilegible.
+    static let buttonTextureMinWidth: CGFloat = 150
+    /// Flechas del Bestiario (0.8.1): chevrón de piedra tallada con
+    /// filo de oro (`flecha-piedra-*`, arte concepts/0.8.1) sobre la
+    /// losa dibujada. Fuera las ‹ › oscuras del menú viejo.
+    static let arrowLeftTexture = "flecha-piedra-izquierda"
+    static let arrowRightTexture = "flecha-piedra-derecha"
+    /// Mínimos de texto de menú (0.8.1, feedback de William: la pausa
+    /// no se leía): ningún botón baja de 15 pt reales tras el
+    /// auto-ajuste y ninguna nota de 13,5. Si un texto no cabe a ese
+    /// tamaño, se acorta el texto o se re-maqueta, no se encoge.
+    static let buttonFontMin: CGFloat = 15
+    static let noteFontMin: CGFloat = 13.5
 
     /// Jerarquía (tamaño en pt, peso): título > sección > botón >
     /// cuerpo > nota. Un título nunca baja de 25 ni un botón de 18.
@@ -73,8 +87,8 @@ enum MenuStyle {
     static let displayTitleSize: CGFloat = 34
     static let sectionSize: CGFloat = 20
     static let buttonSize: CGFloat = 19
-    static let bodySize: CGFloat = 16
-    static let noteSize: CGFloat = 13
+    static let bodySize: CGFloat = 16.5
+    static let noteSize: CGFloat = 14
 
     /// Botones: grandes y legibles. El principal mide 260x52 como
     /// mínimo; en Ajustes/pausa, 276 de ancho y 44 de alto como mínimo
@@ -106,6 +120,19 @@ enum MenuStyle {
     static let goldColor = HUDPalette.oro
     static let stoneColor = HUDPalette.piedra
     static let stoneDeepColor = HUDPalette.piedraHondo
+
+    /// Mínimos por rol (0.8.1): los números viven en
+    /// `MenuTextMinimum` (MenuLogic.swift, lógica pura probada en
+    /// tools/test_081.py) y aquí se exponen en CGFloat. Ninguna
+    /// etiqueta de menú baja de su rol; el efectivo tras encoger
+    /// tampoco baja de `buttonFontMin` (15).
+    static let minTitleSize = CGFloat(MenuTextMinimum.titleSize)            // 25
+    static let minDisplayTitleSize = CGFloat(MenuTextMinimum.displayTitleSize)  // 32
+    static let minButtonSize = CGFloat(MenuTextMinimum.buttonSize)          // 16
+    static let pausePrimarySize = CGFloat(MenuTextMinimum.pausePrimarySize)      // 19
+    static let pauseSecondarySize = CGFloat(MenuTextMinimum.pauseSecondarySize)  // 17
+    static let minBodySize = CGFloat(MenuTextMinimum.bodySize)              // 14,5
+    static let minNoteSize = CGFloat(MenuTextMinimum.noteSize)              // 13,5
 
     /// Corazones del HUD de combate (0.6.0): la vida se enseña como
     /// fila de 10 corazones rojos, no como número "♥ n/10" solo. El

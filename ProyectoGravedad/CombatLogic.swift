@@ -654,15 +654,8 @@ struct DailyChallenge: Equatable {
     let rule: Rule
     /// Nivel jefe del tramo de este nodo (para textos viejos): 1...5.
     var level: Int { AdventureLoop.bossLevel(forNode: node) }
-    var ruleText: String { ruleText(in: .es) }
-    /// 0.8.0: la regla del día en el idioma elegido.
-    func ruleText(in language: GameLanguage) -> String {
-        switch rule {
-        case .rapidLines: return L10n.t(.dailyRuleRapid, language)
-        case .doubleGravity: return L10n.t(.dailyRuleDoubleGravity, language)
-        case .slowAttacks: return L10n.t(.dailyRuleSlowAttacks, language)
-        }
-    }
+    // 0.8.1: sin `ruleText`: el Desafío Diario es un botón normal
+    // sin descripción en el menú; la regla sigue mandando en la pelea.
     static func forDate(dayOfYear: Int, dayOfMonth: Int) -> DailyChallenge {
         let spawns = AdventureLoop.spawnNodes
         let node = spawns[(max(1, dayOfYear) - 1) % spawns.count]
@@ -2102,61 +2095,60 @@ enum CheckStyle {
     }
 }
 
-// MARK: - Splash: el corazón que cae, más grande y más abajo (0.8.0)
+// MARK: - Splash Kukú (0.8.1): brinca, cae en la piedra, «co-quí» x2
 //
-// Parámetros para la escena (coordenadas del jugador, origen en el
-// centro, como el resto de menús). Antes: fragmento de 44x49 pt que
-// caía de +H/2+60 a y=-90 en 0.9 s tras 0.55 s de espera, splash de
-// 2.0 s. Ahora: corazón de 0.24 del ancho del jugador (93.6 pt en
-// 390, más del doble), cae hasta -0.30 del alto (-253 pt en 844,
-// mucho más abajo) en 1.35 s (caída más larga y más lenta) tras
-// 0.45 s, y el splash dura 2.6 s para que la caída respire. Sin
-// salirse: en 390x844 el corazón aterriza con su borde inferior en
-// -305 pt (el borde de pantalla es -422) y las esquirlas, que salen
-// ±52 pt en x y -24 en y desde el aterrizaje, quedan dentro en los
-// tres tamaños probados (375x667, 390x844, 430x932; ver
-// tools/test_080.py). Kukú dice «co-quí» dos veces, como siempre.
-enum SplashHeart {
-    /// Ancho del corazón como fracción del ancho del jugador.
-    static let widthFractionOfPlayerW = 0.24
-    /// Alto/ancho del arte fragmento-corazon (247/221).
-    static let heightOverWidth = 247.0 / 221.0
-    /// Centro inicial Y como fracción del alto (entra desde arriba).
-    static let startYFractionOfPlayerH = 0.58
-    /// Centro de aterrizaje Y como fracción del alto (más abajo).
-    static let landYFractionOfPlayerH = -0.30
-    /// Espera antes de caer, en segundos.
-    static let fallDelaySeconds = 0.45
-    /// Duración de la caída, en segundos (easeIn, como antes).
-    static let fallDurationSeconds = 1.35
-    /// Duración total del splash, en segundos (toque para saltar).
-    static let totalSeconds = 2.6
-    /// Lado de cada esquirla como fracción del ancho del jugador.
-    static let shardFractionOfPlayerW = 0.13
-    /// Salida lateral de las esquirlas, en pt (±).
-    static let shardSpreadX = 52.0
-    /// Bajada de las esquirlas al partirse, en pt.
-    static let shardDropY = -24.0
-    /// Duración de la partida en dos esquirlas, en segundos.
-    static let shardSeconds = 0.4
-    /// «Co-quí» de Kukú: instantes de los dos toques, en segundos.
-    static let kukuCallSeconds = [0.45, 1.05]
+// William rechazó el corazón cayendo de la 0.8.0. Splash nuevo:
+// fondo selva nocturna Vankonig Studios con la piedra vacía
+// (`splash-fondo`, arte concepts/0.8.1), Kukú marrón sin collar
+// brinca en arco desde la izquierda (`kuku-splash-brinca`), cae
+// sobre la piedra, se sienta mirando a la cámara
+// (`kuku-splash-aterriza`) y dice «co-quí» DOS veces AUDIBLE
+// (`coqui.wav`, ~0,85 s audibles por llamada) sincronizado con el
+// aterrizaje. Sin texto «co-quí» escrito en ninguna parte. Toque en
+// cualquier momento salta al selector de idioma o al título.
+// Ancla de la piedra en el arte: x=0,500, y=0,639 desde arriba
+// (README-0.8.1); los pies de Kukú aterrizan ahí.
+enum SplashKuku {
+    /// Ancla de aterrizaje en el fondo, fracción desde arriba.
+    static let anchorXFraction = 0.500
+    static let anchorYFromTopFraction = 0.639
+    /// Ancho de cada pose como fracción del ancho del jugador
+    /// (brinca 0,60 con las patas estiradas; aterriza 0,48).
+    static let jumpWidthFractionOfPlayerW = 0.60
+    static let landWidthFractionOfPlayerW = 0.48
+    /// Alto/ancho de cada sprite (639/880 y 717/880).
+    static let jumpHeightOverWidth = 639.0 / 880.0
+    static let landHeightOverWidth = 717.0 / 880.0
+    /// Espera antes de brincar y duración del arco, en segundos.
+    static let jumpDelaySeconds = 0.15
+    static let jumpDurationSeconds = 0.70
+    /// «Co-quí» audible: el primero AL aterrizar (0,15+0,70=0,85) y
+    /// el segundo mirando a la cámara. Sin texto escrito.
+    static let kukuCallSeconds = [0.85, 1.80]
+    /// Duración total sin saltar: 2,85 s (el segundo «co-quí»
+    /// termina de oírse ~2,65 y queda un respiro).
+    static let totalSeconds = 2.85
 
-    /// Medidas concretas para un tamaño de jugador dado.
+    /// Medidas concretas para un tamaño de jugador dado (origen en
+    /// el centro, como el resto de menús; `feetY` es donde quedan
+    /// los pies sobre la piedra).
     struct Layout: Equatable {
-        let heartWidth: Double
-        let heartHeight: Double
-        let startY: Double
-        let landY: Double
-        let shardSide: Double
+        let jumpWidth: Double
+        let jumpHeight: Double
+        let landWidth: Double
+        let landHeight: Double
+        let feetX: Double
+        let feetY: Double
     }
     static func layout(playerW: Double, playerH: Double) -> Layout {
-        let w = widthFractionOfPlayerW * playerW
-        return Layout(heartWidth: w,
-                      heartHeight: w * heightOverWidth,
-                      startY: startYFractionOfPlayerH * playerH,
-                      landY: landYFractionOfPlayerH * playerH,
-                      shardSide: shardFractionOfPlayerW * playerW)
+        let jw = jumpWidthFractionOfPlayerW * playerW
+        let lw = landWidthFractionOfPlayerW * playerW
+        return Layout(jumpWidth: jw,
+                      jumpHeight: jw * jumpHeightOverWidth,
+                      landWidth: lw,
+                      landHeight: lw * landHeightOverWidth,
+                      feetX: (anchorXFraction - 0.5) * playerW,
+                      feetY: (0.5 - anchorYFromTopFraction) * playerH)
     }
 }
 

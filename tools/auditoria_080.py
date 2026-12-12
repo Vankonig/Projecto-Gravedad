@@ -147,12 +147,13 @@ usadas = set(re.findall(r"tx\(\.(\w+)", escena)) | \
 check(f"claves L10n usadas en escena existen ({len(usadas)} usadas)",
       usadas <= claves, f"faltan: {sorted(usadas - claves)}")
 # Textos visibles a mano: makeLabel/makeButton con literal con letras
-# (fuera VANKONIG, dígitos, símbolos y nombres de asset/botón).
+# (fuera VANKONIG y BORIKÉN, nombres propios sin traducir;
+# dígitos, símbolos y nombres de asset/botón).
 literales = re.findall(r'make(?:Label|Button)\([^)]*?text: "([^"]*)"', escena) + \
     re.findall(r'makeLabel\("([^"]*)"', escena)
 sospechosos = [t for t in literales
                if re.search(r"[A-Za-zÁÉÍÓÚáéíóúñ]{3,}", t)
-               and t not in ("VANKONIG",)]
+               and t not in ("VANKONIG", "BORIKÉN")]
 check("cero textos visibles a mano en makeLabel/makeButton",
       not sospechosos, str(sospechosos))
 check("cero flotantes con texto a mano (solo números/símbolos)",
@@ -164,10 +165,9 @@ print("Checks, splash, marcos, Caona, sonido")
 check("CheckStyle: verde / caos verde-filo-violeta / vacío",
       '"check-caos"' in logic and '"check-verde"' in logic
       and "CheckStyle.assetName" in menus)
-check("splash con SplashHeart (grande, abajo, lento, co-quí x2)",
-      "SplashHeart.layout" in menus and "fallDurationSeconds" in menus
-      and "totalSeconds" in menus and "kukuCallSeconds" in menus
-      and '"coqui"' in menus)
+check("splash 0.8.1 con SplashKuku (brinca, piedra, co-quí x2 audible)",
+      "SplashKuku.layout" in menus and "kukuCallSeconds" in menus
+      and "SplashHeart" not in menus and '"coqui"' in menus)
 check("marcos elementales x5 enganchados (mapa/Bestiario/combate/victoria)",
       all(m in menus for m in ["marco-juey", "marco-guaba",
                                "marco-culebron", "marco-mucaro", "marco-sapo"])
@@ -188,10 +188,10 @@ check("sonido piedra en botones de menú, sin click en menús",
 
 print("Proyecto y balance de llaves")
 yml = (ROOT / "project.yml").read_text()
-check("bundle y versión 0.8.0 build 12",
+check("bundle y versión 0.8.1 build 13",
       "com.vankonig.proyectogravedad" in yml
-      and 'MARKETING_VERSION: "0.8.0"' in yml
-      and 'CURRENT_PROJECT_VERSION: "12"' in yml)
+      and 'MARKETING_VERSION: "0.8.1"' in yml
+      and 'CURRENT_PROJECT_VERSION: "13"' in yml)
 for nombre in ["GameScene.swift", "GameSceneMenus.swift",
                "GameSceneCombat.swift", "GameSceneEffects.swift",
                "MenuStyle.swift"]:

@@ -65,7 +65,7 @@ check("claves del enum = claves de la tabla, sin duplicados",
       f"enum {len(enum_keys)}, tabla {len(table)}, "
       f"solo enum {sorted(set(enum_keys)-set(table))}, "
       f"solo tabla {sorted(set(table)-set(enum_keys))}")
-check("hay al menos 140 textos localizados", len(table) >= 140,
+check("0.8.1: 184 claves (193 - 9 fuera del menú principal/splash)", len(table) == 184,
       f"hay {len(table)}")
 check("ningún texto vacío en ES ni EN",
       all(es.strip() and en.strip() for es, en in table.values()))
@@ -75,8 +75,8 @@ check("los {n} coinciden entre ES y EN en todas las claves", not ph_bad,
       f"mal: {ph_bad}")
 check("PRESS START localizado: ES TOCA PARA EMPEZAR / EN TAP TO START",
       table["pressStart"] == ("TOCA PARA EMPEZAR", "TAP TO START"))
-check("Kukú dice co-quí en los dos idiomas",
-      table["kukuCall"] == ("co-quí", "co-quí"))
+check("0.8.1: sin clave kukuCall (co-quí solo audible, nunca escrito)",
+      "kukuCall" not in table)
 check("cero «croa» en los textos visibles",
       not any("croa" in (es + en).lower() for es, en in table.values()))
 check("sin estrellas en textos visibles ES ni EN",
@@ -158,14 +158,15 @@ check("Bestiario localizado entero: 5 datos, 5 trucos, 5 pistas",
           for kind in ("Info", "Trick", "Hint") for i in range(1, 6))
       and table["bestiaryInfo1"][0] != table["bestiaryInfo1"][1]
       and "Puerto Rico" in table["bestiaryInfo3"][1])
-check("tutorial/ayudas localizados (sol, pistas, menú)",
+check("tutorial/ayudas localizados (sol y pistas; 0.8.1 sin menuHint)",
       table["sunLine"][1].startswith("The island")
       and table["hintTurn"][1].startswith("Turn the phone")
-      and table["menuHint"][1].startswith("Turn the phone"))
-check("Desafío Diario localizado (título, tarjeta, 3 reglas)",
+      and "menuHint" not in table)
+check("Desafío Diario localizado (0.8.1: botón sin descripción)",
       table["dailyChallenge"] == ("DESAFÍO DIARIO", "DAILY CHALLENGE")
-      and all(table[k][0] != table[k][1] for k in
-              ("dailyRuleRapid", "dailyRuleDoubleGravity", "dailyRuleSlowAttacks")))
+      and not any(k in table for k in
+                  ("dailyCard", "dailyLockedSuffix", "dailyRuleRapid",
+                   "dailyRuleDoubleGravity", "dailyRuleSlowAttacks")))
 
 section("2. Accesores localizados en la lógica (CombatLogic.swift)")
 for token in ["func placeName(in language: GameLanguage)",
@@ -174,7 +175,6 @@ for token in ["func placeName(in language: GameLanguage)",
               "func freedLine(in language: GameLanguage)",
               "static func bossName(level: Int, in language: GameLanguage)",
               "static func difficultyName(",
-              "func ruleText(in language: GameLanguage)",
               "static func title(in language: GameLanguage)",
               "func bestiaryEntry(_ level: Int, in language: GameLanguage)",
               "static func infoLine(for level: Int, in language: GameLanguage)",
@@ -291,28 +291,25 @@ check("CheckStyle sincronizado en el Swift",
       "enum CheckStyle" in combat and '"check-verde"' in combat
       and '"verde"' in combat)
 
-section("6. Splash: corazón más grande, más abajo, sin salirse")
+section("6. Splash 0.8.1: Kukú brinca, cae en piedra, co-quí x2 audible")
 for w, h in [(390, 844), (375, 667), (430, 932)]:
-    lay = C.SplashHeart.layout(w, h)
-    check(f"{w}x{h}: corazón {lay['heart_width']:.1f}pt (>44 de antes), "
-          f"aterriza en {lay['land_y']:.0f} (<-90 de antes), dentro de pantalla",
-          lay["heart_width"] > 44 and lay["land_y"] < -90
-          and lay["land_y"] - lay["heart_height"] / 2 > -h / 2
-          and lay["land_y"] + C.SplashHeart.SHARD_DROP_Y
-              - lay["shard_side"] / 2 > -h / 2
-          and C.SplashHeart.SHARD_SPREAD_X + lay["shard_side"] / 2 < w / 2)
-check("caída más larga y lenta: 1.35 s (antes 0.9), splash 2.6 s (antes 2.0)",
-      C.SplashHeart.FALL_DURATION_SECONDS == 1.35
-      and C.SplashHeart.TOTAL_SECONDS == 2.6
-      and C.SplashHeart.FALL_DELAY_SECONDS
-          + C.SplashHeart.FALL_DURATION_SECONDS
-          + C.SplashHeart.SHARD_SECONDS <= C.SplashHeart.TOTAL_SECONDS)
-check("Kukú «co-quí» dos veces dentro del splash",
-      C.SplashHeart.KUKU_CALL_SECONDS == [0.45, 1.05])
-check("SplashHeart sincronizado en el Swift",
-      "enum SplashHeart" in combat
-      and "widthFractionOfPlayerW = 0.24" in combat
-      and "landYFractionOfPlayerH = -0.30" in combat)
+    lay = C.SplashKuku.layout(w, h)
+    check(f"{w}x{h}: brinco {lay['jump_width']:.0f}pt, aterriza "
+          f"{lay['land_width']:.0f}pt con pies en ({lay['feet_x']:.0f},"
+          f"{lay['feet_y']:.0f}), dentro de pantalla",
+          abs(lay["feet_x"]) < 0.01
+          and lay["feet_y"] - 10 > -h / 2
+          and lay["feet_y"] + lay["land_height"] < h / 2
+          and lay["land_width"] / 2 < w / 2)
+check("brinco 0.15+0.70=0.85 aterriza; splash 2.85 s",
+      C.SplashKuku.JUMP_DELAY_SECONDS + C.SplashKuku.JUMP_DURATION_SECONDS
+          == C.SplashKuku.KUKU_CALL_SECONDS[0] == 0.85
+      and C.SplashKuku.TOTAL_SECONDS == 2.85)
+check("Kukú «co-quí» audible dos veces, sincronizado al aterrizar",
+      C.SplashKuku.KUKU_CALL_SECONDS == [0.85, 1.80])
+check("SplashKuku sincronizado en el Swift, sin SplashHeart",
+      "enum SplashKuku" in combat and "enum SplashHeart" not in combat
+      and "kukuCallSeconds = [0.85, 1.80]" in combat)
 
 section("7. Sonido de botón de piedra")
 wav_path = SWIFT / "Sounds" / "button-stone.wav"
@@ -339,9 +336,9 @@ check("constantes del sonido sincronizadas",
 
 section("8. Versión, bundle y balance 0.7.2 intacto")
 yml = (ROOT / "project.yml").read_text()
-check("project.yml: 0.8.0 / build 12, bundle intacto",
-      'MARKETING_VERSION: "0.8.0"' in yml
-      and 'CURRENT_PROJECT_VERSION: "12"' in yml
+check("project.yml: 0.8.1 / build 13, bundle intacto",
+      'MARKETING_VERSION: "0.8.1"' in yml
+      and 'CURRENT_PROJECT_VERSION: "13"' in yml
       and "PRODUCT_BUNDLE_IDENTIFIER: com.vankonig.proyectogravedad" in yml)
 check("HP de jefes 0.7.2 intactos (Normal/Hard/Caos)",
       [C.spec(i).enemy_hp for i in range(1, 6)] == [240, 325, 410, 395, 310]

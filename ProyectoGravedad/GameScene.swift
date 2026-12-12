@@ -691,7 +691,7 @@ final class GameScene: SKScene {
 
         btnCCW = makeCircleButton(name: "btnCCW", text: "↺")
         btnCW = makeCircleButton(name: "btnCW", text: "↻")
-        btnLine = makeButton(name: "btnLine", text: tx(.addLineButton), width: 88, height: 42, fontSize: 15)
+        btnLine = makeButton(name: "btnLine", text: tx(.addLineButton), width: 92, height: 44, fontSize: 16)
         btnPause = makeCircleButton(name: "btnPause", text: "❚❚")
         [btnCCW, btnCW, btnLine, btnPause].forEach { hudNode.addChild($0) }
 
@@ -925,10 +925,73 @@ final class GameScene: SKScene {
     // laterales y letras doradas grabadas (`boton-piedra`, 9-slice;
     // `boton-piedra-activo` con el oro encendido para el botón
     // principal/de acento y al presionarlo). Botones estrechos
-    // (<118 pt: teclas, ‹ ›, +LÍNEA del HUD) usan losa dibujada con
-    // el mismo lenguaje, porque los rombos de la textura no caben.
+    // (<150 pt: teclas, flechas, +LÍNEA del HUD, parejas de victoria)
+    // usan losa dibujada con el mismo lenguaje, porque los rombos de
+    // la textura no caben (ver MenuStyle.buttonTextureMinWidth).
+    //
+    // 0.8.1, HIT BOX COMPLETO (feedback de William: los botones solo
+    // respondían en el centro). Causa raíz: `buttonHit` dependía de
+    // `nodes(at:)`, que acierta contra lo DIBUJADO — el alfa de la
+    // textura de la losa (esquinas y rombos laterales transparentes),
+    // el trazo de las formas y los glifos de la etiqueta — y el nodo
+    // contenedor del botón no tiene geometría propia. Tocar una
+    // esquina, el borde derecho o el rombo caía en «nada». Arreglo en
+    // el componente común, no por pantalla: cada botón registra su
+    // rectángulo táctil entero (`registerHit`, en `userData`) y
+    // `buttonHit` convierte el punto a coordenadas locales del botón
+    // y comprueba el rectángulo completo, centro, derecha y esquinas
+    // incluidos. Lo visual vive en un hijo `btnInner`: el hundimiento
+    // al tocar anima ese hijo y el rectángulo táctil no se mueve.
     let piedra = UIColor(red: 0.10, green: 0.09, blue: 0.16, alpha: 0.96)
     let piedraSombra = UIColor.black.withAlphaComponent(0.55)
+
+    /// Registra el rectángulo táctil ENTERO de un botón (0.8.1).
+    /// Mínimo 44 pt de alto de dedo aunque lo dibujado sea menor.
+    func registerHit(_ node: SKNode, width: CGFloat, height: CGFloat) {
+        node.userData = NSMutableDictionary(dictionary: [
+            "hitW": max(width, 44), "hitH": max(height, 44),
+        ])
+    }
+
+    /// Losa dibujada piedra+oro para botones estrechos: mismo
+    /// lenguaje que la textura (filo de oro, rombitos laterales).
+    func drawnSlab(width: CGFloat, height: CGFloat,
+                   accent: UIColor? = nil) -> SKNode {
+        let inner = SKNode()
+        inner.name = "btnInner"
+        let sombra = SKShapeNode(rectOf: CGSize(width: width, height: height),
+                                 cornerRadius: min(14, height / 2))
+        sombra.fillColor = piedraSombra
+        sombra.strokeColor = .clear
+        sombra.position = CGPoint(x: 0, y: -3)
+        inner.addChild(sombra)
+        let borde = accent ?? gold
+        let bg = SKShapeNode(rectOf: CGSize(width: width, height: height),
+                             cornerRadius: min(12, height / 2))
+        bg.fillColor = piedra
+        bg.strokeColor = borde.withAlphaComponent(0.95)
+        bg.lineWidth = 2.2
+        inner.addChild(bg)
+        let filo = SKShapeNode(rectOf: CGSize(width: max(8, width - 8),
+                                              height: max(8, height - 8)),
+                               cornerRadius: max(4, min(9, (height - 8) / 2)))
+        filo.fillColor = .clear
+        filo.strokeColor = gold.withAlphaComponent(0.38)
+        filo.lineWidth = 1
+        inner.addChild(filo)
+        if width >= 70 {
+            for lado in [-1, 1] {
+                let rombo = SKShapeNode(rectOf: CGSize(width: 7, height: 7))
+                rombo.fillColor = piedra
+                rombo.strokeColor = gold.withAlphaComponent(0.9)
+                rombo.lineWidth = 1.2
+                rombo.zRotation = .pi / 4
+                rombo.position = CGPoint(x: CGFloat(lado) * (width / 2 - 13), y: 0)
+                inner.addChild(rombo)
+            }
+        }
+        return inner
+    }
 
     func makeButton(name: String, text: String, width: CGFloat,
                             height: CGFloat = 46, fontSize: CGFloat = 18,
@@ -936,15 +999,17 @@ final class GameScene: SKScene {
                             active: Bool = false) -> SKNode {
         let node = SKNode()
         node.name = name
-        let sombra = SKShapeNode(rectOf: CGSize(width: width, height: height),
-                                 cornerRadius: min(14, height / 2))
-        sombra.fillColor = piedraSombra
-        sombra.strokeColor = .clear
-        sombra.position = CGPoint(x: 0, y: -3)
-        node.addChild(sombra)
+        registerHit(node, width: width, height: height)
         let usaTextura = width >= MenuStyle.buttonTextureMinWidth
             && safeTexture(MenuStyle.buttonTexture) != nil
+        let inner: SKNode
         if usaTextura {
+            inner = SKNode()
+            inner.name = "btnInner"
+            let sombra = SKSpriteNode(color: piedraSombra,
+                                      size: CGSize(width: width, height: height))
+            sombra.position = CGPoint(x: 0, y: -3)
+            inner.addChild(sombra)
             let bg = safeSprite(active || accent != nil
                                 ? MenuStyle.buttonActiveTexture
                                 : MenuStyle.buttonTexture,
@@ -952,94 +1017,175 @@ final class GameScene: SKScene {
             bg.name = "piedraBg"
             bg.size = CGSize(width: width, height: height)
             bg.centerRect = MenuStyle.buttonCenterRect
-            node.addChild(bg)
+            inner.addChild(bg)
         } else {
-            let borde = accent ?? gold
-            let bg = SKShapeNode(rectOf: CGSize(width: width, height: height),
-                                 cornerRadius: min(12, height / 2))
-            bg.fillColor = piedra
-            bg.strokeColor = borde.withAlphaComponent(0.85)
-            bg.lineWidth = 1.8
-            node.addChild(bg)
-            let filo = SKShapeNode(rectOf: CGSize(width: max(8, width - 7),
-                                                  height: max(8, height - 7)),
-                                   cornerRadius: max(4, min(9, (height - 7) / 2)))
-            filo.fillColor = .clear
-            filo.strokeColor = UIColor.white.withAlphaComponent(0.13)
-            filo.lineWidth = 1
-            node.addChild(filo)
+            inner = drawnSlab(width: width, height: height, accent: accent)
         }
         // Letras doradas grabadas (serif monumental), como la referencia A.
         let label = makeLabel(text, size: fontSize,
                               color: textColor ?? MenuStyle.titleColor,
                               display: true)
         label.name = "btnLabel"
-        // Auto-ajuste: un texto largo (confirmaciones de Ajustes en los
-        // dos idiomas) se encoge en horizontal antes que salirse de la
-        // losa o pisar los rombos laterales.
-        let disponible = max(30, width - (usaTextura ? 92 : 14))
+        // Auto-ajuste con suelo (0.8.1): un texto largo se encoge en
+        // horizontal antes que salirse de la losa, pero nunca por
+        // debajo de MenuStyle.buttonFontMin reales — si no cabe a ese
+        // tamaño, el texto de esa pantalla se acorta, no se encoge
+        // hasta ilegible (así se rompió la pausa de la 0.8.0).
+        let disponible = max(30, width - (usaTextura ? 70 : 30))
         let anchoTexto = label.frame.width
         if anchoTexto > disponible {
-            label.xScale = disponible / anchoTexto
+            label.xScale = max(disponible / anchoTexto,
+                               MenuStyle.buttonFontMin / fontSize)
         }
-        node.addChild(label)
+        inner.addChild(label)
+        node.addChild(inner)
+        return node
+    }
+
+    /// Flecha del Bestiario (0.8.1): medallón de piedra monumental
+    /// con chevron de oro (`flecha-piedra-*`), 56 pt dibujados y
+    /// 64x64 de dedo. Sin la textura (bundle viejo) cae a la losa
+    /// dibujada con el glifo grande en oro, nunca a la flecha oscura
+    /// del menú viejo.
+    func makeArrowButton(name: String, left: Bool) -> SKNode {
+        let node = SKNode()
+        node.name = name
+        registerHit(node, width: 64, height: 64)
+        let inner = SKNode()
+        inner.name = "btnInner"
+        let sombra = SKShapeNode(circleOfRadius: 28)
+        sombra.fillColor = piedraSombra
+        sombra.strokeColor = .clear
+        sombra.position = CGPoint(x: 0, y: -3)
+        inner.addChild(sombra)
+        let textura = left ? MenuStyle.arrowLeftTexture
+                           : MenuStyle.arrowRightTexture
+        if safeTexture(textura) != nil {
+            let medallon = safeSprite(textura, fallback: piedra)
+            medallon.name = "piedraBg"
+            medallon.size = CGSize(width: 56, height: 56)
+            inner.addChild(medallon)
+        } else {
+            let bg = SKShapeNode(circleOfRadius: 28)
+            bg.fillColor = piedra
+            bg.strokeColor = gold.withAlphaComponent(0.95)
+            bg.lineWidth = 2.4
+            inner.addChild(bg)
+            let glifo = makeLabel(left ? "‹" : "›", size: 36,
+                                  color: MenuStyle.titleColor, display: true)
+            glifo.position = CGPoint(x: left ? -1 : 1, y: 2)
+            inner.addChild(glifo)
+        }
+        node.addChild(inner)
+        return node
+    }
+
+    /// Candado piedra+oro dibujado (0.8.1): fuera el emoji 🔒 de los
+    /// menús, que era detalle del menú viejo. Arco + cuerpo + ojo.
+    func makeLockIcon(size lado: CGFloat) -> SKNode {
+        let node = SKNode()
+        let arco = SKShapeNode(circleOfRadius: lado * 0.30)
+        arco.fillColor = .clear
+        arco.strokeColor = gold.withAlphaComponent(0.95)
+        arco.lineWidth = max(1.6, lado * 0.11)
+        arco.position = CGPoint(x: 0, y: lado * 0.22)
+        node.addChild(arco)
+        let cuerpo = SKShapeNode(rectOf: CGSize(width: lado * 0.78,
+                                                height: lado * 0.62),
+                                 cornerRadius: lado * 0.12)
+        cuerpo.fillColor = piedra
+        cuerpo.strokeColor = gold.withAlphaComponent(0.95)
+        cuerpo.lineWidth = max(1.4, lado * 0.08)
+        cuerpo.position = CGPoint(x: 0, y: -lado * 0.14)
+        node.addChild(cuerpo)
+        let ojo = SKShapeNode(circleOfRadius: max(1.6, lado * 0.09))
+        ojo.fillColor = gold
+        ojo.strokeColor = .clear
+        ojo.position = CGPoint(x: 0, y: -lado * 0.10)
+        node.addChild(ojo)
         return node
     }
 
     func makeCircleButton(name: String, text: String) -> SKNode {
         let node = SKNode()
         node.name = name
+        registerHit(node, width: 48, height: 48)
+        let inner = SKNode()
+        inner.name = "btnInner"
         let sombra = SKShapeNode(circleOfRadius: 21)
         sombra.fillColor = piedraSombra
         sombra.strokeColor = .clear
         sombra.position = CGPoint(x: 0, y: -3)
-        node.addChild(sombra)
+        inner.addChild(sombra)
         let bg = SKShapeNode(circleOfRadius: 21)
         bg.fillColor = piedra
-        bg.strokeColor = gold.withAlphaComponent(0.85)
-        bg.lineWidth = 1.8
-        node.addChild(bg)
+        bg.strokeColor = gold.withAlphaComponent(0.95)
+        bg.lineWidth = 2.2
+        inner.addChild(bg)
         let filo = SKShapeNode(circleOfRadius: 17.5)
         filo.fillColor = .clear
-        filo.strokeColor = UIColor.white.withAlphaComponent(0.13)
+        filo.strokeColor = gold.withAlphaComponent(0.38)
         filo.lineWidth = 1
-        node.addChild(filo)
-        node.addChild(makeLabel(text, size: 19))
+        inner.addChild(filo)
+        inner.addChild(makeLabel(text, size: 19))
+        node.addChild(inner)
         return node
     }
 
+    /// Acierto táctil por rectángulo registrado (0.8.1), no por alfa
+    /// dibujado: se recorren los botones `btn*` con hit registrado
+    /// del overlay y del HUD, el punto se convierte a coordenadas
+    /// locales de cada botón (así las 4 gravedades y el panel derecho
+    /// de lado salen solos) y gana el de menor área entre los que
+    /// contienen el punto (un nodo sombra dentro de su fila, el
+    /// botón de retar dentro del tramo). Si hay menú abierto, sus
+    /// botones mandan y el HUD de debajo no roba toques.
     func buttonHit(at point: CGPoint) -> (name: String, node: SKNode)? {
-        // Si hay menú abierto, sus botones mandan: el HUD sigue debajo del
-        // velo y no debe robar toques (de lado, los márgenes son estrechos
-        // y alguna zona puede solaparse).
-        var fallback: (name: String, node: SKNode)?
-        for node in nodes(at: point) {
-            var current: SKNode? = node
-            var found: (name: String, node: SKNode)?
-            var inOverlay = false
-            while let c = current {
-                if found == nil, let name = c.name, name.hasPrefix("btn") { found = (name: name, node: c) }
-                if c === overlay { inOverlay = true }
-                current = c.parent
+        func buscar(en raiz: SKNode) -> (name: String, node: SKNode)? {
+            var mejor: (name: String, node: SKNode, area: CGFloat)?
+            var pila: [SKNode] = [raiz]
+            while let actual = pila.popLast() {
+                pila.append(contentsOf: actual.children)
+                guard let nombre = actual.name, nombre.hasPrefix("btn"),
+                      let datos = actual.userData,
+                      let w = datos["hitW"] as? CGFloat,
+                      let h = datos["hitH"] as? CGFloat else { continue }
+                let local = actual.convert(point, from: self)
+                if abs(local.x) <= w / 2, abs(local.y) <= h / 2 {
+                    let area = w * h
+                    if mejor == nil || area < mejor!.area {
+                        mejor = (nombre, actual, area)
+                    }
+                }
             }
-            if let found = found {
-                if inOverlay { return found }
-                if fallback == nil { fallback = found }
-            }
+            return mejor.map { (name: $0.name, node: $0.node) }
         }
-        return overlay == nil ? fallback : nil
+        if let overlay = overlay { return buscar(en: overlay) }
+        return buscar(en: hudNode)
     }
 
     func buttonName(at point: CGPoint) -> String? { buttonHit(at: point)?.name }
 
-    /// El botón se hunde bajo el dedo. En menús se espera a que suelte
-    /// (60 ms) antes de actuar, para que el gesto se VEA; en el HUD no se
-    /// espera nada: virar tiene que ser al instante.
+    /// El botón se hunde un poquito bajo el dedo (0.8.1): lo visual
+    /// (`btnInner`) baja 2 pt y encoge a 0,94, la losa se enciende en
+    /// oro y vuelve con rebote suave. El rectángulo táctil vive en el
+    /// nodo de fuera y no se mueve: el hit box sigue entero durante
+    /// el gesto. En menús se espera a que suelte (50 ms) antes de
+    /// actuar, para que el gesto se VEA; en el HUD no se espera nada:
+    /// virar tiene que ser al instante. El sonidito de piedra lo pone
+    /// quien actúa (`handleMenuButton`/`handleHUDButton`), una vez.
     func pressFeedback(_ node: SKNode, then: (() -> Void)? = nil) {
-        node.removeAction(forKey: "toque")
-        // La losa se enciende en oro al presionarla y vuelve sola.
-        if let bg = node.childNode(withName: "piedraBg") as? SKSpriteNode,
-           let activo = safeTexture(MenuStyle.buttonActiveTexture) {
+        // Filas/nodos del mapa no tienen btnInner: se hunde el nodo
+        // sin tocar su posición (resetearla lo mandaría al centro).
+        let inner = node.childNode(withName: "btnInner") ?? node
+        inner.removeAction(forKey: "toque")
+        if inner !== node {
+            inner.position = .zero
+            inner.setScale(1)
+        }
+        if let bg = inner.childNode(withName: "piedraBg") as? SKSpriteNode,
+           let activo = safeTexture(MenuStyle.buttonActiveTexture),
+           bg.texture != activo {
             let antes = bg.texture
             bg.texture = activo
             bg.removeAction(forKey: "piedraActiva")
@@ -1048,14 +1194,25 @@ final class GameScene: SKScene {
                 SKAction.run { [weak bg] in bg?.texture = antes },
             ]), withKey: "piedraActiva")
         }
-        let baja = SKAction.scale(to: 0.93, duration: 0.05)
+        let baja = inner !== node
+            ? SKAction.group([
+                SKAction.scale(to: 0.94, duration: 0.05),
+                SKAction.moveBy(x: 0, y: -2, duration: 0.05),
+            ])
+            : SKAction.scale(to: 0.94, duration: 0.05)
         baja.timingMode = .easeOut
-        let sube = easeOutBackSuave(SKAction.scale(to: 1.0, duration: 0.14))
+        let sube = easeOutBackSuave(inner !== node
+            ? SKAction.group([
+                SKAction.scale(to: 1.0, duration: 0.14),
+                SKAction.moveBy(x: 0, y: 2, duration: 0.14),
+            ])
+            : SKAction.scale(to: 1.0, duration: 0.14))
         var pasos = [baja]
         if let then = then { pasos.append(SKAction.run(then)) }
         pasos.append(sube)
-        node.run(SKAction.sequence(pasos), withKey: "toque")
+        inner.run(SKAction.sequence(pasos), withKey: "toque")
     }
+
 
     /// Cucubanos: vida ambiental acotada para título y mapa. 14 sprites
     /// aditivos que derivan y laten, creados con la pantalla y muertos
@@ -2318,15 +2475,20 @@ final class GameScene: SKScene {
     func handleHUDButton(_ name: String) -> Bool {
         switch name {
         case "btnCCW":
+            playStone()
             manualOffset -= 1
             applyGravity(effectiveGravity)
             return true
         case "btnCW":
+            playStone()
             manualOffset += 1
             applyGravity(effectiveGravity)
             return true
         case "btnLine":
-            if !inCombat { insertLine(manual: true) }
+            if !inCombat {
+                playStone()
+                insertLine(manual: true)
+            }
             return true
         // 0.4.0: aquí vivían los dos botones de poder. William no quiere
         // presionar nada para pegar ni para multiplicar: el Corazón y el

@@ -2268,9 +2268,9 @@ def test_070() -> None:
 
     # --- Versión 0.7.0 y puerta de calidad de los menús ---
     yml = (root / "project.yml").read_text()
-    check_eq("project.yml: 0.8.0 / build 12",
-             ('MARKETING_VERSION: "0.8.0"' in yml,
-              'CURRENT_PROJECT_VERSION: "12"' in yml), (True, True))
+    check_eq("project.yml: 0.8.1 / build 13",
+             ('MARKETING_VERSION: "0.8.1"' in yml,
+              'CURRENT_PROJECT_VERSION: "13"' in yml), (True, True))
     integ = (root / "tools" / "INTEGRACION-070.md").read_text()
     check("INTEGRACION-070: puerta de calidad de menús (no se sube si un menú se ve viejo)",
           "no se sube" in integ and "se corrige primero" in integ)

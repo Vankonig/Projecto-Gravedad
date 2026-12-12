@@ -480,11 +480,7 @@ class DailyChallenge:
     def level(self) -> int:
         return AdventureLoop.boss_level(self.node)
 
-    @property
-    def rule_text(self) -> str:
-        return {"rapid_lines": "Líneas rapidísimas hoy",
-                "double_gravity": "Golpes de Gravedad ×2 hoy",
-                "slow_attacks": "La sombra ataca más despacio hoy"}[self.rule]
+    # 0.8.1: sin rule_text (diario sin descripción en el menú).
 
     @staticmethod
     def for_date(day_of_year: int, day_of_month: int) -> "DailyChallenge":
@@ -1348,31 +1344,33 @@ class CheckStyle:
         return GameProgress.check_color_name(difficulty)
 
 
-class SplashHeart:
-    """0.8.0: corazón del splash más grande y más abajo. Constantes
-    espejadas de CombatLogic.SplashHeart (fracciones del jugador)."""
-    WIDTH_FRACTION_OF_PLAYER_W = 0.24
-    HEIGHT_OVER_WIDTH = 247.0 / 221.0
-    START_Y_FRACTION_OF_PLAYER_H = 0.58
-    LAND_Y_FRACTION_OF_PLAYER_H = -0.30
-    FALL_DELAY_SECONDS = 0.45
-    FALL_DURATION_SECONDS = 1.35
-    TOTAL_SECONDS = 2.6
-    SHARD_FRACTION_OF_PLAYER_W = 0.13
-    SHARD_SPREAD_X = 52.0
-    SHARD_DROP_Y = -24.0
-    SHARD_SECONDS = 0.4
-    KUKU_CALL_SECONDS = [0.45, 1.05]
+class SplashKuku:
+    """0.8.1: Kukú brinca en arco, cae en la piedra del fondo
+    `splash-fondo`, se sienta mirando a cámara y dice «co-quí» x2
+    audible (coqui.wav), sin texto escrito y sin corazón cayendo.
+    Espeja CombatLogic.SplashKuku (arte concepts/0.8.1)."""
+    ANCHOR_X_FRACTION = 0.500
+    ANCHOR_Y_FROM_TOP_FRACTION = 0.639
+    JUMP_WIDTH_FRACTION_OF_PLAYER_W = 0.60
+    LAND_WIDTH_FRACTION_OF_PLAYER_W = 0.48
+    JUMP_HEIGHT_OVER_WIDTH = 639.0 / 880.0
+    LAND_HEIGHT_OVER_WIDTH = 717.0 / 880.0
+    JUMP_DELAY_SECONDS = 0.15
+    JUMP_DURATION_SECONDS = 0.70
+    KUKU_CALL_SECONDS = [0.85, 1.80]
+    TOTAL_SECONDS = 2.85
 
     @staticmethod
     def layout(player_w: float, player_h: float) -> dict:
-        w = SplashHeart.WIDTH_FRACTION_OF_PLAYER_W * player_w
+        jw = SplashKuku.JUMP_WIDTH_FRACTION_OF_PLAYER_W * player_w
+        lw = SplashKuku.LAND_WIDTH_FRACTION_OF_PLAYER_W * player_w
         return {
-            "heart_width": w,
-            "heart_height": w * SplashHeart.HEIGHT_OVER_WIDTH,
-            "start_y": SplashHeart.START_Y_FRACTION_OF_PLAYER_H * player_h,
-            "land_y": SplashHeart.LAND_Y_FRACTION_OF_PLAYER_H * player_h,
-            "shard_side": SplashHeart.SHARD_FRACTION_OF_PLAYER_W * player_w,
+            "jump_width": jw,
+            "jump_height": jw * SplashKuku.JUMP_HEIGHT_OVER_WIDTH,
+            "land_width": lw,
+            "land_height": lw * SplashKuku.LAND_HEIGHT_OVER_WIDTH,
+            "feet_x": (SplashKuku.ANCHOR_X_FRACTION - 0.5) * player_w,
+            "feet_y": (0.5 - SplashKuku.ANCHOR_Y_FROM_TOP_FRACTION) * player_h,
         }
 
 

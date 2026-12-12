@@ -317,9 +317,9 @@ try:
           and "DESBLOQUEO-070" in (ROOT / "tools" / "INTEGRACION-070.md").read_text())
     check("el contrato de integración exige la puerta de menús (no se sube si se ven viejos)",
           "no se sube" in (ROOT / "tools" / "INTEGRACION-070.md").read_text())
-    check("project.yml: 0.8.0 / build 12",
-          'MARKETING_VERSION: "0.8.0"' in (ROOT / "project.yml").read_text()
-          and 'CURRENT_PROJECT_VERSION: "12"' in (ROOT / "project.yml").read_text())
+    check("project.yml: 0.8.1 / build 13",
+          'MARKETING_VERSION: "0.8.1"' in (ROOT / "project.yml").read_text()
+          and 'CURRENT_PROJECT_VERSION: "13"' in (ROOT / "project.yml").read_text())
     check("el Bestiario tiene 5 páginas con sana bloqueada",
           "bestiaryPage" in menus and "bestiario-mucaro" in menus
           or "images(for:" in menus)

@@ -83,9 +83,9 @@ def main() -> int:
     print("Borikén 0.7.2 — HP, Caos, barra por cuartos, progresión")
 
     # --- Versión ---
-    check("versión 0.8.0 build 12 en project.yml",
-          'MARKETING_VERSION: "0.8.0"' in PROJECT_YML
-          and 'CURRENT_PROJECT_VERSION: "12"' in PROJECT_YML)
+    check("versión 0.8.1 build 13 en project.yml",
+          'MARKETING_VERSION: "0.8.1"' in PROJECT_YML
+          and 'CURRENT_PROJECT_VERSION: "13"' in PROJECT_YML)
     check("bundle intacto com.vankonig.proyectogravedad",
           "PRODUCT_BUNDLE_IDENTIFIER: com.vankonig.proyectogravedad"
           in PROJECT_YML)

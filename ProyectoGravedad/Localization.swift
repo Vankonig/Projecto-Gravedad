@@ -1,6 +1,6 @@
 import Foundation
 
-// Borikén: El Corazón Roto — 0.8.0 (build 12): textos ES/EN.
+// Borikén: El Corazón Roto — 0.8.1 (build 13): textos ES/EN.
 //
 // LÓGICA PURA: este archivo no importa SpriteKit ni UIKit. La escena
 // pide cada texto visible con `L10n.t(.clave, idioma)` (o con
@@ -29,8 +29,21 @@ import Foundation
 // valor que no es «es»/«en»), `LanguageStore.needsChoice` es true y
 // la escena enseña el selector ANTES del menú; al tocar un idioma se
 // guarda con `LanguageStore.save`. Después se cambia en Ajustes con
-// el mismo `save`. El reseteo único de la 0.8.0 borra la clave, así
-// que el idioma se pide de nuevo (ver `Reset080` en CombatLogic).
+// el mismo `save`. El reseteo único de la 0.8.0 borró la clave una
+// vez; la 0.8.1 NO resetea: el idioma guardado se conserva.
+//
+// 0.8.1: menú principal limpio y splash de Kukú sin texto escrito.
+// Salen 9 claves de la 0.8.0 (193 -> 184): `kukuCall` (el «co-quí»
+// del splash es solo audible, nunca escrito), `dailyCard`,
+// `dailyLockedSuffix` y las 3 `dailyRule*` (el Desafío Diario es un
+// botón normal sin descripción; la regla sigue en la lógica),
+// `caonaRole` (sin info de Caona en menús), `menuHint` (fuera
+// «Vira el teléfono: la gravedad obedece» del menú principal) y
+// `splashStudios` (el logo va pintado en `splash-fondo`).
+// `minaRecord` se queda: una línea discreta solo si hay récord. Quedan sin
+// uso en escena, a propósito y documentadas: `gameTitle` (el título
+// va pintado en el arte de la intro) y `completedNormal/Hard/Chaos`
+// (los checks verdes ya dicen completado sin texto).
 
 /// Idioma del juego. El valor guardado es el rawValue («es»/«en»).
 enum GameLanguage: String, CaseIterable, Equatable {
@@ -53,13 +66,11 @@ enum GameLanguage: String, CaseIterable, Equatable {
 /// `{1}`… de la tabla se rellenan con `L10n.t(_:_:_:)`.
 enum L10nKey: String, CaseIterable {
     // Título, splash e idioma
-    case gameTitle, pressStart, splashStudios, kukuCall
+    case gameTitle, pressStart
     case chooseLanguage, languageSpanish, languageEnglish, languageSetting
     // Menú principal y Desafío Diario
     case adventure, freeMode, bestiary, settings
-    case dailyChallenge, dailyCard, dailyLockedSuffix
-    case dailyRuleRapid, dailyRuleDoubleGravity, dailyRuleSlowAttacks
-    case caonaRole, minaRecord, menuHint
+    case dailyChallenge, minaRecord
     case fragmentsCount, fragmentOf
     // Ajustes y Desarrollador
     case settingsTitle, soundSetting, vibrationSetting, sensitivitySetting
@@ -150,8 +161,6 @@ enum L10n {
     static let table: [L10nKey: (es: String, en: String)] = [
         .gameTitle: ("Borikén: El Corazón Roto", "Borikén: The Broken Heart"),
         .pressStart: ("TOCA PARA EMPEZAR", "TAP TO START"),
-        .splashStudios: ("S T U D I O S", "S T U D I O S"),
-        .kukuCall: ("co-quí", "co-quí"),
         .chooseLanguage: ("Elige tu idioma", "Choose your language"),
         .languageSpanish: ("Español", "Español"),
         .languageEnglish: ("English", "English"),
@@ -161,20 +170,13 @@ enum L10n {
         .bestiary: ("BESTIARIO", "BESTIARY"),
         .settings: ("AJUSTES", "SETTINGS"),
         .dailyChallenge: ("DESAFÍO DIARIO", "DAILY CHALLENGE"),
-        .dailyCard: ("{0} · Nodo {1}", "{0} · Node {1}"),
-        .dailyLockedSuffix: (" · bloqueado", " · locked"),
-        .dailyRuleRapid: ("Líneas rapidísimas hoy", "Super-fast lines today"),
-        .dailyRuleDoubleGravity: ("Golpes de Gravedad ×2 hoy", "Gravity Hits ×2 today"),
-        .dailyRuleSlowAttacks: ("La sombra ataca más despacio hoy", "The shadow attacks more slowly today"),
-        .caonaRole: ("La que cose el corazón", "The one who mends the heart"),
         .minaRecord: ("Récord de la Mina: {0} pts", "Mine Record: {0} pts"),
-        .menuHint: ("Vira el teléfono: la gravedad obedece", "Turn the phone: gravity obeys"),
         .fragmentsCount: ("Fragmentos  {0} de 5", "Fragments  {0} of 5"),
         .fragmentOf: ("Fragmento {0} de 5", "Fragment {0} of 5"),
         .settingsTitle: ("AJUSTES", "SETTINGS"),
         .soundSetting: ("Sonido: {0}", "Sound: {0}"),
         .vibrationSetting: ("Vibración: {0}", "Vibration: {0}"),
-        .sensitivitySetting: ("Sensibilidad del giro: {0}", "Turn sensitivity: {0}"),
+        .sensitivitySetting: ("Sensibilidad: {0}", "Sensitivity: {0}"),
         .yes: ("Sí", "Yes"),
         .no: ("No", "No"),
         .sensitivityHigh: ("Alta", "High"),
@@ -183,7 +185,7 @@ enum L10n {
         .deleteProgressConfirm: ("¿SEGURO? Toca otra vez para borrar", "ARE YOU SURE? Tap again to delete"),
         .deleteProgressNote: ("Borrar quita liberados, Hard, Caos, diario, nodos y sombras. El récord de la Mina se queda.", "Deleting removes freed animals, Hard, Chaos, daily, nodes and shadows. The Mine record stays."),
         .developer: ("DESARROLLADOR", "DEVELOPER"),
-        .developerLocked: ("Desarrollador 🔒", "Developer 🔒"),
+        .developerLocked: ("Desarrollador", "Developer"),
         .developerWipe: ("Desarrollador: borrar TODO", "Developer: delete EVERYTHING"),
         .developerWipeConfirm: ("¿SEGURO? Toca otra vez para borrarlo TODO", "ARE YOU SURE? Tap again to delete EVERYTHING"),
         .developerWipeNote: ("¿Seguro? Se borra todo: niveles, fragmentos, Bestiario y récord de Mina Libre", "Are you sure? Everything goes: levels, fragments, Bestiary and Free Mine record"),
@@ -279,7 +281,7 @@ enum L10n {
         .victoryTitle: ("¡Completado!", "Completed!"),
         .viewInBestiary: ("Ver en el Bestiario ›", "See it in the Bestiary ›"),
         .nextNode: ("Siguiente nodo ›", "Next node ›"),
-        .replayNode: ("Rejugar el nodo", "Replay the node"),
+        .replayNode: ("Rejugar", "Replay"),
         .allFragments: ("Los cinco fragmentos laten juntos. Borikén respira.", "The five fragments beat together. Borikén breathes."),
         .fragmentAlready: ("Ya tenías este fragmento · {0} de 5", "You already had this fragment · {0} of 5"),
         .nodeFreedLine: ("Nodo {0} liberado · {1}", "Node {0} freed · {1}"),
