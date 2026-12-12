@@ -134,6 +134,52 @@ def crystal_stage(enemy_hp: int, max_hp: int) -> str:
     return "shattering"
 
 
+@dataclass(frozen=True)
+class EnemyHPBar:
+    """0.7.2, barra de HP por cuartos (espejo de EnemyHPBar en Swift).
+
+    fraction 0.0...1.0 para el relleno; permille entero 0...1000;
+    quarters_remaining 0...4 (el cuarto se pierde EN el borde exacto,
+    igual que la grieta: >75%=4, 51-75%=3, 26-50%=2, 1-25%=1, 0=0);
+    quarter_marks_hp = HP en el que cae cada cuarto [75%, 50%, 25%]
+    con división entera. Contrato de escena: tools/INTEGRACION-072.md.
+    """
+    hp: int
+    max_hp: int
+    fraction: float
+    permille: int
+    quarters_remaining: int
+    quarter_marks_hp: tuple
+    stage: str
+
+    @property
+    def quarters_lost(self) -> int:
+        return 4 - self.quarters_remaining
+
+
+def enemy_hp_bar(hp: int, max_hp: int) -> EnemyHPBar:
+    stage = crystal_stage(hp, max_hp)
+    if max_hp <= 0:  # degenerado, nunca en el juego (todo HP > 0)
+        alive = hp > 0
+        return EnemyHPBar(hp, max_hp, 1.0 if alive else 0.0,
+                          1000 if alive else 0, 4 if alive else 0,
+                          (0, 0, 0), stage)
+    clamped = max(0, min(max_hp, hp))
+    if clamped <= 0:
+        quarters = 0
+    elif clamped * 100 > max_hp * 75:
+        quarters = 4
+    elif clamped * 100 > max_hp * 50:
+        quarters = 3
+    elif clamped * 100 > max_hp * 25:
+        quarters = 2
+    else:
+        quarters = 1
+    return EnemyHPBar(
+        hp, max_hp, clamped / max_hp, clamped * 1000 // max_hp, quarters,
+        (max_hp * 75 // 100, max_hp * 50 // 100, max_hp * 25 // 100), stage)
+
+
 class BossTrick:
     """Truco de jefe 0.6.0: ('none',) | ('darkness', intervalo, duración)
     | ('mud', intervalo, cantidad)."""
@@ -181,32 +227,40 @@ class LevelSpec:
     def mystery_line(self) -> str:
         return self.tutorial[0] if self.tutorial else ""
 
+# 0.7.2, BATALLAS MÁS LARGAS: William pidió vida x4; el modelo
+# (tools/balance_072.py) dice que x4 ciego deja al medio en 20/400 en
+# jefes Normal (antes 245/400) y al bueno en 2/400 en Hard. Desviación
+# mínima en tools/INTEGRACION-072.md: jefes Normal/Hard x1.2 (medio
+# 208/400 en Normal, mayoría; x1.25 ya 198/400), sombras Normal x3,
+# sombras Hard x2 sobre su 0.7.1 y Caos re-escalado a HP ganable por
+# el bueno ~1 de cada 3 (antes 1/400), por encima de Hard en
+# dificultad efectiva (temporizadores), no en HP nominal.
 # HP del modelo de tools/balance_040.py (tablero real, jugador imperfecto):
 # jugador medio ~1 min / ~1.5 / ~2 min girando bien. Ver la tabla allí.
 # 0.5.0: líneas 5.5/5.0/4.5 s (eran 7.5/7.0/6.5); una sola línea de
 # misterio por nivel, sin párrafos; el truco se descubre jugando.
 LEVELS = [
-    LevelSpec(1, "La Vereda Mojada", "Juey Enredado", 200, 12.0, 1, 2, 0, 4.5, 0, False,
+    LevelSpec(1, "La Vereda Mojada", "Juey Enredado", 240, 12.0, 1, 2, 0, 4.5, 0, False,
               "normal", LINE_GRACE_SECONDS, ("Algo brilla bajo el agua.",),
               "El juey se sacude el cristal y se va de lado, libre."),
-    LevelSpec(2, "Las Raíces de la Ceiba", "Guabá de las Raíces", 270, 11.0, 1, 0, 4, 4.0, 0, False,
+    LevelSpec(2, "Las Raíces de la Ceiba", "Guabá de las Raíces", 325, 11.0, 1, 0, 4, 4.0, 0, False,
               "normal", LINE_GRACE_SECONDS, ("Las raíces se mueven solas.",),
               "La guabá se pierde entre las raíces de la ceiba, libre."),
-    LevelSpec(3, "La Boca de la Cueva", "El Culebrón", 340, 11.0, 1, 0, 0, 3.5, 20.0, True,
+    LevelSpec(3, "La Boca de la Cueva", "El Culebrón", 410, 11.0, 1, 0, 0, 3.5, 20.0, True,
               "normal", LINE_GRACE_SECONDS, ("Algo respira dentro de la cueva.",),
               "El culebrón suelta el fragmento y duerme en la cueva, libre."),
-    LevelSpec(4, "El Árbol Hueco", "Múcaro", 330, 10.0, 1, 0, 0, 3.5, 0, False,
+    LevelSpec(4, "El Árbol Hueco", "Múcaro", 395, 10.0, 1, 0, 0, 3.5, 0, False,
               "normal", LINE_GRACE_SECONDS, ("Algo parpadea en la oscuridad.",),
               "El múcaro abre los ojos, libre, y la noche se aclara.",
               BossTrick.darkness(25.0, 4.0)),
-    LevelSpec(5, "La Charca Escondida", "Sapo Concho", 260, 10.0, 1, 0, 0, 3.5, 0, False,
+    LevelSpec(5, "La Charca Escondida", "Sapo Concho", 310, 10.0, 1, 0, 0, 3.5, 0, False,
               "normal", LINE_GRACE_SECONDS, ("Algo se mueve bajo el lodo.",),
               "El sapo concho se hunde en la charca, libre, sin dejar rastro.",
               BossTrick.mud(20.0, 3)),
 ]
 
-HARD_HP = {1: 500, 2: 420, 3: 520, 4: 400, 5: 350}
-CHAOS_HP = {1: 1500, 2: 1800, 3: 2000, 4: 2200, 5: 2400}
+HARD_HP = {1: 600, 2: 505, 3: 625, 4: 480, 5: 420}  # 0.7.2: x1.2
+CHAOS_HP = {1: 400, 2: 375, 3: 450, 4: 400, 5: 325}  # 0.7.2: modelo
 CHAOS_LINES = {1: 2.5, 2: 2.0, 3: 2.0, 4: 2.0, 5: 2.0}
 # 0.7.0: SIN ESTRELLAS. La victoria es "¡Completado!" con un check grande
 # (dorado en Normal/Hard, violeta en Caos). Las claves viejas de estrellas
@@ -241,9 +295,11 @@ def hard_spec(number: int):
 
 
 def chaos_spec(number: int):
-    """Caos (0.7.0): HP 1500/1800/2000/2200/2400, líneas 2.5/2.0/2.0/2.0/2.0,
-    ataques 2.5 s antes que en Normal, trucos cada 10-12 s (oscuridad 10,
-    lodo 10, viraje 12), gracia 2.0 s. Rocas/raíces = los de Hard."""
+    """Caos: HP 400/375/450/400/325 (0.7.2, re-escalado con el modelo;
+    nominal < Hard pero dificultad efectiva > Hard por temporizadores),
+    líneas 2.5/2.0/2.0/2.0/2.0, ataques 2.5 s antes que en Normal,
+    trucos cada 10-12 s (oscuridad 10, lodo 10, viraje 12), gracia
+    2.0 s. Rocas/raíces = los de Hard."""
     from dataclasses import replace
     base = spec(number)
     if base is None:
@@ -321,7 +377,11 @@ class AdventureLoop:
 
 @dataclass(frozen=True)
 class ShadowFight:
-    """Pelea contra Sombras del Quebrantador (0.6.0; Caos en 0.7.0)."""
+    """Pelea contra Sombras del Quebrantador (0.6.0; Caos en 0.7.0).
+
+    0.7.2: HP total por tramo en tablas explícitas por dificultad
+    (Normal x3 sobre 0.7.1, Hard x2 sobre su 0.7.1, Caos re-escalado;
+    Caos aprieta por línea/ataque/grupo, no por HP nominal)."""
     node: int
     segment: int
     hard: bool
@@ -332,7 +392,9 @@ class ShadowFight:
     attack_interval: float
     attack_damage: int = 1
 
-    HP_BY_SEGMENT = (60, 80, 100, 100, 100)
+    HP_BY_SEGMENT = (180, 240, 300, 300, 300)        # Normal 0.7.2
+    HP_HARD_BY_SEGMENT = (240, 320, 400, 400, 400)   # Hard 0.7.2
+    HP_CHAOS_BY_SEGMENT = (240, 300, 360, 360, 360)  # Caos 0.7.2
     LINE_BY_SEGMENT = (4.5, 4.25, 4.0, 3.75, 3.5)
 
     @property
@@ -375,10 +437,12 @@ class ShadowFight:
     @staticmethod
     def for_node_difficulty(node: int, difficulty: str,
                             group_size: int) -> "ShadowFight":
-        """Caos: HP x3 (180/240/300/300/300), línea 2.5 s, ataque cada 9.0 s."""
+        """HP de la tabla de la dificultad; Caos línea 2.5 s, ataque 9.0 s."""
         seg = AdventureLoop.segment(node)
-        mult = {"chaos": 3, "hard": 2}.get(difficulty, 1)
-        total = ShadowFight.HP_BY_SEGMENT[seg] * mult
+        table = {"chaos": ShadowFight.HP_CHAOS_BY_SEGMENT,
+                 "hard": ShadowFight.HP_HARD_BY_SEGMENT}.get(
+                     difficulty, ShadowFight.HP_BY_SEGMENT)
+        total = table[seg]
         max_size = {"chaos": 4, "hard": 3}.get(difficulty, 2)
         size = max(1, min(max_size, group_size))
         if difficulty == "chaos":
@@ -670,6 +734,11 @@ class CombatState:
     @property
     def crystal_stage(self):
         return crystal_stage(self.enemy_hp, self.enemy_max_hp)
+
+    @property
+    def enemy_hp_bar(self):
+        """0.7.2: barra por cuartos del total (grupo en sombras)."""
+        return enemy_hp_bar(self.enemy_hp, self.enemy_max_hp)
 
     def hurt_enemy(self, raw: int, kind: str) -> int:
         if self.shadow_group is not None:

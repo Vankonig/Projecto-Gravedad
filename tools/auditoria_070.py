@@ -133,35 +133,35 @@ except Exception as e:  # noqa: BLE001 - la auditoría no debe morir a mitad
 section("2. Hard del Sapo Concho")
 try:
     sapo_hard = C.hard_spec(5)
-    check("Hard sapo: HP 350, línea 2.5 s",
-          sapo_hard.enemy_hp == 350 and sapo_hard.line_interval == 2.5)
+    check("Hard sapo: HP 420 (0.7.2), línea 2.5 s",
+          sapo_hard.enemy_hp == 420 and sapo_hard.line_interval == 2.5)
     check("Hard sapo: lodo cada 14 s, 3 gemas",
           sapo_hard.trick.kind == "mud" and sapo_hard.trick.interval == 14.0
           and sapo_hard.trick.count == 3)
     check("Hard sapo: ataque 1 corazón (no más fuerte)",
           sapo_hard.attack_damage == 1 and sapo_hard.attack_interval == 8.5)
     pelea = C.ShadowFight.for_node(50, hard=True, group_size=3)
-    check("trío Hard en el tramo 5: 200 repartido 67/67/66",
-          tuple(pelea.hp_per_shadow) == (67, 67, 66) and pelea.line_interval == 3.0)
+    check("trío Hard en el tramo 5: 400 repartido 134/133/133 (0.7.2)",
+          tuple(pelea.hp_per_shadow) == (134, 133, 133) and pelea.line_interval == 3.0)
     estado = C.CombatState.from_shadow(pelea)
     check("el grupo tiene 3 barras vivas con el mismo temporizador",
-          estado.shadow_group.alive_count == 3 and estado.enemy_hp == 200)
-    # 0.7.0, CAOS: sapo 2400 HP, línea 2.0, lodo cada 10 s; grupo de 4.
+          estado.shadow_group.alive_count == 3 and estado.enemy_hp == 400)
+    # 0.7.2, CAOS: sapo 325 HP (re-escalado), línea 2.0, lodo 10 s; grupo de 4.
     caos = C.chaos_spec(5)
-    check("Caos sapo: HP 2400, línea 2.0 s, lodo cada 10 s",
-          caos.enemy_hp == 2400 and caos.line_interval == 2.0
+    check("Caos sapo: HP 325 (0.7.2), línea 2.0 s, lodo cada 10 s",
+          caos.enemy_hp == 325 and caos.line_interval == 2.0
           and caos.trick.kind == "mud" and caos.trick.interval == 10.0)
     pelea4 = C.ShadowFight.for_node_difficulty(50, "chaos", 4)
-    check("grupo de 4 en Caos, tramo 5: 300 repartido 75 x4, línea 2.5",
-          tuple(pelea4.hp_per_shadow) == (75, 75, 75, 75)
+    check("grupo de 4 en Caos, tramo 5: 360 repartido 90 x4, línea 2.5",
+          tuple(pelea4.hp_per_shadow) == (90, 90, 90, 90)
           and pelea4.line_interval == 2.5 and pelea4.attack_interval == 9.0)
     estado4 = C.CombatState.from_shadow(pelea4)
     check("el grupo de 4 tiene 4 barras vivas",
-          estado4.shadow_group.alive_count == 4 and estado4.enemy_hp == 300)
+          estado4.shadow_group.alive_count == 4 and estado4.enemy_hp == 360)
     # El daño pega a la primera viva y el exceso de un paquete no se derrama.
-    estado.hurt_enemy(100, kind="normal")
-    check("un paquete de 100 deja 67/67/66 -> 0/67/66",
-          list(estado.shadow_group.hp) == [0, 67, 66])
+    estado.hurt_enemy(200, kind="normal")
+    check("un paquete de 200 deja 134/133/133 -> 0/133/133 (sin derrame)",
+          list(estado.shadow_group.hp) == [0, 133, 133])
 except Exception as e:  # noqa: BLE001
     failed += 1
     print(f"  FALLA excepción en escenario 2: {type(e).__name__}: {e}")
@@ -275,13 +275,13 @@ section("6. Estática de escena (splash, intro, reglas permanentes)")
 try:
     menus = (SWIFT / "GameSceneMenus.swift").read_text()
     titulo = menus[menus.index("func showTitle"):menus.index("func showMenu")]
-    check("el título usa intro-0.6.png", '"intro-0.6"' in titulo)
-    check("el título usa el sprite titulo-boriken.png", '"titulo-boriken"' in titulo)
+    check("el título usa intro-0.7.2.png (mina oscura, 0.7.2)", '"intro-0.7.2"' in titulo)
+    check("la intro NO pone título encima (la imagen ya trae el nombre, 0.7.2)", '"titulo-boriken"' not in titulo)
     check("la intro NO dibuja corazón ni label BORIKÉN",
           'safeSprite("heart"' not in titulo
           and 'makeLabel("BORIKÉN"' not in titulo)
-    check("la intro dice 5 niveles (el texto de versión lo actualiza la escena a 0.7.0)",
-          "5 niveles" in titulo)
+    check("la intro solo lleva PRESS START y la versión 0.7.2 en una esquina",
+          "PRESS START" in titulo and '"0.7.2"' in titulo)
     check("el splash sigue activo", "splashVankonigActivo = true" in menus)
     check("Kukú dice «co-quí»", "co-quí" in menus or "coqui" in menus)
     todo = "".join((SWIFT / f).read_text() for f in SWIFT.glob("*.swift"))
@@ -316,9 +316,9 @@ try:
           and "DESBLOQUEO-070" in (ROOT / "tools" / "INTEGRACION-070.md").read_text())
     check("el contrato de integración exige la puerta de menús (no se sube si se ven viejos)",
           "no se sube" in (ROOT / "tools" / "INTEGRACION-070.md").read_text())
-    check("project.yml: 0.7.1 / build 10",
-          'MARKETING_VERSION: "0.7.1"' in (ROOT / "project.yml").read_text()
-          and 'CURRENT_PROJECT_VERSION: "10"' in (ROOT / "project.yml").read_text())
+    check("project.yml: 0.7.2 / build 11",
+          'MARKETING_VERSION: "0.7.2"' in (ROOT / "project.yml").read_text()
+          and 'CURRENT_PROJECT_VERSION: "11"' in (ROOT / "project.yml").read_text())
     check("el Bestiario tiene 5 páginas con sana bloqueada",
           "bestiaryPage" in menus and "bestiario-mucaro" in menus
           or "images(for:" in menus)

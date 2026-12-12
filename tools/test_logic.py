@@ -1191,7 +1191,7 @@ def test_combat_state() -> None:
     e1, e2, e3 = st.take_auto_heart(), st.take_auto_heart(), st.take_auto_heart()
     check_eq("14 cargas = dos Corazones de 38 y 2 de sobra, el tercero no",
              (e1.damage_dealt, e1.charge_remaining, e2.damage_dealt,
-              e2.charge_remaining, e3, st.enemy_hp), (38, 8, 38, 2, None, 200 - 76))
+              e2.charge_remaining, e3, st.enemy_hp), (38, 8, 38, 2, None, 240 - 76))
     st = C.CombatState(C.spec(3)); st.enemy_hp = 30; st.heart_charge = 12
     e = st.take_auto_heart()
     check_eq("atraviesa el cristal entero y si libera no dispara otro encima",
@@ -1251,11 +1251,11 @@ def test_levels_and_progress() -> None:
     section("15. Los 3 niveles, el ritmo nuevo y el desbloqueo")
     # 0.6.0: CINCO jefes; el ataque es 1 corazón en todos (Hard ataca
     # más seguido, no más fuerte) y las líneas son 4.5/4.0/3.5/3.5/3.5.
-    check_eq("cinco niveles: HP 200/270/340/330/260",
+    check_eq("cinco niveles: HP 240/325/410/395/310 (0.7.2, x1.2)",
              [(s.number, s.place, s.enemy_hp) for s in C.LEVELS],
-             [(1, "La Vereda Mojada", 200), (2, "Las Raíces de la Ceiba", 270),
-              (3, "La Boca de la Cueva", 340), (4, "El Árbol Hueco", 330),
-              (5, "La Charca Escondida", 260)])
+             [(1, "La Vereda Mojada", 240), (2, "Las Raíces de la Ceiba", 325),
+              (3, "La Boca de la Cueva", 410), (4, "El Árbol Hueco", 395),
+              (5, "La Charca Escondida", 310)])
     check("juey tira rocas, guabá enreda, culebrón vira y tiene cristal, "
           "múcaro apaga la luz cada 25 s (4 s), sapo embarra 3 cada 20 s",
           C.spec(1).rocks_per_attack == 2 and C.spec(2).roots_per_attack == 4
@@ -1479,7 +1479,7 @@ def test_auto_loop() -> None:
     b.apply_match_step(step); b.settle(DOWN)
     check_eq("la cascada cobra primero: 15 de guanín y la carga a 7",
              (st.enemy_hp, st.heart_charge, b.find_match_step(DOWN).is_empty),
-             (185, 7, True))
+             (225, 7, True))
     events = []
     while (e := st.take_auto_heart()) is not None:
         events.append(e)
@@ -1487,7 +1487,7 @@ def test_auto_loop() -> None:
         assert len(events) < 10, "el bucle del Corazón no termina"
     check_eq("al cerrar: un Corazón de 38, rocas y raíces fuera, y se acabó",
              (len(events), events[0].damage_dealt, st.enemy_hp, st.heart_charge,
-              b.rock_count(), b.rooted_ids), (1, 38, 147, 1, 0, set()))
+              b.rock_count(), b.rooted_ids), (1, 38, 187, 1, 0, set()))
 
 
 
@@ -1506,9 +1506,9 @@ def test_050() -> None:
     section("19. 0.6.0: Hard x5, diario por spawn, checks (0.7.0)")
     from board_logic_mirror import Board, Gravity as _G
     h1, h2, h3, h4, h5 = (C.hard_spec(n) for n in (1, 2, 3, 4, 5))
-    check_eq("Hard: HP 500/420/520/400/350, líneas 3.5/3.0/2.5/3.0/2.5, viraje 15 s solo el 3",
+    check_eq("Hard: HP 600/505/625/480/420 (0.7.2, x1.2), líneas 3.5/3.0/2.5/3.0/2.5, viraje 15 s solo el 3",
              [(h.enemy_hp, h.line_interval, h.boss_turn_interval) for h in (h1, h2, h3, h4, h5)],
-             [(500, 3.5, 0), (420, 3.0, 0), (520, 2.5, 15.0), (400, 3.0, 0), (350, 2.5, 0)])
+             [(600, 3.5, 0), (505, 3.0, 0), (625, 2.5, 15.0), (480, 3.0, 0), (420, 2.5, 0)])
     check_eq("Hard: ataques 1 corazón pero 1.5 s antes, más rocas/raíces, gracia 2.5",
              [(h.attack_damage, h.attack_interval, h.rocks_per_attack,
                h.roots_per_attack, h.grace_seconds) for h in (h1, h2, h3, h4, h5)],
@@ -1571,7 +1571,7 @@ def test_050() -> None:
     check_eq("diario líneas rapidísimas: intervalo x0.65 sobre el spawn, resto intacto",
              (C.DailyChallenge(12, "rapid_lines").spawn_fight().line_interval,
               C.DailyChallenge(12, "rapid_lines").spawn_fight().total_hp),
-             (4.25 * 0.65, 80))
+             (4.25 * 0.65, 240))
     check_eq("diario ataques lentos: intervalo x1.5",
              C.DailyChallenge(12, "slow_attacks").spawn_fight().attack_interval,
              12.0 * 1.5)
@@ -1664,7 +1664,7 @@ def test_060() -> None:
     done = st.apply(fx)
     # El match es 2 rojas + cemí: rojas 14 -> 7 tras el cristal, cemí 40 entera.
     check_eq("40 perforante atraviesa el cristal entero (rojas 14 -> 7, cemí 40 -> 40)",
-             (done.damage_dealt, st.enemy_hp), (7 + 40, 340 - 47))
+             (done.damage_dealt, st.enemy_hp), (7 + 40, 410 - 47))
     check_eq("la cemí da +2 cargas de Corazón", done.heart_charge_gained, 2)
     # Sin cemí en la racha no hay paquete de 40.
     b2 = make_board((0, 0, 1, 0), (1, 0, 2, 0), (2, 0, 3, 0))
@@ -1770,12 +1770,12 @@ def test_060() -> None:
              pr.checks_for(1), (True, False, True))
 
     # --- Spawns: HP/línea por tramo, parejas y tríos ---
-    check_eq("HP Normal por tramo 60/80/100/100/100; Hard x2",
+    check_eq("HP Normal por tramo 180/240/300/300/300 (0.7.2, x3)",
              [C.ShadowFight.for_node(n, False, 1).total_hp for n in (1, 12, 23, 34, 45)],
-             [60, 80, 100, 100, 100])
-    check_eq("HP Hard por tramo 120/160/200/200/200",
+             [180, 240, 300, 300, 300])
+    check_eq("HP Hard por tramo 240/320/400/400/400 (0.7.2, x2 sobre Hard 0.7.1)",
              [C.ShadowFight.for_node(n, True, 1).total_hp for n in (1, 12, 23, 34, 45)],
-             [120, 160, 200, 200, 200])
+             [240, 320, 400, 400, 400])
     check_eq("línea de spawn baja de 4.5 a 3.5 por tramo; Hard 0.5 menos",
              [C.ShadowFight.for_node(n, False, 1).line_interval for n in (1, 12, 23, 34, 45)],
              [4.5, 4.25, 4.0, 3.75, 3.5])
@@ -1796,12 +1796,12 @@ def test_060() -> None:
              (C.ShadowFight.split_hp(100, 3), C.ShadowFight.split_hp(80, 2)),
              ((34, 33, 33), (40, 40)))
     st = C.CombatState.from_shadow(C.ShadowFight.for_node(12, False, 2))
-    check_eq("el daño pega a la primera sombra viva, sin derrame del paquete",
+    check_eq("el daño pega a la primera sombra viva (240 en pareja = 120/120)",
              (st.hurt_enemy(50, "normal"), st.shadow_group.hp, st.enemy_hp),
-             (40, [0, 40], 40))
-    check_eq("el siguiente paquete va a la segunda sombra",
-             (st.hurt_enemy(50, "normal"), st.shadow_group.hp, st.enemy_hp),
-             (40, [0, 0], 0))
+             (50, [70, 120], 190))
+    check_eq("sin derrame: un paquete de 200 mata la primera y no toca la segunda",
+             (st.hurt_enemy(200, "normal"), st.shadow_group.hp, st.enemy_hp),
+             (70, [0, 120], 120))
     pr = C.GameProgress()
     check_eq("sombras liberadas: pareja suma 2, trío suma 3, tope 50",
              (pr.add_shadows_liberated(2), pr.add_shadows_liberated(3),
@@ -1809,12 +1809,12 @@ def test_060() -> None:
              (2, 5, 50, "Sombras liberadas: 50/50"))
 
     # --- Múcaro / Sapo Hard ---
-    check_eq("Múcaro Hard: HP 400, línea 3.0, oscuridad cada 18 s",
+    check_eq("Múcaro Hard: HP 480, línea 3.0, oscuridad cada 18 s",
              (C.hard_spec(4).enemy_hp, C.hard_spec(4).line_interval,
-              C.hard_spec(4).trick.interval), (400, 3.0, 18.0))
-    check_eq("Sapo Hard: HP 350, línea 2.5, lodo cada 14 s",
+              C.hard_spec(4).trick.interval), (480, 3.0, 18.0))
+    check_eq("Sapo Hard: HP 420, línea 2.5, lodo cada 14 s",
              (C.hard_spec(5).enemy_hp, C.hard_spec(5).line_interval,
-              C.hard_spec(5).trick.interval), (350, 2.5, 14.0))
+              C.hard_spec(5).trick.interval), (420, 2.5, 14.0))
 
     # --- Bestiario: misterio sin spoiler ---
     pr = C.GameProgress(nodes_liberated={11, 22, 33, 44, 55})
@@ -1942,8 +1942,8 @@ def test_060() -> None:
     check("línea con cemí en tablero lleno de estados: entra entera, cemí fuera sin crash",
           len(r.new_ids) == 6 and b.cemi_count() == 0)
     st = C.CombatState(C.hard_spec(5))
-    check_eq("Hard del sapo: estado válido, 350 HP, 10 corazones",
-             (st.enemy_hp, st.player_hp), (350, 10))
+    check_eq("Hard del sapo: estado válido, 420 HP, 10 corazones",
+             (st.enemy_hp, st.player_hp), (420, 10))
     pr = C.GameProgress(nodes_liberated={n for n in range(1, 56)},
                         nodes_hard_liberated={n for n in range(1, 56)},
                         nodes_chaos_liberated={n for n in range(1, 56)},
@@ -2093,9 +2093,9 @@ def test_070() -> None:
              [(4.5, 12.0), (4.0, 10.5), (2.5, 9.0)])
 
     # --- CAOS: desbloqueo, números, grupos ---
-    check_eq("Caos jefes: HP 1500/1800/2000/2200/2400, líneas 2.5/2.0/2.0/2.0/2.0",
+    check_eq("Caos jefes: HP 400/375/450/400/325 (0.7.2, modelo), líneas 2.5/2.0/2.0/2.0/2.0",
              [(C.chaos_spec(n).enemy_hp, C.chaos_spec(n).line_interval) for n in (1, 2, 3, 4, 5)],
-             [(1500, 2.5), (1800, 2.0), (2000, 2.0), (2200, 2.0), (2400, 2.0)])
+             [(400, 2.5), (375, 2.0), (450, 2.0), (400, 2.0), (325, 2.0)])
     check_eq("Caos: trucos cada 10-12 s (oscuridad 10, lodo 10, viraje 12)",
              [(C.chaos_spec(n).trick.interval if C.chaos_spec(n).trick.interval else
                C.chaos_spec(n).boss_turn_interval) for n in (1, 2, 3, 4, 5)],
@@ -2121,16 +2121,16 @@ def test_070() -> None:
     check_eq("grupo Caos: siempre 3 o 4 (roll 0.34 -> 4, 0.35 -> 3)",
              [C.ShadowFight.group_size_for_difficulty(5, "chaos", r)
               for r in (0.0, 0.34, 0.35, 0.99)], [4, 4, 3, 3])
-    check_eq("spawn Caos: HP x3 (180/240/300/300/300), línea 2.5, ataque 9.0",
+    check_eq("spawn Caos: HP 240/300/360/360/360 (0.7.2), línea 2.5, ataque 9.0",
              [(C.ShadowFight.for_node_difficulty(n, "chaos", 1).total_hp,
                C.ShadowFight.for_node_difficulty(n, "chaos", 1).line_interval,
                C.ShadowFight.for_node_difficulty(n, "chaos", 1).attack_interval)
               for n in (1, 12, 23, 34, 45)],
-             [(180, 2.5, 9.0), (240, 2.5, 9.0), (300, 2.5, 9.0),
-              (300, 2.5, 9.0), (300, 2.5, 9.0)])
-    check_eq("HP repartido en Caos: 180 en 4 = 45/45/45/45; 300 en 3 = 100 x3",
-             (C.ShadowFight.split_hp(180, 4), C.ShadowFight.split_hp(300, 3)),
-             ((45, 45, 45, 45), (100, 100, 100)))
+             [(240, 2.5, 9.0), (300, 2.5, 9.0), (360, 2.5, 9.0),
+              (360, 2.5, 9.0), (360, 2.5, 9.0)])
+    check_eq("HP repartido en Caos: 240 en 4 = 60 x4; 360 en 3 = 120 x3",
+             (C.ShadowFight.split_hp(240, 4), C.ShadowFight.split_hp(360, 3)),
+             ((60, 60, 60, 60), (120, 120, 120)))
     check_eq("grupo de 4 en Caos suma 4 sombras liberadas",
              C.GameProgress().add_shadows_liberated(4), 4)
 
@@ -2148,7 +2148,7 @@ def test_070() -> None:
     fx = C.MatchEffects.compute_step(step, 1, False)
     done = st.apply(fx)
     check_eq("25 perforante atraviesa el cristal entero (rojas 14 -> 7, sol 25 -> 25)",
-             (done.damage_dealt, st.enemy_hp), (7 + 25, 340 - 32))
+             (done.damage_dealt, st.enemy_hp), (7 + 25, 410 - 32))
     check_eq("el sol da +1 escudo (y las rojas su daño, sin cargas de Corazón)",
              (done.shield_gained, done.heart_charge_gained), (1, 0))
     check_eq("el sol marca que limpia la oscuridad (clears_darkness)",
@@ -2267,9 +2267,9 @@ def test_070() -> None:
 
     # --- Versión 0.7.0 y puerta de calidad de los menús ---
     yml = (root / "project.yml").read_text()
-    check_eq("project.yml: 0.7.1 / build 10",
-             ('MARKETING_VERSION: "0.7.1"' in yml,
-              'CURRENT_PROJECT_VERSION: "10"' in yml), (True, True))
+    check_eq("project.yml: 0.7.2 / build 11",
+             ('MARKETING_VERSION: "0.7.2"' in yml,
+              'CURRENT_PROJECT_VERSION: "11"' in yml), (True, True))
     integ = (root / "tools" / "INTEGRACION-070.md").read_text()
     check("INTEGRACION-070: puerta de calidad de menús (no se sube si un menú se ve viejo)",
           "no se sube" in integ and "se corrige primero" in integ)

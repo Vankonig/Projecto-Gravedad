@@ -87,9 +87,9 @@ def main() -> int:
     check("Swift init repara espejo de jefe desde el nodo jefe",
           "if self.nodesLiberated.contains(boss) { self.liberated.insert(level) }"
           in COMBAT_SWIFT)
-    check("versión 0.7.1 build 10 en project.yml",
-          'MARKETING_VERSION: "0.7.1"' in PROJECT_YML
-          and 'CURRENT_PROJECT_VERSION: "10"' in PROJECT_YML)
+    check("versión 0.7.2 build 11 en project.yml (subida en la 0.7.2)",
+          'MARKETING_VERSION: "0.7.2"' in PROJECT_YML
+          and 'CURRENT_PROJECT_VERSION: "11"' in PROJECT_YML)
     check("bundle intacto com.vankonig.proyectogravedad",
           "PRODUCT_BUNDLE_IDENTIFIER: com.vankonig.proyectogravedad"
           in PROJECT_YML)
