@@ -176,13 +176,14 @@ enum CombatBalance {
     static let hardLineGraceSeconds = 2.5
     /// 0.7.0, CAOS: gracia tras giro de 2.0 s (más corta que Hard 2.5).
     static let chaosLineGraceSeconds = 2.0
-    /// 0.5.0, GIRO FLUIDO: la transición visual del giro dura 0.42 s
-    /// (0.35–0.5 s) con easing; la LÓGICA no cambia y el tablero se
+    /// 0.5.0, GIRO FLUIDO: la transición visual del giro dura
+    /// 0.30 s desde la 0.8.8 (antes 0.42; William: giro más
+    /// rápido y fluido) con easing; la LÓGICA no cambia y el tablero se
     /// asienta determinista al final (`snapGemsToLogic`). El sensor
     /// suavizado vive en `GameScene.pollSensor` (histéresis + deadzone
     /// + confirmación); aquí solo el tiempo, para que Swift y su espejo
     /// lo lean del mismo sitio.
-    static let turnTransitionSeconds = 0.42
+    static let turnTransitionSeconds = 0.30
     /// De lado la profundidad baja de 8 a 6 y la línea trae 8 gemas: el
     /// intervalo se estira, como siempre.
     static let lateralLineFactor = 1.5
@@ -439,8 +440,8 @@ struct LevelSpec {
             enemy: "Juey Enredado",
             enemyImage: "enemy1",
             backgroundImage: "bg_n1",
-            enemyHP: 240,
-            attackInterval: 12.0,
+            enemyHP: 228,
+            attackInterval: 10.5,
             attackDamage: 1,
             rocksPerAttack: 2,
             rootsPerAttack: 0,
@@ -458,8 +459,8 @@ struct LevelSpec {
             enemy: "Guabá de las Raíces",
             enemyImage: "enemy2",
             backgroundImage: "bg_n2",
-            enemyHP: 325,
-            attackInterval: 11.0,
+            enemyHP: 309,
+            attackInterval: 9.5,
             attackDamage: 1,
             rocksPerAttack: 0,
             rootsPerAttack: 4,
@@ -477,8 +478,8 @@ struct LevelSpec {
             enemy: "El Culebrón",
             enemyImage: "enemy3",
             backgroundImage: "bg_n3",
-            enemyHP: 410,
-            attackInterval: 11.0,
+            enemyHP: 390,
+            attackInterval: 9.5,
             attackDamage: 1,
             rocksPerAttack: 0,
             rootsPerAttack: 0,
@@ -496,8 +497,8 @@ struct LevelSpec {
             enemy: "Múcaro",
             enemyImage: "enemy4",
             backgroundImage: "bg_n4",
-            enemyHP: 395,
-            attackInterval: 10.0,
+            enemyHP: 375,
+            attackInterval: 8.5,
             attackDamage: 1,
             rocksPerAttack: 0,
             rootsPerAttack: 0,
@@ -515,8 +516,8 @@ struct LevelSpec {
             enemy: "Sapo Concho",
             enemyImage: "enemy5",
             backgroundImage: "bg_n5",
-            enemyHP: 310,
-            attackInterval: 10.0,
+            enemyHP: 294,
+            attackInterval: 8.5,
             attackDamage: 1,
             rocksPerAttack: 0,
             rootsPerAttack: 0,
@@ -540,6 +541,10 @@ struct LevelSpec {
     /// culebrón cada 15 s en vez de 20, y gracia tras giro de 2.5 s.
     /// Se desbloquea SOLO al completar ese nivel en Normal.
     /// 0.7.2: HP Hard x1.2 sobre la 0.7.1 (600/505/625/480/420).
+    /// 0.8.8: ataques 1.5 s más seguido en todo (William) y HP
+    /// Normal de bosses -5% (228/309/390/375/294) según el
+    /// modelo pareado 80/celda: medio bosses Normal 50.8%,
+    /// Caos sigue más duro que Hard y ganable por el bueno.
     /// 0.6.0: Hard de los 5 jefes. El ataque sigue siendo 1 corazón
     /// (Hard ataca MÁS SEGUIDO, no más fuerte); las líneas bajan 1 s en
     /// los tres primeros, 0.5 s en el Múcaro (3.5 -> 3.0) y 1 s en el
@@ -830,14 +835,14 @@ struct ShadowFight: Equatable {
         return ShadowFight(node: node, segment: seg, hard: hard, chaos: chaos,
             groupSize: size, hpPerShadow: splitHP(total: total, count: size),
             lineInterval: line,
-            attackInterval: chaos ? 9.0 : hard ? 10.5 : 12.0, attackDamage: 1)
+            attackInterval: chaos ? 7.5 : hard ? 9.0 : 10.5, attackDamage: 1)
     }
 
     /// Como `LevelSpec` para la escena (número 100+nodo).
     func asLevelSpec() -> LevelSpec {
         LevelSpec(
             number: 100 + node, place: "Aventura",
-            enemy: groupSize > 1 ? "Sombras del Quebrantador" : "Sombra del Quebrantador",
+            enemy: "Sombras",
             enemyImage: "quebrantador-sombra",
             backgroundImage: "bg_map",
             enemyHP: totalHP,
@@ -1951,8 +1956,8 @@ enum DeveloperWipe {
 // quedan como el español de siempre (la escena vieja sigue
 // compilando); estos accesores dan el mismo texto en el idioma
 // elegido. Los spawns (número 100+nodo) no tienen lugar ni animal
-// propios: su nombre es «Sombras del Quebrantador» en los dos
-// idiomas vía `.shadowsOfQuebrantador`.
+// propios: su nombre es «Sombras» / «Shadows» en los dos
+// idiomas vía `.shadowsTitle` (0.8.8, William).
 extension LevelSpec {
     private func levelKey(_ keys: [L10nKey]) -> L10nKey? {
         guard number >= 1, number <= 5 else { return nil }
@@ -1967,7 +1972,7 @@ extension LevelSpec {
     /// El animal poseído, en el idioma elegido (spawn: las sombras).
     func enemyName(in language: GameLanguage) -> String {
         guard let k = levelKey([.enemy1, .enemy2, .enemy3, .enemy4, .enemy5])
-        else { return L10n.t(.shadowsOfQuebrantador, language) }
+        else { return L10n.t(.shadowsTitle, language) }
         return L10n.t(k, language)
     }
     /// La línea de misterio de la intro, en el idioma elegido.

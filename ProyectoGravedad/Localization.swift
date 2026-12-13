@@ -84,6 +84,13 @@ import Foundation
 // El dato del animal (`bestiaryInfo*`), su truco y la línea de
 // misterio (`mystery*`, intro y pista del Bestiario) se quedan.
 //
+// 0.8.8 (feedback de William): salen 6 claves (164 -> 158):
+// `shadowsOfQuebrantador` («Sombras» a secas en todas partes,
+// clave `shadowsTitle`), `shadowStats`/`bossStats` (info de
+// velocidad en la previa), `attacksIn` y sufijos de rocas/
+// raíces (segundos en el HUD). Sin texto de segundos: el
+// anillo visual avisa. Nombres de animales intactos.
+//
 /// Idioma del juego. El valor guardado es el rawValue («es»/«en»).
 enum GameLanguage: String, CaseIterable, Equatable {
     case es
@@ -125,7 +132,7 @@ enum L10nKey: String, CaseIterable {
     case bestiaryHint1, bestiaryHint2, bestiaryHint3, bestiaryHint4, bestiaryHint5
     // Dificultades y mapa
     case difficultyNormal, difficultyHard, difficultyChaos
-    case shadowsOfQuebrantador, shadowsTitle, nodeSegment, bossSuffix
+    case shadowsTitle, nodeSegment, bossSuffix
     case chaosUnlockNote, hardUnlockNote, chaosBossNote, chaosShadowNote
     case adventureTitle
     case bossFreed, challengeBoss
@@ -136,7 +143,7 @@ enum L10nKey: String, CaseIterable {
     case place1, place2, place3, place4, place5
     case enemy1, enemy2, enemy3, enemy4, enemy5
     case mystery1, mystery2, mystery3, mystery4, mystery5
-    case shadowStats, bossStats, startLevel, mapButton
+    case startLevel, mapButton
     // Pausa
     case pauseTitle, resume, restartLevel, restart, exitToMap, exitToTitle
     case turnSetting, centerSensor
@@ -161,8 +168,7 @@ enum L10nKey: String, CaseIterable {
     case mudWarning, rootsWarning, rootsShort
     case culebronCoils, mucaroDark, gravityTurnCW, gravityTurnCCW
     case gravityReturns, turnWindow, coilingWarning, incoming
-    case incomingRocks, incomingRoots, crystalTurnIn, attacksIn
-    case rocksSuffix, rootsSuffix
+    case incomingRocks, incomingRoots, crystalTurnIn
 }
 
 enum L10n {
@@ -245,16 +251,15 @@ enum L10n {
         .difficultyNormal: ("NORMAL", "NORMAL"),
         .difficultyHard: ("HARD", "HARD"),
         .difficultyChaos: ("CAOS", "CHAOS"),
-        .shadowsOfQuebrantador: ("Sombras del Quebrantador", "Shadows of El Quebrantador"),
-        // 0.8.6: título corto de la pantalla de dificultad (William:
-        // solo «Sombras», centrado y dentro del recuadro). El nombre
-        // largo se queda en combate/Bestiario vía shadowsOfQuebrantador.
+        // 0.8.6/0.8.8: «Sombras» a secas en todas partes (William);
+        // los nombres de los 5 animales se quedan como están,
+        // solo centrados. El Quebrantador sigue siendo el villano.
         .shadowsTitle: ("Sombras", "Shadows"),
         .nodeSegment: ("Nodo {0} · Tramo {1}", "Node {0} · Stretch {1}"),
         .bossSuffix: (" · Jefe", " · Boss"),
         .chaosUnlockNote: ("Caos se desbloquea al completar este nodo en Hard.", "Chaos unlocks when you complete this node on Hard."),
         .hardUnlockNote: ("Hard se desbloquea al completar este nodo en Normal.", "Hard unlocks when you complete this node on Normal."),
-        .chaosBossNote: ("Caos: más vida, líneas rapidísimas, trucos cada 10–12 s.", "Chaos: more health, super-fast lines, tricks every 10–12 s."),
+        .chaosBossNote: ("Caos: más vida, líneas rapidísimas, trucos más seguidos.", "Chaos: more health, super-fast lines, tricks more often."),
         .chaosShadowNote: ("Caos: más vida, líneas rapidísimas, en grupos de 3 o 4 sombras.", "Chaos: more health, super-fast lines, in groups of 3 or 4 shadows."),
         .adventureTitle: ("AVENTURA", "ADVENTURE"),
         .bossFreed: ("Jefe liberado", "Boss freed"),
@@ -283,8 +288,6 @@ enum L10n {
         .mystery3: ("Algo respira dentro de la cueva.", "Something breathes inside the cave."),
         .mystery4: ("Algo parpadea en la oscuridad.", "Something blinks in the darkness."),
         .mystery5: ("Algo se mueve bajo el lodo.", "Something moves under the mud."),
-        .shadowStats: ("Sombras ×{0} · HP {1} · ataca cada {2} s · línea cada {3} s", "Shadows ×{0} · HP {1} · attacks every {2} s · line every {3} s"),
-        .bossStats: ("HP {0} · ataca cada {1} s · línea cada {2} s", "HP {0} · attacks every {1} s · line every {2} s"),
         .startLevel: ("A LIBERARLO", "SET IT FREE"),
         .mapButton: ("Mapa", "Map"),
         .pauseTitle: ("PAUSA", "PAUSED"),
@@ -353,15 +356,12 @@ enum L10n {
         .gravityTurnCW: ("¡VIRA LA GRAVEDAD ↻!", "GRAVITY TURNS ↻!"),
         .gravityTurnCCW: ("¡VIRA LA GRAVEDAD ↺!", "GRAVITY TURNS ↺!"),
         .gravityReturns: ("La gravedad vuelve a su sitio", "Gravity settles back"),
-        .turnWindow: ("¡Viraje! Vuelve en {0} s", "Turned! It settles in {0} s"),
+        .turnWindow: ("¡Viraje! La gravedad vuelve…", "Turned! Gravity settles back…"),
         .coilingWarning: ("⚠ Se enrosca… ¡va a virar!", "⚠ It's coiling… it's going to turn!"),
         .incoming: ("¡AHÍ VIENE!", "HERE IT COMES!"),
         .incomingRocks: ("¡AHÍ VIENE! · rocas", "HERE IT COMES! · rocks"),
         .incomingRoots: ("¡AHÍ VIENE! · raíces", "HERE IT COMES! · roots"),
-        .crystalTurnIn: ("Cristal · viraje en {0} s", "Crystal · turn in {0} s"),
-        .attacksIn: ("Ataca en {0} s{1}", "Attacks in {0} s{1}"),
-        .rocksSuffix: (" · rocas", " · rocks"),
-        .rootsSuffix: (" · raíces", " · roots"),
+        .crystalTurnIn: ("Cristal · se enrosca…", "Crystal · coiling…"),
     ]
 }
 

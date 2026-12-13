@@ -39,8 +39,8 @@ def main() -> int:
     print("Borikén 0.5.0 — giro fluido y determinista")
     m = re.search(r"turnTransitionSeconds = ([0-9.]+)", COMBAT)
     dur = float(m.group(1)) if m else 0.0
-    check("transición del giro entre 0.35 y 0.5 s (0.42)",
-          0.35 <= dur <= 0.5)
+    check("transición del giro rápida 0.30 s (0.8.8, antes 0.42)",
+          dur == 0.30)
     check("el HUD rota con la duración del giro y easing easeInEaseOut",
           "duration: CombatBalance.turnTransitionSeconds" in GAME_SCENE
           and "timingMode = .easeInEaseOut" in GAME_SCENE)

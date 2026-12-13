@@ -95,8 +95,8 @@ check("checkSprite sigue existiendo (victoria/dificultad)",
 print("\n4. Versión y reglas que no se tocan")
 yml = (ROOT / "project.yml").read_text()
 check("project.yml 0.8.5 (17)",
-      'MARKETING_VERSION: "0.8.7"' in yml
-      and 'CURRENT_PROJECT_VERSION: "19"' in yml)
+      'MARKETING_VERSION: "0.8.8"' in yml
+      and 'CURRENT_PROJECT_VERSION: "20"' in yml)
 check("sin nada de la 0.9.0 en menús",
       all(x not in menus for x in
           ["TiempoQuieto", "CuatroCielos", "amulet", "Amulet"]))

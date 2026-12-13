@@ -31,7 +31,7 @@ check("textos fuera del Swift (sin comentarios)",
       all(s not in sin_comentarios(menus + logic + loc) for s in (
           "deshace en luz", "loses another shadow",
           "pierde otra sombra", "Sin cadenas esta vez")))
-check("164 claves (176-12), enum = tabla",
+check("158 claves (176-12), enum = tabla",
       loc.count('case ') > 0 and "threatShadow" not in sin_comentarios(loc)
       and "freed1" not in sin_comentarios(loc))
 check("lo esencial: título, check, retrato, corazón, fragmento",
@@ -59,9 +59,9 @@ check("pausa centrada en su espacio (combate y Mina)",
       "propiaY + propiaH / 4" in combate
       and "cardH / 2 - 34" in combate
       and "x: 14, y: zonaAbajo" in scene)
-check("versión 0.8.7 build 19",
-      'MARKETING_VERSION: "0.8.7"' in (ROOT/"project.yml").read_text()
-      and 'CURRENT_PROJECT_VERSION: "19"' in (ROOT/"project.yml").read_text())
+check("versión 0.8.8 build 20",
+      'MARKETING_VERSION: "0.8.8"' in (ROOT/"project.yml").read_text()
+      and 'CURRENT_PROJECT_VERSION: "20"' in (ROOT/"project.yml").read_text())
 check("llaves balanceadas Menus", menus.count("{") == menus.count("}"))
 check("llaves balanceadas Scene", scene.count("{") == scene.count("}"))
 check("llaves balanceadas CombatLogic", logic.count("{") == logic.count("}"))

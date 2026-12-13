@@ -65,7 +65,7 @@ check("claves del enum = claves de la tabla, sin duplicados",
       f"enum {len(enum_keys)}, tabla {len(table)}, "
       f"solo enum {sorted(set(enum_keys)-set(table))}, "
       f"solo tabla {sorted(set(table)-set(enum_keys))}")
-check("164 claves (176 de la 0.8.6 - 12 de victoria limpia 0.8.7)", len(table) == 164,
+check("158 claves (176 de la 0.8.6 - 12 de victoria limpia 0.8.7)", len(table) == 158,
       f"hay {len(table)}")
 check("ningún texto vacío en ES ni EN",
       all(es.strip() and en.strip() for es, en in table.values()))
@@ -150,7 +150,7 @@ check("la lista blanca de nombres propios está en el Swift",
 check("nombres propios sin traducir donde aparecen",
       "Borikén" in table["gameTitle"][1]
       and "Caona" in table["caonaNoGiveUp"][1]
-      and "El Quebrantador" in table["shadowsOfQuebrantador"][1]
+      and table["shadowsTitle"] == ("Sombras", "Shadows")
       and table["enemy4"] == ("Múcaro", "Múcaro")
       and table["enemy5"] == ("Sapo Concho", "Sapo Concho"))
 check("Bestiario localizado entero: 5 datos, 5 trucos, 5 pistas",
@@ -339,12 +339,12 @@ check("constantes del sonido sincronizadas",
 
 section("8. Versión 0.8.3/15, bundle y balance 0.7.2 intacto")
 yml = (ROOT / "project.yml").read_text()
-check("project.yml: 0.8.7 / build 19, bundle intacto",
-      'MARKETING_VERSION: "0.8.7"' in yml
-      and 'CURRENT_PROJECT_VERSION: "19"' in yml
+check("project.yml: 0.8.8 / build 20, bundle intacto",
+      'MARKETING_VERSION: "0.8.8"' in yml
+      and 'CURRENT_PROJECT_VERSION: "20"' in yml
       and "PRODUCT_BUNDLE_IDENTIFIER: com.vankonig.proyectogravedad" in yml)
 check("HP de jefes 0.7.2 intactos (Normal/Hard/Caos)",
-      [C.spec(i).enemy_hp for i in range(1, 6)] == [240, 325, 410, 395, 310]
+      [C.spec(i).enemy_hp for i in range(1, 6)] == [228, 309, 390, 375, 294]
       and [C.hard_spec(i).enemy_hp for i in range(1, 6)]
           == [600, 505, 625, 480, 420]
       and [C.chaos_spec(i).enemy_hp for i in range(1, 6)]

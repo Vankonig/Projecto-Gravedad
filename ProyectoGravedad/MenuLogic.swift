@@ -1459,3 +1459,76 @@ enum PauseTablet087 {
     static let alpha = 1.0
     static let zPosition = 6.0
 }
+
+/// 0.8.8 (feedback de William): previa al combate centrada y
+/// organizada, sin encabezado de tramo («Aventura» / «La Vereda
+/// Mojada») y sin info de velocidad (HP/ataca cada/línea cada).
+/// Nombre y portrait como conjunto centrado en x=0 dentro del
+/// marco interior (panel 510, ±231 x ±124): nombre 26 pt en
+/// y=198 (borde 211), portrait D=92 (marco ~156x139) en y=106,
+/// sello de dificultad 20, misterio -16, fila del sol (solo
+/// nodo 1) -60, A LIBERARLO 248x54 en -128 y Back 150x48 en
+/// -190. Bloque [211, -214] centrado, con aire entre piezas.
+enum LevelIntroLayout088 {
+    static let panelContentHeight = 510.0
+    static let innerHalfHeight = 231.0
+    static let innerHalfWidth = 124.0
+    static let nameCenterX = 0.0
+    static let nameY = 198.0
+    static let nameFontSize = 26.0
+    static let portraitCenterX = 0.0
+    static let portraitY = 106.0
+    static let portraitD = 92.0
+    static let sealY = 20.0
+    static let mysteryY = -16.0
+    static let sunRowY = -60.0
+    static let startY = -128.0
+    static let startWidth = 248.0
+    static let startHeight = 54.0
+    static let mapY = -190.0
+    static let mapWidth = 150.0
+    static let mapHeight = 48.0
+    static let hasPlaceHeader = false
+    static let hasSpeedInfo = false
+}
+
+/// 0.8.8 (feedback de William): Bestiario con TODA la
+/// información de los 5 animales centrada dentro del recuadro
+/// y sin solapamientos (en su foto el texto violeta se montaba
+/// sobre el dorado de la Piedra del Sol). Mismo panel 510
+/// (interior ±231 x ±124), retratos corrupta/sana D=72 en
+/// x=±62 como conjunto centrado, y filas de texto con hueco
+/// real para su alto envuelto: dato hasta 3 líneas a 14,5 pt
+/// (~52 de alto) en y=-20, truco 1-2 líneas en -62, pista
+/// violeta hasta 2 líneas (~35) en -94, fila del sol en -132
+/// y fragmentos en -160; navegación en -196 (fondo -221,
+/// dentro del marco). Todo en x=0 salvo la fila del sol, que
+/// va como conjunto centrado (gema + línea).
+enum BestiaryLayout088 {
+    static let panelContentHeight = 510.0
+    static let innerHalfHeight = 231.0
+    static let innerHalfWidth = 124.0
+    static let titleY = 196.0
+    static let titleFontSize = 30.0
+    static let pageY = 170.0
+    static let portraitY = 112.0
+    static let portraitD = 72.0
+    static let portraitCenterX = 62.0
+    static let nameY = 36.0
+    static let fragmentY = 14.0
+    static let infoY = -22.0
+    static let infoMaxLines = 3
+    static let trickY = -66.0
+    static let hintY = -102.0
+    static let hintMaxLines = 2
+    static let sunRowY = -138.0
+    static let fragmentsY = -164.0
+    static let navRowY = -198.0
+    static let arrowDrawnSize = 56.0
+    static let arrowHitWidth = 64.0
+    static let arrowHitHeight = 64.0
+    static let arrowCenterX = 94.0
+    static let menuWidth = 128.0
+    static let menuHeight = 50.0
+    static let menuFontSize = 17.0
+}

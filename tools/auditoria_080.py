@@ -189,10 +189,10 @@ check("sonido piedra en botones de menú, sin click en menús",
 
 print("Proyecto y balance de llaves")
 yml = (ROOT / "project.yml").read_text()
-check("bundle y versión 0.8.7 build 19",
+check("bundle y versión 0.8.8 build 20",
       "com.vankonig.proyectogravedad" in yml
-      and 'MARKETING_VERSION: "0.8.7"' in yml
-      and 'CURRENT_PROJECT_VERSION: "19"' in yml)
+      and 'MARKETING_VERSION: "0.8.8"' in yml
+      and 'CURRENT_PROJECT_VERSION: "20"' in yml)
 for nombre in ["GameScene.swift", "GameSceneMenus.swift",
                "GameSceneCombat.swift", "GameSceneEffects.swift",
                "MenuStyle.swift"]:

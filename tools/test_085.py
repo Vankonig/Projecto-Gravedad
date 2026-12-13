@@ -140,10 +140,10 @@ check("victoria conserva su check grande",
       if "func showVictory" in menus_swift else "checkSprite" in menus_swift)
 
 section("6. Versión y primer nodo jugable")
-check("project.yml 0.8.7 (19)",
-      'MARKETING_VERSION: "0.8.7"' in project_yml
-      and 'CURRENT_PROJECT_VERSION: "19"' in project_yml)
-check("fallback de versión en intro 0.8.5", '?? "0.8.7"' in menus_swift)
+check("project.yml 0.8.8 (20)",
+      'MARKETING_VERSION: "0.8.8"' in project_yml
+      and 'CURRENT_PROJECT_VERSION: "20"' in project_yml)
+check("fallback de versión en intro 0.8.5", '?? "0.8.8"' in menus_swift)
 try:
     prog = C.GameProgress()
     check("primer nodo jugable en progreso nuevo",

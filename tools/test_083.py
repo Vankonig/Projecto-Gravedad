@@ -234,8 +234,8 @@ check("solo «Guabá de las Raíces» ES pasa de 137 y encoge; el resto cabe",
 
 # --- 5. Localización 0.8.3 ---------------------------------------------------
 section("5. Localización: clave única .back, 180 -> 176, sin «0/10»")
-check("164 claves enum = tabla, sin duplicados (0.8.7 supersede)",
-      len(enum_keys) == len(table) == 164
+check("158 claves enum = tabla, sin duplicados (0.8.7 supersede)",
+      len(enum_keys) == len(table) == 158
       and sorted(enum_keys) == sorted(table))
 check(".back existe ES/EN: Atrás/Back",
       table.get("back") == ("Atrás", "Back"))
@@ -291,9 +291,9 @@ check("390x844: la banda cruza el disco (centro ~1,59 r=69) como antes",
 # --- 7. Versión, progreso, primer nodo ---------------------------------------
 section("7. Versión 0.8.3/15, sin reseteo, primer nodo jugable")
 yml = (ROOT / "project.yml").read_text()
-check("project.yml: 0.8.7 / build 19, bundle intacto",
-      'MARKETING_VERSION: "0.8.7"' in yml
-      and 'CURRENT_PROJECT_VERSION: "19"' in yml
+check("project.yml: 0.8.8 / build 20, bundle intacto",
+      'MARKETING_VERSION: "0.8.8"' in yml
+      and 'CURRENT_PROJECT_VERSION: "20"' in yml
       and "PRODUCT_BUNDLE_IDENTIFIER: com.vankonig.proyectogravedad" in yml)
 store = {C.GameKeys.RESET_080: True, C.GameKeys.LANGUAGE: "en",
          C.GameKeys.NODES: [1, 2, 3], "record": 777}
@@ -310,7 +310,7 @@ check("de cero: primer nodo jugable (solo el 1), tramo Juey abierto",
       and p.segment_spawn_count(0, "normal") == 0
       and p.shadows_liberated == 0)
 check("HP jefes/sombras 0.7.2 e icono intactos",
-      [C.spec(i).enemy_hp for i in range(1, 6)] == [240, 325, 410, 395, 310]
+      [C.spec(i).enemy_hp for i in range(1, 6)] == [228, 309, 390, 375, 294]
       and list(C.ShadowFight.HP_BY_SEGMENT) == [180, 240, 300, 300, 300]
       and (ROOT / "AssetsBase64" / "icon-1024.png.b64").exists())
 

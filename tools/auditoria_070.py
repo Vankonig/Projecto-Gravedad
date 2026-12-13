@@ -139,7 +139,7 @@ try:
           sapo_hard.trick.kind == "mud" and sapo_hard.trick.interval == 14.0
           and sapo_hard.trick.count == 3)
     check("Hard sapo: ataque 1 corazón (no más fuerte)",
-          sapo_hard.attack_damage == 1 and sapo_hard.attack_interval == 8.5)
+          sapo_hard.attack_damage == 1 and sapo_hard.attack_interval == 7.0)
     pelea = C.ShadowFight.for_node(50, hard=True, group_size=3)
     check("trío Hard en el tramo 5: 400 repartido 134/133/133 (0.7.2)",
           tuple(pelea.hp_per_shadow) == (134, 133, 133) and pelea.line_interval == 3.0)
@@ -154,7 +154,7 @@ try:
     pelea4 = C.ShadowFight.for_node_difficulty(50, "chaos", 4)
     check("grupo de 4 en Caos, tramo 5: 360 repartido 90 x4, línea 2.5",
           tuple(pelea4.hp_per_shadow) == (90, 90, 90, 90)
-          and pelea4.line_interval == 2.5 and pelea4.attack_interval == 9.0)
+          and pelea4.line_interval == 2.5 and pelea4.attack_interval == 7.5)
     estado4 = C.CombatState.from_shadow(pelea4)
     check("el grupo de 4 tiene 4 barras vivas",
           estado4.shadow_group.alive_count == 4 and estado4.enemy_hp == 360)
@@ -318,9 +318,9 @@ try:
           and "DESBLOQUEO-070" in (ROOT / "tools" / "INTEGRACION-070.md").read_text())
     check("el contrato de integración exige la puerta de menús (no se sube si se ven viejos)",
           "no se sube" in (ROOT / "tools" / "INTEGRACION-070.md").read_text())
-    check("project.yml: 0.8.7 / build 19",
-          'MARKETING_VERSION: "0.8.7"' in (ROOT / "project.yml").read_text()
-          and 'CURRENT_PROJECT_VERSION: "19"' in (ROOT / "project.yml").read_text())
+    check("project.yml: 0.8.8 / build 20",
+          'MARKETING_VERSION: "0.8.8"' in (ROOT / "project.yml").read_text()
+          and 'CURRENT_PROJECT_VERSION: "20"' in (ROOT / "project.yml").read_text())
     check("el Bestiario tiene 5 páginas con sana bloqueada",
           "bestiaryPage" in menus and "bestiario-mucaro" in menus
           or "images(for:" in menus)

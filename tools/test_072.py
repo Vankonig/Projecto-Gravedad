@@ -56,7 +56,7 @@ def check(name: str, ok: bool) -> None:
 OLD_BOSS = {"normal": (200, 270, 340, 330, 260),
             "hard": (500, 420, 520, 400, 350),
             "chaos": (1500, 1800, 2000, 2200, 2400)}
-NEW_BOSS = {"normal": (240, 325, 410, 395, 310),
+NEW_BOSS = {"normal": (228, 309, 390, 375, 294),  # 0.8.8: -5%
             "hard": (600, 505, 625, 480, 420),
             "chaos": (400, 375, 450, 400, 325)}
 OLD_SHADOW = {"normal": (60, 80, 100, 100, 100),
@@ -83,9 +83,9 @@ def main() -> int:
     print("Borikén 0.7.2 — HP, Caos, barra por cuartos, progresión")
 
     # --- Versión ---
-    check("versión 0.8.7 build 19 en project.yml",
-          'MARKETING_VERSION: "0.8.7"' in PROJECT_YML
-          and 'CURRENT_PROJECT_VERSION: "19"' in PROJECT_YML)
+    check("versión 0.8.8 build 20 en project.yml",
+          'MARKETING_VERSION: "0.8.8"' in PROJECT_YML
+          and 'CURRENT_PROJECT_VERSION: "20"' in PROJECT_YML)
     check("bundle intacto com.vankonig.proyectogravedad",
           "PRODUCT_BUNDLE_IDENTIFIER: com.vankonig.proyectogravedad"
           in PROJECT_YML)
@@ -96,10 +96,12 @@ def main() -> int:
               boss_hp(diff) == NEW_BOSS[diff])
         check(f"sombras {diff}: HP total exactos {NEW_SHADOW[diff]}",
               shadow_hp(diff) == NEW_SHADOW[diff])
-    check("jefes Normal/Hard = x1.2 de 0.7.1 (±5 de redondeo), NO x4",
+    check("jefes Hard = x1.2 de 0.7.1; Normal x1.2 -5% (0.8.8), NO x4",
           all(abs(new - old * 1.2) <= 5
-              for diff in ("normal", "hard")
-              for old, new in zip(OLD_BOSS[diff], NEW_BOSS[diff])))
+              for old, new in zip(OLD_BOSS["hard"], NEW_BOSS["hard"]))
+          and all(abs(new - old * 1.2 * 0.95) <= 5
+                  for old, new in zip(OLD_BOSS["normal"],
+                                      NEW_BOSS["normal"])))
     check("sombras Normal = x3 exacto de 0.7.1",
           all(new == old * 3 for old, new in
               zip(OLD_SHADOW["normal"], NEW_SHADOW["normal"])))
@@ -202,7 +204,7 @@ def main() -> int:
           == (360, 4))
 
     # --- Guardia Swift <-> espejo ---
-    check("Swift: HP jefes Normal 240/325/410/395/310",
+    check("Swift: HP jefes Normal 228/309/390/375/294",
           all(f"enemyHP: {hp}," in SWIFT for hp in NEW_BOSS["normal"]))
     check("Swift: HP Hard 600/505/625/480/420 y Caos 400/375/450/400/325",
           "[1: 600, 2: 505, 3: 625, 4: 480, 5: 420]" in SWIFT

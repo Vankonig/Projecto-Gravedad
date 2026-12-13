@@ -70,6 +70,16 @@ extension GameScene {
         possessedGlow.strokeColor = .clear
         possessedGlow.zPosition = -2
         enemyPortraitWrap.addChild(possessedGlow)
+        // 0.8.8 (sugerencia 1 aprobada): aviso visual antes del
+        // ataque — brillo sobre el portrait (los ojos se
+        // encienden) y temblor leve, sin texto de segundos.
+        telegraphGlow.fillColor = HUDPalette.cristal
+            .withAlphaComponent(0.35)
+        telegraphGlow.strokeColor = .clear
+        telegraphGlow.blendMode = .add
+        telegraphGlow.zPosition = 2
+        telegraphGlow.alpha = 0
+        enemyPortraitWrap.addChild(telegraphGlow)
         attackRingTrack.fillColor = .clear
         attackRingTrack.strokeColor = UIColor.black.withAlphaComponent(0.75)
         attackRingTrack.lineWidth = 6
@@ -88,16 +98,12 @@ extension GameScene {
         attackRing.lineCap = .round
         attackRing.zPosition = 3
         enemyPortraitWrap.addChild(attackRing)
-        // La cuenta atrás, en una pastilla sobre el anillo: el anillo dice
-        // "ya casi" y esto dice cuánto, para quien quiera el número.
-        attackChip.path = hudRoundedPath(width: 36, height: 19, radius: 9.5)
-        attackChip.fillColor = HUDPalette.piedraHondo
-        attackChip.strokeColor = HUDPalette.oro.withAlphaComponent(0.9)
-        attackChip.lineWidth = 1.2
-        attackChip.zPosition = 4
+        // 0.8.8: fuera la cuenta atrás en segundos (info de
+        // velocidad que William no quiere): el anillo visual
+        // alrededor del portrait es el aviso, sin número.
+        attackChip.isHidden = true
+        attackCountLabel.isHidden = true
         enemyPortraitWrap.addChild(attackChip)
-        configCombatLabel(attackCountLabel, size: 12)
-        attackCountLabel.zPosition = 5
         enemyPortraitWrap.addChild(attackCountLabel)
         combatNode.addChild(enemyPortraitWrap)
         // 0.5.0, HARD: marco violeta + cristal grande sobre el retrato
@@ -274,6 +280,10 @@ extension GameScene {
         possessedGlow.path = CGPath(ellipseIn: CGRect(x: -glowR, y: -glowR,
                                                       width: glowR * 2, height: glowR * 2),
                                     transform: nil)
+        let teleR = d / 2
+        telegraphGlow.path = CGPath(ellipseIn: CGRect(
+            x: -teleR, y: -teleR, width: teleR * 2,
+            height: teleR * 2), transform: nil)
         // Sobre el anillo pero hacia adentro: una pastilla centrada en el
         // anillo se saldría de la tarjeta vertical por abajo, y en esta
         // versión nada se sale de su tarjeta, ni la cuenta atrás.
@@ -565,17 +575,13 @@ extension GameScene {
         if bossWindow > 0 {
             drawAttackRing(CGFloat(1 - bossWindow / CombatBalance.bossTurnWindowSeconds),
                            color: HUDPalette.cristal, key: "jefe")
-            setText(attackCountLabel, "\(Int(ceil(bossWindow)))s")
         } else {
             drawAttackRing(CGFloat(attackTimer / max(0.1, spec.attackInterval)),
                            color: aviso
                                ? UIColor(red: 0.95, green: 0.26, blue: 0.20, alpha: 1)
                                : UIColor(red: 1.0, green: 0.62, blue: 0.20, alpha: 1),
                            key: aviso ? "aviso" : "reloj")
-            setText(attackCountLabel, "\(Int(ceil(left)))s")
         }
-        attackCountLabel.fontColor = aviso
-            ? UIColor(red: 1.0, green: 0.55, blue: 0.45, alpha: 1) : ink
         if aviso {
             if attackRing.action(forKey: "pulsa") == nil {
                 attackRing.run(SKAction.repeatForever(SKAction.sequence([
@@ -587,11 +593,37 @@ extension GameScene {
             attackRing.removeAction(forKey: "pulsa")
             attackRing.setScale(1)
         }
+        // 0.8.8: telegrafiado sin segundos — en los últimos
+        // telegraphSeconds el portrait tiembla un poquito y
+        // brilla (ojos encendidos); al atacar o salir del aviso
+        // vuelve a su sitio. Sombras y los 5 bosses, 4
+        // gravedades (vive en el wrap del HUD).
+        if aviso {
+            if telegraphGlow.action(forKey: "brilla") == nil {
+                telegraphGlow.run(SKAction.repeatForever(
+                    SKAction.sequence([
+                        SKAction.fadeAlpha(to: 0.85, duration: 0.16),
+                        SKAction.fadeAlpha(to: 0.25, duration: 0.16),
+                    ])), withKey: "brilla")
+                enemyPortrait.run(SKAction.repeatForever(
+                    SKAction.sequence([
+                        SKAction.moveBy(x: 1.6, y: 0, duration: 0.05),
+                        SKAction.moveBy(x: -3.2, y: 0, duration: 0.10),
+                        SKAction.moveBy(x: 1.6, y: 0, duration: 0.05),
+                    ])), withKey: "tiembla088")
+            }
+        } else if telegraphGlow.action(forKey: "brilla") != nil {
+            telegraphGlow.removeAction(forKey: "brilla")
+            telegraphGlow.alpha = 0
+            enemyPortrait.removeAction(forKey: "tiembla088")
+            enemyPortrait.position = .zero
+        }
 
-        let extra = spec.rocksPerAttack > 0 ? tx(.rocksSuffix)
-            : (spec.rootsPerAttack > 0 ? tx(.rootsSuffix) : "")
+        // 0.8.8: sin texto de segundos ni de velocidad de
+        // ataque; la fila de estado solo avisa (viene, se
+        // enrosca, viraje) y si no, queda limpia.
         if bossWindow > 0 {
-            setText(enemyStatusLabel, tx(.turnWindow, ["\(Int(ceil(bossWindow)))"]))
+            setText(enemyStatusLabel, tx(.turnWindow))
             enemyStatusLabel.fontColor = HUDPalette.cristal
         } else if spec.bossTurnInterval > 0 {
             let viraje = max(0, spec.bossTurnInterval - bossTimer)
@@ -602,7 +634,7 @@ extension GameScene {
                 setText(enemyStatusLabel, tx(.incoming))
                 enemyStatusLabel.fontColor = UIColor(red: 1.0, green: 0.55, blue: 0.45, alpha: 1)
             } else {
-                setText(enemyStatusLabel, tx(.crystalTurnIn, ["\(Int(ceil(viraje)))"]))
+                setText(enemyStatusLabel, tx(.crystalTurnIn))
                 enemyStatusLabel.fontColor = ink.withAlphaComponent(0.85)
             }
         } else if aviso {
@@ -610,8 +642,7 @@ extension GameScene {
                                      : (spec.rootsPerAttack > 0 ? .incomingRoots : .incoming)))
             enemyStatusLabel.fontColor = UIColor(red: 1.0, green: 0.55, blue: 0.45, alpha: 1)
         } else {
-            setText(enemyStatusLabel, tx(.attacksIn, ["\(Int(ceil(left)))", extra]))
-            enemyStatusLabel.fontColor = ink.withAlphaComponent(0.85)
+            setText(enemyStatusLabel, "")
         }
     }
 

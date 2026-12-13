@@ -56,7 +56,7 @@ EXPELLED_DAMAGE = 1             # 0.6.0: 1 CORAZÓN por gema expulsada (era 4 de
 LINE_GRACE_SECONDS = 3.0        # gracia Normal tras girar (era 3.5)
 HARD_LINE_GRACE_SECONDS = 2.5   # gracia Hard tras girar
 CHAOS_LINE_GRACE_SECONDS = 2.0  # 0.7.0, Caos: gracia tras giro de 2.0 s
-TURN_TRANSITION_SECONDS = 0.42  # giro fluido visual, 0.35-0.5 s, easing
+TURN_TRANSITION_SECONDS = 0.30  # 0.8.8: giro más rápido (antes 0.42)
 LATERAL_LINE_FACTOR = 1.5
 
 MAX_ROCKS = 6
@@ -240,16 +240,16 @@ class LevelSpec:
 # 0.5.0: líneas 5.5/5.0/4.5 s (eran 7.5/7.0/6.5); una sola línea de
 # misterio por nivel, sin párrafos; el truco se descubre jugando.
 LEVELS = [
-    LevelSpec(1, "La Vereda Mojada", "Juey Enredado", 240, 12.0, 1, 2, 0, 4.5, 0, False,
+    LevelSpec(1, "La Vereda Mojada", "Juey Enredado", 228, 10.5, 1, 2, 0, 4.5, 0, False,
               "normal", LINE_GRACE_SECONDS, ("Algo brilla bajo el agua.",)),
-    LevelSpec(2, "Las Raíces de la Ceiba", "Guabá de las Raíces", 325, 11.0, 1, 0, 4, 4.0, 0, False,
+    LevelSpec(2, "Las Raíces de la Ceiba", "Guabá de las Raíces", 309, 9.5, 1, 0, 4, 4.0, 0, False,
               "normal", LINE_GRACE_SECONDS, ("Las raíces se mueven solas.",)),
-    LevelSpec(3, "La Boca de la Cueva", "El Culebrón", 410, 11.0, 1, 0, 0, 3.5, 20.0, True,
+    LevelSpec(3, "La Boca de la Cueva", "El Culebrón", 390, 9.5, 1, 0, 0, 3.5, 20.0, True,
               "normal", LINE_GRACE_SECONDS, ("Algo respira dentro de la cueva.",)),
-    LevelSpec(4, "El Árbol Hueco", "Múcaro", 395, 10.0, 1, 0, 0, 3.5, 0, False,
+    LevelSpec(4, "El Árbol Hueco", "Múcaro", 375, 8.5, 1, 0, 0, 3.5, 0, False,
               "normal", LINE_GRACE_SECONDS, ("Algo parpadea en la oscuridad.",),
               BossTrick.darkness(25.0, 4.0)),
-    LevelSpec(5, "La Charca Escondida", "Sapo Concho", 310, 10.0, 1, 0, 0, 3.5, 0, False,
+    LevelSpec(5, "La Charca Escondida", "Sapo Concho", 294, 8.5, 1, 0, 0, 3.5, 0, False,
               "normal", LINE_GRACE_SECONDS, ("Algo se mueve bajo el lodo.",),
               BossTrick.mud(20.0, 3)),
 ]
@@ -441,11 +441,11 @@ class ShadowFight:
         max_size = {"chaos": 4, "hard": 3}.get(difficulty, 2)
         size = max(1, min(max_size, group_size))
         if difficulty == "chaos":
-            line, attack = 2.5, 9.0
+            line, attack = 2.5, 7.5
         elif difficulty == "hard":
-            line, attack = ShadowFight.LINE_BY_SEGMENT[seg] - 0.5, 10.5
+            line, attack = ShadowFight.LINE_BY_SEGMENT[seg] - 0.5, 9.0
         else:
-            line, attack = ShadowFight.LINE_BY_SEGMENT[seg], 12.0
+            line, attack = ShadowFight.LINE_BY_SEGMENT[seg], 10.5
         return ShadowFight(node, seg, difficulty == "hard",
                            difficulty == "chaos", size,
                            ShadowFight.split_hp(total, size),
@@ -455,8 +455,7 @@ class ShadowFight:
         grace = (CHAOS_LINE_GRACE_SECONDS if self.chaos
                  else HARD_LINE_GRACE_SECONDS if self.hard else LINE_GRACE_SECONDS)
         return LevelSpec(100 + self.node, "Aventura",
-                         "Sombras del Quebrantador" if self.group_size > 1
-                         else "Sombra del Quebrantador",
+                         "Sombras",
                          self.total_hp, self.attack_interval, self.attack_damage,
                          0, 0, self.line_interval, 0, False,
                          self.difficulty, grace,

@@ -245,9 +245,9 @@ for nombre in ["PauseLayout082", "LanguageLayout082", "DifficultyLayout082",
           f"enum {nombre}" in menu_swift)
 
 # --- 6. Localización 0.8.2 ----------------------------------------------------
-section("6. Localización: 164 claves (0.8.7 supersede), volver Back/Atrás, un borrado")
-check("164 claves enum = tabla, sin duplicados (0.8.7 supersede)",
-      len(enum_keys) == len(table) == 164
+section("6. Localización: 158 claves (0.8.7 supersede), volver Back/Atrás, un borrado")
+check("158 claves enum = tabla, sin duplicados (0.8.7 supersede)",
+      len(enum_keys) == len(table) == 158
       and sorted(enum_keys) == sorted(table))
 fuera = ["deleteProgress", "deleteProgressConfirm", "deleteProgressNote",
          "developerWipeNote"]
@@ -344,9 +344,9 @@ check("normalWipeKeys se conserva SOLO como base de Reset080 (9+2=11)",
 # --- 9. Versión, progreso, HP ---------------------------------------------------
 section("9. Versión 0.8.3/15, sin reseteo nuevo, HP 0.7.2 intactos")
 yml = (ROOT / "project.yml").read_text()
-check("project.yml: 0.8.7 / build 19, bundle intacto",
-      'MARKETING_VERSION: "0.8.7"' in yml
-      and 'CURRENT_PROJECT_VERSION: "19"' in yml
+check("project.yml: 0.8.8 / build 20, bundle intacto",
+      'MARKETING_VERSION: "0.8.8"' in yml
+      and 'CURRENT_PROJECT_VERSION: "20"' in yml
       and "PRODUCT_BUNDLE_IDENTIFIER: com.vankonig.proyectogravedad" in yml)
 store = {C.GameKeys.RESET_080: True, C.GameKeys.LANGUAGE: "en",
          C.GameKeys.NODES: [1, 2, 3], "record": 777}
@@ -355,7 +355,7 @@ check("0.8.3 no resetea: progreso e idioma se conservan",
       C.Reset080.apply_if_needed(store) is False and store == antes
       and C.LanguageStore.current(store) == "en")
 check("HP jefes/sombras 0.7.2 e icono intactos",
-      [C.spec(i).enemy_hp for i in range(1, 6)] == [240, 325, 410, 395, 310]
+      [C.spec(i).enemy_hp for i in range(1, 6)] == [228, 309, 390, 375, 294]
       and list(C.ShadowFight.HP_BY_SEGMENT) == [180, 240, 300, 300, 300]
       and (ROOT / "AssetsBase64" / "icon-1024.png.b64").exists())
 

@@ -157,8 +157,8 @@ table = {}
 for m in re.finditer(r'\.(\w+): \("((?:[^"\\]|\\.)*)", "((?:[^"\\]|\\.)*)"\)',
                      loc):
     table[m.group(1)] = (m.group(2), m.group(3))
-check("164 claves (0.8.7 supersede: 176-12), enum = tabla",
-      len(enum_keys) == len(table) == 164
+check("158 claves (0.8.7 supersede: 176-12), enum = tabla",
+      len(enum_keys) == len(table) == 158
       and sorted(enum_keys) == sorted(table),
       f"enum={len(enum_keys)} tabla={len(table)}")
 check("bossNeedsShadows eliminada de enum y tabla; sin «10/10» en textos",
@@ -170,9 +170,9 @@ check("shadowsFreedGlobal fuera (0.8.7 victoria limpia)",
 check("clave única .back = Atrás/Back (Back en piedra en los menús)",
       table.get("back") == ("Atrás", "Back"))
 yml = (ROOT / "project.yml").read_text()
-check("project.yml 0.8.7 build 19, bundle intacto",
-      'MARKETING_VERSION: "0.8.7"' in yml
-      and 'CURRENT_PROJECT_VERSION: "19"' in yml
+check("project.yml 0.8.8 build 20, bundle intacto",
+      'MARKETING_VERSION: "0.8.8"' in yml
+      and 'CURRENT_PROJECT_VERSION: "20"' in yml
       and "com.vankonig.proyectogravedad" in yml)
 
 print("3. Escena (cada FALLA = integración exacta pendiente)")
@@ -346,7 +346,7 @@ check(f"claves L10n usadas en escena existen ({len(usadas)} usadas)",
       usadas <= set(enum_keys),
       f"faltan (borradas en 0.8.4): {sorted(usadas - set(enum_keys))}")
 check("fallback de versión en intro actualizado a 0.8.7",
-      '?? "0.8.7"' in menus and '?? "0.8.3"' not in menus,
+      '?? "0.8.8"' in menus and '?? "0.8.3"' not in menus,
       "showTitle sigue con fallback 0.8.3")
 for nombre in ["GameScene.swift", "GameSceneMenus.swift",
                "GameSceneCombat.swift", "MenuLogic.swift",

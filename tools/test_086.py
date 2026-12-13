@@ -51,8 +51,8 @@ check("clave shadowsTitle ES/EN cortos",
       '.shadowsTitle: ("Sombras", "Shadows")' in loc)
 check("dificultad usa shadowsTitle, no el nombre largo",
       "tx(.shadowsTitle)" in dif and "shadowsOfQuebrantador" not in dif)
-check("nombre largo se queda fuera de dificultad (combate/Bestiario)",
-      '"Sombras del Quebrantador"' in loc)
+check("nombre largo fuera en todas partes (0.8.8 supersede)",
+      '"Sombras del Quebrantador"' not in loc)
 check("título centrado x=0", L.TITLE_CENTER_X == 0.0
       and "DifficultyLayout086.titleCenterX" in dif)
 check("ancho útil dentro del marco (248)", L.TITLE_MAX_WIDTH == 248.0)
@@ -90,8 +90,8 @@ for caso in ("btnDiffHard", "btnDiffChaos"):
           "canPlayNode(pendingLevel" in bloque)
 
 print("\n4. Versión y reglas")
-check("0.8.7 build 19", 'MARKETING_VERSION: "0.8.7"' in yml
-      and 'CURRENT_PROJECT_VERSION: "19"' in yml)
+check("0.8.8 build 20", 'MARKETING_VERSION: "0.8.8"' in yml
+      and 'CURRENT_PROJECT_VERSION: "20"' in yml)
 check("sin reseteo nuevo", "borikenReseteo086" not in menus)
 
 print("\n5. Pausa tableta de piedra sin círculo ni anillo")

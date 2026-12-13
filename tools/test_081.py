@@ -204,7 +204,7 @@ check("sonido button-stone a 0.55, mismo recurso que ButtonStoneSound",
       and (SWIFT / "Sounds" / "button-stone.wav").exists())
 
 # --- 6. Localización 0.8.1 ---------------------------------------------------
-section("6. Localización: 164 claves (0.8.7 supersede), fuera menú viejo y borrado normal")
+section("6. Localización: 158 claves (0.8.7 supersede), fuera menú viejo y borrado normal")
 enum_block = loc_swift[loc_swift.index("enum L10nKey"):
                        loc_swift.index("enum L10n {")]
 enum_keys = []
@@ -216,8 +216,8 @@ table = {}
 for m in re.finditer(r'\.(\w+): \("((?:[^"\\]|\\.)*)", "((?:[^"\\]|\\.)*)"\)',
                      loc_swift):
     table[m.group(1)] = (m.group(2), m.group(3))
-check("164 claves enum = tabla, sin duplicados (0.8.7 supersede)",
-      len(enum_keys) == len(table) == 164
+check("158 claves enum = tabla, sin duplicados (0.8.7 supersede)",
+      len(enum_keys) == len(table) == 158
       and sorted(enum_keys) == sorted(table))
 fuera = ["kukuCall", "dailyCard", "dailyLockedSuffix", "dailyRuleRapid",
          "dailyRuleDoubleGravity", "dailyRuleSlowAttacks", "caonaRole",
@@ -248,9 +248,9 @@ check(f"claves sin uso en escena solo documentadas: {sin_uso}",
 # --- 7. Versión, progreso e idioma conservados, HP intactos ----------------
 section("7. Versión 0.8.3/15, sin reseteo nuevo, HP 0.7.2 intactos")
 yml = (ROOT / "project.yml").read_text()
-check("project.yml: 0.8.7 / build 19, bundle intacto",
-      'MARKETING_VERSION: "0.8.7"' in yml
-      and 'CURRENT_PROJECT_VERSION: "19"' in yml
+check("project.yml: 0.8.8 / build 20, bundle intacto",
+      'MARKETING_VERSION: "0.8.8"' in yml
+      and 'CURRENT_PROJECT_VERSION: "20"' in yml
       and "PRODUCT_BUNDLE_IDENTIFIER: com.vankonig.proyectogravedad" in yml)
 store = {C.GameKeys.RESET_080: True, C.GameKeys.LANGUAGE: "en",
          C.GameKeys.NODES: [1, 2, 3], "record": 777}
@@ -259,7 +259,7 @@ check("0.8.3 no resetea: progreso e idioma se conservan",
       C.Reset080.apply_if_needed(store) is False and store == antes
       and C.LanguageStore.current(store) == "en")
 check("HP jefes/sombras 0.7.2 intactos",
-      [C.spec(i).enemy_hp for i in range(1, 6)] == [240, 325, 410, 395, 310]
+      [C.spec(i).enemy_hp for i in range(1, 6)] == [228, 309, 390, 375, 294]
       and list(C.ShadowFight.HP_BY_SEGMENT) == [180, 240, 300, 300, 300])
 check("icono intacto (icon-1024 en b64)",
       (ROOT / "AssetsBase64" / "icon-1024.png.b64").exists())

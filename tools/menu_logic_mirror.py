@@ -989,3 +989,59 @@ class PauseTablet087:
     GLYPH_BLUE = 92.0
     ALPHA = 1.0
     Z_POSITION = 6.0
+
+
+class LevelIntroLayout088:
+    """0.8.8: previa centrada, sin encabezado de tramo ni info
+    de velocidad; nombre+portrait conjunto centrado en x=0."""
+    PANEL_CONTENT_HEIGHT = 510.0
+    INNER_HALF_HEIGHT = 231.0
+    INNER_HALF_WIDTH = 124.0
+    NAME_CENTER_X = 0.0
+    NAME_Y = 198.0
+    NAME_FONT_SIZE = 26.0
+    PORTRAIT_CENTER_X = 0.0
+    PORTRAIT_Y = 106.0
+    PORTRAIT_D = 92.0
+    SEAL_Y = 20.0
+    MYSTERY_Y = -16.0
+    SUN_ROW_Y = -60.0
+    START_Y = -128.0
+    START_WIDTH = 248.0
+    START_HEIGHT = 54.0
+    MAP_Y = -190.0
+    MAP_WIDTH = 150.0
+    MAP_HEIGHT = 48.0
+    HAS_PLACE_HEADER = False
+    HAS_SPEED_INFO = False
+
+
+class BestiaryLayout088:
+    """0.8.8: Bestiario centrado sin solapes, filas con hueco
+    para el alto envuelto de dato (3 líneas) y pista (2)."""
+    PANEL_CONTENT_HEIGHT = 510.0
+    INNER_HALF_HEIGHT = 231.0
+    INNER_HALF_WIDTH = 124.0
+    TITLE_Y = 196.0
+    TITLE_FONT_SIZE = 30.0
+    PAGE_Y = 170.0
+    PORTRAIT_Y = 112.0
+    PORTRAIT_D = 72.0
+    PORTRAIT_CENTER_X = 62.0
+    NAME_Y = 36.0
+    FRAGMENT_Y = 14.0
+    INFO_Y = -22.0
+    INFO_MAX_LINES = 3
+    TRICK_Y = -66.0
+    HINT_Y = -102.0
+    HINT_MAX_LINES = 2
+    SUN_ROW_Y = -138.0
+    FRAGMENTS_Y = -164.0
+    NAV_ROW_Y = -198.0
+    ARROW_DRAWN_SIZE = 56.0
+    ARROW_HIT_WIDTH = 64.0
+    ARROW_HIT_HEIGHT = 64.0
+    ARROW_CENTER_X = 94.0
+    MENU_WIDTH = 128.0
+    MENU_HEIGHT = 50.0
+    MENU_FONT_SIZE = 17.0

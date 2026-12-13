@@ -231,6 +231,8 @@ final class GameScene: SKScene {
     var caonaSprite = SKSpriteNode()
     var caonaDolorUntil: TimeInterval = 0
     let possessedGlow = SKShapeNode()
+    // 0.8.8: brillo telegrafiado antes del ataque (sugerencia 1).
+    let telegraphGlow = SKShapeNode()
     let attackRingTrack = SKShapeNode()
     let attackRing = SKShapeNode()
     let attackChip = SKShapeNode()
@@ -1747,7 +1749,8 @@ final class GameScene: SKScene {
                 node.position = target
                 // No cambia de celda pero el mundo viró: rueda en su sitio,
                 // con un respiro de escala para que se vea el peso.
-                let t = min(0.44, 0.20 + 0.12 * Double(abs(giro) / (.pi / 2)))
+                // 0.8.8: rodada en el sitio más rápida (tope 0.44 -> 0.30).
+                let t = min(0.30, 0.14 + 0.08 * Double(abs(giro) / (.pi / 2)))
                 let rueda = easeOutBackSuave(SKAction.rotate(byAngle: giro, duration: t))
                 let respiro = SKAction.sequence([
                     SKAction.scale(to: 1.07, duration: t * 0.45),
@@ -2152,7 +2155,7 @@ final class GameScene: SKScene {
         SoundEngine.shared.play("rotate")
         haptic(.medium)
 
-        // 0.5.0, GIRO FLUIDO: ~0.42 s con easing (ver
+        // 0.5.0/0.8.8, GIRO FLUIDO: ~0.30 s con easing (ver
         // CombatBalance.turnTransitionSeconds). El HUD rota por el camino
         // corto y SE DESLIZA a su sitio nuevo en vez de brincar
         // (placeHUD animado mueve cada pieza con ease), el panel respira
@@ -2192,9 +2195,9 @@ final class GameScene: SKScene {
         let moved = board.settle(gravity)
         glow(moved)
         // Un instante de "se despegan" y luego la caída con peso.
-        run(SKAction.sequence([SKAction.wait(forDuration: 0.05), SKAction.run { [weak self] in
+        run(SKAction.sequence([SKAction.wait(forDuration: 0.02), SKAction.run { [weak self] in
             guard let self = self else { return }
-            self.syncGemNodes(duration: 0.30, stagger: true, landing: true) { [weak self] in
+            self.syncGemNodes(duration: 0.24, stagger: true, landing: true) { [weak self] in
                 guard let self = self else { return }
                 if !moved.isEmpty {
                     SoundEngine.shared.play("thud")
@@ -2260,7 +2263,10 @@ final class GameScene: SKScene {
         // Confirmación breve + deadzone anti-temblor (0.5.0): el candidato
         // tiene que mantenerse y el eje dominante ya pasó el umbral con
         // margen en sensedGravity; un temblor no gira el mundo, un giro sí.
-        let confirm: TimeInterval = sensibilidadAlta ? 0.10 : 0.16
+        // 0.8.8: confirmación más corta (0.16/0.10 -> 0.11/0.07)
+        // con la misma histéresis de umbral: responde antes sin
+        // giros accidentales.
+        let confirm: TimeInterval = sensibilidadAlta ? 0.07 : 0.11
         if now - candidateSince >= confirm {
             physicalGravity = sensed
             candidate = nil

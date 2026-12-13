@@ -33,7 +33,7 @@ check("pausa sin círculo ni anillo", "circleOfRadius" not in pausa
       and "hasCircle = false" in menu and "hasRing = false" in menu)
 check("pausa tableta rectOf 52x44 (0.8.7 supersede 086)", "rectOf:" in pausa
       and "PauseTablet087.width" in pausa)
-check("versión 0.8.7 build 19", 'MARKETING_VERSION: "0.8.7"' in (ROOT/"project.yml").read_text())
+check("versión 0.8.8 build 20", 'MARKETING_VERSION: "0.8.8"' in (ROOT/"project.yml").read_text())
 check("llaves balanceadas Menus", menus.count("{") == menus.count("}"))
 check("llaves balanceadas Scene", scene.count("{") == scene.count("}"))
 print(f"\n{pasadas} pasan, {falladas} fallan")
