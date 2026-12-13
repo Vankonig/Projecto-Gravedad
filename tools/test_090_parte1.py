@@ -42,9 +42,10 @@ check('espejo flags false', not any([
     C.PARTE090_SUPERS, C.PARTE090_AMULETS, C.PARTE090_JOURNAL,
     C.PARTE090_TUTORIAL, C.PARTE090_MUSIC, C.PARTE090_SHADOW_TRICKS,
     C.PARTE090_CEMI_SCREEN]))
-# El duplicado que rompía CI: una sola declaración.
-check('abilityCharge declarado una vez',
-      len(re.findall(r'var abilityCharge =', logic)) == 1)
+# Una declaración por struct: MatchEffects y CombatState (CI 0.9.0).
+check('abilityCharge una vez por struct',
+      len(re.findall(r'var abilityCharge =', logic)) == 2
+      and 'var abilityGainPercent = 100' in logic)
 
 # 1 Parte 1: 5 vidas, escudo máx 5 solo Piedra del Sol
 check('5 vidas', PLAYER_MAX_HP == 5 and 'playerMaxHP = 5' in logic)

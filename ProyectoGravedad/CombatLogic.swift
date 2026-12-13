@@ -1093,6 +1093,10 @@ struct CombatState {
     var heartCharge = 0
     /// Tope 9 (x2.5): la amatista de más no se banca.
     var gravityCharge = 0
+    /// 0.9.0: barra de habilidades de Caona (dormida en Parte 1,
+    /// supers apagados; se activa en Parte 2).
+    var abilityCharge = 0
+    var abilityGainPercent = 100
 
     init(spec: LevelSpec) {
         enemyHP = spec.enemyHP

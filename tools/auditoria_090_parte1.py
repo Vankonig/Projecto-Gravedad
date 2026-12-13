@@ -70,8 +70,8 @@ check("código Parte 2/3 dormido y gated en GameScene090",
           "guard Parte090.journalEnabled", "guard Parte090.tutorialEnabled",
           "guard Parte090.shadowTricksEnabled",
           "guard Parte090.cemiScreenEnabled")))
-check("abilityCharge declarado una sola vez (duplicado CI fuera)",
-      logic.count("var abilityCharge =") == 1)
+check("abilityCharge una vez por struct (MatchEffects+CombatState)",
+      logic.count("var abilityCharge =") == 2)
 check("progreso conservado, sin reseteo 090",
       "Reset090" not in logic + escena)
 check("versión 0.9.0 (21)",

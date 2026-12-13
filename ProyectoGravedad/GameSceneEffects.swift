@@ -338,6 +338,12 @@ extension GameScene {
                     .map { cellCenter($0.anchor) }
                 color = gold
                 tamano = 52
+            case .greenHeal:
+                // Verde 4+ con vida llena pega 3: luz verde como gema.
+                origenes = step.cleared.filter { $0.gem.type == 2 }
+                    .map { cellCenter($0.pos) }
+                color = gemColor(2)
+                tamano = golpe ? 30 : 26
             }
             guard !origenes.isEmpty else { continue }
             let vuelo: TimeInterval = 0.25
