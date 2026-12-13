@@ -175,6 +175,7 @@ extension GameScene {
             heartsRow.append(h)
         }
         playerHPPill.isHidden = true
+        buildSuperBar()
         combatNode.isHidden = true
     }
 
@@ -389,7 +390,7 @@ extension GameScene {
         let vidaX0 = x0 + 50
         let vidaW = cardW - 24 - 50 - 78 - 52 - 16
         layoutHeartsRow(centerX: vidaX0 + vidaW / 2, y: fila1, ancho: vidaW,
-                        size: min(16, vidaW / 10), porFila: 10, animated: animated)
+                        size: min(20, vidaW / 5), porFila: 5, animated: animated)
         shieldPill.resize(width: 78, height: 24)
         shieldPill.label.fontSize = 13
         moveHUD(shieldPill, to: CGPoint(x: vidaX0 + vidaW + 8 + 39, y: fila1), animated: animated)
@@ -402,6 +403,8 @@ extension GameScene {
                                       y: propiaY + propiaH / 4),
                 animated: animated)
 
+        superBar.resize(width: 64, height: CGFloat(SuperBarLayout090.barHeight))
+        moveHUD(superBar, to: CGPoint(x: x0 + 22, y: fila1 - 34), animated: animated)
         let chipW = (cardW - 24 - 6) / 2
         heartChip?.layout(width: chipW, height: 44, stacked: false)
         if let chip = heartChip {
@@ -473,6 +476,10 @@ extension GameScene {
         moveHUD(shieldPill, to: CGPoint(x: propiaX, y: cardH / 2 - 126), animated: animated)
         setCaonaPortraitSize(56)
         moveHUD(caonaWrap, to: CGPoint(x: propiaX, y: cardH / 2 - 170), animated: animated)
+        superBar.resize(width: max(56, propiaW - 24),
+                        height: CGFloat(SuperBarLayout090.barHeight))
+        moveHUD(superBar, to: CGPoint(x: propiaX, y: cardH / 2 - 198),
+                animated: animated)
         heartChip?.layout(width: propiaW - 16, height: 48, stacked: true)
         if let chip = heartChip {
             moveHUD(chip, to: CGPoint(x: propiaX, y: cardH / 2 - 226), animated: animated)
@@ -536,6 +543,10 @@ extension GameScene {
         let violeta = shownGravityCharge ?? c.gravityCharge
         gravityChip?.setCharge(violeta, tenths: gravityMultiplierTenths(charge: violeta))
         refreshCrystal(celebrate: false)
+        refreshSuperBar()
+        SoundEngine.shared.setMusicIntense(Music090.isIntense(
+            enemyHP: c.enemyHP, maxHP: c.enemyMaxHP,
+            isBoss: spec.number <= 100))
         refreshCombatTimerBars()
     }
 
@@ -705,6 +716,15 @@ extension GameScene {
         partidaID += 1   // ninguna luz de la pelea anterior toca este HUD
         trickTimer = 0
         fightLines = 0
+        freezeTimer = 0
+        fourSkiesActive = false
+        pendingFourSkies = false
+        shadowTrickTimer = 0
+        shadowTrickWarned = false
+        darkenRowNode?.removeFromParent()
+        darkenRowNode = nil
+        endTutorial()
+        loadAmulet()
         clearHint()
         clearOverlay()
         mode = .combat(level)
@@ -777,10 +797,14 @@ extension GameScene {
         attackTimer = 0
         bossTimer = 0
         bossWindow = 0
+        applyAmuletAtFightStart()
         // 0.8.5: se arranca con la gravedad que diga el sensor.
         syncGravityWithSensor(atStart: true)
-        showTurnHintIfFirstFight()
+        startTutorialIfEligible(node: currentNode())
+        if tutorialCurrent == nil { showTurnHintIfFirstFight() }
         SoundEngine.shared.startAmbience()
+        SoundEngine.shared.startMusic(Music090.track(
+            segment: AdventureLoop.segmentOf(node: currentNode())))
         dropInBoard()
     }
 
@@ -788,6 +812,8 @@ extension GameScene {
 
     func updateCombatTimers(_ dt: TimeInterval) {
         guard let spec = levelSpec else { return }
+        if freezeTimer > 0 { return }   // El Tiempo Quieto
+        updateShadowTrick(dt)
         if bossWindow > 0 {
             // Durante el viraje el culebrón no ataca además: ya te viró el
             // mundo, con eso basta. Las líneas sí siguen (con su gracia).
@@ -1145,6 +1171,7 @@ extension GameScene {
                 UserDefaults.standard.set(Array(progress.dailyDone).sorted(),
                                           forKey: GameKeys.daily)
             }
+            endTutorial()
             setCaonaMood(.celebra)   // animal liberado
             SoundEngine.shared.play("victory")
             SoundEngine.shared.play("coqui", volume: 0.7)
@@ -1157,7 +1184,12 @@ extension GameScene {
             sparks(at: boardCenter, count: 16)
             run(SKAction.sequence([SKAction.wait(forDuration: 0.85), SKAction.run { [weak self] in
                 guard let self = self, self.state == .combatEnd else { return }
-                self.showCombatVictory(spec, newFragment: isNew)
+                if isBoss && isNew {
+                    self.showCemiScreen(spec: spec, newFragment: isNew)
+                } else {
+                    SoundEngine.shared.stopMusic()
+                    self.showCombatVictory(spec, newFragment: isNew)
+                }
             }]))
             return true
         }
@@ -1166,6 +1198,8 @@ extension GameScene {
             busy = false
             pendingGravity = nil
             clearHint()
+            endTutorial()
+            SoundEngine.shared.stopMusic()
             SoundEngine.shared.play("gameover")
             haptic(.heavy)
             shakeBoard()

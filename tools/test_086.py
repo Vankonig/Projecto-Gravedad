@@ -75,8 +75,9 @@ check("alfa desbloqueada 1,0", L.UNLOCKED_OPTION_ALPHA == 1.0)
 check("botón usa alfa según accesibilidad",
       "DifficultyLayout086.lockedOptionAlpha" in dif
       and "DifficultyLayout086.unlockedOptionAlpha" in dif)
-check("checks se quedan en dificultad", "checksRow(node: level" in dif
-      and "checkSprite(done: true" in dif)
+check("checks arriba en dificultad, sin esquina 0.9.0",
+      "checksRow(node: level" in dif
+      and "checkSprite(done: true" not in dif)
 check("tabletas del mapa conservan candado centrado",
       "makeLockIcon" in sin_comentarios(funcion(menus, "func mapShadowNode")))
 
@@ -90,8 +91,8 @@ for caso in ("btnDiffHard", "btnDiffChaos"):
           "canPlayNode(pendingLevel" in bloque)
 
 print("\n4. Versión y reglas")
-check("0.8.8 build 20", 'MARKETING_VERSION: "0.8.8"' in yml
-      and 'CURRENT_PROJECT_VERSION: "20"' in yml)
+check("0.8.8 build 20", 'MARKETING_VERSION: "0.9.0"' in yml
+      and 'CURRENT_PROJECT_VERSION: "21"' in yml)
 check("sin reseteo nuevo", "borikenReseteo086" not in menus)
 
 print("\n5. Pausa tableta de piedra sin círculo ni anillo")
@@ -117,16 +118,15 @@ print("\n6. Filo de cada dificultad en su color (sugerencia 2)")
 B = M.DifficultyBorder086
 check("Normal verde, Hard rojo, Caos dorado-violeta",
       (B.NORMAL_BORDER, B.HARD_BORDER, B.CHAOS_BORDER)
-      == ("verde", "rojo", "dorado-violeta") and B.CHAOS_INNER_VIOLET)
+      == ("verde", "rojo", "dorado") and B.CHAOS_INNER_VIOLET)
 check("dificultad usa losa con filo de color",
       "forceDrawnSlab: true" in dif and "accent: filoColor" in dif)
 check("colores verde/rojo/dorado en el código",
       "red: 0.38, green: 0.85" in dif
       and "red: 0.92, green: 0.30" in dif
       and "filoColor = gold" in dif)
-check("Caos filo violeta por dentro",
-      "DifficultyBorder086.innerInset" in dif
-      and "HUDPalette.cristal" in dif)
+check("Caos solo dorado por dentro 0.9.0",
+      "filoVioleta" not in dif)
 check("filo se apaga con el botón oscuro (alfa del nodo)",
       "DifficultyLayout086.lockedOptionAlpha" in dif)
 

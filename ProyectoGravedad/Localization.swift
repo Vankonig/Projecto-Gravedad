@@ -169,6 +169,22 @@ enum L10nKey: String, CaseIterable {
     case culebronCoils, mucaroDark, gravityTurnCW, gravityTurnCCW
     case gravityReturns, turnWindow, coilingWarning, incoming
     case incomingRocks, incomingRoots, crystalTurnIn
+    case journal, journalTitle, storyTitle, storyLocked
+    case journalCaona, journalCaonaInfo, journalKuku, journalKukuInfo
+    case journalQuebrantador, journalQuebrantadorInfo
+    case journalSombras, journalSombrasInfo
+    case superFreeze, superFourSkies, superHoldHint, superTapHint
+    case amuletTitle, amuletShield, amuletAbility, amuletSlow
+    case amuletLocked, amuletNone
+    case cemiScreenLine, cemiScreenLineFull
+    case shadowSteal, shadowDarken, shadowRock, shadowTrickWarning
+    case gemRedInfo, gemBlueInfo, gemGreenInfo, gemGoldInfo, gemVioletInfo
+    case gemCemiInfo, gemSunInfo
+    case tutorialSkip, tutorialReplay
+    case tutSwap, tutRotate, tutMatchDamage, tutLineWarning, tutPause
+    case tutGemRed, tutGemBlue, tutGemGreen, tutGemGold, tutGemViolet
+    case tutHeartAuto, tutMultiplier, tutCemiSun
+    case tutAmulet, tutLivesShield, tutSuperHalf, tutSuperFull
 }
 
 enum L10n {
@@ -362,6 +378,60 @@ enum L10n {
         .incomingRocks: ("¡AHÍ VIENE! · rocas", "HERE IT COMES! · rocks"),
         .incomingRoots: ("¡AHÍ VIENE! · raíces", "HERE IT COMES! · roots"),
         .crystalTurnIn: ("Cristal · se enrosca…", "Crystal · coiling…"),
+        .journal: ("DIARIO", "JOURNAL"),
+        .journalTitle: ("DIARIO", "JOURNAL"),
+        .storyTitle: ("Historia", "Story"),
+        .storyLocked: ("Libera al animal para leerlo.", "Free the animal to read it."),
+        .journalCaona: ("Caona", "Caona"),
+        .journalCaonaInfo: ("Cose el corazón roto de Borikén y libera a los animales poseídos. Su barra de habilidades guarda El Tiempo Quieto y Cuatro Cielos; el Corazón se dispara solo al llenarse.", "She mends Borikén's broken heart and frees the possessed animals. Her ability bar holds The Still Time and Four Skies; the Heart fires on its own when full."),
+        .journalKuku: ("Kukú", "Kukú"),
+        .journalKukuInfo: ("Acompaña y guía a Caona. Dice «co-quí».", "He keeps Caona company and guides her. He says 'co-quí'."),
+        .journalQuebrantador: ("El Quebrantador", "El Quebrantador"),
+        .journalQuebrantadorInfo: ("Partió el corazón de la isla para beberse su luz. Sus cristales violetas y sus garras tienen a los animales poseídos; las Sombras son suyas.", "He broke the island's heart to drink its light. His violet crystals and claws hold the animals possessed; the Shadows are his."),
+        .journalSombras: ("Sombras", "Shadows"),
+        .journalSombrasInfo: ("Animales poseídos por fragmentos del corazón roto. No se les mata: se les libera.", "Animals possessed by fragments of the broken heart. They are not killed: they are freed."),
+        .superFreeze: ("¡EL TIEMPO QUIETO!", "THE STILL TIME!"),
+        .superFourSkies: ("¡CUATRO CIELOS!", "FOUR SKIES!"),
+        .superHoldHint: ("Mantén apretado el retrato: Cuatro Cielos", "Hold the portrait: Four Skies"),
+        .superTapHint: ("Toca el retrato: El Tiempo Quieto", "Tap the portrait: The Still Time"),
+        .amuletTitle: ("Amuleto", "Amulet"),
+        .amuletShield: ("Escudo inicial", "Starting shield"),
+        .amuletAbility: ("Barra más rápida", "Faster bar"),
+        .amuletSlow: ("Líneas más lentas", "Slower lines"),
+        .amuletLocked: ("Libera animales para desbloquear amuletos.", "Free animals to unlock amulets."),
+        .amuletNone: ("Sin amuleto", "No amulet"),
+        .cemiScreenLine: ("Un fragmento vuelve a la luz.", "A fragment returns to the light."),
+        .cemiScreenLineFull: ("El corazón late entero. Borikén respira.", "The heart beats whole. Borikén breathes."),
+        .shadowSteal: ("¡La sombra roba un escudo!", "The shadow steals a shield!"),
+        .shadowDarken: ("¡La sombra oscurece una fila!", "The shadow darkens a row!"),
+        .shadowRock: ("¡La sombra deja una roca!", "The shadow drops a rock!"),
+        .shadowTrickWarning: ("La sombra prepara un truco…", "The shadow is preparing a trick…"),
+        .gemRedInfo: ("Roja: pega 5.", "Red: hits for 5."),
+        .gemBlueInfo: ("Azul: pega 3 y llena la barra de habilidades.", "Blue: hits for 3 and fills the ability bar."),
+        .gemGreenInfo: ("Verde: match de 4+ da 1 corazón; match de 3 pega 3.", "Green: a match of 4+ gives 1 heart; a match of 3 hits for 3."),
+        .gemGoldInfo: ("Dorada: pega 3 y carga el Corazón.", "Gold: hits for 3 and charges the Heart."),
+        .gemVioletInfo: ("Violeta: pega 3 y carga el multiplicador de gravedad.", "Violet: hits for 3 and charges the gravity multiplier."),
+        .gemCemiInfo: ("Cemí: 40 perforante, rompe rocas, suelta raíces, +2 Corazón.", "Cemí: 40 piercing, breaks rocks, loosens roots, +2 Heart."),
+        .gemSunInfo: ("Piedra del Sol: limpia lodo y oscuridad, 25 perforante, +1 escudo.", "Sun Stone: clears mud and darkness, 25 piercing, +1 shield."),
+        .tutorialSkip: ("Omitir ›", "Skip ›"),
+        .tutorialReplay: ("Tutorial: repetir", "Tutorial: replay"),
+        .tutSwap: ("Desliza una gema de lado, perpendicular a la gravedad.", "Swipe a gem sideways, perpendicular to gravity."),
+        .tutRotate: ("Vira el celular: la gravedad cambia y las gemas caen.", "Turn your phone: gravity changes and gems fall."),
+        .tutMatchDamage: ("Todo match pega solo. Las cadenas pegan más.", "Every match hits on its own. Chains hit harder."),
+        .tutLineWarning: ("El borde dorado avisa: viene una línea nueva.", "The golden edge warns you: a new line is coming."),
+        .tutPause: ("La tableta de pausa detiene la pelea.", "The pause tablet stops the fight."),
+        .tutGemRed: ("Roja: pega 5, la más dura.", "Red: hits for 5, the hardest."),
+        .tutGemBlue: ("Azul: pega 3 y llena la barra de habilidades.", "Blue: hits for 3 and fills the ability bar."),
+        .tutGemGreen: ("Verde: match de 4+ da 1 corazón (máx 5).", "Green: a match of 4+ gives 1 heart (max 5)."),
+        .tutGemGold: ("Dorada: pega 3 y carga el Corazón.", "Gold: hits for 3 and charges the Heart."),
+        .tutGemViolet: ("Violeta: pega 3 y carga el multiplicador al virar.", "Violet: hits for 3 and charges the turn multiplier."),
+        .tutHeartAuto: ("El Corazón se dispara solo al llenarse.", "The Heart fires on its own when full."),
+        .tutMultiplier: ("El multiplicador se gasta solo en el Golpe de Gravedad.", "The multiplier spends itself on the Gravity Hit."),
+        .tutCemiSun: ("Cemí y Piedra del Sol son raras: el escudo solo viene del Sol.", "Cemí and Sun Stone are rare: shields only come from the Sun."),
+        .tutAmulet: ("Escoge un amuleto antes de pelear; se desbloquean liberando animales.", "Choose an amulet before fighting; they unlock by freeing animals."),
+        .tutLivesShield: ("Tienes 5 vidas. El escudo (máx 5) solo lo da la Piedra del Sol.", "You have 5 lives. Shields (max 5) only come from the Sun Stone."),
+        .tutSuperHalf: ("Barra a mitad: toca el retrato de Caona, El Tiempo Quieto.", "Bar at half: tap Caona's portrait, The Still Time."),
+        .tutSuperFull: ("Barra llena: mantén el retrato, Cuatro Cielos.", "Bar full: hold the portrait, Four Skies."),
     ]
 }
 

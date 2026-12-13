@@ -12,6 +12,8 @@ final class SoundEngine {
     var enabled = true
     private var active: [AVAudioPlayer] = []
     private var ambience: AVAudioPlayer?
+    private var music: AVAudioPlayer?
+    private var musicName = ""
     private var dataCache: [String: Data] = [:]   // 0.3.0: el wav se lee del disco una vez
 
     private init() {
@@ -56,5 +58,33 @@ final class SoundEngine {
     func stopAmbience() {
         ambience?.stop()
         ambience = nil
+    }
+
+    /// 0.9.0: música original por tramo, en bucle discreto.
+    func startMusic(_ name: String) {
+        guard enabled else { return }
+        if musicName == name, music?.isPlaying == true { return }
+        stopMusic()
+        guard let url = Bundle.main.url(forResource: name, withExtension: "wav"),
+              let player = try? AVAudioPlayer(contentsOf: url) else { return }
+        player.numberOfLoops = -1
+        player.volume = 0.42
+        player.enableRate = true
+        player.prepareToPlay()
+        player.play()
+        music = player
+        musicName = name
+    }
+
+    /// Aprieta cuando al boss le queda menos de 1/4 de vida.
+    func setMusicIntense(_ intense: Bool) {
+        music?.volume = intense ? 0.58 : 0.42
+        music?.rate = intense ? 1.12 : 1.0
+    }
+
+    func stopMusic() {
+        music?.stop()
+        music = nil
+        musicName = ""
     }
 }

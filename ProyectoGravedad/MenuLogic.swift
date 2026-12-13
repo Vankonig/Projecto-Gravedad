@@ -1287,8 +1287,8 @@ enum CaonaFrame085 {
 enum MapBorder085 {
     static let normalBorder = "verde"
     static let hardBorder = "rojo"
-    static let chaosBorder = "dorado-violeta"
-    static let chaosInnerViolet = true
+    static let chaosBorder = "dorado"
+    static let chaosInnerViolet = false
     static let chaosSoftGlow = true
 
     /// Mejor dificultad ganada: "chaos" > "hard" > "normal" > nil.
@@ -1352,8 +1352,8 @@ enum PauseTablet086 {
 enum DifficultyBorder086 {
     static let normalBorder = "verde"
     static let hardBorder = "rojo"
-    static let chaosBorder = "dorado-violeta"
-    static let chaosInnerViolet = true
+    static let chaosBorder = "dorado"
+    static let chaosInnerViolet = false
     static let innerInset = 4.0
     static let innerCornerRadius = 9.0
     static let innerLineWidth = 1.8
@@ -1531,4 +1531,107 @@ enum BestiaryLayout088 {
     static let menuWidth = 128.0
     static let menuHeight = 50.0
     static let menuFontSize = 17.0
+}
+
+// MARK: - 0.9.0 «Caona despierta»
+
+/// Caos SOLO dorado (William): fuera el filo violeta en mapa,
+/// dificultad y previa. Normal verde, Hard rojo, Caos dorado solo.
+enum ChaosGold090 {
+    static let normalBorder = "verde"
+    static let hardBorder = "rojo"
+    static let chaosBorder = "dorado"
+    static let chaosInnerViolet = false
+    static let cornerChecksOnDifficultyButtons = false
+    static let checksRowAboveNode = true
+    static let liberatedAnimalGreenShadowOnMap = false
+    static let normalTabletGreenBorder = true
+}
+
+/// Barra de HP enemiga rework: geometría determinista en las 4
+/// gravedades. El relleno se calcula desde la fracción (no escala
+/// acumulada), las marcas de cuarto van en 25/50/75 exactos y el
+/// cristal de cada cuarto se enciende según cuartos restantes.
+enum EnemyHPBarGeometry090 {
+    static func innerWidth(pillWidth: Double) -> Double {
+        max(4, pillWidth - 4)
+    }
+    static func fillWidth(pillWidth: Double, fraction: Double) -> Double {
+        innerWidth(pillWidth: pillWidth) * min(1, max(0, fraction))
+    }
+    static func fillLeftX(pillWidth: Double) -> Double {
+        -innerWidth(pillWidth: pillWidth) / 2
+    }
+    static func quarterMarkX(pillWidth: Double, quarter: Int) -> Double {
+        let iw = innerWidth(pillWidth: pillWidth)
+        return -iw / 2 + iw * Double(max(1, min(3, quarter))) / 4
+    }
+    /// Cristal del cuarto q (1...3) encendido si aún queda ese cuarto.
+    static func crystalLit(quarter: Int, quartersRemaining: Int) -> Bool {
+        quartersRemaining > quarter
+    }
+}
+
+/// Menú principal con Diario: 6 botones piedra centrados, sin iconos.
+enum MainMenuLayout090 {
+    static let buttonNames = ["btnPlay", "btnFree", "btnBestiary",
+                              "btnJournal", "btnDaily", "btnSettings"]
+    static let buttonWidth = 248.0
+    static let buttonHeight = 50.0
+    static let buttonStep = 58.0
+    static let buttonFontSize = 20.0
+    static let panelContentHeight = 510.0
+    static let recordY = -196.0
+    static let recordFontSize = 14.5
+    static func buttonY(index: Int) -> Double {
+        MenuCentering082.rowCenters(count: 6, step: buttonStep)[index]
+    }
+}
+
+/// Diario/Journal tipo Bestiario: piedra centrada, Back/Atrás.
+enum JournalLayout090 {
+    static let panelContentHeight = 510.0
+    static let titleY = 196.0
+    static let titleFontSize = 30.0
+    static let pageY = 170.0
+    static let portraitY = 96.0
+    static let portraitD = 92.0
+    static let nameY = 18.0
+    static let infoY = -52.0
+    static let navRowY = -198.0
+    static let arrowCenterX = 94.0
+    static let menuWidth = 128.0
+    static let menuHeight = 50.0
+    static let menuFontSize = 17.0
+}
+
+/// Previa con amuletos: fila de 3 chips piedra centrada bajo el
+/// misterio; opción bloqueada oscura, sin candado.
+enum AmuletLayout090 {
+    static let titleY = -52.0
+    static let chipY = -88.0
+    static let chipWidth = 80.0
+    static let chipHeight = 44.0
+    static let chipGap = 6.0
+    static let lockedAlpha = 0.45
+    static let hasLockOnLockedOption = false
+    static func chipX(index: Int) -> Double {
+        Double(index - 1) * (chipWidth + chipGap)
+    }
+}
+
+/// Barra de habilidades junto al portrait de Caona, con marca de
+/// mitad. Hit del portrait cómodo (mínimo 64) sin tapar el tablero.
+enum SuperBarLayout090 {
+    static let portraitHitMin = 64.0
+    static let barHeight = 12.0
+    static let halfMarkFraction = 0.5
+}
+
+/// Ayudita de tutorial: losa piedra centrada, corta, saltable.
+enum TutorialLayout090 {
+    static let chipWidth = 300.0
+    static let chipHeight = 54.0
+    static let fontSize = 15.0
+    static let autoAdvanceSeconds = 14.0
 }

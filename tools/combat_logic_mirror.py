@@ -24,11 +24,11 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 
 # --- CombatBalance (TODOS los números; espejo exacto del Swift) ---
-PLAYER_MAX_HP = 10  # 0.6.0: 10 CORAZONES ROJOS (el nombre se queda por la escena)
+PLAYER_MAX_HP = 5  # 0.6.0: 10 CORAZONES ROJOS (el nombre se queda por la escena)
 SHIELD_MAX = 5  # 0.6.0 (William): máximo 5 escudos; cada uno absorbe 1 golpe
 
 # Daño base por gema cobrada, sea match, barrida por el rayo o explotada.
-DAMAGE_PER_GEM = {0: 7, 1: 3, 2: 3, 3: 5, 4: 4}
+DAMAGE_PER_GEM = {0: 5, 1: 3, 2: 3, 3: 3, 4: 3}
 GREEN_GEMS_PER_SHIELD = 3     # 1 escudo por cada 3 verdes (cadena incluida)
 GREEN_GEMS_PER_HEART_CHARGE = 3  # 1 carga de Corazón por cada 3 verdes
 CEMI_DAMAGE = 40  # 0.6.0: William la bajó de 60; fijo, sin cadena ni multiplicador
@@ -74,8 +74,8 @@ BOSS_TURN_WARNING_SECONDS = 3.0
 BOSS_TURN_WINDOW_SECONDS = 6.0
 
 # --- Mina Libre: un pelo más viva, misma forma y mismo récord ---
-MINA_LINE_START = 6.0           # 0.6.0: era 7.0
-MINA_LINE_FLOOR = 3.0           # 0.5.0: era 3.5
+MINA_LINE_START = 5.5           # 0.6.0: era 7.0
+MINA_LINE_FLOOR = 2.8           # 0.5.0: era 3.5
 MINA_LINE_TIGHTEN_SECONDS = 60.0  # -1 s por minuto (era /50)
 
 NORMAL, PIERCING, GRAVITY, HEART = "normal", "piercing", "gravity", "heart"
@@ -240,23 +240,23 @@ class LevelSpec:
 # 0.5.0: líneas 5.5/5.0/4.5 s (eran 7.5/7.0/6.5); una sola línea de
 # misterio por nivel, sin párrafos; el truco se descubre jugando.
 LEVELS = [
-    LevelSpec(1, "La Vereda Mojada", "Juey Enredado", 228, 10.5, 1, 2, 0, 4.5, 0, False,
+    LevelSpec(1, "La Vereda Mojada", "Juey Enredado", 75, 10.0, 1, 2, 0, 4.0, 0, False,
               "normal", LINE_GRACE_SECONDS, ("Algo brilla bajo el agua.",)),
-    LevelSpec(2, "Las Raíces de la Ceiba", "Guabá de las Raíces", 309, 9.5, 1, 0, 4, 4.0, 0, False,
+    LevelSpec(2, "Las Raíces de la Ceiba", "Guabá de las Raíces", 100, 9.0, 1, 0, 4, 3.6, 0, False,
               "normal", LINE_GRACE_SECONDS, ("Las raíces se mueven solas.",)),
-    LevelSpec(3, "La Boca de la Cueva", "El Culebrón", 390, 9.5, 1, 0, 0, 3.5, 20.0, True,
+    LevelSpec(3, "La Boca de la Cueva", "El Culebrón", 130, 9.0, 1, 0, 0, 3.2, 20.0, True,
               "normal", LINE_GRACE_SECONDS, ("Algo respira dentro de la cueva.",)),
-    LevelSpec(4, "El Árbol Hueco", "Múcaro", 375, 8.5, 1, 0, 0, 3.5, 0, False,
+    LevelSpec(4, "El Árbol Hueco", "Múcaro", 125, 8.0, 1, 0, 0, 3.2, 0, False,
               "normal", LINE_GRACE_SECONDS, ("Algo parpadea en la oscuridad.",),
               BossTrick.darkness(25.0, 4.0)),
-    LevelSpec(5, "La Charca Escondida", "Sapo Concho", 294, 8.5, 1, 0, 0, 3.5, 0, False,
+    LevelSpec(5, "La Charca Escondida", "Sapo Concho", 100, 8.0, 1, 0, 0, 3.2, 0, False,
               "normal", LINE_GRACE_SECONDS, ("Algo se mueve bajo el lodo.",),
               BossTrick.mud(20.0, 3)),
 ]
 
-HARD_HP = {1: 600, 2: 505, 3: 625, 4: 480, 5: 420}  # 0.7.2: x1.2
-CHAOS_HP = {1: 400, 2: 375, 3: 450, 4: 400, 5: 325}  # 0.7.2: modelo
-CHAOS_LINES = {1: 2.5, 2: 2.0, 3: 2.0, 4: 2.0, 5: 2.0}
+HARD_HP = {1: 220, 2: 185, 3: 230, 4: 175, 5: 160}  # 0.7.2: x1.2
+CHAOS_HP = {1: 170, 2: 160, 3: 190, 4: 170, 5: 145}  # 0.7.2: modelo
+CHAOS_LINES = {1: 2.3, 2: 1.9, 3: 1.9, 4: 1.9, 5: 1.9}
 # 0.7.0: SIN ESTRELLAS. La victoria es "¡Completado!" con un check grande
 # (dorado en Normal/Hard, violeta en Caos). Las claves viejas de estrellas
 # (`borikenEstrellas`) no se leen: se ignoran y se borran con el borrado.
@@ -277,7 +277,7 @@ def hard_spec(number: int):
         hard_trick = BossTrick.mud(14.0, base.trick.count)
     else:
         hard_trick = BossTrick.none()
-    hard_line = {4: 3.0, 5: 2.5}.get(number, base.line_interval - 1.0)
+    hard_line = {4: 2.7, 5: 2.4}.get(number, base.line_interval - 0.8)
     return replace(base, enemy_hp=HARD_HP[number],
                    attack_interval=base.attack_interval - 1.5,
                    attack_damage=1,
@@ -387,10 +387,10 @@ class ShadowFight:
     attack_interval: float
     attack_damage: int = 1
 
-    HP_BY_SEGMENT = (180, 240, 300, 300, 300)        # Normal 0.7.2
-    HP_HARD_BY_SEGMENT = (240, 320, 400, 400, 400)   # Hard 0.7.2
-    HP_CHAOS_BY_SEGMENT = (240, 300, 360, 360, 360)  # Caos 0.7.2
-    LINE_BY_SEGMENT = (4.5, 4.25, 4.0, 3.75, 3.5)
+    HP_BY_SEGMENT = (65, 85, 105, 105, 105)        # Normal 0.7.2
+    HP_HARD_BY_SEGMENT = (110, 145, 180, 180, 180)   # Hard 0.7.2
+    HP_CHAOS_BY_SEGMENT = (120, 155, 185, 185, 185)  # Caos 0.7.2
+    LINE_BY_SEGMENT = (4.0, 3.8, 3.6, 3.4, 3.2)
 
     @property
     def total_hp(self) -> int:
@@ -441,11 +441,11 @@ class ShadowFight:
         max_size = {"chaos": 4, "hard": 3}.get(difficulty, 2)
         size = max(1, min(max_size, group_size))
         if difficulty == "chaos":
-            line, attack = 2.5, 7.5
+            line, attack = 2.3, 7.0
         elif difficulty == "hard":
-            line, attack = ShadowFight.LINE_BY_SEGMENT[seg] - 0.5, 9.0
+            line, attack = ShadowFight.LINE_BY_SEGMENT[seg] - 0.5, 8.5
         else:
-            line, attack = ShadowFight.LINE_BY_SEGMENT[seg], 10.5
+            line, attack = ShadowFight.LINE_BY_SEGMENT[seg], 10.0
         return ShadowFight(node, seg, difficulty == "hard",
                            difficulty == "chaos", size,
                            ShadowFight.split_hp(total, size),
@@ -520,6 +520,7 @@ class MatchEffects:
     heal: int = 0
     heart_charge: int = 0
     gravity_charge: int = 0
+    ability_charge: int = 0
     gems: int = 0
     # 0.7.0, SOL: soles cobrados (0 o 1). Si > 0 la escena limpia TODA la
     # oscuridad; el tablero ya soltó TODO el lodo en apply_match_step.
@@ -537,7 +538,8 @@ class MatchEffects:
     def compute(cleared_types, lane_clears: int, heart_blasts: int,
                 chain: int, gravity_hit: bool,
                 gravity_multiplier_tenths_value: int = 10,
-                cemi_count: int = 0, sun_count: int = 0) -> "MatchEffects":
+                cemi_count: int = 0, sun_count: int = 0, green_heal_runs: int = 0,
+                ability_gain_percent: int = 100) -> "MatchEffects":
         """Un escalón entero.
 
         ``cleared_types``: tipo de CADA gema cobrada (match + barridas +
@@ -566,7 +568,8 @@ class MatchEffects:
                 continue
             per_gem = DAMAGE_PER_GEM[t] + (GRAVITY_HIT_PER_GEM if gravity_hit else 0)
             kind = GRAVITY if gravity_hit else (PIERCING if t == 3 else NORMAL)
-            packets.append(DamagePacket(t, kind, GEMS, scaled(counts[t] * per_gem)))
+            src = "greenHeal" if (t == 2 and green_heal_runs > 0) else GEMS
+            packets.append(DamagePacket(t, kind, src, scaled(counts[t] * per_gem)))
         if cemi_count > 0:
             # 0.6.0, CEMÍ: 40 perforante fijo por cemí, sin cadena ni multiplicador.
             packets.append(DamagePacket(5, PIERCING, GEMS, cemi_count * CEMI_DAMAGE))
@@ -587,27 +590,36 @@ class MatchEffects:
         # 0.6.0: el AZUL ya no da escudo; la VERDE da 1 escudo por cada 3
         # verdes y 1 carga de Corazón por cada 3 verdes; YA NO CURA (heal=0).
         # 0.7.0: el SOL da +1 escudo por sol (tope 5 en apply).
+        ability_base = (len(types) * SUPER_CHARGE_PER_GEM
+                        + counts[1] * SUPER_BLUE_EXTRA_PER_GEM
+                        + lane_clears * SUPER_LANE_CHARGE
+                        + heart_blasts * SUPER_BLAST_CHARGE
+                        + (k - 1) * SUPER_CHAIN_BONUS
+                        + (SUPER_GRAVITY_BONUS if gravity_hit else 0))
         return MatchEffects(
             packets=tuple(packets),
-            shield=(counts[2] * k) // GREEN_GEMS_PER_SHIELD
-                   + sun_count * SUN_SHIELD,
-            heal=0,
+            shield=sun_count * SUN_SHIELD,
+            heal=green_heal_runs,
             heart_charge=(counts[3] * CHARGE_PER_GEM * k
-                          + (counts[2] * k) // GREEN_GEMS_PER_HEART_CHARGE
                           + cemi_count * CEMI_HEART_CHARGE),
             gravity_charge=counts[4] * CHARGE_PER_GEM * k,
+            ability_charge=ability_base * max(0, ability_gain_percent) // 100,
             gems=len(types),
             sun_cleared=sun_cleared,
         )
 
     @staticmethod
     def compute_step(step, chain: int, gravity_hit: bool,
-                     gravity_multiplier_tenths_value: int = 10) -> "MatchEffects":
+                     gravity_multiplier_tenths_value: int = 10,
+                     ability_gain_percent: int = 100) -> "MatchEffects":
         return MatchEffects.compute(
             [c.gem.type for c in step.cleared], step.lane_clears,
             step.heart_blasts, chain, gravity_hit,
             gravity_multiplier_tenths_value, step.cemi_cleared,
-            step.sun_cleared)
+            step.sun_cleared,
+            green_heal_runs=sum(1 for r in step.runs
+                                if r.type == 2 and len(r.cells) >= 4),
+            ability_gain_percent=ability_gain_percent)
 
 
 @dataclass(frozen=True)
@@ -624,6 +636,7 @@ class AppliedEffects:
     healed: int = 0
     heart_charge_gained: int = 0
     gravity_charge_gained: int = 0
+    ability_charge_gained: int = 0
 
     @property
     def damage_dealt(self) -> int:
@@ -680,6 +693,8 @@ class CombatState:
     enemy_hp: int = 0
     heart_charge: int = 0      # SIN tope: el excedente no se pierde
     gravity_charge: int = 0    # tope 9 (x2.5)
+    ability_charge: int = 0
+    ability_gain_percent: int = 100
     shadow_group: object = None  # ShadowGroup solo en peleas de sombras
 
     def __post_init__(self):
@@ -739,17 +754,22 @@ class CombatState:
 
     def apply(self, fx: MatchEffects) -> AppliedEffects:
         applied = []
-        for packet in fx.packets:  # colores 0..4 y luego planos, siempre
+        healed = 0
+        for packet in fx.packets:
+            if packet.source == "greenHeal" and self.player_hp < PLAYER_MAX_HP:
+                cura = min(fx.heal, PLAYER_MAX_HP - self.player_hp)
+                self.player_hp += cura
+                healed += cura
+                applied.append(AppliedDamage(packet, 0, 0))
+                continue
             after = damage_taken(packet.raw, packet.kind, self.boss_shield)
             applied.append(AppliedDamage(packet, after,
                                          self.hurt_enemy(packet.raw, packet.kind)))
         done = AppliedEffects(damage=tuple(applied))
+        done.healed = healed
         before = self.shield
         self.shield = min(SHIELD_MAX, self.shield + max(0, fx.shield))
         done.shield_gained = self.shield - before
-        before = self.player_hp
-        self.player_hp = min(PLAYER_MAX_HP, self.player_hp + max(0, fx.heal))
-        done.healed = self.player_hp - before
         before = self.heart_charge
         self.heart_charge += max(0, fx.heart_charge)  # excedente intacto
         done.heart_charge_gained = self.heart_charge - before
@@ -757,6 +777,10 @@ class CombatState:
         self.gravity_charge = min(GRAVITY_CHARGE_MAX,
                                   self.gravity_charge + max(0, fx.gravity_charge))
         done.gravity_charge_gained = self.gravity_charge - before
+        before = self.ability_charge
+        self.ability_charge = min(SUPER_MAX_CHARGE,
+                                  self.ability_charge + max(0, fx.ability_charge))
+        done.ability_charge_gained = self.ability_charge - before
         return done
 
     def hurt_player(self, amount: int) -> tuple[int, int]:
@@ -948,7 +972,7 @@ class GameProgress:
 
     @staticmethod
     def check_color_name(difficulty: str) -> str:
-        return "violeta" if difficulty == "chaos" else "verde"  # 0.8.0: verde, no dorado
+        return "dorado" if difficulty == "chaos" else "verde"  # 0.8.0: verde, no dorado
 
     def check_mark(self, node: int, difficulty: str):
         done = {"normal": node in self.nodes_liberated,
@@ -1313,20 +1337,20 @@ class Reset080:
 class CheckStyle:
     """0.8.0: completado verde (Normal/Hard), Caos verde con filo violeta, vacío gris."""
     GREEN_RGB = (0.22, 0.78, 0.38)
-    VIOLET_RGB = (0.62, 0.35, 0.95)
+    GOLD_RGB = (1.0, 0.82, 0.35)  # 0.9.0: Caos solo dorado
     EMPTY_RGB = (0.45, 0.45, 0.50)
 
     @staticmethod
     def asset_name(done: bool, difficulty: str) -> str:
         if not done:
             return "check-vacio"
-        return "check-caos" if difficulty == "chaos" else "check-verde"
+        return "check-dorado" if difficulty == "chaos" else "check-verde"
 
     @staticmethod
     def tint_rgb(done: bool, difficulty: str):
         if not done:
             return CheckStyle.EMPTY_RGB
-        return (CheckStyle.VIOLET_RGB if difficulty == "chaos"
+        return (CheckStyle.GOLD_RGB if difficulty == "chaos"
                 else CheckStyle.GREEN_RGB)
 
     @staticmethod
@@ -1405,3 +1429,114 @@ class LockedStoneSound:
     SoundEngine.enabled como todo sonido."""
     RESOURCE_NAME = "locked-stone"
     VOLUME = 0.6
+
+# --- 0.9.0 «Caona despierta» (espejo de CombatLogic.swift) ---
+SUPER_MAX_CHARGE = 90
+SUPER_HALF_CHARGE = 45
+SUPER_CHARGE_PER_GEM = 2
+SUPER_BLUE_EXTRA_PER_GEM = 2
+SUPER_LANE_CHARGE = 6
+SUPER_BLAST_CHARGE = 12
+SUPER_CHAIN_BONUS = 6
+SUPER_GRAVITY_BONUS = 8
+SUPER_HOLD_SECONDS = 0.55
+SUPER_FOUR_SKIES_TURNS = 4
+SUPER_FOUR_SKIES_INTERVAL = 0.95
+
+
+def super_freeze_seconds(difficulty: str) -> float:
+    return 7.0 if difficulty == "normal" else 5.0
+
+
+def super_spend_kind(charge: int, held: bool):
+    if held:
+        return "fourSkies" if charge >= SUPER_MAX_CHARGE else None
+    if SUPER_HALF_CHARGE <= charge < SUPER_MAX_CHARGE:
+        return "freeze"
+    return None
+
+
+AMULET_ANIMALS_NEEDED = {"shield": 1, "ability": 2, "slowLines": 3}
+AMULET_START_SHIELD = 1
+AMULET_ABILITY_GAIN_PERCENT = 125
+AMULET_LINE_FACTOR = 1.12
+
+SPECIAL_CHANCE_EACH = 0.18
+
+
+def special_roll(value: float):
+    if value < SPECIAL_CHANCE_EACH:
+        return "cemi"
+    if value < SPECIAL_CHANCE_EACH * 2:
+        return "sun"
+    return None
+
+
+ANTI_VOID_THRESHOLD = 15
+LINE_WARNING_SECONDS = 1.0
+
+
+def line_is_warning(remaining: float) -> bool:
+    return 0 < remaining <= LINE_WARNING_SECONDS
+
+
+def anti_void_timer(timer: float, interval: float, playable_gems: int) -> float:
+    if playable_gems > ANTI_VOID_THRESHOLD:
+        return timer
+    return max(timer, interval - LINE_WARNING_SECONDS)
+
+
+def shadow_trick_for_node(node: int):
+    if not (1 <= node <= 55) or AdventureLoop.is_boss_node(node) or node % 2:
+        return None
+    return ("stealShield", "darkenRow", "dropRock")[node % 3]
+
+
+def shadow_trick_interval(difficulty: str) -> float:
+    return {"normal": 18.0, "hard": 15.0, "chaos": 12.0}[difficulty]
+
+
+MUSIC_TRACKS = ("musica-vereda", "musica-ceiba", "musica-cueva",
+                "musica-mucaro", "musica-sapo")
+
+
+def music_track(segment: int) -> str:
+    return MUSIC_TRACKS[max(0, min(4, segment))]
+
+
+def music_is_intense(enemy_hp: int, max_hp: int, is_boss: bool) -> bool:
+    return bool(is_boss and max_hp > 0 and 0 < enemy_hp
+                and enemy_hp / max_hp < 0.25)
+
+
+CEMI_SCREEN_IMAGE = "cemi-pantalla"
+CEMI_SCREEN_SECONDS = 2.8
+
+
+def cemi_lit_lines(animals_freed: int) -> int:
+    return max(0, min(5, animals_freed))
+
+
+TUTORIAL_STEPS = {
+    1: ("swap", "rotate", "matchDamage", "lineWarning", "pause"),
+    2: ("gemRed", "gemBlue", "gemGreen", "gemGold", "gemViolet",
+        "heartAuto", "multiplier", "cemiSun"),
+    3: ("amulet", "livesShield", "superHalf", "superFull"),
+}
+
+
+def tutorial_eligible(node, difficulty, is_daily, animals_freed,
+                      nodes_liberated, replay) -> bool:
+    if node not in TUTORIAL_STEPS or difficulty != "normal" or is_daily:
+        return False
+    if replay:
+        return True
+    return animals_freed == 0 and set(nodes_liberated) <= {1, 2}
+
+
+JOURNAL_CHARACTERS = ("caona", "kuku", "quebrantador", "sombras")
+JOURNAL_STORY_PAGES = 5
+
+
+def journal_story_unlocked(index: int, animals_freed: int) -> bool:
+    return 0 <= index < JOURNAL_STORY_PAGES and animals_freed > index

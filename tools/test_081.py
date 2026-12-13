@@ -217,7 +217,7 @@ for m in re.finditer(r'\.(\w+): \("((?:[^"\\]|\\.)*)", "((?:[^"\\]|\\.)*)"\)',
                      loc_swift):
     table[m.group(1)] = (m.group(2), m.group(3))
 check("158 claves enum = tabla, sin duplicados (0.8.7 supersede)",
-      len(enum_keys) == len(table) == 158
+      len(enum_keys) == len(table) == 212
       and sorted(enum_keys) == sorted(table))
 fuera = ["kukuCall", "dailyCard", "dailyLockedSuffix", "dailyRuleRapid",
          "dailyRuleDoubleGravity", "dailyRuleSlowAttacks", "caonaRole",
@@ -249,8 +249,8 @@ check(f"claves sin uso en escena solo documentadas: {sin_uso}",
 section("7. Versión 0.8.3/15, sin reseteo nuevo, HP 0.7.2 intactos")
 yml = (ROOT / "project.yml").read_text()
 check("project.yml: 0.8.8 / build 20, bundle intacto",
-      'MARKETING_VERSION: "0.8.8"' in yml
-      and 'CURRENT_PROJECT_VERSION: "20"' in yml
+      'MARKETING_VERSION: "0.9.0"' in yml
+      and 'CURRENT_PROJECT_VERSION: "21"' in yml
       and "PRODUCT_BUNDLE_IDENTIFIER: com.vankonig.proyectogravedad" in yml)
 store = {C.GameKeys.RESET_080: True, C.GameKeys.LANGUAGE: "en",
          C.GameKeys.NODES: [1, 2, 3], "record": 777}
@@ -259,14 +259,14 @@ check("0.8.3 no resetea: progreso e idioma se conservan",
       C.Reset080.apply_if_needed(store) is False and store == antes
       and C.LanguageStore.current(store) == "en")
 check("HP jefes/sombras 0.7.2 intactos",
-      [C.spec(i).enemy_hp for i in range(1, 6)] == [228, 309, 390, 375, 294]
-      and list(C.ShadowFight.HP_BY_SEGMENT) == [180, 240, 300, 300, 300])
+      [C.spec(i).enemy_hp for i in range(1, 6)] == [75, 100, 130, 125, 100]
+      and list(C.ShadowFight.HP_BY_SEGMENT) == [65, 85, 105, 105, 105])
 check("icono intacto (icon-1024 en b64)",
       (ROOT / "AssetsBase64" / "icon-1024.png.b64").exists())
 check("panel contenido 85%x70% y checks verdes/Caos filo violeta",
       "panelWidthFraction: CGFloat = 0.85" in style_swift
       and "panelHeightFraction: CGFloat = 0.70" in style_swift
-      and C.CheckStyle.asset_name(True, "chaos") == "check-caos"
+      and C.CheckStyle.asset_name(True, "chaos") == "check-dorado"
       and C.CheckStyle.asset_name(True, "normal") == "check-verde")
 
 print(f"\n{'=' * 70}")

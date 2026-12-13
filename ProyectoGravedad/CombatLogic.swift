@@ -104,7 +104,7 @@ enum CombatBalance {
     /// `playerMaxHP` se queda para no romper la escena: ahora vale
     /// corazones. Expulsada = 1 corazón, ataque telegrafiado = 1 corazón
     /// (también en Hard: el jefe ataca más seguido, no más fuerte).
-    static let playerMaxHP = 10
+    static let playerMaxHP = 5
     /// 0.6.0 (William): MÁXIMO 5 ESCUDOS acumulados. Cada escudo absorbe
     /// 1 golpe (1 corazón) y el escudo absorbe primero, siempre. La
     /// escena lo enseña como contador "🛡 n/5" (ver INTEGRACION-060.md).
@@ -113,7 +113,7 @@ enum CombatBalance {
     /// Daño base por gema cobrada, por tipo 0...4, sea de match, barrida
     /// por el rayo o explotada por el corazón de 5+. Match de 3 quieto:
     /// roja 21, azul 9, verde 9, guanín 15, amatista 12.
-    static let damagePerGem = [7, 3, 3, 5, 4]
+    static let damagePerGem = [5, 3, 3, 3, 3]
     /// 0.6.0: 1 escudo por cada 3 gemas VERDES cobradas en el escalón
     /// (la cadena multiplica antes de dividir: 3 verdes en cadena x2 =
     /// 2 escudos). 1 o 2 verdes sueltas no dan escudo: el escudo es
@@ -229,8 +229,8 @@ enum MinaBalance {
     /// no se toca, pero una partida nueva tiene más gemas pronto: la
     /// comparabilidad exacta del récord viejo, como en la 0.4.0 y la
     /// 0.5.0, no es del todo la misma.
-    static let lineStartSeconds = 6.0
-    static let lineFloorSeconds = 3.0
+    static let lineStartSeconds = 5.5
+    static let lineFloorSeconds = 2.8
     static let lineTightenSeconds = 60.0
 
     static func lineInterval(elapsed: Double, vertical: Bool) -> Double {
@@ -440,12 +440,12 @@ struct LevelSpec {
             enemy: "Juey Enredado",
             enemyImage: "enemy1",
             backgroundImage: "bg_n1",
-            enemyHP: 228,
-            attackInterval: 10.5,
+            enemyHP: 75,
+            attackInterval: 10.0,
             attackDamage: 1,
             rocksPerAttack: 2,
             rootsPerAttack: 0,
-            lineInterval: 4.5,
+            lineInterval: 4.0,
             bossTurnInterval: 0,
             bossShield: false,
             trick: .none,
@@ -459,12 +459,12 @@ struct LevelSpec {
             enemy: "Guabá de las Raíces",
             enemyImage: "enemy2",
             backgroundImage: "bg_n2",
-            enemyHP: 309,
-            attackInterval: 9.5,
+            enemyHP: 100,
+            attackInterval: 9.0,
             attackDamage: 1,
             rocksPerAttack: 0,
             rootsPerAttack: 4,
-            lineInterval: 4.0,
+            lineInterval: 3.6,
             bossTurnInterval: 0,
             bossShield: false,
             trick: .none,
@@ -478,12 +478,12 @@ struct LevelSpec {
             enemy: "El Culebrón",
             enemyImage: "enemy3",
             backgroundImage: "bg_n3",
-            enemyHP: 390,
-            attackInterval: 9.5,
+            enemyHP: 130,
+            attackInterval: 9.0,
             attackDamage: 1,
             rocksPerAttack: 0,
             rootsPerAttack: 0,
-            lineInterval: 3.5,
+            lineInterval: 3.2,
             bossTurnInterval: 20.0,
             bossShield: true,
             trick: .none,
@@ -497,12 +497,12 @@ struct LevelSpec {
             enemy: "Múcaro",
             enemyImage: "enemy4",
             backgroundImage: "bg_n4",
-            enemyHP: 375,
-            attackInterval: 8.5,
+            enemyHP: 125,
+            attackInterval: 8.0,
             attackDamage: 1,
             rocksPerAttack: 0,
             rootsPerAttack: 0,
-            lineInterval: 3.5,
+            lineInterval: 3.2,
             bossTurnInterval: 0,
             bossShield: false,
             trick: .darkness(interval: 25.0, duration: 4.0),
@@ -516,12 +516,12 @@ struct LevelSpec {
             enemy: "Sapo Concho",
             enemyImage: "enemy5",
             backgroundImage: "bg_n5",
-            enemyHP: 294,
-            attackInterval: 8.5,
+            enemyHP: 100,
+            attackInterval: 8.0,
             attackDamage: 1,
             rocksPerAttack: 0,
             rootsPerAttack: 0,
-            lineInterval: 3.5,
+            lineInterval: 3.2,
             bossTurnInterval: 0,
             bossShield: false,
             trick: .mud(interval: 20.0, count: 3),
@@ -560,14 +560,14 @@ struct LevelSpec {
         }
         let hardLine: Double
         switch number {
-        case 4: hardLine = 3.0
-        case 5: hardLine = 2.5
-        default: hardLine = base.lineInterval - 1.0
+        case 4: hardLine = 2.7
+        case 5: hardLine = 2.4
+        default: hardLine = base.lineInterval - 0.8
         }
         return LevelSpec(
             number: base.number, place: base.place, enemy: base.enemy,
             enemyImage: base.enemyImage, backgroundImage: base.backgroundImage,
-            enemyHP: [1: 600, 2: 505, 3: 625, 4: 480, 5: 420][number] ?? base.enemyHP,
+            enemyHP: [1: 220, 2: 185, 3: 230, 4: 175, 5: 160][number] ?? base.enemyHP,
             attackInterval: base.attackInterval - 1.5,
             attackDamage: 1,
             rocksPerAttack: base.rocksPerAttack + 1,
@@ -610,12 +610,12 @@ struct LevelSpec {
         return LevelSpec(
             number: base.number, place: base.place, enemy: base.enemy,
             enemyImage: base.enemyImage, backgroundImage: base.backgroundImage,
-            enemyHP: [1: 400, 2: 375, 3: 450, 4: 400, 5: 325][number] ?? base.enemyHP,
+            enemyHP: [1: 170, 2: 160, 3: 190, 4: 170, 5: 145][number] ?? base.enemyHP,
             attackInterval: base.attackInterval - 2.5,
             attackDamage: 1,
             rocksPerAttack: hard?.rocksPerAttack ?? base.rocksPerAttack,
             rootsPerAttack: hard?.rootsPerAttack ?? base.rootsPerAttack,
-            lineInterval: [1: 2.5, 2: 2.0, 3: 2.0, 4: 2.0, 5: 2.0][number] ?? base.lineInterval,
+            lineInterval: [1: 2.3, 2: 1.9, 3: 1.9, 4: 1.9, 5: 1.9][number] ?? base.lineInterval,
             bossTurnInterval: base.bossTurnInterval > 0 ? 12.0 : 0,
             bossShield: base.bossShield,
             trick: chaosTrick,
@@ -782,10 +782,10 @@ struct ShadowFight: Equatable {
 
     /// HP total Normal por tramo (0.7.2). `hpBySegment` se queda como
     /// nombre del Normal para no romper lectores viejos.
-    static let hpBySegment = [180, 240, 300, 300, 300]
-    static let hpHardBySegment = [240, 320, 400, 400, 400]
-    static let hpChaosBySegment = [240, 300, 360, 360, 360]
-    static let lineBySegment = [4.5, 4.25, 4.0, 3.75, 3.5]
+    static let hpBySegment = [65, 85, 105, 105, 105]
+    static let hpHardBySegment = [110, 145, 180, 180, 180]
+    static let hpChaosBySegment = [120, 155, 185, 185, 185]
+    static let lineBySegment = [4.0, 3.8, 3.6, 3.4, 3.2]
 
     /// Reparte el HP total entre las sombras, lo más parejo posible: el
     /// resto va a la primera (100 en 3 = 34/33/33).
@@ -831,11 +831,11 @@ struct ShadowFight: Equatable {
         let chaos = difficulty == .chaos
         let total = (chaos ? hpChaosBySegment : hard ? hpHardBySegment : hpBySegment)[seg]
         let size = max(1, min(chaos ? 4 : hard ? 3 : 2, groupSize))
-        let line = chaos ? 2.5 : lineBySegment[seg] - (hard ? 0.5 : 0)
+        let line = chaos ? 2.3 : lineBySegment[seg] - (hard ? 0.5 : 0)
         return ShadowFight(node: node, segment: seg, hard: hard, chaos: chaos,
             groupSize: size, hpPerShadow: splitHP(total: total, count: size),
             lineInterval: line,
-            attackInterval: chaos ? 7.5 : hard ? 9.0 : 10.5, attackDamage: 1)
+            attackInterval: chaos ? 7.0 : hard ? 8.5 : 10.0, attackDamage: 1)
     }
 
     /// Como `LevelSpec` para la escena (número 100+nodo).
@@ -863,7 +863,7 @@ struct ShadowFight: Equatable {
 /// color cobrado y uno por clase de especial. `gemType` es `nil` en los
 /// golpes planos. `raw` es antes del cristal.
 struct DamagePacket: Equatable {
-    enum Source: Equatable { case gems, laneClear, heartBlast }
+    enum Source: Equatable { case gems, laneClear, heartBlast, greenHeal }
     let gemType: Int?
     let kind: DamageKind
     let source: Source
@@ -896,6 +896,9 @@ struct MatchEffects: Equatable {
     var heal = 0
     var heartCharge = 0
     var gravityCharge = 0
+    var abilityCharge = 0
+    var abilityGainPercent = 100
+    var abilityCharge = 0   // 0.9.0: barra de habilidades de Caona
     var gems = 0
     /// 0.7.0, SOL: soles cobrados en este escalón (0 o 1). Si es > 0 la
     /// escena limpia TODA la oscuridad (resetea el truco del Múcaro) y
@@ -918,7 +921,9 @@ struct MatchEffects: Equatable {
     static func compute(clearedTypes: [Int], laneClears: Int, heartBlasts: Int,
                         chain: Int, gravityHit: Bool,
                         gravityMultiplierTenths: Int = 10,
-                        cemiCount: Int = 0, sunCount: Int = 0) -> MatchEffects {
+                        cemiCount: Int = 0, sunCount: Int = 0,
+                        greenHealRuns: Int = 0,
+                        abilityGainPercent: Int = 100) -> MatchEffects {
         guard !clearedTypes.isEmpty else { return MatchEffects() }
         let k = max(1, chain)
         var counts = [Int](repeating: 0, count: 5)
@@ -937,7 +942,12 @@ struct MatchEffects: Equatable {
                 + (gravityHit ? CombatBalance.gravityHitPerGem : 0)
             let kind: DamageKind = gravityHit ? .gravity
                 : (t == 3 ? .piercing : .normal)
-            fx.packets.append(DamagePacket(gemType: t, kind: kind, source: .gems,
+            // 0.9.0: verde en match 4+ cura 1 corazón por racha (si la
+            // vida está llena, ese paquete pega 3/gema como siempre;
+            // lo decide CombatState.apply, que conoce la vida).
+            let source: DamagePacket.Source =
+                (t == 2 && greenHealRuns > 0) ? .greenHeal : .gems
+            fx.packets.append(DamagePacket(gemType: t, kind: kind, source: source,
                                            raw: scaled(counts[t] * perGem)))
         }
         if cemiCount > 0 {
@@ -976,24 +986,36 @@ struct MatchEffects: Equatable {
         // cada 3 verdes). La verde YA NO CURA: `heal` queda siempre a 0
         // (el campo se conserva para no romper la escena, que lo lee).
         // 0.7.0: el SOL da +1 escudo por sol cobrado (tope 5 en `apply`).
-        fx.shield = (counts[2] * k) / CombatBalance.greenGemsPerShield
-            + sunCount * CombatBalance.sunShield
-        fx.heal = 0
+        // 0.9.0: escudo SOLO Piedra del Sol (máx 5); verde ya no da
+        // escudo ni carga de Corazón. Azul llena la barra de
+        // habilidades además de lo que llena todo match.
+        fx.shield = sunCount * CombatBalance.sunShield
+        fx.heal = greenHealRuns
         fx.heartCharge = counts[3] * CombatBalance.chargePerGem * k
-            + (counts[2] * k) / CombatBalance.greenGemsPerHeartCharge
             + cemiCount * CombatBalance.cemiHeartCharge
         fx.gravityCharge = counts[4] * CombatBalance.chargePerGem * k
+        let abilityBase = clearedTypes.count * SuperBalance.chargePerGem
+            + counts[1] * SuperBalance.blueExtraPerGem
+            + laneClears * SuperBalance.laneClearCharge
+            + heartBlasts * SuperBalance.heartBlastCharge
+            + (k - 1) * SuperBalance.chainBonus
+            + (gravityHit ? SuperBalance.gravityHitBonus : 0)
+        fx.abilityCharge = abilityBase * max(0, abilityGainPercent) / 100
         return fx
     }
 
     /// El camino normal de la escena: el escalón de papel, tal cual.
     static func compute(step: MatchStep, chain: Int, gravityHit: Bool,
-                        gravityMultiplierTenths: Int = 10) -> MatchEffects {
+                        gravityMultiplierTenths: Int = 10,
+                        abilityGainPercent: Int = 100) -> MatchEffects {
         compute(clearedTypes: step.cleared.map { $0.gem.type },
                 laneClears: step.laneClears, heartBlasts: step.heartBlasts,
                 chain: chain, gravityHit: gravityHit,
                 gravityMultiplierTenths: gravityMultiplierTenths,
-                cemiCount: step.cemiCleared, sunCount: step.sunCleared)
+                cemiCount: step.cemiCleared, sunCount: step.sunCleared,
+                greenHealRuns: step.runs.filter {
+                    $0.type == 2 && $0.cells.count >= 4 }.count,
+                abilityGainPercent: abilityGainPercent)
     }
 }
 
@@ -1017,6 +1039,7 @@ struct AppliedEffects: Equatable {
     var healed = 0
     var heartChargeGained = 0
     var gravityChargeGained = 0
+    var abilityChargeGained = 0
 
     var damageDealt: Int { damage.reduce(0) { $0 + $1.dealt } }
 }
@@ -1117,6 +1140,15 @@ struct CombatState {
     mutating func apply(_ fx: MatchEffects) -> AppliedEffects {
         var done = AppliedEffects()
         for packet in fx.packets {
+            if packet.source == .greenHeal && playerHP < CombatBalance.playerMaxHP {
+                // Verde 4+: cura en vez de pegar (máx 5 vidas).
+                let cura = min(fx.heal, CombatBalance.playerMaxHP - playerHP)
+                playerHP += cura
+                done.healed += cura
+                done.damage.append(AppliedDamage(packet: packet,
+                                                 afterCrystal: 0, dealt: 0))
+                continue
+            }
             done.damage.append(AppliedDamage(
                 packet: packet,
                 afterCrystal: damageTaken(packet.raw, kind: packet.kind,
@@ -1128,9 +1160,7 @@ struct CombatState {
         shield = min(CombatBalance.shieldMax, shield + max(0, fx.shield))
         done.shieldGained = shield - shieldBefore
 
-        let hpBefore = playerHP
-        playerHP = min(CombatBalance.playerMaxHP, playerHP + max(0, fx.heal))
-        done.healed = playerHP - hpBefore
+        // La cura verde ya entró arriba (o pegó si la vida estaba llena).
 
         let heartBefore = heartCharge
         heartCharge += max(0, fx.heartCharge)
@@ -1140,6 +1170,11 @@ struct CombatState {
         gravityCharge = min(CombatBalance.gravityChargeMax,
                             gravityCharge + max(0, fx.gravityCharge))
         done.gravityChargeGained = gravityCharge - gravityBefore
+
+        let abilityBefore = abilityCharge
+        abilityCharge = min(SuperBalance.maxCharge,
+                            abilityCharge + max(0, fx.abilityCharge))
+        done.abilityChargeGained = abilityCharge - abilityBefore
         return done
     }
 
@@ -1384,7 +1419,7 @@ struct GameProgress: Equatable {
     /// antes dorado), VIOLETA en Caos. La escena dibuja el check con
     /// `CheckStyle` (asset + tinte exactos), no a ojo.
     static func checkColorName(difficulty: Difficulty) -> String {
-        difficulty == .chaos ? "violeta" : "verde"
+        difficulty == .chaos ? "dorado" : "verde"
     }
 
     /// Check de un nodo en una dificultad: hecho o no, y de qué color.
@@ -1863,6 +1898,9 @@ enum GameKeys {
     /// 0.8.0, NUEVA: marca del reseteo único. `true` = ya se hizo y
     /// no se repite jamás (ver `Reset080`).
     static let reset080 = "borikenReseteo080"
+    static let amulet = "borikenAmuleto090"
+    static let tutorialSeen = "borikenTutorial090"
+    static let tutorialReplay = "borikenTutorialRepetir090"
 
     /// Claves de progreso de Aventura/Hard/Caos/diario/nodos/sombras
     /// (incluida la legada de estrellas, para limpiarla). 0.8.2: ya
@@ -1884,7 +1922,7 @@ enum GameKeys {
                           nodes, nodesHard, nodesChaos, shadows,
                           minaRecord, minaRecordChain,
                           sound, haptics, sensitivity, developerUnlocked,
-                          language, reset080]
+                          language, reset080, amulet, tutorialSeen, tutorialReplay]
 }
 
 // MARK: - Desarrollador (0.6.0, Ajustes)
@@ -2063,19 +2101,20 @@ enum CheckStyle {
     static let greenRGB: (r: Double, g: Double, b: Double) = (0.22, 0.78, 0.38)
     /// Violeta de Caos: RGB 0.62 / 0.35 / 0.95.
     static let violetRGB: (r: Double, g: Double, b: Double) = (0.62, 0.35, 0.95)
+    static let goldRGB: (r: Double, g: Double, b: Double) = (1.0, 0.82, 0.35)
     /// Gris del check vacío: RGB 0.45 / 0.45 / 0.50.
     static let emptyRGB: (r: Double, g: Double, b: Double) = (0.45, 0.45, 0.50)
 
     /// Imagen del check según estado y dificultad.
     static func assetName(done: Bool, difficulty: Difficulty) -> String {
         if !done { return "check-vacio" }
-        return difficulty == .chaos ? "check-caos" : "check-verde"
+        return difficulty == .chaos ? "check-dorado" : "check-verde"
     }
     /// Tinte exacto del check según estado y dificultad.
     static func tintRGB(done: Bool, difficulty: Difficulty)
         -> (r: Double, g: Double, b: Double) {
         if !done { return emptyRGB }
-        return difficulty == .chaos ? violetRGB : greenRGB
+        return difficulty == .chaos ? goldRGB : greenRGB
     }
     /// Nombre de color («verde»/«violeta»/«vacio»), para pruebas.
     static func colorName(done: Bool, difficulty: Difficulty) -> String {
@@ -2214,4 +2253,198 @@ enum LockedStoneSound {
     static let resourceName = "locked-stone"
     /// Volumen discreto: se oye sordo, sin tapar el resto.
     static let volume = 0.6
+}
+
+// MARK: - 0.9.0 «Caona despierta»
+
+// Supers desde el portrait de Caona: UNA barra, dos gastos. Se llena
+// haciendo matches; cadenas, match 4/5 (rayo/explosión) y Golpes de
+// Gravedad llenan más, y la gema azul llena extra. A mitad, tocar el
+// portrait = El Tiempo Quieto; llena, mantener = Cuatro Cielos.
+// Balance: barra 90, un match típico da 6-9 (azul 12), así que el
+// gasto grande llega tras ~11-14 matches: ~1 por pelea larga.
+enum SuperBalance {
+    static let maxCharge = 90
+    static let halfCharge = 45
+    static let chargePerGem = 2
+    static let blueExtraPerGem = 2
+    static let laneClearCharge = 6
+    static let heartBlastCharge = 12
+    static let chainBonus = 6
+    static let gravityHitBonus = 8
+    static let holdSeconds = 0.55
+    static let fourSkiesTurns = 4
+    static let fourSkiesIntervalSeconds = 0.95
+    static func freezeSeconds(difficulty: Difficulty) -> Double {
+        difficulty == .normal ? 7.0 : 5.0
+    }
+    /// Qué gasto toca según carga y gesto: "freeze", "fourSkies" o nil.
+    /// Toque corto con barra llena NO gasta (evita accidentes): hay que
+    /// mantener para Cuatro Cielos.
+    static func spendKind(charge: Int, held: Bool) -> String? {
+        if held { return charge >= maxCharge ? "fourSkies" : nil }
+        if charge >= halfCharge && charge < maxCharge { return "freeze" }
+        return nil
+    }
+}
+
+extension CombatState {
+    var canFreeze: Bool {
+        abilityCharge >= SuperBalance.halfCharge
+            && abilityCharge < SuperBalance.maxCharge && !enemyLiberated
+    }
+    var canFourSkies: Bool {
+        abilityCharge >= SuperBalance.maxCharge && !enemyLiberated
+    }
+    var superReady: Bool { canFreeze || canFourSkies }
+    @discardableResult
+    mutating func spendFreeze() -> Bool {
+        guard canFreeze else { return false }
+        abilityCharge -= SuperBalance.halfCharge
+        return true
+    }
+    @discardableResult
+    mutating func spendFourSkies() -> Bool {
+        guard canFourSkies else { return false }
+        abilityCharge -= SuperBalance.maxCharge
+        return true
+    }
+}
+
+/// Amuletos sencillos, uno por pelea, desbloqueados liberando
+/// animales (1/2/3). Se escogen en la previa al combate.
+enum Amulet: String, CaseIterable, Equatable {
+    case shield, ability, slowLines
+    var animalsNeeded: Int {
+        switch self {
+        case .shield: return 1
+        case .ability: return 2
+        case .slowLines: return 3
+        }
+    }
+    func unlocked(animalsFreed: Int) -> Bool {
+        animalsFreed >= animalsNeeded
+    }
+    static let startShield = 1
+    static let abilityGainPercent = 125
+    static let lineIntervalFactor = 1.12
+}
+
+/// Cemí y Piedra del Sol: MISMO porcentaje, máx 1 en tablero, nunca
+/// coinciden, nunca en la primera línea, con tope por pelea (no
+/// farmeables). El sol sale un poco más seguido que en 0.8.8 (15% ->
+/// 18%) y la cemí baja a ese mismo 18% (antes salía garantizada).
+enum SpecialGem090 {
+    static let chanceEach = 0.18
+    static func roll(_ value: Double) -> String? {
+        if value < chanceEach { return "cemi" }
+        if value < chanceEach * 2 { return "sun" }
+        return nil
+    }
+}
+
+/// Líneas más rápidas + anti-vacío + aviso dorado ~1 s antes.
+/// Sin vista de la próxima línea.
+enum LinePacing090 {
+    static let antiVoidThreshold = 15
+    static let warningSeconds = 1.0
+    static func isWarning(remaining: Double) -> Bool {
+        remaining <= warningSeconds && remaining > 0
+    }
+    /// Si quedan muy pocas gemas jugables, la línea entra antes:
+    /// el reloj se adelanta para que falte como mucho el aviso (1 s).
+    static func adjustedTimer(timer: Double, interval: Double,
+                              playableGems: Int) -> Double {
+        guard playableGems <= antiVoidThreshold else { return timer }
+        return max(timer, interval - warningSeconds)
+    }
+}
+
+/// Sombras con truco pequeño y legible (no son bosses): robar 1
+/// escudo si la pelea se alarga, oscurecer una fila un rato o dejar
+/// una roca. Aviso visual 2.5 s antes. Solo algunas sombras.
+enum ShadowTrick090: String, Equatable {
+    case stealShield, darkenRow, dropRock
+    static let warningSeconds = 2.5
+    static let darkenSeconds = 4.0
+    static func interval(difficulty: Difficulty) -> Double {
+        switch difficulty {
+        case .normal: return 18.0
+        case .hard: return 15.0
+        case .chaos: return 12.0
+        }
+    }
+    static func forNode(_ node: Int) -> ShadowTrick090? {
+        guard node >= 1, node <= 55, !AdventureLoop.isBossNode(node),
+              node % 2 == 0 else { return nil }
+        return [.stealShield, .darkenRow, .dropRock][node % 3]
+    }
+}
+
+/// Música original por tramo (sintetizada en el proyecto, sin
+/// copyright). Aprieta cuando al boss le queda menos de 1/4 de vida.
+enum Music090 {
+    static let tracks = ["musica-vereda", "musica-ceiba", "musica-cueva",
+                         "musica-mucaro", "musica-sapo"]
+    static func track(segment: Int) -> String {
+        tracks[max(0, min(4, segment))]
+    }
+    static let intensityThreshold = 0.25
+    static func isIntense(enemyHP: Int, maxHP: Int, isBoss: Bool) -> Bool {
+        isBoss && maxHP > 0
+            && Double(enemyHP) / Double(maxHP) < intensityThreshold
+            && enemyHP > 0
+    }
+}
+
+/// Pantalla del cemí al liberar un animal: imagen guardada, oscura y
+/// breve, una línea dorada más por animal liberado (5 = brilla
+/// completo), fragmento que vuela, saltable. Sin cara.
+enum CemiScreen090 {
+    static let image = "cemi-pantalla"
+    static let seconds = 2.8
+    static let skippableByTap = true
+    static func litLines(animalsFreed: Int) -> Int {
+        max(0, min(5, animalsFreed))
+    }
+}
+
+/// Tutorial dentro de los primeros 3 nodos de Normal (jugador nuevo):
+/// paso a paso, sin tapar el juego, cada ayudita desaparece al hacer
+/// la acción y se persiste por paso. Con progreso no molesta;
+/// repetible desde Ajustes.
+enum Tutorial090 {
+    static let nodes = [1, 2, 3]
+    static func steps(node: Int) -> [String] {
+        switch node {
+        case 1: return ["swap", "rotate", "matchDamage", "lineWarning", "pause"]
+        case 2: return ["gemRed", "gemBlue", "gemGreen", "gemGold",
+                        "gemViolet", "heartAuto", "multiplier", "cemiSun"]
+        case 3: return ["amulet", "livesShield", "superHalf", "superFull"]
+        default: return []
+        }
+    }
+    static var allSteps: [String] { nodes.flatMap { steps(node: $0) } }
+    static func eligible(node: Int, difficulty: Difficulty, isDaily: Bool,
+                         animalsFreed: Int, nodesLiberated: Set<Int>,
+                         replay: Bool) -> Bool {
+        guard nodes.contains(node), difficulty == .normal, !isDaily
+        else { return false }
+        if replay { return true }
+        return animalsFreed == 0 && nodesLiberated.isSubset(of: [1, 2])
+    }
+}
+
+/// Diario (Journal): héroes y villanos con arte existente e info solo
+/// establecida, más el área Historia que se desbloquea liberando
+/// animales reutilizando las líneas de misterio/pista existentes.
+/// Espacio preparado para la historia de 1.0.0; sin contenido nuevo.
+enum Journal090 {
+    static let characterPages = ["caona", "kuku", "quebrantador", "sombras"]
+    static let storyPages = 5
+    static var pageCount: Int { characterPages.count + storyPages }
+    static func storyUnlocked(storyIndex: Int, animalsFreed: Int) -> Bool {
+        storyIndex >= 0 && storyIndex < storyPages
+            && animalsFreed > storyIndex
+    }
 }

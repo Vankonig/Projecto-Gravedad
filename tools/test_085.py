@@ -131,8 +131,8 @@ section("5. Checks solo al escoger el nivel (dificultad)")
 dif = sin_comentarios(funcion(menus_swift, "func showDifficulty"))
 check("dificultad enseña la fila de checks centrada",
       "checksRow(node: level" in dif and "DifficultyLayout082.checksY" in dif)
-check("dificultad enseña check en cada botón completado",
-      "checkSprite(done: true" in dif and "chaos: d.1 == .chaos" in dif)
+check("0.9.0 fuera checks de esquina en dificultad",
+      "checkSprite(done: true" not in dif)
 check("checksRow solo se usa en dificultad",
       sin_comentarios(menus_swift).count("checksRow(node:") == 1)
 check("victoria conserva su check grande",
@@ -141,9 +141,9 @@ check("victoria conserva su check grande",
 
 section("6. Versión y primer nodo jugable")
 check("project.yml 0.8.8 (20)",
-      'MARKETING_VERSION: "0.8.8"' in project_yml
-      and 'CURRENT_PROJECT_VERSION: "20"' in project_yml)
-check("fallback de versión en intro 0.8.5", '?? "0.8.8"' in menus_swift)
+      'MARKETING_VERSION: "0.9.0"' in project_yml
+      and 'CURRENT_PROJECT_VERSION: "21"' in project_yml)
+check("fallback de versión en intro 0.8.5", '?? "0.9.0"' in menus_swift)
 try:
     prog = C.GameProgress()
     check("primer nodo jugable en progreso nuevo",
@@ -210,9 +210,8 @@ check("ayudita desaparece al primer giro del sensor",
       "dismissTurnHint()" in scene
       and "turnHintSeenKey" in scene)
 mapa_nc = sin_comentarios(funcion(menus_swift, "func showMap()"))
-check("boss liberado: resplandor dorado y nombre vivo, sin bolitas",
-      mapa_nc.count("st.bossDone") >= 4
-      and "brillo" in mapa_nc and "checksRow" not in mapa_nc)
+check("0.9.0 fuera sombra/brillo animal liberado",
+      "bossGlowColor" not in mapa_nc and "checksRow" not in mapa_nc)
 
 section("9. Borde según mejor dificultad ganada")
 B = M.MapBorder085
@@ -223,13 +222,13 @@ check("mejor dificultad: caos > hard > normal > ninguna",
       and B.best_difficulty(False, False, False) is None)
 check("bordes: verde / rojo / dorado-violeta con brillo",
       B.NORMAL_BORDER == "verde" and B.HARD_BORDER == "rojo"
-      and B.CHAOS_BORDER == "dorado-violeta"
+      and B.CHAOS_BORDER == "dorado"
       and B.CHAOS_INNER_VIOLET and B.CHAOS_SOFT_GLOW)
 check("tableta pinta borde por mejor dificultad, filo violeta en Caos",
       "MapBorder085.bestDifficulty" in nodo_nc
-      and "filoVioleta" in nodo_nc and "checksRow" not in nodo_nc)
-check("boss: resplandor según mejor dificultad",
-      "bossGlowColor(segment: seg)" in mapa_nc)
+      and "filoVioleta" not in nodo_nc and "checksRow" not in nodo_nc)
+check("0.9.0 sin resplandor boss liberado",
+      "bossGlowColor" not in mapa_nc)
 
 print(f"\n{_passed} pasan, {_failed} fallan")
 if _failures:

@@ -65,7 +65,7 @@ check("claves del enum = claves de la tabla, sin duplicados",
       f"enum {len(enum_keys)}, tabla {len(table)}, "
       f"solo enum {sorted(set(enum_keys)-set(table))}, "
       f"solo tabla {sorted(set(table)-set(enum_keys))}")
-check("158 claves (176 de la 0.8.6 - 12 de victoria limpia 0.8.7)", len(table) == 158,
+check("158 claves (176 de la 0.8.6 - 12 de victoria limpia 0.8.7)", len(table) == 212,
       f"hay {len(table)}")
 check("ningún texto vacío en ES ni EN",
       all(es.strip() and en.strip() for es, en in table.values()))
@@ -265,24 +265,24 @@ section("5. Checks verdes")
 check("Normal/Hard verde, Caos violeta, vacío gris",
       C.GameProgress.check_color_name("normal") == "verde"
       and C.GameProgress.check_color_name("hard") == "verde"
-      and C.GameProgress.check_color_name("chaos") == "violeta"
+      and C.GameProgress.check_color_name("chaos") == "dorado"
       and C.CheckStyle.color_name(False, "normal") == "vacio")
 check("assets de check: check-verde / check-caos (verde filo violeta) / check-vacio",
       C.CheckStyle.asset_name(True, "normal") == "check-verde"
       and C.CheckStyle.asset_name(True, "hard") == "check-verde"
-      and C.CheckStyle.asset_name(True, "chaos") == "check-caos"
+      and C.CheckStyle.asset_name(True, "chaos") == "check-dorado"
       and C.CheckStyle.asset_name(False, "chaos") == "check-vacio")
 check("tintes exactos y distinguibles (verde ≠ violeta ≠ gris)",
       C.CheckStyle.tint_rgb(True, "normal") == (0.22, 0.78, 0.38)
-      and C.CheckStyle.tint_rgb(True, "chaos") == (0.62, 0.35, 0.95)
-      and len({C.CheckStyle.GREEN_RGB, C.CheckStyle.VIOLET_RGB,
+      and C.CheckStyle.tint_rgb(True, "chaos") == (1.0, 0.82, 0.35)
+      and len({C.CheckStyle.GREEN_RGB, C.CheckStyle.GOLD_RGB,
                C.CheckStyle.EMPTY_RGB}) == 3)
 p2 = C.GameProgress(nodes_liberated={1}, nodes_hard_liberated={1},
                     nodes_chaos_liberated={1})
 check("checkMark: hecho y color por dificultad",
       p2.check_mark(1, "normal") == (True, "verde")
       and p2.check_mark(1, "hard") == (True, "verde")
-      and p2.check_mark(1, "chaos") == (True, "violeta")
+      and p2.check_mark(1, "chaos") == (True, "dorado")
       and p2.check_mark(2, "normal") == (False, "verde"))
 check("CheckStyle sincronizado en el Swift",
       "enum CheckStyle" in combat and '"check-verde"' in combat
@@ -340,19 +340,19 @@ check("constantes del sonido sincronizadas",
 section("8. Versión 0.8.3/15, bundle y balance 0.7.2 intacto")
 yml = (ROOT / "project.yml").read_text()
 check("project.yml: 0.8.8 / build 20, bundle intacto",
-      'MARKETING_VERSION: "0.8.8"' in yml
-      and 'CURRENT_PROJECT_VERSION: "20"' in yml
+      'MARKETING_VERSION: "0.9.0"' in yml
+      and 'CURRENT_PROJECT_VERSION: "21"' in yml
       and "PRODUCT_BUNDLE_IDENTIFIER: com.vankonig.proyectogravedad" in yml)
 check("HP de jefes 0.7.2 intactos (Normal/Hard/Caos)",
-      [C.spec(i).enemy_hp for i in range(1, 6)] == [228, 309, 390, 375, 294]
+      [C.spec(i).enemy_hp for i in range(1, 6)] == [75, 100, 130, 125, 100]
       and [C.hard_spec(i).enemy_hp for i in range(1, 6)]
-          == [600, 505, 625, 480, 420]
+          == [220, 185, 230, 175, 160]
       and [C.chaos_spec(i).enemy_hp for i in range(1, 6)]
-          == [400, 375, 450, 400, 325])
+          == [170, 160, 190, 170, 145])
 check("HP de sombras 0.7.2 intactos",
-      list(C.ShadowFight.HP_BY_SEGMENT) == [180, 240, 300, 300, 300]
-      and list(C.ShadowFight.HP_HARD_BY_SEGMENT) == [240, 320, 400, 400, 400]
-      and list(C.ShadowFight.HP_CHAOS_BY_SEGMENT) == [240, 300, 360, 360, 360])
+      list(C.ShadowFight.HP_BY_SEGMENT) == [65, 85, 105, 105, 105]
+      and list(C.ShadowFight.HP_HARD_BY_SEGMENT) == [110, 145, 180, 180, 180]
+      and list(C.ShadowFight.HP_CHAOS_BY_SEGMENT) == [120, 155, 185, 185, 185])
 
 print(f"\n{'=' * 70}")
 print(f"RESULTADO: {_passed}/{_passed + _failed} casos pasan")

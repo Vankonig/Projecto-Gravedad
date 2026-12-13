@@ -48,8 +48,22 @@ extension GameScene {
         }
         maxChain = max(maxChain, chain)
         let golpe = cause == .gravityTurn
-        let fx = MatchEffects.compute(step: step, chain: chain, gravityHit: golpe,
-                                      gravityMultiplierTenths: multiplierTenths)
+        let fx = MatchEffects.compute(
+            step: step, chain: chain, gravityHit: golpe,
+            gravityMultiplierTenths: multiplierTenths,
+            abilityGainPercent: combat?.abilityGainPercent ?? 100)
+        tutorialEvent("matchDamage")
+        for run in step.runs {
+            switch run.type {
+            case 0: tutorialEvent("gemRed")
+            case 1: tutorialEvent("gemBlue")
+            case 2: tutorialEvent("gemGreen")
+            case 3: tutorialEvent("gemGold")
+            case 4: tutorialEvent("gemViolet")
+            default: break
+            }
+        }
+        if (combat?.gravityCharge ?? 0) >= 3 { tutorialEvent("multiplier") }
         // 0.7.0, SOL: el escudo ANTES de cobrar, para saber si el +1 del
         // sol cabe (tope 5): si ya estaba en 5, no se enseña "+1 escudo".
         let escudoAntes = combat?.shield ?? 0
@@ -380,7 +394,7 @@ extension GameScene {
             }
         }
         if done.shieldGained > 0 {
-            aCasa(tipo: 1, destino: shieldPill) { [weak self] in
+            aCasa(tipo: 6, destino: shieldPill) { [weak self] in
                 guard let self = self else { return }
                 self.shownShield = self.combat?.shield
                 SoundEngine.shared.play("shield", volume: 0.7)
@@ -391,12 +405,12 @@ extension GameScene {
             }
         }
         if done.healed > 0 {
-            aCasa(tipo: 2, destino: playerHPPill) { [weak self] in
+            aCasa(tipo: 2, destino: caonaWrap) { [weak self] in
                 guard let self = self else { return }
                 self.shownPlayerHP = self.combat?.playerHP
                 SoundEngine.shared.play("heal", volume: 0.7)
                 self.floatingText("♥ +\(done.healed)",
-                                  at: self.offsetPoint(self.scenePosition(of: self.playerHPPill), up: 22),
+                                  at: self.offsetPoint(self.scenePosition(of: self.caonaWrap), up: 34),
                                   size: 18, color: self.gemColor(2))
                 self.updateCombatHUD()
             }
@@ -561,11 +575,15 @@ extension GameScene {
     /// pega encima de un animal ya libre.
     func dispararCorazones(completion: @escaping () -> Void) {
         guard state == .playing, let evento = combat?.takeAutoHeart() else {
+            if (combat?.heartCharge ?? 0) >= CombatBalance.heartCost {
+                tutorialEvent("heartAuto")
+            }
             syncShownCombat()
             updateCombatHUD()
             completion()
             return
         }
+        tutorialEvent("heartAuto")
         let partida = partidaID
         shownHeartCharge = evento.chargeRemaining
         updateCombatHUD()

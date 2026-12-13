@@ -43,7 +43,7 @@ import CoreMotion
 
 final class GameScene: SKScene {
 
-    enum GameState { case splash, language, title, menu, map, intro, playing, paused, gameOver, combatEnd, settings, freeMode, bestiary }
+    enum GameState { case splash, language, title, menu, map, intro, playing, paused, gameOver, combatEnd, settings, freeMode, bestiary, journal, cemi }
 
     enum Mode: Equatable {
         case mina          // el prototipo, con corazones y récord
@@ -128,6 +128,28 @@ final class GameScene: SKScene {
     var victoryNextNode: Int?
     var victoryBestiaryLevel: Int?
     var bestiaryPage = 1          // Bestiario, 1...5
+    // 0.9.0
+    var journalPage = 0
+    var selectedAmulet: Amulet?
+    var freezeTimer: TimeInterval = 0
+    var fourSkiesActive = false
+    var fourSkiesTurnsLeft = 0
+    var pendingFourSkies = false
+    var portraitTouchStart: TimeInterval = 0
+    var portraitTouchActive = false
+    var portraitHoldFired = false
+    var shadowTrickTimer: TimeInterval = 0
+    var shadowTrickWarned = false
+    var darkenRowNode: SKShapeNode?
+    var tutorialQueue: [String] = []
+    var tutorialCurrent: String?
+    var tutorialNode: SKNode?
+    var tutorialShownAt: TimeInterval = 0
+    var cemiNextSpec: LevelSpec?
+    var cemiNewFragment = false
+    let superBar = HUDPill(fill: UIColor(red: 0.20, green: 0.55, blue: 0.90, alpha: 1),
+                           ghost: UIColor(red: 1.0, green: 0.82, blue: 0.35, alpha: 1))
+    let superGlow = SKShapeNode(circleOfRadius: 34)
     // 0.7.0: la victoria ya no tiene estrellas (checks, no estrellas).
     // `lastStars` se fue con ellas; el check grande lo dibuja
     // `showCombatVictory` con `checkMark(node:difficulty:)`.
@@ -139,7 +161,7 @@ final class GameScene: SKScene {
     var busy = false                      // animando: input de tablero en espera
 
     var score = 0
-    var hearts = 10   // cada gema expulsada cuesta uno; cadena x2+ devuelve uno
+    var hearts = 5   // cada gema expulsada cuesta uno; cadena x2+ devuelve uno
     var maxChain = 0
     var elapsed: TimeInterval = 0         // tiempo activo (sin animaciones)
     var lineTimer: TimeInterval = 0
@@ -318,7 +340,7 @@ final class GameScene: SKScene {
         // 0.4.0: los números viven en la lógica (CombatBalance /
         // MinaBalance), no repetidos aquí con un x1.5 a mano.
         if let spec = levelSpec {
-            return CombatBalance.lineInterval(base: spec.lineInterval,
+            return CombatBalance.lineInterval(base: spec.lineInterval * (selectedAmulet == .slowLines ? Amulet.lineIntervalFactor : 1.0),
                                                vertical: gravity.isVertical)
         }
         return MinaBalance.lineInterval(elapsed: elapsed,
@@ -1530,7 +1552,7 @@ final class GameScene: SKScene {
     func seedBoard() {
         clearGems()
         score = 0
-        hearts = 10
+        hearts = CombatBalance.playerMaxHP
         maxChain = 0
         elapsed = 0
         lineTimer = 0
@@ -2043,7 +2065,7 @@ final class GameScene: SKScene {
         }
         let center = CGPoint(x: cx / CGFloat(matches.count), y: cy / CGFloat(matches.count))
 
-        if chain >= 2 { hearts = min(10, hearts + 1) }   // la cadena paga un corazón
+        if chain >= 2 { hearts = min(CombatBalance.playerMaxHP, hearts + 1) }   // la cadena paga un corazón
         let gained = matches.count * 100 * chain + max(0, matches.count - 3) * 150 * chain
         score += gained
         if chain >= 2 {
@@ -2110,10 +2132,14 @@ final class GameScene: SKScene {
             pendingGravity = nil
             if pending != gravity { applyGravity(pending) }
         }
+        afterFinishAction090()
     }
 
     func updateDanger() {
         let danger = state == .playing && board.maxHeight(gravity) >= board.depth(gravity)
+        let lineWarning = state == .playing && freezeTimer <= 0
+            && LinePacing090.isWarning(remaining: lineInterval - lineTimer)
+        if lineWarning { tutorialEvent("lineWarning") }
         if danger && !wasDanger {
             SoundEngine.shared.play("warning")
             haptic(.rigid)
@@ -2125,6 +2151,13 @@ final class GameScene: SKScene {
             gravityEdge.run(SKAction.repeatForever(SKAction.sequence([
                 SKAction.fadeAlpha(to: 0.25, duration: 0.28),
                 SKAction.fadeAlpha(to: 1.0, duration: 0.28),
+            ])), withKey: "pulse")
+        } else if lineWarning {
+            // 0.9.0: aviso dorado ~1 s antes de la línea.
+            gravityEdge.color = gold
+            gravityEdge.run(SKAction.repeatForever(SKAction.sequence([
+                SKAction.fadeAlpha(to: 0.35, duration: 0.16),
+                SKAction.fadeAlpha(to: 1.0, duration: 0.16),
             ])), withKey: "pulse")
         } else {
             gravityEdge.color = .systemYellow
@@ -2144,6 +2177,7 @@ final class GameScene: SKScene {
         busy = true
         clearHint()
         gravity = newGravity
+        tutorialEvent("rotate")
         // Gracia tras el giro: la próxima línea no cae antes de 3.5 s, para
         // que dé tiempo a arreglar lanes o virar de vuelta. Una vez por
         // ciclo de línea, para que girar sin parar no congele el reloj.
@@ -2252,6 +2286,11 @@ final class GameScene: SKScene {
             return
         }
         if sensed == physicalGravity {
+            candidate = nil
+            return
+        }
+        if fourSkiesActive {
+            physicalGravity = sensed
             candidate = nil
             return
         }
@@ -2380,25 +2419,23 @@ final class GameScene: SKScene {
             nodesByID[id] = nil
         }
         refreshMudOverlays()
-        if inCombat,
-           let placed = board.spawnCemi(gravity: gravity,
-               laneIndex: Int.random(in: 0..<count), firstLine: fightLines <= 1) {
-            let target = cellCenter(placed.pos)
-            let spawn = CGPoint(x: target.x + CGFloat(gravity.dx) * cell * 1.25,
-                                y: target.y + CGFloat(gravity.dy) * cell * 1.25)
-            _ = ensureNode(for: placed.gem, spawn: spawn)
-        }
-        // 0.7.0, SOL: raro a propósito, ~1 de cada 6 líneas a partir de
-        // la 2ª (15% por línea). La lógica (`spawnSun`) solo aplica los
-        // topes (máx 1 en tablero, 1 por pelea en spawns / 2 en jefes,
-        // nunca con la cemí); la rareza la pone la escena, aquí.
-        if inCombat, fightLines >= 2, Double.random(in: 0...1) < 0.15,
-           let placed = board.spawnSun(gravity: gravity,
-               laneIndex: Int.random(in: 0..<count), firstLine: fightLines <= 1) {
-            let target = cellCenter(placed.pos)
-            let spawn = CGPoint(x: target.x + CGFloat(gravity.dx) * cell * 1.25,
-                                y: target.y + CGFloat(gravity.dy) * cell * 1.25)
-            _ = ensureNode(for: placed.gem, spawn: spawn)
+        // 0.9.0: Cemí y Piedra del Sol MISMO porcentaje (18% cada una
+        // desde la 2ª línea), máx 1 en tablero, nunca coinciden, tope
+        // por pelea: no farmeables, nunca en la primera línea.
+        if inCombat, fightLines >= 2,
+           let especial = SpecialGem090.roll(Double.random(in: 0...1)) {
+            let placed = especial == "cemi"
+                ? board.spawnCemi(gravity: gravity,
+                    laneIndex: Int.random(in: 0..<count), firstLine: false)
+                : board.spawnSun(gravity: gravity,
+                    laneIndex: Int.random(in: 0..<count), firstLine: false)
+            if let placed = placed {
+                let target = cellCenter(placed.pos)
+                let spawn = CGPoint(x: target.x + CGFloat(gravity.dx) * cell * 1.25,
+                                    y: target.y + CGFloat(gravity.dy) * cell * 1.25)
+                _ = ensureNode(for: placed.gem, spawn: spawn)
+                tutorialEvent("cemiSun")
+            }
         }
         if manual {
             score += 75
@@ -2509,10 +2546,20 @@ final class GameScene: SKScene {
         guard state == .playing else { return }
 
         pollSensor(now: currentTime)   // también durante animaciones: se encola
+        checkPortraitHold()
+        updateTutorial()
+        if freezeTimer > 0 { freezeTimer = max(0, freezeTimer - dt) }
 
         if !busy {
             elapsed += dt
-            lineTimer += dt
+            if freezeTimer <= 0 {
+                lineTimer += dt
+                // 0.9.0 anti-vacío: muy pocas gemas, la línea entra antes.
+                lineTimer = LinePacing090.adjustedTimer(
+                    timer: lineTimer, interval: lineInterval,
+                    playableGems: board.playableGemCount)
+            }
+            updateDanger()
             // Pista a los 5 s sin mover. Cinco y no seis porque las líneas
             // de combate van a 6.5-7.5 s: una pista que llega cuando la
             // línea ya está cayendo no es una pista. Se calcula una sola
@@ -2533,7 +2580,8 @@ final class GameScene: SKScene {
                 SoundEngine.shared.play("warning", volume: 0.5)
                 updateHUD()
             }
-            if !busy && state == .playing && lineTimer >= lineInterval {
+            if !busy && state == .playing && freezeTimer <= 0
+                && lineTimer >= lineInterval {
                 insertLine(manual: false)
             }
         }
@@ -2572,7 +2620,7 @@ final class GameScene: SKScene {
                     SKAction.run { [weak self] in self?.menuTapEnCurso = false },
                 ]))
             }
-        case .menu, .map, .intro, .paused, .gameOver, .combatEnd, .settings, .freeMode, .bestiary, .language:
+        case .menu, .map, .intro, .paused, .gameOver, .combatEnd, .settings, .freeMode, .bestiary, .language, .journal:
             // El botón se hunde y a los 50 ms actúa; el candado evita que
             // un doble toque rápido dispare dos pantallas.
             guard !menuTapEnCurso, let hit = buttonHit(at: point) else { return }
@@ -2582,7 +2630,13 @@ final class GameScene: SKScene {
                 self.menuTapEnCurso = false
                 self.handleMenuButton(hit.name)
             }
+        case .cemi:
+            finishCemiScreen()
         case .playing:
+            if caonaPortraitHit(point) {
+                portraitTouchBegan()
+                return
+            }
             clearHint()
             idleTime = 0
             hintResuelta = false
@@ -2643,10 +2697,12 @@ final class GameScene: SKScene {
     }
 
     override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent?) {
+        if portraitTouchActive { portraitTouchEnded() }
         endTouch()
     }
 
     override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent?) {
+        portraitTouchActive = false
         endTouch()
     }
 
@@ -2716,6 +2772,7 @@ final class GameScene: SKScene {
         var arcos: [Int: CGFloat] = [:]
         if let a = board.gem(at: from) { arcos[a.id] = cell * 0.30 }
         if let b = board.gem(at: to) { arcos[b.id] = -cell * 0.16 }
+        tutorialEvent("swap")
         board.swap(from, to)
         SoundEngine.shared.play("swap")
         haptic(.light)
@@ -2746,6 +2803,10 @@ final class GameScene: SKScene {
 
     func handleHUDButton(_ name: String) -> Bool {
         switch name {
+        case "btnTutorialSkip":
+            playStone()
+            completeTutorialStep()
+            return true
         case "btnLine":
             if !inCombat {
                 playStone()
@@ -2758,6 +2819,7 @@ final class GameScene: SKScene {
         case "btnPause":
             if !busy {
                 playStone()
+                tutorialEvent("pause")
                 showPause()
             }
             return true

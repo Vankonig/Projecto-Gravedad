@@ -136,7 +136,10 @@ final class HUDPill: SKNode {
     /// cuándo el cristal pasa al siguiente cuarto y se agrieta más
     /// (las etapas cracks1/2/3 ya cambiaban en esos umbrales; la
     /// barra no los enseñaba). Vacío en las demás píldoras.
-    private var quarterMarks: [SKSpriteNode] = []
+    private var quarterMarks: [SKShapeNode] = []
+    private var halfMark: SKShapeNode?
+    private var displayedFraction: CGFloat = 1
+    private var ghostFraction: CGFloat = 1
 
     init(fill: UIColor, ghost: UIColor) {
         relleno = SKSpriteNode(color: fill, size: CGSize(width: 10, height: 10))
@@ -186,30 +189,73 @@ final class HUDPill: SKNode {
         let radio = h / 2
         hueco.path = hudRoundedPath(width: w, height: h, radius: radio)
         marco.path = hueco.path
-        // Interior: 2 pt de marco por lado. La máscara ES este rectángulo
-        // redondeado, y los sprites miden exactamente eso de ancho.
-        let iw = max(4, w - 4), ih = max(4, h - 4)
+        let iw = CGFloat(EnemyHPBarGeometry090.innerWidth(pillWidth: Double(w)))
+        let ih = max(4, h - 4)
         mascara.path = hudRoundedPath(width: iw, height: ih, radius: ih / 2)
-        for sprite in [fantasma, relleno] {
-            sprite.size = CGSize(width: iw, height: ih)
-            sprite.position = CGPoint(x: -iw / 2, y: 0)
-        }
+        // 0.9.0 rework: al rotar/resize el relleno se reaplica desde la
+        // fracción guardada, sin escala acumulada que se desalinee.
+        relleno.removeAction(forKey: "barra")
+        fantasma.removeAction(forKey: "fantasma")
+        displayedFraction = fraction
+        ghostFraction = fraction
+        applyFillGeometry()
         brillo.size = CGSize(width: iw, height: ih * 0.44)
         brillo.position = CGPoint(x: -iw / 2, y: ih / 2)
         layoutQuarterMarks()
+        layoutHalfMark()
     }
 
-    /// Enciende (o apaga) las marcas de cuarto. Idempotente: se
-    /// puede llamar en cada refresco del HUD sin crear nodos de más.
+    private func applyFillGeometry() {
+        let ih = max(4, pillSize.height - 4)
+        let left = CGFloat(EnemyHPBarGeometry090.fillLeftX(
+            pillWidth: Double(pillSize.width)))
+        relleno.size = CGSize(
+            width: CGFloat(EnemyHPBarGeometry090.fillWidth(
+                pillWidth: Double(pillSize.width),
+                fraction: Double(displayedFraction))), height: ih)
+        relleno.position = CGPoint(x: left, y: 0)
+        relleno.xScale = 1
+        fantasma.size = CGSize(
+            width: CGFloat(EnemyHPBarGeometry090.fillWidth(
+                pillWidth: Double(pillSize.width),
+                fraction: Double(ghostFraction))), height: ih)
+        fantasma.position = CGPoint(x: left, y: 0)
+        fantasma.xScale = 1
+    }
+
+    func setHalfMark(_ show: Bool) {
+        if show, halfMark == nil {
+            let m = SKShapeNode(rectOf: CGSize(width: 3, height: 10))
+            m.fillColor = UIColor.white.withAlphaComponent(0.95)
+            m.strokeColor = .clear
+            m.zPosition = 3.5
+            halfMark = m
+            addChild(m)
+            layoutHalfMark()
+        } else if !show {
+            halfMark?.removeFromParent()
+            halfMark = nil
+        }
+    }
+
+    private func layoutHalfMark() {
+        guard let m = halfMark else { return }
+        let ih = max(4, pillSize.height - 4)
+        m.path = CGPath(rect: CGRect(x: -1.5, y: -ih / 2, width: 3, height: ih),
+                        transform: nil)
+        m.position = CGPoint(
+            x: CGFloat(EnemyHPBarGeometry090.quarterMarkX(
+                pillWidth: Double(pillSize.width), quarter: 2)), y: 0)
+    }
+
     func setQuarterMarks(_ show: Bool) {
         if show, quarterMarks.isEmpty {
             for _ in 0..<3 {
-                // Rayita clara con borde oscuro a los lados no: una
-                // sola, blanca al 90%, se lee sobre el rojo del
-                // relleno y sobre el hueco oscuro por igual. Encima
-                // del marco (3) y debajo del número (4).
-                let marca = SKSpriteNode(color: UIColor.white.withAlphaComponent(0.9),
-                                         size: CGSize(width: 2, height: 10))
+                let marca = SKShapeNode(rectOf: CGSize(width: 7, height: 7))
+                marca.zRotation = .pi / 4
+                marca.fillColor = HUDPalette.oroLuz
+                marca.strokeColor = HUDPalette.oroSombra
+                marca.lineWidth = 1
                 marca.zPosition = 3.5
                 quarterMarks.append(marca)
                 addChild(marca)
@@ -224,23 +270,23 @@ final class HUDPill: SKNode {
 
     private func layoutQuarterMarks() {
         guard !quarterMarks.isEmpty else { return }
-        let iw = max(4, pillSize.width - 4), ih = max(4, pillSize.height - 4)
         for (i, marca) in quarterMarks.enumerated() {
-            // 25/50/75% del interior: el mismo interior que rellena
-            // la fracción, así la marca y el umbral coinciden.
-            marca.size = CGSize(width: 2, height: ih)
-            marca.position = CGPoint(x: -iw / 2 + iw * CGFloat(i + 1) / 4, y: 0)
+            marca.position = CGPoint(
+                x: CGFloat(EnemyHPBarGeometry090.quarterMarkX(
+                    pillWidth: Double(pillSize.width), quarter: i + 1)), y: 0)
         }
     }
 
-    /// El cuarto ya cruzado se apaga a oro tenue; los que quedan por
-    /// cruzar siguen blancos y visibles.
     private func refreshQuarterMarks() {
+        let quarters = fraction <= 0 ? 0
+            : fraction > 0.75 ? 4 : fraction > 0.5 ? 3
+            : fraction > 0.25 ? 2 : 1
         for (i, marca) in quarterMarks.enumerated() {
-            let umbral = CGFloat(i + 1) / 4
-            marca.color = fraction <= umbral
-                ? HUDPalette.oro.withAlphaComponent(0.55)
-                : UIColor.white.withAlphaComponent(0.9)
+            let lit = EnemyHPBarGeometry090.crystalLit(
+                quarter: i + 1, quartersRemaining: quarters)
+            marca.fillColor = lit ? HUDPalette.oroLuz
+                : UIColor(red: 0.30, green: 0.26, blue: 0.22, alpha: 0.9)
+            marca.alpha = lit ? 1 : 0.75
         }
     }
 
@@ -248,10 +294,6 @@ final class HUDPill: SKNode {
         min(1, max(0, f.isFinite ? f : 0))
     }
 
-    /// Barra de juego: el relleno llega en 0.22 s y el fantasma se queda
-    /// 0.35 s enseñando lo que acabas de quitar antes de encogerse. Curar
-    /// no deja fantasma. Llaves fijas y estado final exacto: dos golpes
-    /// seguidos no dejan acciones peleando ni la barra a mitad.
     func setFraction(_ raw: CGFloat, animated: Bool = true) {
         let f = HUDPill.clamp(raw)
         let antes = fraction
@@ -260,35 +302,48 @@ final class HUDPill: SKNode {
         guard animated else {
             relleno.removeAction(forKey: "barra")
             fantasma.removeAction(forKey: "fantasma")
-            relleno.xScale = f
-            fantasma.xScale = f
+            displayedFraction = f
+            ghostFraction = f
+            applyFillGeometry()
             return
         }
-        let llega = SKAction.scaleX(to: f, duration: 0.22)
-        llega.timingMode = .easeOut
-        relleno.run(llega, withKey: "barra")
+        let desde = displayedFraction
+        let anima = SKAction.customAction(withDuration: 0.22) {
+            [weak self] _, t in
+            guard let self = self else { return }
+            let k = min(1, max(0, t / 0.22))
+            self.displayedFraction = desde + (f - desde) * k
+            self.applyFillGeometry()
+        }
+        relleno.run(anima, withKey: "barra")
         if f >= antes - 0.001 {
             fantasma.removeAction(forKey: "fantasma")
-            fantasma.xScale = f
+            ghostFraction = f
+            applyFillGeometry()
         } else {
-            // El fantasma parte de donde estaba la vida, no de donde lo
-            // pilló la animación anterior.
-            fantasma.xScale = max(fantasma.xScale, antes)
-            let encoge = SKAction.scaleX(to: f, duration: 0.40)
-            encoge.timingMode = .easeInEaseOut
-            fantasma.run(SKAction.sequence([SKAction.wait(forDuration: 0.35), encoge]),
+            ghostFraction = max(ghostFraction, antes)
+            applyFillGeometry()
+            let desdeG = ghostFraction
+            let encoge = SKAction.customAction(withDuration: 0.40) {
+                [weak self] _, t in
+                guard let self = self else { return }
+                let k = min(1, max(0, t / 0.40))
+                self.ghostFraction = desdeG + (f - desdeG) * k
+                self.applyFillGeometry()
+            }
+            fantasma.run(SKAction.sequence(
+                [SKAction.wait(forDuration: 0.35), encoge]),
                          withKey: "fantasma")
         }
     }
 
-    /// Para relojes que se refrescan cada frame (la próxima línea): sin
-    /// acciones, sin nodos nuevos, solo la escala acotada.
     func setClockFraction(_ raw: CGFloat) {
         let f = HUDPill.clamp(raw)
         fraction = f
+        displayedFraction = f
+        ghostFraction = f
         refreshQuarterMarks()
-        relleno.xScale = f
-        fantasma.xScale = f
+        applyFillGeometry()
     }
 
     func setText(_ text: String) {
@@ -296,14 +351,6 @@ final class HUDPill: SKNode {
     }
 }
 
-/// El Corazón automático como indicador, no como botón: el corazón del
-/// juego y seis cuentas de guanín que se encienden. Cuando se llena no
-/// espera a nadie — se dispara solo al cerrar la cascada —, así que esto
-/// solo tiene que decir cuánto falta, y lo dice sin números que leer de
-/// reojo. La carga puede pasar de 6 durante una cascada enorme (el
-/// excedente no se pierde, dispara el siguiente); aquí se acota, porque
-/// siete cuentas encendidas de seis era justo la clase de cosa que se
-/// salía del espacio.
 final class HeartChip: SKNode {
     private let fondo = HUDCard()
     private let icono: SKSpriteNode

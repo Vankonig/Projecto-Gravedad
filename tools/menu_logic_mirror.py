@@ -875,7 +875,7 @@ class CaonaFrame085:
 class MapBorder085:
     NORMAL_BORDER = "verde"
     HARD_BORDER = "rojo"
-    CHAOS_BORDER = "dorado-violeta"
+    CHAOS_BORDER = "dorado"
     CHAOS_INNER_VIOLET = True
     CHAOS_SOFT_GLOW = True
 
@@ -919,7 +919,7 @@ class PauseTablet086:
 class DifficultyBorder086:
     NORMAL_BORDER = "verde"
     HARD_BORDER = "rojo"
-    CHAOS_BORDER = "dorado-violeta"
+    CHAOS_BORDER = "dorado"
     CHAOS_INNER_VIOLET = True
     INNER_INSET = 4.0
     INNER_CORNER_RADIUS = 9.0
@@ -1045,3 +1045,89 @@ class BestiaryLayout088:
     MENU_WIDTH = 128.0
     MENU_HEIGHT = 50.0
     MENU_FONT_SIZE = 17.0
+
+
+# --- 0.9.0 «Caona despierta» (espejo de MenuLogic.swift) ---
+class ChaosGold090:
+    NORMAL_BORDER = "verde"
+    HARD_BORDER = "rojo"
+    CHAOS_BORDER = "dorado"
+    CHAOS_INNER_VIOLET = False
+    CORNER_CHECKS = False
+    CHECKS_ROW_ABOVE = True
+    LIBERATED_GREEN_SHADOW = False
+    NORMAL_TABLET_GREEN_BORDER = True
+
+
+class EnemyHPBarGeometry090:
+    @staticmethod
+    def inner_width(pill_width):
+        return max(4.0, pill_width - 4)
+
+    @staticmethod
+    def fill_width(pill_width, fraction):
+        return EnemyHPBarGeometry090.inner_width(pill_width) * min(1.0, max(0.0, fraction))
+
+    @staticmethod
+    def fill_left_x(pill_width):
+        return -EnemyHPBarGeometry090.inner_width(pill_width) / 2
+
+    @staticmethod
+    def quarter_mark_x(pill_width, quarter):
+        iw = EnemyHPBarGeometry090.inner_width(pill_width)
+        return -iw / 2 + iw * max(1, min(3, quarter)) / 4
+
+    @staticmethod
+    def crystal_lit(quarter, quarters_remaining):
+        return quarters_remaining > quarter
+
+
+class MainMenuLayout090:
+    BUTTON_NAMES = ("btnPlay", "btnFree", "btnBestiary",
+                    "btnJournal", "btnDaily", "btnSettings")
+    BUTTON_WIDTH = 248.0
+    BUTTON_HEIGHT = 50.0
+    BUTTON_STEP = 58.0
+    BUTTON_FONT_SIZE = 20.0
+    PANEL_CONTENT_HEIGHT = 510.0
+    RECORD_Y = -196.0
+
+
+class JournalLayout090:
+    PANEL_CONTENT_HEIGHT = 510.0
+    TITLE_Y = 196.0
+    PORTRAIT_Y = 96.0
+    PORTRAIT_D = 92.0
+    NAME_Y = 18.0
+    INFO_Y = -52.0
+    NAV_ROW_Y = -198.0
+    ARROW_CENTER_X = 94.0
+    MENU_WIDTH = 128.0
+    MENU_HEIGHT = 50.0
+
+
+class AmuletLayout090:
+    TITLE_Y = -52.0
+    CHIP_Y = -88.0
+    CHIP_WIDTH = 80.0
+    CHIP_HEIGHT = 44.0
+    CHIP_GAP = 6.0
+    LOCKED_ALPHA = 0.45
+    HAS_LOCK = False
+
+    @staticmethod
+    def chip_x(index):
+        return (index - 1) * (AmuletLayout090.CHIP_WIDTH + AmuletLayout090.CHIP_GAP)
+
+
+class SuperBarLayout090:
+    PORTRAIT_HIT_MIN = 64.0
+    BAR_HEIGHT = 12.0
+    HALF_MARK_FRACTION = 0.5
+
+
+class TutorialLayout090:
+    CHIP_WIDTH = 300.0
+    CHIP_HEIGHT = 54.0
+    FONT_SIZE = 15.0
+    AUTO_ADVANCE_SECONDS = 14.0

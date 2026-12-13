@@ -556,7 +556,7 @@ extension GameScene {
         node.addChild(press)
 
         let versionText = Bundle.main.object(
-            forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0.8.8"
+            forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0.9.0"
         let version = makeLabel(versionText, size: 12,
                                 color: MenuStyle.titleColor, heavy: false)
         version.alpha = 0.8
@@ -594,8 +594,9 @@ extension GameScene {
         // Diario aún no se desbloqueó, su botón se ve MÁS OSCURO
         // (alfa MainMenuLayout084.dailyLockedAlpha) en vez de
         // candado; al tocarlo, golpe sordo de piedra sin entrar.
+        SoundEngine.shared.stopMusic()
         let node = makeContainedMenu(
-            panelHeight: CGFloat(MainMenuLayout082.panelContentHeight),
+            panelHeight: CGFloat(MainMenuLayout090.panelContentHeight),
             dim: 0.0)
         node.zRotation = 0
         let reto = dailyChallengeToday()
@@ -603,18 +604,19 @@ extension GameScene {
             ("btnPlay", .adventure, true),
             ("btnFree", .freeMode, false),
             ("btnBestiary", .bestiary, false),
+            ("btnJournal", .journal, false),
             ("btnDaily", .dailyChallenge, false),
             ("btnSettings", .settings, false),
         ]
         for (i, item) in items.enumerated() {
             let b = makeButton(
                 name: item.0, text: tx(item.1),
-                width: CGFloat(MainMenuLayout082.buttonWidth),
-                height: CGFloat(MainMenuLayout082.buttonHeight),
-                fontSize: CGFloat(MainMenuLayout082.buttonFontSize),
+                width: CGFloat(MainMenuLayout090.buttonWidth),
+                height: CGFloat(MainMenuLayout090.buttonHeight),
+                fontSize: CGFloat(MainMenuLayout090.buttonFontSize),
                 active: item.2)
             b.position = CGPoint(
-                x: 0, y: CGFloat(MainMenuLayout082.buttonY(index: i)))
+                x: 0, y: CGFloat(MainMenuLayout090.buttonY(index: i)))
             if item.0 == "btnDaily", !progress.canPlayNode(reto.node) {
                 b.alpha = CGFloat(MainMenuLayout084.dailyLockedAlpha)
             }
@@ -628,11 +630,11 @@ extension GameScene {
             let linea = makeLabel(
                 tx(.minaRecord, [scoreFormatter.string(
                     from: NSNumber(value: record)) ?? "\(record)"]),
-                size: CGFloat(MainMenuLayout082.recordFontSize),
+                size: CGFloat(MainMenuLayout090.recordFontSize),
                 color: ink.withAlphaComponent(0.85),
                 heavy: false, wrapWidth: MenuStyle.contentWidth)
             linea.position = CGPoint(
-                x: 0, y: CGFloat(MainMenuLayout082.recordY))
+                x: 0, y: CGFloat(MainMenuLayout090.recordY))
             node.addChild(linea)
         }
     }
@@ -717,16 +719,16 @@ extension GameScene {
                 : tx(.developerLocked),
              desbloqueado && devWipeArmed
                 ? CGFloat(SettingsLayout082.wipeConfirmFontSize) : fuente),
+            ("btnTutorialReplay", tx(.tutorialReplay), fuente),
             ("btnMenu", tx(.back), fuente),
         ]
         for (i, item) in items.enumerated() {
             let b = makeButton(
                 name: item.0, text: item.1,
                 width: CGFloat(SettingsLayout082.buttonWidth),
-                height: CGFloat(SettingsLayout082.buttonHeight),
+                height: 44,
                 fontSize: item.2)
-            b.position = CGPoint(
-                x: 0, y: CGFloat(SettingsLayout082.buttonY(index: i)))
+            b.position = CGPoint(x: 0, y: 132 - CGFloat(i) * 50)
             node.addChild(b)
             if item.0 == "btnDevLock" {
                 // Candado piedra+oro dibujado, sin emoji (0.8.1).
@@ -938,26 +940,9 @@ extension GameScene {
                 height: CGFloat(DifficultyLayout082.buttonHeight),
                 fontSize: CGFloat(DifficultyLayout082.buttonFontSize),
                                accent: filoColor,
-                               textColor: d.1 == .chaos ? HUDPalette.cristal : nil,
+                               textColor: d.1 == .chaos ? gold : nil,
                                active: d.1 == .normal,
                                forceDrawnSlab: true)
-            if d.1 == .chaos,
-               let inner = b.childNode(withName: "btnInner") {
-                let filoVioleta = SKShapeNode(
-                    rectOf: CGSize(
-                        width: CGFloat(DifficultyLayout082.buttonWidth
-                                       - DifficultyBorder086.innerInset * 2),
-                        height: CGFloat(DifficultyLayout082.buttonHeight
-                                        - DifficultyBorder086.innerInset * 2)),
-                    cornerRadius: CGFloat(
-                        DifficultyBorder086.innerCornerRadius))
-                filoVioleta.fillColor = .clear
-                filoVioleta.strokeColor = HUDPalette.cristal
-                    .withAlphaComponent(0.95)
-                filoVioleta.lineWidth = CGFloat(
-                    DifficultyBorder086.innerLineWidth)
-                inner.addChild(filoVioleta)
-            }
             b.position = CGPoint(x: 0, y: y)
             // 0.8.6: sin candado en opciones no disponibles; se ven
             // más oscuras hasta ser accesibles (como el Daily).
@@ -965,13 +950,6 @@ extension GameScene {
                 ? DifficultyLayout086.unlockedOptionAlpha
                 : DifficultyLayout086.lockedOptionAlpha)
             node.addChild(b)
-            if d.3 {
-                // Check verde (Caos: verde con filo violeta) en la losa.
-                let check = checkSprite(done: true, chaos: d.1 == .chaos, size: 26)
-                check.position = CGPoint(x: 96, y: y + 18)
-                check.zPosition = 3
-                node.addChild(check)
-            }
         }
         let notaText: String
         if !dificultades[2].2 {
@@ -1067,16 +1045,6 @@ extension GameScene {
             brillo.blendMode = .add
             brillo.zPosition = -1
             inner.addChild(brillo)
-            let filoVioleta = SKShapeNode(
-                rectOf: CGSize(
-                    width: CGFloat(MapLayout085.tabletWidth) - 7,
-                    height: CGFloat(MapLayout085.tabletHeight) - 7),
-                cornerRadius: 9)
-            filoVioleta.fillColor = .clear
-            filoVioleta.strokeColor = HUDPalette.cristal
-                .withAlphaComponent(0.95)
-            filoVioleta.lineWidth = 1.8
-            inner.addChild(filoVioleta)
         }
         if open {
             let num = makeLabel(
@@ -1117,24 +1085,8 @@ extension GameScene {
     /// cerradas centradas como grupo, sin solapes.
     /// Color del resplandor del boss según su mejor dificultad
     /// ganada (0.8.5): Normal verde, Hard rojo, Caos dorado.
-    func bossGlowColor(segment seg: Int) -> UIColor {
-        let boss = AdventureLoop.bossNode(inSegment: seg) ?? 11
-        switch MapBorder085.bestDifficulty(
-            normalDone: progress.isNodeLiberated(boss),
-            hardDone: progress.isNodeHardLiberated(boss),
-            chaosDone: progress.isNodeChaosLiberated(boss)) {
-        case "chaos": return gold.withAlphaComponent(0.34)
-        case "hard":
-            return UIColor(red: 0.92, green: 0.30, blue: 0.24,
-                           alpha: 0.30)
-        case "normal":
-            return UIColor(red: 0.38, green: 0.85, blue: 0.36,
-                           alpha: 0.28)
-        default: return gold.withAlphaComponent(0.28)
-        }
-    }
-
     func showMap() {
+        SoundEngine.shared.stopMusic()
         state = .map
         mode = .mina
         combat = nil
@@ -1224,17 +1176,6 @@ extension GameScene {
                 // 0.8.5: boss liberado se nota — marco elemental
                 // encendido con resplandor dorado detrás (sin
                 // bolitas), distinto del boss en sombra.
-                if st.bossDone {
-                    let brillo = SKShapeNode(circleOfRadius: 42)
-                    brillo.fillColor = bossGlowColor(segment: seg)
-                    brillo.strokeColor = .clear
-                    brillo.blendMode = .add
-                    brillo.position = CGPoint(
-                        x: CGFloat(MapLayout085.expandedMedallionX),
-                        y: CGFloat(MapLayout085.expandedMedallionY))
-                    brillo.zPosition = -1
-                    fila.addChild(brillo)
-                }
                 let med = framedPortrait(
                     image: bigNodeImageName(level: level),
                     level: level,
@@ -1303,17 +1244,6 @@ extension GameScene {
                 // 41x36) en x=-91, grupo medallón+nombre centrado
                 // como grupo sin checks, candado de 16 sobre el
                 // medallón si bloqueado.
-                if st.bossDone {
-                    let brillo = SKShapeNode(circleOfRadius: 30)
-                    brillo.fillColor = bossGlowColor(segment: seg)
-                    brillo.strokeColor = .clear
-                    brillo.blendMode = .add
-                    brillo.position = CGPoint(
-                        x: CGFloat(MapLayout085.closedMedallionX),
-                        y: CGFloat(MapLayout085.closedMedallionY))
-                    brillo.zPosition = -1
-                    fila.addChild(brillo)
-                }
                 let med = framedPortrait(
                     image: bigNodeImageName(level: level),
                     level: level,
@@ -1445,15 +1375,6 @@ extension GameScene {
         filo.position = portrait.position
         filo.zPosition = 3
         node.addChild(filo)
-        if combatDifficulty == .chaos {
-            let filoVioleta = SKShapeNode(circleOfRadius: filoR - 5)
-            filoVioleta.fillColor = .clear
-            filoVioleta.strokeColor = HUDPalette.cristal
-            filoVioleta.lineWidth = 1.8
-            filoVioleta.position = portrait.position
-            filoVioleta.zPosition = 3
-            node.addChild(filoVioleta)
-        }
         if hard {
             let marco = safeSprite("hard-marco", fallback: UIColor(red: 0.5, green: 0.2, blue: 0.8, alpha: 1))
             marco.size = CGSize(width: 150, height: 150)
@@ -1470,27 +1391,16 @@ extension GameScene {
         }
         let sello = makeLabel(caos ? LevelSpec.difficultyName(.chaos, in: language)
                               : (hard ? LevelSpec.difficultyName(.hard, in: language) : ""),
-                              size: 19, color: HUDPalette.cristal, display: true)
+                              size: 19, color: caos ? gold : HUDPalette.cristal, display: true)
         sello.position = CGPoint(x: 0, y: CGFloat(LevelIntroLayout088.sealY))
         node.addChild(sello)
         misterio.position = CGPoint(x: 0, y: CGFloat(LevelIntroLayout088.mysteryY))
         node.addChild(misterio)
-        if nodo == 1 {
-            // Tutorial del primer nodo: la Piedra del Sol, una línea.
-            let sol = safeSprite("gema-sol", fallback: gemColor(3))
-            sol.size = CGSize(width: 36, height: 36)
-            sol.position = CGPoint(
-                x: -104, y: CGFloat(LevelIntroLayout088.sunRowY))
-            node.addChild(sol)
-            let solLinea = makeLabel(BestiaryEntry.sunLine(in: language), size: 13.5,
-                                     color: gold, heavy: false, wrapWidth: 192)
-            solLinea.position = CGPoint(
-                x: 22, y: CGFloat(LevelIntroLayout088.sunRowY))
-            node.addChild(solLinea)
-        }
-        start.position = CGPoint(x: 0, y: CGFloat(LevelIntroLayout088.startY))
+        loadAmulet()
+        addAmuletRow(to: node)
+        start.position = CGPoint(x: 0, y: -152)
         node.addChild(start)
-        map.position = CGPoint(x: 0, y: CGFloat(LevelIntroLayout088.mapY))
+        map.position = CGPoint(x: 0, y: -204)
         node.addChild(map)
     }
 
@@ -1823,6 +1733,7 @@ extension GameScene {
 
     func handleMenuButton(_ name: String) {
         let defaults = UserDefaults.standard
+        if handleAmuletButton(name) { return }
         // 0.7.0, botones por prefijo: nodos del mapa (sombras y jefes),
         // nodos grandes (tramos), botón de retar al jefe y teclado de
         // Desarrollador (el switch de abajo no los cubre).
@@ -1918,6 +1829,25 @@ extension GameScene {
         case "btnBestiary":
             playStone()
             showBestiary()
+        case "btnJournal":
+            playStone()
+            journalPage = 0
+            showJournal()
+        case "btnJournalPrev":
+            journalPage = journalPage <= 0
+                ? Journal090.pageCount - 1 : journalPage - 1
+            playStone()
+            showJournal()
+        case "btnJournalNext":
+            journalPage = journalPage >= Journal090.pageCount - 1
+                ? 0 : journalPage + 1
+            playStone()
+            showJournal()
+        case "btnTutorialReplay":
+            defaults.removeObject(forKey: GameKeys.tutorialSeen)
+            defaults.set(true, forKey: GameKeys.tutorialReplay)
+            playStone()
+            showSettings()
         case "btnDaily":
             let reto = dailyChallengeToday()
             // 0.7.0: el reto de hoy es un SPAWN (nodo), no un jefe. Si

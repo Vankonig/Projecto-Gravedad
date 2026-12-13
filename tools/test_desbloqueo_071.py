@@ -88,8 +88,8 @@ def main() -> int:
           "if self.nodesLiberated.contains(boss) { self.liberated.insert(level) }"
           in COMBAT_SWIFT)
     check("versión 0.8.8 build 20 en project.yml (subida en la 0.8.0)",
-          'MARKETING_VERSION: "0.8.8"' in PROJECT_YML
-          and 'CURRENT_PROJECT_VERSION: "20"' in PROJECT_YML)
+          'MARKETING_VERSION: "0.9.0"' in PROJECT_YML
+          and 'CURRENT_PROJECT_VERSION: "21"' in PROJECT_YML)
     check("bundle intacto com.vankonig.proyectogravedad",
           "PRODUCT_BUNDLE_IDENTIFIER: com.vankonig.proyectogravedad"
           in PROJECT_YML)
@@ -236,7 +236,7 @@ def main() -> int:
         p.liberate_node(n, "chaos")
     check("fin Caos: checks completos y Caos violeta / Normal-Hard verde (0.8.0)",
           all(p.checks_for(n) == (True, True, True) for n in range(1, 56))
-          and C.GameProgress.check_color_name("chaos") == "violeta"
+          and C.GameProgress.check_color_name("chaos") == "dorado"
           and C.GameProgress.check_color_name("normal") == "verde"
           and C.GameProgress.check_color_name("hard") == "verde")
 

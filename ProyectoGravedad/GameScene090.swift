@@ -1,0 +1,607 @@
+import SpriteKit
+import UIKit
+
+// Borikén 0.9.0 «Caona despierta»: supers desde el portrait, amuletos,
+// Diario/Journal, pantalla del cemí, tutorial en los primeros 3 nodos
+// Normal y trucos de Sombras. La lógica pura vive en CombatLogic.swift.
+
+extension GameScene {
+
+    // MARK: - Barra de habilidades y supers
+
+    func buildSuperBar() {
+        superBar.zPosition = 4
+        superBar.label.isHidden = true
+        superBar.setHalfMark(true)
+        superBar.setClockFraction(0)
+        combatNode.addChild(superBar)
+        superGlow.fillColor = gold.withAlphaComponent(0.30)
+        superGlow.strokeColor = .clear
+        superGlow.blendMode = .add
+        superGlow.alpha = 0
+        superGlow.zPosition = -2
+        caonaWrap.addChild(superGlow)
+    }
+
+    func refreshSuperBar() {
+        guard inCombat, let c = combat else { return }
+        superBar.setClockFraction(
+            CGFloat(c.abilityCharge) / CGFloat(SuperBalance.maxCharge))
+        superBar.fillColor = c.canFourSkies ? gold : gemColor(1)
+        let ready = c.superReady
+        if ready {
+            if superGlow.action(forKey: "superPulsa") == nil {
+                superGlow.run(SKAction.repeatForever(SKAction.sequence([
+                    SKAction.fadeAlpha(to: 0.85, duration: 0.35),
+                    SKAction.fadeAlpha(to: 0.30, duration: 0.35),
+                ])), withKey: "superPulsa")
+            }
+        } else {
+            superGlow.removeAction(forKey: "superPulsa")
+            superGlow.alpha = 0
+        }
+        if c.abilityCharge >= SuperBalance.halfCharge {
+            tutorialEvent(c.canFourSkies ? "superFull" : "superHalf")
+        }
+    }
+
+    /// Hit cómodo del portrait de Caona en coordenadas de escena.
+    func caonaPortraitHit(_ point: CGPoint) -> Bool {
+        guard inCombat, state == .playing, !caonaWrap.isHidden else {
+            return false
+        }
+        let centro = scenePosition(of: caonaWrap)
+        let lado = max(CGFloat(SuperBarLayout090.portraitHitMin),
+                       caonaSprite.size.width + 28)
+        return abs(point.x - centro.x) <= lado / 2
+            && abs(point.y - centro.y) <= lado / 2
+    }
+
+    func portraitTouchBegan() {
+        portraitTouchActive = true
+        portraitHoldFired = false
+        portraitTouchStart = ProcessInfo.processInfo.systemUptime
+    }
+
+    func portraitTouchEnded() {
+        guard portraitTouchActive else { return }
+        portraitTouchActive = false
+        if portraitHoldFired { return }
+        guard var c = combat else { return }
+        switch SuperBalance.spendKind(charge: c.abilityCharge, held: false) {
+        case "freeze":
+            if c.spendFreeze() {
+                combat = c
+                activateFreeze()
+            }
+        default:
+            if c.canFourSkies {
+                floatingText(tx(.superHoldHint),
+                             at: offsetPoint(scenePosition(of: caonaWrap), up: 44),
+                             size: 16, color: gold)
+            }
+        }
+        refreshSuperBar()
+    }
+
+    func checkPortraitHold() {
+        guard portraitTouchActive, !portraitHoldFired,
+              ProcessInfo.processInfo.systemUptime - portraitTouchStart
+                >= SuperBalance.holdSeconds,
+              var c = combat, c.canFourSkies else { return }
+        portraitHoldFired = true
+        guard c.spendFourSkies() else { return }
+        combat = c
+        refreshSuperBar()
+        if busy {
+            pendingFourSkies = true
+        } else {
+            startFourSkies()
+        }
+    }
+
+    func activateFreeze() {
+        freezeTimer = SuperBalance.freezeSeconds(difficulty: combatDifficulty)
+        SoundEngine.shared.play("special", volume: 0.8)
+        haptic(.heavy)
+        setCaonaMood(.celebra)
+        floatingText(tx(.superFreeze), at: boardCenter, size: 27, color: gold)
+        // Luz dorada y raíces quietas: velo dorado suave, sin hielo.
+        let velo = SKShapeNode(rectOf: CGSize(width: 1600, height: 1600))
+        velo.fillColor = gold.withAlphaComponent(0.14)
+        velo.strokeColor = .clear
+        velo.blendMode = .add
+        velo.position = boardCenter
+        velo.zPosition = 14
+        velo.name = "tiempoQuieto"
+        addChild(velo)
+        velo.run(SKAction.sequence([
+            SKAction.wait(forDuration: max(0.5, freezeTimer - 0.6)),
+            SKAction.fadeOut(withDuration: 0.6),
+            SKAction.removeFromParent(),
+        ]))
+        tutorialEvent("superHalf")
+    }
+
+    func startFourSkies() {
+        guard state == .playing, inCombat else { return }
+        fourSkiesActive = true
+        fourSkiesTurnsLeft = SuperBalance.fourSkiesTurns
+        SoundEngine.shared.play("special")
+        haptic(.heavy)
+        setCaonaMood(.celebra)
+        floatingText(tx(.superFourSkies), at: boardCenter, size: 27, color: gold)
+        tutorialEvent("superFull")
+        fourSkiesNextTurn()
+    }
+
+    func fourSkiesNextTurn() {
+        guard fourSkiesActive, state == .playing else {
+            fourSkiesActive = false
+            return
+        }
+        if fourSkiesTurnsLeft <= 0 {
+            fourSkiesActive = false
+            // La gravedad final es la de partida: el sensor manda otra vez.
+            syncGravityWithSensor(atStart: false)
+            return
+        }
+        fourSkiesTurnsLeft -= 1
+        let siguiente = gravity.rotated(by: 1)
+        run(SKAction.sequence([
+            SKAction.wait(forDuration: 0.25),
+            SKAction.run { [weak self] in
+                guard let self = self, self.fourSkiesActive else { return }
+                self.applyGravity(siguiente)
+            },
+        ]))
+    }
+
+    /// Al cerrar cada acción: Cuatro Cielos sigue virando sola y el
+    /// gasto encolado durante una cascada se cobra ahora.
+    func afterFinishAction090() {
+        if pendingFourSkies, !busy, state == .playing {
+            pendingFourSkies = false
+            startFourSkies()
+            return
+        }
+        if fourSkiesActive, !busy, state == .playing {
+            run(SKAction.sequence([
+                SKAction.wait(forDuration: SuperBalance.fourSkiesIntervalSeconds - 0.25),
+                SKAction.run { [weak self] in self?.fourSkiesNextTurn() },
+            ]))
+        }
+    }
+
+    // MARK: - Amuletos
+
+    func loadAmulet() {
+        let raw = UserDefaults.standard.string(forKey: GameKeys.amulet)
+        selectedAmulet = raw.flatMap { Amulet(rawValue: $0) }
+        if let a = selectedAmulet,
+           !a.unlocked(animalsFreed: progress.liberated.count) {
+            selectedAmulet = nil
+        }
+    }
+
+    func amuletName(_ amulet: Amulet) -> String {
+        switch amulet {
+        case .shield: return tx(.amuletShield)
+        case .ability: return tx(.amuletAbility)
+        case .slowLines: return tx(.amuletSlow)
+        }
+    }
+
+    /// Fila de amuletos en la previa: piedra centrada, bloqueado
+    /// oscuro sin candado, escogido con filo dorado vivo.
+    func addAmuletRow(to node: SKNode) {
+        let titulo = makeLabel(selectedAmulet == nil ? tx(.amuletNone) : tx(.amuletTitle), size: 15,
+                               color: gold, heavy: false)
+        titulo.position = CGPoint(x: 0, y: CGFloat(AmuletLayout090.titleY))
+        node.addChild(titulo)
+        for (i, amulet) in Amulet.allCases.enumerated() {
+            let abierto = amulet.unlocked(
+                animalsFreed: progress.liberated.count)
+            let escogido = selectedAmulet == amulet
+            let chip = makeButton(
+                name: "btnAmulet\(amulet.rawValue)",
+                text: amuletName(amulet),
+                width: CGFloat(AmuletLayout090.chipWidth),
+                height: CGFloat(AmuletLayout090.chipHeight),
+                fontSize: 12.5, active: escogido, forceDrawnSlab: true)
+            chip.position = CGPoint(
+                x: CGFloat(AmuletLayout090.chipX(index: i)),
+                y: CGFloat(AmuletLayout090.chipY))
+            chip.alpha = abierto ? 1 : CGFloat(AmuletLayout090.lockedAlpha)
+            node.addChild(chip)
+        }
+        if progress.liberated.isEmpty {
+            let nota = makeLabel(tx(.amuletLocked), size: 12.5,
+                                 color: ink.withAlphaComponent(0.8),
+                                 heavy: false, wrapWidth: MenuStyle.contentWidth)
+            nota.position = CGPoint(x: 0, y: CGFloat(AmuletLayout090.chipY) - 34)
+            node.addChild(nota)
+        }
+    }
+
+    func handleAmuletButton(_ name: String) -> Bool {
+        guard name.hasPrefix("btnAmulet") else { return false }
+        let raw = String(name.dropFirst(9))
+        guard let amulet = Amulet(rawValue: raw) else { return true }
+        if amulet.unlocked(animalsFreed: progress.liberated.count) {
+            playStone()
+            selectedAmulet = selectedAmulet == amulet ? nil : amulet
+            if let a = selectedAmulet {
+                UserDefaults.standard.set(a.rawValue, forKey: GameKeys.amulet)
+            } else {
+                UserDefaults.standard.removeObject(forKey: GameKeys.amulet)
+            }
+            tutorialEvent("amulet")
+            if let spec = levelSpec {
+                showLevelIntro(spec, hard: combatHard || combatChaos)
+            }
+        } else {
+            SoundEngine.shared.play("locked-stone",
+                                    volume: Float(LockedStoneSound.volume))
+            haptic(.rigid)
+            floatingText(tx(.amuletLocked), at: boardCenter, size: 16, color: ink)
+        }
+        return true
+    }
+
+    func applyAmuletAtFightStart() {
+        guard var c = combat else { return }
+        c.abilityGainPercent = selectedAmulet == .ability
+            ? Amulet.abilityGainPercent : 100
+        if selectedAmulet == .shield {
+            c.shield = min(CombatBalance.shieldMax,
+                           c.shield + Amulet.startShield)
+        }
+        combat = c
+        syncShownCombat()
+    }
+
+    // MARK: - Truco de Sombras
+
+    func updateShadowTrick(_ dt: TimeInterval) {
+        guard let spec = levelSpec, spec.number > 100,
+              let trick = ShadowTrick090.forNode(currentNode()),
+              freezeTimer <= 0 else { return }
+        shadowTrickTimer += dt
+        let intervalo = ShadowTrick090.interval(difficulty: combatDifficulty)
+        if !shadowTrickWarned,
+           intervalo - shadowTrickTimer <= ShadowTrick090.warningSeconds {
+            shadowTrickWarned = true
+            SoundEngine.shared.play("warning", volume: 0.55)
+            pulsePortrait()
+            avisoDelJefe(tx(.shadowTrickWarning), size: 15)
+        }
+        guard shadowTrickTimer >= intervalo, !busy else { return }
+        shadowTrickTimer = 0
+        shadowTrickWarned = false
+        switch trick {
+        case .stealShield:
+            if var c = combat, c.shield > 0 {
+                c.shield -= 1
+                combat = c
+                syncShownCombat()
+                updateCombatHUD()
+                floatingText(tx(.shadowSteal), at: boardCenter,
+                             size: 18, color: HUDPalette.cristal)
+                SoundEngine.shared.play("shield", volume: 0.7)
+            }
+        case .darkenRow:
+            darkenOneRow()
+            floatingText(tx(.shadowDarken), at: boardCenter,
+                         size: 18, color: HUDPalette.cristal)
+        case .dropRock:
+            busy = true
+            floatingText(tx(.shadowRock), at: boardCenter,
+                         size: 18, color: HUDPalette.cristal)
+            throwRocks(1)
+        }
+    }
+
+    func darkenOneRow() {
+        darkenRowNode?.removeFromParent()
+        let lanes = board.lanes(gravity)
+        guard !lanes.isEmpty else { return }
+        let lane = lanes[Int.random(in: 0..<lanes.count)]
+        guard let first = lane.first, let last = lane.last else { return }
+        let a = cellCenter(first), b = cellCenter(last)
+        let centro = CGPoint(x: (a.x + b.x) / 2, y: (a.y + b.y) / 2)
+        let ancho = gravity.isVertical ? cell : cell * CGFloat(Board.cols)
+        let alto = gravity.isVertical ? cell * CGFloat(Board.rows) : cell
+        let velo = SKShapeNode(rectOf: CGSize(width: ancho, height: alto),
+                               cornerRadius: 8)
+        velo.fillColor = UIColor.black.withAlphaComponent(0.62)
+        velo.strokeColor = HUDPalette.cristal.withAlphaComponent(0.7)
+        velo.lineWidth = 1.5
+        velo.position = centro
+        velo.zPosition = 9
+        addChild(velo)
+        darkenRowNode = velo
+        velo.run(SKAction.sequence([
+            SKAction.wait(forDuration: ShadowTrick090.darkenSeconds),
+            SKAction.fadeOut(withDuration: 0.4),
+            SKAction.removeFromParent(),
+        ]))
+    }
+
+    // MARK: - Pantalla del cemí
+
+    func showCemiScreen(spec: LevelSpec, newFragment: Bool) {
+        state = .cemi
+        cemiNextSpec = spec
+        cemiNewFragment = newFragment
+        SoundEngine.shared.stopMusic()
+        clearOverlay()
+        let node = makeOverlay(dim: 0.0)
+        node.zRotation = 0
+        let fondo = safeSprite(CemiScreen090.image,
+                               fallback: UIColor(red: 0.05, green: 0.04,
+                                                 blue: 0.10, alpha: 1))
+        let escala = max(size.width / max(1, fondo.size.width),
+                         size.height / max(1, fondo.size.height))
+        fondo.size = CGSize(width: fondo.size.width * escala,
+                            height: fondo.size.height * escala)
+        fondo.alpha = 0
+        node.addChild(fondo)
+        fondo.run(SKAction.fadeAlpha(to: 1, duration: 0.5))
+        // Una línea dorada más por animal liberado; 5 = brilla completo.
+        let lit = CemiScreen090.litLines(animalsFreed: progress.liberated.count)
+        for i in 0..<5 {
+            let linea = SKShapeNode(
+                rectOf: CGSize(width: size.width * 0.52, height: 3),
+                cornerRadius: 1.5)
+            let encendida = i < lit
+            linea.fillColor = encendida
+                ? gold : UIColor.white.withAlphaComponent(0.14)
+            linea.strokeColor = .clear
+            linea.blendMode = .add
+            linea.position = CGPoint(x: 0, y: 40 - CGFloat(i) * 26)
+            linea.alpha = 0
+            node.addChild(linea)
+            linea.run(SKAction.sequence([
+                SKAction.wait(forDuration: 0.35 + Double(i) * 0.22),
+                SKAction.fadeAlpha(to: encendida ? 0.95 : 0.5, duration: 0.4),
+            ]))
+            if lit == 5 {
+                linea.run(SKAction.repeatForever(SKAction.sequence([
+                    SKAction.fadeAlpha(to: 0.55, duration: 0.7),
+                    SKAction.fadeAlpha(to: 1.0, duration: 0.7),
+                ])))
+            }
+        }
+        let fragmento = safeSprite("fragmento-corazon", fallback: gold)
+        fragmento.size = CGSize(width: 46, height: 52)
+        fragmento.position = CGPoint(x: 0, y: -size.height * 0.30)
+        fragmento.alpha = 0
+        node.addChild(fragmento)
+        fragmento.run(SKAction.sequence([
+            SKAction.fadeIn(withDuration: 0.4),
+            SKAction.group([
+                SKAction.move(to: CGPoint(x: 0, y: -30), duration: 1.1),
+                SKAction.rotate(byAngle: 1.4, duration: 1.1),
+                SKAction.scale(to: 0.75, duration: 1.1),
+            ]),
+            SKAction.fadeOut(withDuration: 0.4),
+        ]))
+        let texto = makeLabel(
+            tx(lit >= 5 ? .cemiScreenLineFull : .cemiScreenLine),
+            size: 19, color: gold, wrapWidth: size.width - 64, display: true)
+        texto.position = CGPoint(x: 0, y: -size.height * 0.38)
+        texto.alpha = 0
+        node.addChild(texto)
+        texto.run(SKAction.sequence([
+            SKAction.wait(forDuration: 0.8),
+            SKAction.fadeIn(withDuration: 0.5),
+        ]))
+        SoundEngine.shared.play("victory", volume: 0.7)
+        run(SKAction.sequence([
+            SKAction.wait(forDuration: CemiScreen090.seconds),
+            SKAction.run { [weak self] in self?.finishCemiScreen() },
+        ]), withKey: "cemiScreen")
+    }
+
+    func finishCemiScreen() {
+        guard state == .cemi else { return }
+        removeAction(forKey: "cemiScreen")
+        state = .combatEnd
+        if let spec = cemiNextSpec {
+            showCombatVictory(spec, newFragment: cemiNewFragment)
+        } else {
+            showMap()
+        }
+    }
+
+    // MARK: - Diario / Journal
+
+    func showJournal() {
+        state = .journal
+        let node = makeContainedMenu(
+            panelHeight: CGFloat(JournalLayout090.panelContentHeight))
+        let title = makeLabel(tx(.journalTitle),
+                              size: CGFloat(JournalLayout090.titleFontSize),
+                              color: gold, display: true)
+        title.position = CGPoint(x: 0, y: CGFloat(JournalLayout090.titleY))
+        node.addChild(title)
+        let pagina = makeLabel("\(journalPage + 1) / \(Journal090.pageCount)",
+                               size: 15, color: ink.withAlphaComponent(0.8),
+                               heavy: false)
+        pagina.position = CGPoint(x: 0, y: 170)
+        node.addChild(pagina)
+
+        let nombre: String
+        let info: String
+        let imagen: String
+        var oscuro = false
+        switch journalPage {
+        case 0:
+            nombre = tx(.journalCaona); info = tx(.journalCaonaInfo)
+            imagen = "caona-normal"
+        case 1:
+            nombre = tx(.journalKuku); info = tx(.journalKukuInfo)
+            imagen = "kuku"
+        case 2:
+            nombre = tx(.journalQuebrantador)
+            info = tx(.journalQuebrantadorInfo)
+            imagen = "quebrantador-sombra"
+        case 3:
+            nombre = tx(.journalSombras); info = tx(.journalSombrasInfo)
+            imagen = "sombra-spawn"
+        default:
+            let idx = journalPage - 4
+            let nivel = idx + 1
+            let abierto = Journal090.storyUnlocked(
+                storyIndex: idx, animalsFreed: progress.liberated.count)
+            nombre = tx(.storyTitle) + " \(nivel)"
+            if abierto, let spec = LevelSpec.spec(nivel) {
+                info = spec.mysteryLine(in: language) + " "
+                    + BestiaryEntry.nextHint(after: nivel, in: language)
+                imagen = BestiaryEntry.images(for: nivel).healthy
+            } else {
+                info = tx(.storyLocked)
+                imagen = BestiaryEntry.images(for: nivel).corrupt
+                oscuro = true
+            }
+        }
+        let retrato = framedPortrait(
+            image: imagen,
+            level: journalPage >= 4 ? journalPage - 3 : 1,
+            portraitD: CGFloat(JournalLayout090.portraitD),
+            alpha: oscuro ? 0.30 : 1)
+        retrato.position = CGPoint(x: 0, y: CGFloat(JournalLayout090.portraitY))
+        node.addChild(retrato)
+        let nombreLabel = makeLabel(nombre, size: 23, color: gold,
+                                    wrapWidth: MenuStyle.contentWidth,
+                                    display: true)
+        nombreLabel.position = CGPoint(x: 0, y: CGFloat(JournalLayout090.nameY))
+        node.addChild(nombreLabel)
+        let infoLabel = makeLabel(info, size: 15, heavy: false,
+                                  wrapWidth: MenuStyle.contentWidth)
+        infoLabel.position = CGPoint(x: 0, y: CGFloat(JournalLayout090.infoY))
+        node.addChild(infoLabel)
+        let prev = makeArrowButton(name: "btnJournalPrev", left: true)
+        prev.position = CGPoint(x: -CGFloat(JournalLayout090.arrowCenterX),
+                                y: CGFloat(JournalLayout090.navRowY))
+        node.addChild(prev)
+        let back = makeButton(name: "btnMenu", text: tx(.back),
+                              width: CGFloat(JournalLayout090.menuWidth),
+                              height: CGFloat(JournalLayout090.menuHeight),
+                              fontSize: CGFloat(JournalLayout090.menuFontSize))
+        back.position = CGPoint(x: 0, y: CGFloat(JournalLayout090.navRowY))
+        node.addChild(back)
+        let next = makeArrowButton(name: "btnJournalNext", left: false)
+        next.position = CGPoint(x: CGFloat(JournalLayout090.arrowCenterX),
+                                y: CGFloat(JournalLayout090.navRowY))
+        node.addChild(next)
+    }
+
+    // MARK: - Tutorial en los primeros 3 nodos Normal
+
+    func tutorialText(_ step: String) -> String {
+        switch step {
+        case "swap": return tx(.tutSwap)
+        case "rotate": return tx(.tutRotate)
+        case "matchDamage": return tx(.tutMatchDamage)
+        case "lineWarning": return tx(.tutLineWarning)
+        case "pause": return tx(.tutPause)
+        case "gemRed": return tx(.tutGemRed) + " " + tx(.gemRedInfo)
+        case "gemBlue": return tx(.tutGemBlue) + " " + tx(.gemBlueInfo)
+        case "gemGreen": return tx(.tutGemGreen) + " " + tx(.gemGreenInfo)
+        case "gemGold": return tx(.tutGemGold) + " " + tx(.gemGoldInfo)
+        case "gemViolet": return tx(.tutGemViolet) + " " + tx(.gemVioletInfo)
+        case "heartAuto": return tx(.tutHeartAuto)
+        case "multiplier": return tx(.tutMultiplier)
+        case "cemiSun": return tx(.tutCemiSun) + " " + tx(.gemCemiInfo) + " " + tx(.gemSunInfo)
+        case "amulet": return tx(.tutAmulet)
+        case "livesShield": return tx(.tutLivesShield)
+        case "superHalf": return tx(.tutSuperHalf) + " " + tx(.superTapHint)
+        case "superFull": return tx(.tutSuperFull)
+        default: return ""
+        }
+    }
+
+    func startTutorialIfEligible(node: Int) {
+        let defaults = UserDefaults.standard
+        let replay = defaults.bool(forKey: GameKeys.tutorialReplay)
+        guard Tutorial090.eligible(
+            node: node, difficulty: combatDifficulty,
+            isDaily: dailyChallenge != nil,
+            animalsFreed: progress.liberated.count,
+            nodesLiberated: progress.nodesLiberated, replay: replay)
+        else {
+            tutorialQueue = []
+            tutorialCurrent = nil
+            return
+        }
+        let seen = Set(defaults.stringArray(forKey: GameKeys.tutorialSeen) ?? [])
+        tutorialQueue = Tutorial090.steps(node: node).filter {
+            replay || !seen.contains($0)
+        }
+        tutorialCurrent = nil
+        advanceTutorial()
+    }
+
+    func advanceTutorial() {
+        tutorialNode?.removeFromParent()
+        tutorialNode = nil
+        tutorialCurrent = tutorialQueue.first
+        guard let step = tutorialCurrent else { return }
+        tutorialShownAt = ProcessInfo.processInfo.systemUptime
+        let chip = SKNode()
+        chip.name = "btnTutorialSkip"
+        chip.zPosition = 40
+        let losa = drawnSlab(width: CGFloat(TutorialLayout090.chipWidth),
+                             height: CGFloat(TutorialLayout090.chipHeight),
+                             accent: gold)
+        chip.addChild(losa)
+        let texto = makeLabel(tutorialText(step),
+                              size: CGFloat(TutorialLayout090.fontSize),
+                              color: ink, heavy: false,
+                              wrapWidth: CGFloat(TutorialLayout090.chipWidth) - 70)
+        texto.position = CGPoint(x: -18, y: 0)
+        chip.addChild(texto)
+        let omitir = makeLabel(tx(.tutorialSkip), size: 13, color: gold,
+                               heavy: false)
+        omitir.position = CGPoint(
+            x: CGFloat(TutorialLayout090.chipWidth) / 2 - 34, y: 0)
+        chip.addChild(omitir)
+        registerHit(chip, width: CGFloat(TutorialLayout090.chipWidth),
+                    height: CGFloat(TutorialLayout090.chipHeight))
+        chip.position = CGPoint(x: 0, y: -size.height / 2 + 118)
+        hudNode.addChild(chip)
+        tutorialNode = chip
+    }
+
+    func tutorialEvent(_ step: String) {
+        guard tutorialCurrent == step else { return }
+        completeTutorialStep()
+    }
+
+    func completeTutorialStep() {
+        guard let step = tutorialCurrent else { return }
+        let defaults = UserDefaults.standard
+        var seen = Set(defaults.stringArray(forKey: GameKeys.tutorialSeen) ?? [])
+        seen.insert(step)
+        defaults.set(Array(seen).sorted(), forKey: GameKeys.tutorialSeen)
+        if !tutorialQueue.isEmpty { tutorialQueue.removeFirst() }
+        advanceTutorial()
+    }
+
+    func updateTutorial() {
+        guard tutorialCurrent != nil else { return }
+        if ProcessInfo.processInfo.systemUptime - tutorialShownAt
+            >= TutorialLayout090.autoAdvanceSeconds {
+            completeTutorialStep()
+        }
+    }
+
+    func endTutorial() {
+        tutorialQueue = []
+        tutorialCurrent = nil
+        tutorialNode?.removeFromParent()
+        tutorialNode = nil
+    }
+}
