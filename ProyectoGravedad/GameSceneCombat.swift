@@ -175,7 +175,7 @@ extension GameScene {
             heartsRow.append(h)
         }
         playerHPPill.isHidden = true
-        // Parte 1: sin barra de habilidades en el HUD (Parte 2).
+        buildSuperBar()   // Parte 2: barra de habilidades en el HUD
         combatNode.isHidden = true
     }
 
@@ -403,6 +403,9 @@ extension GameScene {
                                       y: propiaY + propiaH / 4),
                 animated: animated)
 
+        // Parte 2 (vertical): barra de habilidades bajo Caona.
+        superBar.resize(width: 64, height: CGFloat(SuperBarLayout090.barHeight))
+        moveHUD(superBar, to: CGPoint(x: x0 + 22, y: fila1 - 34), animated: animated)
         let chipW = (cardW - 24 - 6) / 2
         heartChip?.layout(width: chipW, height: 44, stacked: false)
         if let chip = heartChip {
@@ -474,6 +477,11 @@ extension GameScene {
         moveHUD(shieldPill, to: CGPoint(x: propiaX, y: cardH / 2 - 126), animated: animated)
         setCaonaPortraitSize(56)
         moveHUD(caonaWrap, to: CGPoint(x: propiaX, y: cardH / 2 - 170), animated: animated)
+        // Parte 2 (lateral): barra de habilidades bajo Caona.
+        superBar.resize(width: max(56, propiaW - 24),
+                        height: CGFloat(SuperBarLayout090.barHeight))
+        moveHUD(superBar, to: CGPoint(x: propiaX, y: cardH / 2 - 198),
+                animated: animated)
         heartChip?.layout(width: propiaW - 16, height: 48, stacked: true)
         if let chip = heartChip {
             moveHUD(chip, to: CGPoint(x: propiaX, y: cardH / 2 - 226), animated: animated)
@@ -537,7 +545,7 @@ extension GameScene {
         let violeta = shownGravityCharge ?? c.gravityCharge
         gravityChip?.setCharge(violeta, tenths: gravityMultiplierTenths(charge: violeta))
         refreshCrystal(celebrate: false)
-        // Parte 1: sin barra super ni música por tramo (Parte 2/3).
+        refreshSuperBar()   // Parte 2 (música por tramo: Parte 3)
         refreshCombatTimerBars()
     }
 
@@ -710,12 +718,14 @@ extension GameScene {
         freezeTimer = 0
         fourSkiesActive = false
         pendingFourSkies = false
+        portraitTouchActive = false
+        portraitHoldFired = false
         shadowTrickTimer = 0
         shadowTrickWarned = false
         darkenRowNode?.removeFromParent()
         darkenRowNode = nil
         endTutorial()
-        selectedAmulet = nil   // Parte 1: sin amuletos (Parte 2)
+        loadAmulet()   // Parte 2: amuleto guardado (default ninguno)
         clearHint()
         clearOverlay()
         mode = .combat(level)
@@ -788,10 +798,10 @@ extension GameScene {
         attackTimer = 0
         bossTimer = 0
         bossWindow = 0
-        // Parte 1: sin amuleto al empezar ni tutorial (Parte 2/3).
+        applyAmuletAtFightStart()   // Parte 2: +1 escudo / barra +25%
         // 0.8.5: se arranca con la gravedad que diga el sensor.
         syncGravityWithSensor(atStart: true)
-        showTurnHintIfFirstFight()
+        showTurnHintIfFirstFight()   // tutorial: Parte 3, no arranca
         // Ambiente anterior; la música por tramo es Parte 3.
         SoundEngine.shared.startAmbience()
         dropInBoard()
@@ -801,8 +811,9 @@ extension GameScene {
 
     func updateCombatTimers(_ dt: TimeInterval) {
         guard let spec = levelSpec else { return }
-        if freezeTimer > 0 { return }   // El Tiempo Quieto (Parte 2)
-        // Parte 1: sombras sin truco (Parte 3).
+        // El Tiempo Quieto (Parte 2): timers enemigos detenidos.
+        if freezeTimer > 0 { return }
+        // Sombras sin truco (Parte 3 dormida).
         if bossWindow > 0 {
             // Durante el viraje el culebrón no ataca además: ya te viró el
             // mundo, con eso basta. Las líneas sí siguen (con su gracia).
@@ -1171,7 +1182,7 @@ extension GameScene {
             crystalShards(at: scenePosition(of: enemyPortrait), count: 20, fuerza: 1.7)
             sparks(at: scenePosition(of: enemyPortrait), count: 22)
             sparks(at: boardCenter, count: 16)
-            // Parte 1: flujo 0.8.8 victoria -> Bestiario, sin
+            // Flujo 0.8.8 victoria -> Bestiario, sin
             // pantalla del cemí al liberar (Parte 3).
             run(SKAction.sequence([SKAction.wait(forDuration: 0.85), SKAction.run { [weak self] in
                 guard let self = self, self.state == .combatEnd else { return }

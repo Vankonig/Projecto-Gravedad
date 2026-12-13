@@ -896,8 +896,8 @@ struct MatchEffects: Equatable {
     var heal = 0
     var heartCharge = 0
     var gravityCharge = 0
-    /// Parte 1: siempre 0 (sin barra de habilidades; azul solo pega 3).
-    /// El campo se conserva dormido para la Parte 2 (supers).
+    /// Parte 2 (0.9.1): carga de la barra de habilidades de Caona;
+    /// la azul llena extra (ver SuperBalance).
     var abilityCharge = 0
     var gems = 0
     /// 0.7.0, SOL: soles cobrados en este escalón (0 o 1). Si es > 0 la
@@ -987,8 +987,8 @@ struct MatchEffects: Equatable {
         // (el campo se conserva para no romper la escena, que lo lee).
         // 0.7.0: el SOL da +1 escudo por sol cobrado (tope 5 en `apply`).
         // 0.9.0: escudo SOLO Piedra del Sol (máx 5); verde ya no da
-        // escudo ni carga de Corazón. Parte 1: azul solo pega 3,
-        // sin barra de habilidades (llega en la Parte 2).
+        // escudo ni carga de Corazón. Parte 2: azul pega 3 y llena
+        // la barra de habilidades (extra sobre la carga de todo match).
         fx.shield = sunCount * CombatBalance.sunShield
         fx.heal = greenHealRuns
         fx.heartCharge = counts[3] * CombatBalance.chargePerGem * k
@@ -1093,8 +1093,8 @@ struct CombatState {
     var heartCharge = 0
     /// Tope 9 (x2.5): la amatista de más no se banca.
     var gravityCharge = 0
-    /// 0.9.0: barra de habilidades de Caona (dormida en Parte 1,
-    /// supers apagados; se activa en Parte 2).
+    /// 0.9.1 Parte 2: barra de habilidades de Caona (supers vivos);
+    /// abilityGainPercent lo pone el amuleto de barra (+25%).
     var abilityCharge = 0
     var abilityGainPercent = 100
 
@@ -2263,16 +2263,16 @@ enum LockedStoneSound {
 // MARK: - 0.9.0 «Caona despierta»
 
 /// 0.9.0 dividida en 3 updates (decisión de William tras el CI):
-/// Parte 1 = balance/gemas/líneas/HP/icono/Caos dorado. Todo lo de
-/// Parte 2 (supers + amuletos) y Parte 3 (Diario, tutorial, música
-/// por tramo, sombras con truco, pantalla del cemí) queda DORMIDO e
-/// inalcanzable tras estas banderas: nada visible, nada a medias, y
-/// el código completo se conserva en la copia preservada. Encender
-/// una bandera es el primer paso de su parte, nunca un atajo suelto.
-/// `var` calculado a propósito: sin avisos de código inalcanzable.
+/// Parte 1 = balance/gemas/líneas/HP/icono/Caos dorado (0.9.0 b21).
+/// Parte 2 = supers + amuletos (0.9.1 b22): ENCENDIDOS abajo, con su
+/// cableado vivo (HUD, portrait, previa). Parte 3 (Diario, tutorial,
+/// música por tramo, sombras con truco, pantalla del cemí) sigue
+/// DORMIDA e inalcanzable tras estas banderas: nada visible, nada a
+/// medias. Encender una bandera es el primer paso de su parte, nunca
+/// un atajo suelto. `var` calculado: sin avisos de inalcanzable.
 enum Parte090 {
-    static var supersEnabled: Bool { false }        // Parte 2
-    static var amuletsEnabled: Bool { false }       // Parte 2
+    static var supersEnabled: Bool { true }         // Parte 2 (0.9.1)
+    static var amuletsEnabled: Bool { true }        // Parte 2 (0.9.1)
     static var journalEnabled: Bool { false }       // Parte 3
     static var tutorialEnabled: Bool { false }      // Parte 3
     static var musicEnabled: Bool { false }         // Parte 3

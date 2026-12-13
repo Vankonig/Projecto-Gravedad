@@ -61,7 +61,7 @@ final class SoundEngine {
     }
 
     /// 0.9.0 Parte 3: música original por tramo, en bucle discreto.
-    /// En Parte 1 no suena: manda el ambiente anterior (startAmbience).
+    /// Parte 3 dormida: no suena; manda el ambiente (startAmbience).
     func startMusic(_ name: String) {
         guard Parte090.musicEnabled, enabled else { return }
         if musicName == name, music?.isPlaying == true { return }

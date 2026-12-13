@@ -340,9 +340,13 @@ final class GameScene: SKScene {
         // 0.4.0: los números viven en la lógica (CombatBalance /
         // MinaBalance), no repetidos aquí con un x1.5 a mano.
         if let spec = levelSpec {
-            // Parte 1: sin amuleto de líneas lentas (Parte 2).
-            return CombatBalance.lineInterval(base: spec.lineInterval,
-                                               vertical: gravity.isVertical)
+            // Parte 2: amuleto de líneas lentas (intervalo x1.12).
+            let factor = Parte090.amuletsEnabled
+                && selectedAmulet == .slowLines
+                ? Amulet.lineIntervalFactor : 1.0
+            return CombatBalance.lineInterval(
+                base: spec.lineInterval * factor,
+                vertical: gravity.isVertical)
         }
         return MinaBalance.lineInterval(elapsed: elapsed,
                                         vertical: gravity.isVertical)
@@ -1211,7 +1215,7 @@ final class GameScene: SKScene {
                                           ? 48 : (usaTextura ? 70 : 30)))
         if anchoTexto > disponible {
             label.xScale = max(disponible / anchoTexto,
-                               MenuStyle.buttonFontMin / fontSize)
+                               min(1.0, MenuStyle.buttonFontMin / fontSize))
         }
         inner.addChild(label)
         node.addChild(inner)
@@ -2133,6 +2137,8 @@ final class GameScene: SKScene {
             pendingGravity = nil
             if pending != gravity { applyGravity(pending) }
         }
+        // Parte 2: Cuatro Cielos sigue virando / gasto encolado cobra.
+        afterFinishAction090()
     }
 
     func updateDanger() {
@@ -2284,6 +2290,13 @@ final class GameScene: SKScene {
             return
         }
         if sensed == physicalGravity {
+            candidate = nil
+            return
+        }
+        // Parte 2: durante Cuatro Cielos el sensor espera (se anota la
+        // postura, pero no vira el tablero; al acabar se sincroniza).
+        if fourSkiesActive {
+            physicalGravity = sensed
             candidate = nil
             return
         }
@@ -2538,7 +2551,9 @@ final class GameScene: SKScene {
         guard state == .playing else { return }
 
         pollSensor(now: currentTime)   // también durante animaciones: se encola
-        // Parte 1: sin gasto por portrait ni tutorial (Parte 2/3).
+        // Parte 2: mantener el portrait con barra llena = Cuatro
+        // Cielos. (Tutorial Parte 3: sigue sin escucharse.)
+        checkPortraitHold()
         if freezeTimer > 0 { freezeTimer = max(0, freezeTimer - dt) }
 
         if !busy {
@@ -2624,7 +2639,13 @@ final class GameScene: SKScene {
         case .cemi:
             finishCemiScreen()
         case .playing:
-            // Parte 1: tocar el portrait de Caona no gasta nada.
+            // Parte 2: tocar el portrait de Caona gasta el super
+            // (toque mitad = Tiempo Quieto; mantener llena = Cuatro
+            // Cielos; toque corto con llena no gasta).
+            if caonaPortraitHit(point) {
+                portraitTouchBegan()
+                return
+            }
             clearHint()
             idleTime = 0
             hintResuelta = false
@@ -2685,10 +2706,12 @@ final class GameScene: SKScene {
     }
 
     override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent?) {
+        if portraitTouchActive { portraitTouchEnded() }
         endTouch()
     }
 
     override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent?) {
+        portraitTouchActive = false
         endTouch()
     }
 

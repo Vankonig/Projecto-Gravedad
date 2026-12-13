@@ -1,13 +1,12 @@
 import SpriteKit
 import UIKit
 
-// Borikén 0.9.0 «Caona despierta», código de Parte 2/3 DORMIDO en
-// Parte 1 (ver Parte090 en CombatLogic.swift): supers desde el
-// portrait y amuletos (Parte 2); Diario/Journal, pantalla del cemí,
-// tutorial en los primeros 3 nodos Normal y trucos de Sombras
-// (Parte 3). Ninguna entrada visible lo llama en Parte 1 y cada
-// función se niega a arrancar con su bandera apagada, por si una
-// llamada futura se cuela. La lógica pura vive en CombatLogic.swift.
+// Borikén «Caona despierta»: Parte 2 VIVA en 0.9.1 (supers desde el
+// portrait y amuletos; ver Parte090 en CombatLogic.swift) y Parte 3
+// DORMIDA (Diario/Journal, pantalla del cemí, tutorial en los
+// primeros 3 nodos Normal y trucos de Sombras): ninguna entrada
+// visible llama a la Parte 3 y cada función se niega a arrancar con
+// su bandera apagada. La lógica pura vive en CombatLogic.swift.
 
 extension GameScene {
 
@@ -38,6 +37,8 @@ extension GameScene {
             superGlow.isHidden = true
             return
         }
+        superBar.isHidden = false
+        superGlow.isHidden = false
         superBar.setClockFraction(
             CGFloat(c.abilityCharge) / CGFloat(SuperBalance.maxCharge))
         superBar.fillColor = c.canFourSkies ? gold : gemColor(1)
@@ -243,7 +244,7 @@ extension GameScene {
             let nota = makeLabel(tx(.amuletLocked), size: 12.5,
                                  color: ink.withAlphaComponent(0.8),
                                  heavy: false, wrapWidth: MenuStyle.contentWidth)
-            nota.position = CGPoint(x: 0, y: CGFloat(AmuletLayout090.chipY) - 34)
+            nota.position = CGPoint(x: 0, y: CGFloat(AmuletLayout090.chipY) - 30)
             node.addChild(nota)
         }
     }
@@ -360,7 +361,7 @@ extension GameScene {
     // MARK: - Pantalla del cemí
 
     func showCemiScreen(spec: LevelSpec, newFragment: Bool) {
-        // Parte 1: sin pantalla del cemí; victoria directa (0.8.8).
+        // Parte 3 dormida: sin pantalla del cemí; victoria directa.
         guard Parte090.cemiScreenEnabled else {
             state = .combatEnd
             showCombatVictory(spec, newFragment: newFragment)

@@ -1,13 +1,15 @@
-# Borikén 0.9.0 build 21 — «Caona despierta», en 3 partes
+# Borikén «Caona despierta», en 3 partes (0.9.0 b21 + 0.9.1 b22)
 
 La 0.9.0 completa no compiló en CI tras muchos intentos; William la
 dividió en 3 updates. La copia completa preservada vive en
-`proyecto-gravedad-completo-090/` (no tocar). En este proyecto, lo de
-Parte 2/3 queda **dormido e inalcanzable** tras las banderas
-`Parte090` (CombatLogic.swift), todas en `false`: nada visible, nada
-a medias. Encender una bandera es el primer paso de su parte.
+`proyecto-gravedad-completo-090/` (no tocar). Parte 1 salió en
+0.9.0 build 21 (run 45 verde, macos-26) y Parte 2 en 0.9.1 build 22
+(local, sin push ni IPA todavía). Lo de Parte 3 sigue **dormido e
+inalcanzable** tras las banderas `Parte090` (CombatLogic.swift):
+nada visible, nada a medias. Encender una bandera es el primer paso
+de su parte.
 
-## Parte 1 (esta): balance y limpieza
+## Parte 1 (hecha, 0.9.0 build 21): balance y limpieza
 
 - 5 vidas; escudo máx 5, solo Piedra del Sol.
 - Enemigos atacan un poco más rápido que en 0.8.8 (boss Normal
@@ -50,22 +52,55 @@ Pruebas de esta parte: `tools/test_090_parte1.py` y
 `tools/auditoria_090.py` son del paquete completo: no correr hasta
 que las tres partes estén encendidas.
 
-Arreglo de compilación encontrado de paso: `abilityCharge` estaba
-declarado dos veces en `MatchEffects` (CombatLogic.swift), con un
-`abilityGainPercent` fantasma en el struct; queda una sola
-declaración, siempre a 0 en Parte 1.
+Arreglos de compilación (run 43-45, macos-26): 15 assets tenían el
+chunk-000 corrupto (ruta + base64 mezclados: 9 iconos, cemí y 5
+músicas); regenerados con make_assets_b64.py y verificados por
+SHA-256 contra AssetsBase64 (137/137). `abilityCharge` y
+`abilityGainPercent` faltaban en CombatState (estaban solo en
+MatchEffects): añadidos, una declaración por struct. Switch de luz
+sin caso greenHeal: añadido. Run 45 verde.
 
-## Parte 2 (plan): supers + amuletos
+## Parte 2 (hecha, 0.9.1 build 22, local): supers + amuletos
 
-- Supers desde el portrait de Caona: barra 90, mitad 45. Toque a
-  mitad = El Tiempo Quieto (7 s Normal, 5 s Hard/Caos). Mantener con
-  barra llena = Cuatro Cielos (4 giros). Toque corto con barra llena
-  no gasta. La azul vuelve a llenar la barra (texto ES/EN incluido).
+- Banderas `Parte090.supersEnabled/amuletsEnabled` en `true` (Swift
+  y espejo Python); Journal/tutorial/música/trucos/cemí siguen en
+  `false`, menú principal de 5 botones sin Diario, Ajustes de 6 sin
+  «Tutorial: repetir», ambiente anterior, victoria directa.
+- Supers desde el portrait de Caona: barra 90, mitad 45 (marca de
+  mitad en el HUD vertical y lateral; glow pulsante con gasto listo;
+  hit mínimo 64). Toque a mitad = El Tiempo Quieto (7 s Normal,
+  5 s Hard/Caos, timers enemigos y líneas detenidos). Mantener con
+  barra llena = Cuatro Cielos (4 giros, el sensor espera y se
+  sincroniza al acabar; gasto encolado si hay cascada). Toque corto
+  con barra llena no gasta (avisa «mantén apretado»). Daño normal y
+  Corazón automático como siempre.
+- Azul pega 3 y llena la barra de habilidades (extra azul incluido);
+  textos ES/EN actualizados («Azul: pega 3 y llena la barra de
+  habilidades.» / «Blue: hits for 3 and fills the ability bar.»).
 - Amuletos en la previa: +1 escudo (1 animal), barra +25% (2),
-  líneas x1.12 (3). Bloqueados oscuros sin candado. Default ninguno.
-- Al encender: `Parte090.supersEnabled/amuletsEnabled`, restaurar
-  barra en HUD (vertical y lateral), gasto por portrait, fila de
-  amuletos en la previa y volver a correr el modelo con supers.
+  líneas x1.12 (3); chips de piedra centrados con etiquetas cortas
+  ES/EN («+1 escudo», «Barra +25%», «Líneas ×1.12»), bloqueados
+  oscuros sin candado, default ninguno (la elección se guarda).
+  Empezar/Atrás de la previa bajan a -152/-204 para la fila.
+- Versión 0.9.1 build 22 (project.yml; fallback de intro también).
+- Balance con supers (modelo pareado 80/celda, semilla 20261212,
+  amuletos fuera del modelo; detalle en
+  `tools/balance_091_parte2_resultados.txt`): boss Normal medio
+  54% (216/400), bueno 86% (Parte 1: 52/84); Hard medio 18%,
+  bueno 50% (12/38); Caos medio 14%, bueno 38% (13/31); sombras
+  Normal medio 67%, bueno 89% (66/87). Normal medio sobre ~50% y
+  Hard/Caos bueno de vuelta a lo del paquete completo: **HP sin
+  ajuste**.
+- Pruebas: `tools/test_091_parte2.py` y
+  `tools/auditoria_091_parte2.py` (incluye assets-b64 chunk-000
+  solo ruta en una línea y decode SHA-256 137/137 contra
+  AssetsBase64; ningún asset cambió), `test_090_parte1.py` y
+  `auditoria_090_parte1.py` actualizados a la nueva realidad, suite
+  histórica verde con pins de versión 0.9.1/22. `test_090.py` y
+  `auditoria_090.py` (paquete completo) siguen sin correr: Parte 3.
+- Arreglo colateral: el suelo de encogido de texto de botón
+  (`buttonFontMin/fontSize`) pasaba de 1 con fuentes <15 y agrandaba
+  las etiquetas de chip; ahora `min(1.0, ...)`.
 
 ## Parte 3 (plan): Journal + tutorial + música + trucos + cemí
 
@@ -84,7 +119,7 @@ declaración, siempre a 0 en Parte 1.
 - Al cerrar: correr `tools/test_090.py` y `tools/auditoria_090.py`
   del paquete completo.
 
-Build 21.
+Build 21 (Parte 1). Build 22 (Parte 2, 0.9.1, local sin push).
 
 CI Parte 1 re-disparo 1.
 

@@ -1572,7 +1572,7 @@ enum EnemyHPBarGeometry090 {
     }
 }
 
-/// Menú principal Parte 1: 5 botones piedra centrados, sin iconos
+/// Menú principal (Parte 2): 5 botones piedra centrados, sin iconos
 /// y sin Diario (Journal llega en la Parte 3). Centros con paso 58:
 /// 116/58/0/-58/-116, bloque centrado en y=0 como el de 0.8.4.
 enum MainMenuLayout090 {

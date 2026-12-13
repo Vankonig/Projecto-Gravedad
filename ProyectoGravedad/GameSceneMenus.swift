@@ -556,7 +556,7 @@ extension GameScene {
         node.addChild(press)
 
         let versionText = Bundle.main.object(
-            forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0.9.0"
+            forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0.9.1"
         let version = makeLabel(versionText, size: 12,
                                 color: MenuStyle.titleColor, heavy: false)
         version.alpha = 0.8
@@ -600,7 +600,7 @@ extension GameScene {
             dim: 0.0)
         node.zRotation = 0
         let reto = dailyChallengeToday()
-        // Parte 1: 5 botones, sin Diario/Journal (Parte 3).
+        // 5 botones, sin Diario/Journal (Parte 3 dormida).
         let items: [(String, L10nKey, Bool)] = [
             ("btnPlay", .adventure, true),
             ("btnFree", .freeMode, false),
@@ -721,7 +721,7 @@ extension GameScene {
                 ? CGFloat(SettingsLayout082.wipeConfirmFontSize) : fuente),
             ("btnMenu", tx(.back), fuente),
         ]
-        // Parte 1: 6 botones sin «Tutorial: repetir» (Parte 3);
+        // 6 botones sin «Tutorial: repetir» (Parte 3 dormida);
         // layout 0.8.2 de vuelta (centros 112/56/0/-56/-112/-168).
         for (i, item) in items.enumerated() {
             let b = makeButton(
@@ -1398,12 +1398,14 @@ extension GameScene {
         node.addChild(sello)
         misterio.position = CGPoint(x: 0, y: CGFloat(LevelIntroLayout088.mysteryY))
         node.addChild(misterio)
-        // Parte 1: previa sin fila de amuletos (Parte 2); Empezar y
-        // Atrás vuelven a su sitio 0.8.8 (startY/mapY del layout).
-        selectedAmulet = nil
-        start.position = CGPoint(x: 0, y: CGFloat(LevelIntroLayout088.startY))
+        // Parte 2: fila de amuletos en la previa (piedra centrada,
+        // bloqueado oscuro sin candado); Empezar/Atrás bajan para
+        // hacerle sitio dentro del marco interior (±231).
+        loadAmulet()
+        addAmuletRow(to: node)
+        start.position = CGPoint(x: 0, y: -152)
         node.addChild(start)
-        map.position = CGPoint(x: 0, y: CGFloat(LevelIntroLayout088.mapY))
+        map.position = CGPoint(x: 0, y: -204)
         node.addChild(map)
     }
 
@@ -1736,7 +1738,8 @@ extension GameScene {
 
     func handleMenuButton(_ name: String) {
         let defaults = UserDefaults.standard
-        // Parte 1: sin botones de amuleto que atender (Parte 2).
+        // Parte 2: chips de amuleto de la previa.
+        if handleAmuletButton(name) { return }
         // 0.7.0, botones por prefijo: nodos del mapa (sombras y jefes),
         // nodos grandes (tramos), botón de retar al jefe y teclado de
         // Desarrollador (el switch de abajo no los cubre).
@@ -1832,7 +1835,7 @@ extension GameScene {
         case "btnBestiary":
             playStone()
             showBestiary()
-        // Parte 1: sin Diario ni «Tutorial: repetir» (Parte 3).
+        // Sin Diario ni «Tutorial: repetir» (Parte 3 dormida).
         case "btnDaily":
             let reto = dailyChallengeToday()
             // 0.7.0: el reto de hoy es un SPAWN (nodo), no un jefe. Si
