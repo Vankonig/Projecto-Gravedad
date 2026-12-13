@@ -589,7 +589,7 @@ extension GameScene {
         // 0.8.4 (fotos de William): SIN título, SIN iconitos y SIN
         // candado en el menú principal — los iconitos de la 0.8.3
         // no le gustaron en pantalla. Cinco botones de piedra
-        // limpios, texto centrado (124/62/0/-62/-124), sin
+        // limpios, texto centrado (116/58/0/-58/-116 en Parte 1), sin
         // descripción y sin fragmentos/piedritas. Si el Desafío
         // Diario aún no se desbloqueó, su botón se ve MÁS OSCURO
         // (alfa MainMenuLayout084.dailyLockedAlpha) en vez de
@@ -600,11 +600,11 @@ extension GameScene {
             dim: 0.0)
         node.zRotation = 0
         let reto = dailyChallengeToday()
+        // Parte 1: 5 botones, sin Diario/Journal (Parte 3).
         let items: [(String, L10nKey, Bool)] = [
             ("btnPlay", .adventure, true),
             ("btnFree", .freeMode, false),
             ("btnBestiary", .bestiary, false),
-            ("btnJournal", .journal, false),
             ("btnDaily", .dailyChallenge, false),
             ("btnSettings", .settings, false),
         ]
@@ -719,16 +719,18 @@ extension GameScene {
                 : tx(.developerLocked),
              desbloqueado && devWipeArmed
                 ? CGFloat(SettingsLayout082.wipeConfirmFontSize) : fuente),
-            ("btnTutorialReplay", tx(.tutorialReplay), fuente),
             ("btnMenu", tx(.back), fuente),
         ]
+        // Parte 1: 6 botones sin «Tutorial: repetir» (Parte 3);
+        // layout 0.8.2 de vuelta (centros 112/56/0/-56/-112/-168).
         for (i, item) in items.enumerated() {
             let b = makeButton(
                 name: item.0, text: item.1,
                 width: CGFloat(SettingsLayout082.buttonWidth),
-                height: 44,
+                height: CGFloat(SettingsLayout082.buttonHeight),
                 fontSize: item.2)
-            b.position = CGPoint(x: 0, y: 132 - CGFloat(i) * 50)
+            b.position = CGPoint(
+                x: 0, y: CGFloat(SettingsLayout082.buttonY(index: i)))
             node.addChild(b)
             if item.0 == "btnDevLock" {
                 // Candado piedra+oro dibujado, sin emoji (0.8.1).
@@ -1396,11 +1398,12 @@ extension GameScene {
         node.addChild(sello)
         misterio.position = CGPoint(x: 0, y: CGFloat(LevelIntroLayout088.mysteryY))
         node.addChild(misterio)
-        loadAmulet()
-        addAmuletRow(to: node)
-        start.position = CGPoint(x: 0, y: -152)
+        // Parte 1: previa sin fila de amuletos (Parte 2); Empezar y
+        // Atrás vuelven a su sitio 0.8.8 (startY/mapY del layout).
+        selectedAmulet = nil
+        start.position = CGPoint(x: 0, y: CGFloat(LevelIntroLayout088.startY))
         node.addChild(start)
-        map.position = CGPoint(x: 0, y: -204)
+        map.position = CGPoint(x: 0, y: CGFloat(LevelIntroLayout088.mapY))
         node.addChild(map)
     }
 
@@ -1733,7 +1736,7 @@ extension GameScene {
 
     func handleMenuButton(_ name: String) {
         let defaults = UserDefaults.standard
-        if handleAmuletButton(name) { return }
+        // Parte 1: sin botones de amuleto que atender (Parte 2).
         // 0.7.0, botones por prefijo: nodos del mapa (sombras y jefes),
         // nodos grandes (tramos), botón de retar al jefe y teclado de
         // Desarrollador (el switch de abajo no los cubre).
@@ -1829,25 +1832,7 @@ extension GameScene {
         case "btnBestiary":
             playStone()
             showBestiary()
-        case "btnJournal":
-            playStone()
-            journalPage = 0
-            showJournal()
-        case "btnJournalPrev":
-            journalPage = journalPage <= 0
-                ? Journal090.pageCount - 1 : journalPage - 1
-            playStone()
-            showJournal()
-        case "btnJournalNext":
-            journalPage = journalPage >= Journal090.pageCount - 1
-                ? 0 : journalPage + 1
-            playStone()
-            showJournal()
-        case "btnTutorialReplay":
-            defaults.removeObject(forKey: GameKeys.tutorialSeen)
-            defaults.set(true, forKey: GameKeys.tutorialReplay)
-            playStone()
-            showSettings()
+        // Parte 1: sin Diario ni «Tutorial: repetir» (Parte 3).
         case "btnDaily":
             let reto = dailyChallengeToday()
             // 0.7.0: el reto de hoy es un SPAWN (nodo), no un jefe. Si

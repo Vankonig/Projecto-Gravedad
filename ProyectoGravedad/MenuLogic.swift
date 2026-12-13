@@ -1572,19 +1572,22 @@ enum EnemyHPBarGeometry090 {
     }
 }
 
-/// Menú principal con Diario: 6 botones piedra centrados, sin iconos.
+/// Menú principal Parte 1: 5 botones piedra centrados, sin iconos
+/// y sin Diario (Journal llega en la Parte 3). Centros con paso 58:
+/// 116/58/0/-58/-116, bloque centrado en y=0 como el de 0.8.4.
 enum MainMenuLayout090 {
     static let buttonNames = ["btnPlay", "btnFree", "btnBestiary",
-                              "btnJournal", "btnDaily", "btnSettings"]
+                              "btnDaily", "btnSettings"]
     static let buttonWidth = 248.0
     static let buttonHeight = 50.0
     static let buttonStep = 58.0
     static let buttonFontSize = 20.0
     static let panelContentHeight = 510.0
-    static let recordY = -196.0
+    static let recordY = -178.0  // hueco reservado bajo el bloque de 5
     static let recordFontSize = 14.5
     static func buttonY(index: Int) -> Double {
-        MenuCentering082.rowCenters(count: 6, step: buttonStep)[index]
+        MenuCentering082.rowCenters(count: buttonNames.count,
+                                    step: buttonStep)[index]
     }
 }
 

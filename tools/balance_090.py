@@ -251,7 +251,8 @@ class Game:
                 trick = self._trick()
                 if trick[0] != "none":
                     waits.append(("truco", trick[1] - self.trick_timer))
-                if self.shadow is not None and C.shadow_trick_for_node(self.shadow.node):
+                if (C.PARTE090_SHADOW_TRICKS and self.shadow is not None
+                        and C.shadow_trick_for_node(self.shadow.node)):
                     waits.append(("strick", C.shadow_trick_interval(
                         self.shadow.difficulty) - getattr(self, "strick_timer", 0.0)))
             event, wait = min(waits, key=lambda w: w[1])
@@ -435,8 +436,10 @@ class Game:
     def act(self) -> None:
         p = self.profile
         self.r.actions += 1
-        # 0.9.0 supers: llena -> Cuatro Cielos; mitad + peligro -> Quieto
-        if self.state.ability_charge >= C.SUPER_MAX_CHARGE:
+        # 0.9.0 Parte 2 (dormido en Parte 1): supers. Sin ellos el
+        # modelo mide la Parte 1 real: ni Quieto ni Cuatro Cielos, y
+        # la azul no carga barra fantasma (ability_charge queda a 0).
+        if C.PARTE090_SUPERS and self.state.ability_charge >= C.SUPER_MAX_CHARGE:
             self.state.ability_charge -= C.SUPER_MAX_CHARGE
             self.r.turns += 4
             for _ in range(4):
@@ -446,7 +449,8 @@ class Game:
                 self.turn_to(CLOCKWISE_ORDER[(i + 1) % 4])
                 self.real += 0.4
             return
-        if (C.SUPER_HALF_CHARGE <= self.state.ability_charge < C.SUPER_MAX_CHARGE
+        if (C.PARTE090_SUPERS
+                and C.SUPER_HALF_CHARGE <= self.state.ability_charge < C.SUPER_MAX_CHARGE
                 and (self.state.player_hp <= 2
                      or self.attack_seconds - self.attack_timer < 3.0)):
             self.state.ability_charge -= C.SUPER_HALF_CHARGE

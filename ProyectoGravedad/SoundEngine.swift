@@ -60,9 +60,10 @@ final class SoundEngine {
         ambience = nil
     }
 
-    /// 0.9.0: música original por tramo, en bucle discreto.
+    /// 0.9.0 Parte 3: música original por tramo, en bucle discreto.
+    /// En Parte 1 no suena: manda el ambiente anterior (startAmbience).
     func startMusic(_ name: String) {
-        guard enabled else { return }
+        guard Parte090.musicEnabled, enabled else { return }
         if musicName == name, music?.isPlaying == true { return }
         stopMusic()
         guard let url = Bundle.main.url(forResource: name, withExtension: "wav"),
@@ -78,6 +79,7 @@ final class SoundEngine {
 
     /// Aprieta cuando al boss le queda menos de 1/4 de vida.
     func setMusicIntense(_ intense: Bool) {
+        guard Parte090.musicEnabled else { return }
         music?.volume = intense ? 0.58 : 0.42
         music?.rate = intense ? 1.12 : 1.0
     }

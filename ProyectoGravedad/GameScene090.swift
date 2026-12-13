@@ -1,15 +1,24 @@
 import SpriteKit
 import UIKit
 
-// Borikén 0.9.0 «Caona despierta»: supers desde el portrait, amuletos,
-// Diario/Journal, pantalla del cemí, tutorial en los primeros 3 nodos
-// Normal y trucos de Sombras. La lógica pura vive en CombatLogic.swift.
+// Borikén 0.9.0 «Caona despierta», código de Parte 2/3 DORMIDO en
+// Parte 1 (ver Parte090 en CombatLogic.swift): supers desde el
+// portrait y amuletos (Parte 2); Diario/Journal, pantalla del cemí,
+// tutorial en los primeros 3 nodos Normal y trucos de Sombras
+// (Parte 3). Ninguna entrada visible lo llama en Parte 1 y cada
+// función se niega a arrancar con su bandera apagada, por si una
+// llamada futura se cuela. La lógica pura vive en CombatLogic.swift.
 
 extension GameScene {
 
     // MARK: - Barra de habilidades y supers
 
     func buildSuperBar() {
+        guard Parte090.supersEnabled else {
+            superBar.isHidden = true
+            superGlow.isHidden = true
+            return
+        }
         superBar.zPosition = 4
         superBar.label.isHidden = true
         superBar.setHalfMark(true)
@@ -24,7 +33,11 @@ extension GameScene {
     }
 
     func refreshSuperBar() {
-        guard inCombat, let c = combat else { return }
+        guard Parte090.supersEnabled, inCombat, let c = combat else {
+            superBar.isHidden = true
+            superGlow.isHidden = true
+            return
+        }
         superBar.setClockFraction(
             CGFloat(c.abilityCharge) / CGFloat(SuperBalance.maxCharge))
         superBar.fillColor = c.canFourSkies ? gold : gemColor(1)
@@ -47,7 +60,8 @@ extension GameScene {
 
     /// Hit cómodo del portrait de Caona en coordenadas de escena.
     func caonaPortraitHit(_ point: CGPoint) -> Bool {
-        guard inCombat, state == .playing, !caonaWrap.isHidden else {
+        guard Parte090.supersEnabled,
+              inCombat, state == .playing, !caonaWrap.isHidden else {
             return false
         }
         let centro = scenePosition(of: caonaWrap)
@@ -58,13 +72,14 @@ extension GameScene {
     }
 
     func portraitTouchBegan() {
+        guard Parte090.supersEnabled else { return }
         portraitTouchActive = true
         portraitHoldFired = false
         portraitTouchStart = ProcessInfo.processInfo.systemUptime
     }
 
     func portraitTouchEnded() {
-        guard portraitTouchActive else { return }
+        guard Parte090.supersEnabled, portraitTouchActive else { return }
         portraitTouchActive = false
         if portraitHoldFired { return }
         guard var c = combat else { return }
@@ -85,7 +100,8 @@ extension GameScene {
     }
 
     func checkPortraitHold() {
-        guard portraitTouchActive, !portraitHoldFired,
+        guard Parte090.supersEnabled,
+              portraitTouchActive, !portraitHoldFired,
               ProcessInfo.processInfo.systemUptime - portraitTouchStart
                 >= SuperBalance.holdSeconds,
               var c = combat, c.canFourSkies else { return }
@@ -101,6 +117,7 @@ extension GameScene {
     }
 
     func activateFreeze() {
+        guard Parte090.supersEnabled else { return }
         freezeTimer = SuperBalance.freezeSeconds(difficulty: combatDifficulty)
         SoundEngine.shared.play("special", volume: 0.8)
         haptic(.heavy)
@@ -124,7 +141,8 @@ extension GameScene {
     }
 
     func startFourSkies() {
-        guard state == .playing, inCombat else { return }
+        guard Parte090.supersEnabled,
+              state == .playing, inCombat else { return }
         fourSkiesActive = true
         fourSkiesTurnsLeft = SuperBalance.fourSkiesTurns
         SoundEngine.shared.play("special")
@@ -160,6 +178,7 @@ extension GameScene {
     /// Al cerrar cada acción: Cuatro Cielos sigue virando sola y el
     /// gasto encolado durante una cascada se cobra ahora.
     func afterFinishAction090() {
+        guard Parte090.supersEnabled else { return }
         if pendingFourSkies, !busy, state == .playing {
             pendingFourSkies = false
             startFourSkies()
@@ -176,6 +195,10 @@ extension GameScene {
     // MARK: - Amuletos
 
     func loadAmulet() {
+        guard Parte090.amuletsEnabled else {
+            selectedAmulet = nil
+            return
+        }
         let raw = UserDefaults.standard.string(forKey: GameKeys.amulet)
         selectedAmulet = raw.flatMap { Amulet(rawValue: $0) }
         if let a = selectedAmulet,
@@ -195,6 +218,7 @@ extension GameScene {
     /// Fila de amuletos en la previa: piedra centrada, bloqueado
     /// oscuro sin candado, escogido con filo dorado vivo.
     func addAmuletRow(to node: SKNode) {
+        guard Parte090.amuletsEnabled else { return }
         let titulo = makeLabel(selectedAmulet == nil ? tx(.amuletNone) : tx(.amuletTitle), size: 15,
                                color: gold, heavy: false)
         titulo.position = CGPoint(x: 0, y: CGFloat(AmuletLayout090.titleY))
@@ -225,7 +249,8 @@ extension GameScene {
     }
 
     func handleAmuletButton(_ name: String) -> Bool {
-        guard name.hasPrefix("btnAmulet") else { return false }
+        guard Parte090.amuletsEnabled,
+              name.hasPrefix("btnAmulet") else { return false }
         let raw = String(name.dropFirst(9))
         guard let amulet = Amulet(rawValue: raw) else { return true }
         if amulet.unlocked(animalsFreed: progress.liberated.count) {
@@ -250,7 +275,10 @@ extension GameScene {
     }
 
     func applyAmuletAtFightStart() {
-        guard var c = combat else { return }
+        guard Parte090.amuletsEnabled, var c = combat else {
+            selectedAmulet = nil
+            return
+        }
         c.abilityGainPercent = selectedAmulet == .ability
             ? Amulet.abilityGainPercent : 100
         if selectedAmulet == .shield {
@@ -264,7 +292,8 @@ extension GameScene {
     // MARK: - Truco de Sombras
 
     func updateShadowTrick(_ dt: TimeInterval) {
-        guard let spec = levelSpec, spec.number > 100,
+        guard Parte090.shadowTricksEnabled,
+              let spec = levelSpec, spec.number > 100,
               let trick = ShadowTrick090.forNode(currentNode()),
               freezeTimer <= 0 else { return }
         shadowTrickTimer += dt
@@ -331,6 +360,12 @@ extension GameScene {
     // MARK: - Pantalla del cemí
 
     func showCemiScreen(spec: LevelSpec, newFragment: Bool) {
+        // Parte 1: sin pantalla del cemí; victoria directa (0.8.8).
+        guard Parte090.cemiScreenEnabled else {
+            state = .combatEnd
+            showCombatVictory(spec, newFragment: newFragment)
+            return
+        }
         state = .cemi
         cemiNextSpec = spec
         cemiNewFragment = newFragment
@@ -418,6 +453,7 @@ extension GameScene {
     // MARK: - Diario / Journal
 
     func showJournal() {
+        guard Parte090.journalEnabled else { return }
         state = .journal
         let node = makeContainedMenu(
             panelHeight: CGFloat(JournalLayout090.panelContentHeight))
@@ -524,6 +560,11 @@ extension GameScene {
     }
 
     func startTutorialIfEligible(node: Int) {
+        guard Parte090.tutorialEnabled else {
+            tutorialQueue = []
+            tutorialCurrent = nil
+            return
+        }
         let defaults = UserDefaults.standard
         let replay = defaults.bool(forKey: GameKeys.tutorialReplay)
         guard Tutorial090.eligible(
@@ -545,6 +586,7 @@ extension GameScene {
     }
 
     func advanceTutorial() {
+        guard Parte090.tutorialEnabled else { endTutorial(); return }
         tutorialNode?.removeFromParent()
         tutorialNode = nil
         tutorialCurrent = tutorialQueue.first
@@ -576,7 +618,8 @@ extension GameScene {
     }
 
     func tutorialEvent(_ step: String) {
-        guard tutorialCurrent == step else { return }
+        guard Parte090.tutorialEnabled,
+              tutorialCurrent == step else { return }
         completeTutorialStep()
     }
 

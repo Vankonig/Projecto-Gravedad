@@ -896,9 +896,9 @@ struct MatchEffects: Equatable {
     var heal = 0
     var heartCharge = 0
     var gravityCharge = 0
+    /// Parte 1: siempre 0 (sin barra de habilidades; azul solo pega 3).
+    /// El campo se conserva dormido para la Parte 2 (supers).
     var abilityCharge = 0
-    var abilityGainPercent = 100
-    var abilityCharge = 0   // 0.9.0: barra de habilidades de Caona
     var gems = 0
     /// 0.7.0, SOL: soles cobrados en este escalón (0 o 1). Si es > 0 la
     /// escena limpia TODA la oscuridad (resetea el truco del Múcaro) y
@@ -987,8 +987,8 @@ struct MatchEffects: Equatable {
         // (el campo se conserva para no romper la escena, que lo lee).
         // 0.7.0: el SOL da +1 escudo por sol cobrado (tope 5 en `apply`).
         // 0.9.0: escudo SOLO Piedra del Sol (máx 5); verde ya no da
-        // escudo ni carga de Corazón. Azul llena la barra de
-        // habilidades además de lo que llena todo match.
+        // escudo ni carga de Corazón. Parte 1: azul solo pega 3,
+        // sin barra de habilidades (llega en la Parte 2).
         fx.shield = sunCount * CombatBalance.sunShield
         fx.heal = greenHealRuns
         fx.heartCharge = counts[3] * CombatBalance.chargePerGem * k
@@ -1000,7 +1000,8 @@ struct MatchEffects: Equatable {
             + heartBlasts * SuperBalance.heartBlastCharge
             + (k - 1) * SuperBalance.chainBonus
             + (gravityHit ? SuperBalance.gravityHitBonus : 0)
-        fx.abilityCharge = abilityBase * max(0, abilityGainPercent) / 100
+        fx.abilityCharge = Parte090.supersEnabled
+            ? abilityBase * max(0, abilityGainPercent) / 100 : 0
         return fx
     }
 
@@ -2257,6 +2258,24 @@ enum LockedStoneSound {
 
 // MARK: - 0.9.0 «Caona despierta»
 
+/// 0.9.0 dividida en 3 updates (decisión de William tras el CI):
+/// Parte 1 = balance/gemas/líneas/HP/icono/Caos dorado. Todo lo de
+/// Parte 2 (supers + amuletos) y Parte 3 (Diario, tutorial, música
+/// por tramo, sombras con truco, pantalla del cemí) queda DORMIDO e
+/// inalcanzable tras estas banderas: nada visible, nada a medias, y
+/// el código completo se conserva en la copia preservada. Encender
+/// una bandera es el primer paso de su parte, nunca un atajo suelto.
+/// `var` calculado a propósito: sin avisos de código inalcanzable.
+enum Parte090 {
+    static var supersEnabled: Bool { false }        // Parte 2
+    static var amuletsEnabled: Bool { false }       // Parte 2
+    static var journalEnabled: Bool { false }       // Parte 3
+    static var tutorialEnabled: Bool { false }      // Parte 3
+    static var musicEnabled: Bool { false }         // Parte 3
+    static var shadowTricksEnabled: Bool { false }  // Parte 3
+    static var cemiScreenEnabled: Bool { false }    // Parte 3
+}
+
 // Supers desde el portrait de Caona: UNA barra, dos gastos. Se llena
 // haciendo matches; cadenas, match 4/5 (rayo/explosión) y Golpes de
 // Gravedad llenan más, y la gema azul llena extra. A mitad, tocar el
@@ -2290,11 +2309,13 @@ enum SuperBalance {
 
 extension CombatState {
     var canFreeze: Bool {
-        abilityCharge >= SuperBalance.halfCharge
+        Parte090.supersEnabled
+            && abilityCharge >= SuperBalance.halfCharge
             && abilityCharge < SuperBalance.maxCharge && !enemyLiberated
     }
     var canFourSkies: Bool {
-        abilityCharge >= SuperBalance.maxCharge && !enemyLiberated
+        Parte090.supersEnabled
+            && abilityCharge >= SuperBalance.maxCharge && !enemyLiberated
     }
     var superReady: Bool { canFreeze || canFourSkies }
     @discardableResult

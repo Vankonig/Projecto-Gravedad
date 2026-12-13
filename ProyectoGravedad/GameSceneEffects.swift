@@ -52,18 +52,6 @@ extension GameScene {
             step: step, chain: chain, gravityHit: golpe,
             gravityMultiplierTenths: multiplierTenths,
             abilityGainPercent: combat?.abilityGainPercent ?? 100)
-        tutorialEvent("matchDamage")
-        for run in step.runs {
-            switch run.type {
-            case 0: tutorialEvent("gemRed")
-            case 1: tutorialEvent("gemBlue")
-            case 2: tutorialEvent("gemGreen")
-            case 3: tutorialEvent("gemGold")
-            case 4: tutorialEvent("gemViolet")
-            default: break
-            }
-        }
-        if (combat?.gravityCharge ?? 0) >= 3 { tutorialEvent("multiplier") }
         // 0.7.0, SOL: el escudo ANTES de cobrar, para saber si el +1 del
         // sol cabe (tope 5): si ya estaba en 5, no se enseña "+1 escudo".
         let escudoAntes = combat?.shield ?? 0
@@ -575,15 +563,11 @@ extension GameScene {
     /// pega encima de un animal ya libre.
     func dispararCorazones(completion: @escaping () -> Void) {
         guard state == .playing, let evento = combat?.takeAutoHeart() else {
-            if (combat?.heartCharge ?? 0) >= CombatBalance.heartCost {
-                tutorialEvent("heartAuto")
-            }
             syncShownCombat()
             updateCombatHUD()
             completion()
             return
         }
-        tutorialEvent("heartAuto")
         let partida = partidaID
         shownHeartCharge = evento.chargeRemaining
         updateCombatHUD()

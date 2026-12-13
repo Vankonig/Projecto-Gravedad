@@ -175,7 +175,7 @@ extension GameScene {
             heartsRow.append(h)
         }
         playerHPPill.isHidden = true
-        buildSuperBar()
+        // Parte 1: sin barra de habilidades en el HUD (Parte 2).
         combatNode.isHidden = true
     }
 
@@ -403,8 +403,6 @@ extension GameScene {
                                       y: propiaY + propiaH / 4),
                 animated: animated)
 
-        superBar.resize(width: 64, height: CGFloat(SuperBarLayout090.barHeight))
-        moveHUD(superBar, to: CGPoint(x: x0 + 22, y: fila1 - 34), animated: animated)
         let chipW = (cardW - 24 - 6) / 2
         heartChip?.layout(width: chipW, height: 44, stacked: false)
         if let chip = heartChip {
@@ -476,10 +474,6 @@ extension GameScene {
         moveHUD(shieldPill, to: CGPoint(x: propiaX, y: cardH / 2 - 126), animated: animated)
         setCaonaPortraitSize(56)
         moveHUD(caonaWrap, to: CGPoint(x: propiaX, y: cardH / 2 - 170), animated: animated)
-        superBar.resize(width: max(56, propiaW - 24),
-                        height: CGFloat(SuperBarLayout090.barHeight))
-        moveHUD(superBar, to: CGPoint(x: propiaX, y: cardH / 2 - 198),
-                animated: animated)
         heartChip?.layout(width: propiaW - 16, height: 48, stacked: true)
         if let chip = heartChip {
             moveHUD(chip, to: CGPoint(x: propiaX, y: cardH / 2 - 226), animated: animated)
@@ -543,10 +537,7 @@ extension GameScene {
         let violeta = shownGravityCharge ?? c.gravityCharge
         gravityChip?.setCharge(violeta, tenths: gravityMultiplierTenths(charge: violeta))
         refreshCrystal(celebrate: false)
-        refreshSuperBar()
-        SoundEngine.shared.setMusicIntense(Music090.isIntense(
-            enemyHP: c.enemyHP, maxHP: c.enemyMaxHP,
-            isBoss: spec.number <= 100))
+        // Parte 1: sin barra super ni música por tramo (Parte 2/3).
         refreshCombatTimerBars()
     }
 
@@ -724,7 +715,7 @@ extension GameScene {
         darkenRowNode?.removeFromParent()
         darkenRowNode = nil
         endTutorial()
-        loadAmulet()
+        selectedAmulet = nil   // Parte 1: sin amuletos (Parte 2)
         clearHint()
         clearOverlay()
         mode = .combat(level)
@@ -797,14 +788,12 @@ extension GameScene {
         attackTimer = 0
         bossTimer = 0
         bossWindow = 0
-        applyAmuletAtFightStart()
+        // Parte 1: sin amuleto al empezar ni tutorial (Parte 2/3).
         // 0.8.5: se arranca con la gravedad que diga el sensor.
         syncGravityWithSensor(atStart: true)
-        startTutorialIfEligible(node: currentNode())
-        if tutorialCurrent == nil { showTurnHintIfFirstFight() }
+        showTurnHintIfFirstFight()
+        // Ambiente anterior; la música por tramo es Parte 3.
         SoundEngine.shared.startAmbience()
-        SoundEngine.shared.startMusic(Music090.track(
-            segment: AdventureLoop.segmentOf(node: currentNode())))
         dropInBoard()
     }
 
@@ -812,8 +801,8 @@ extension GameScene {
 
     func updateCombatTimers(_ dt: TimeInterval) {
         guard let spec = levelSpec else { return }
-        if freezeTimer > 0 { return }   // El Tiempo Quieto
-        updateShadowTrick(dt)
+        if freezeTimer > 0 { return }   // El Tiempo Quieto (Parte 2)
+        // Parte 1: sombras sin truco (Parte 3).
         if bossWindow > 0 {
             // Durante el viraje el culebrón no ataca además: ya te viró el
             // mundo, con eso basta. Las líneas sí siguen (con su gracia).
@@ -1182,14 +1171,12 @@ extension GameScene {
             crystalShards(at: scenePosition(of: enemyPortrait), count: 20, fuerza: 1.7)
             sparks(at: scenePosition(of: enemyPortrait), count: 22)
             sparks(at: boardCenter, count: 16)
+            // Parte 1: flujo 0.8.8 victoria -> Bestiario, sin
+            // pantalla del cemí al liberar (Parte 3).
             run(SKAction.sequence([SKAction.wait(forDuration: 0.85), SKAction.run { [weak self] in
                 guard let self = self, self.state == .combatEnd else { return }
-                if isBoss && isNew {
-                    self.showCemiScreen(spec: spec, newFragment: isNew)
-                } else {
-                    SoundEngine.shared.stopMusic()
-                    self.showCombatVictory(spec, newFragment: isNew)
-                }
+                SoundEngine.shared.stopMusic()
+                self.showCombatVictory(spec, newFragment: isNew)
             }]))
             return true
         }

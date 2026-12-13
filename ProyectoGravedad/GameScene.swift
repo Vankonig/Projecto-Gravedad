@@ -340,7 +340,8 @@ final class GameScene: SKScene {
         // 0.4.0: los números viven en la lógica (CombatBalance /
         // MinaBalance), no repetidos aquí con un x1.5 a mano.
         if let spec = levelSpec {
-            return CombatBalance.lineInterval(base: spec.lineInterval * (selectedAmulet == .slowLines ? Amulet.lineIntervalFactor : 1.0),
+            // Parte 1: sin amuleto de líneas lentas (Parte 2).
+            return CombatBalance.lineInterval(base: spec.lineInterval,
                                                vertical: gravity.isVertical)
         }
         return MinaBalance.lineInterval(elapsed: elapsed,
@@ -2132,14 +2133,12 @@ final class GameScene: SKScene {
             pendingGravity = nil
             if pending != gravity { applyGravity(pending) }
         }
-        afterFinishAction090()
     }
 
     func updateDanger() {
         let danger = state == .playing && board.maxHeight(gravity) >= board.depth(gravity)
         let lineWarning = state == .playing && freezeTimer <= 0
             && LinePacing090.isWarning(remaining: lineInterval - lineTimer)
-        if lineWarning { tutorialEvent("lineWarning") }
         if danger && !wasDanger {
             SoundEngine.shared.play("warning")
             haptic(.rigid)
@@ -2177,7 +2176,6 @@ final class GameScene: SKScene {
         busy = true
         clearHint()
         gravity = newGravity
-        tutorialEvent("rotate")
         // Gracia tras el giro: la próxima línea no cae antes de 3.5 s, para
         // que dé tiempo a arreglar lanes o virar de vuelta. Una vez por
         // ciclo de línea, para que girar sin parar no congele el reloj.
@@ -2286,11 +2284,6 @@ final class GameScene: SKScene {
             return
         }
         if sensed == physicalGravity {
-            candidate = nil
-            return
-        }
-        if fourSkiesActive {
-            physicalGravity = sensed
             candidate = nil
             return
         }
@@ -2434,7 +2427,6 @@ final class GameScene: SKScene {
                 let spawn = CGPoint(x: target.x + CGFloat(gravity.dx) * cell * 1.25,
                                     y: target.y + CGFloat(gravity.dy) * cell * 1.25)
                 _ = ensureNode(for: placed.gem, spawn: spawn)
-                tutorialEvent("cemiSun")
             }
         }
         if manual {
@@ -2546,8 +2538,7 @@ final class GameScene: SKScene {
         guard state == .playing else { return }
 
         pollSensor(now: currentTime)   // también durante animaciones: se encola
-        checkPortraitHold()
-        updateTutorial()
+        // Parte 1: sin gasto por portrait ni tutorial (Parte 2/3).
         if freezeTimer > 0 { freezeTimer = max(0, freezeTimer - dt) }
 
         if !busy {
@@ -2633,10 +2624,7 @@ final class GameScene: SKScene {
         case .cemi:
             finishCemiScreen()
         case .playing:
-            if caonaPortraitHit(point) {
-                portraitTouchBegan()
-                return
-            }
+            // Parte 1: tocar el portrait de Caona no gasta nada.
             clearHint()
             idleTime = 0
             hintResuelta = false
@@ -2697,12 +2685,10 @@ final class GameScene: SKScene {
     }
 
     override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent?) {
-        if portraitTouchActive { portraitTouchEnded() }
         endTouch()
     }
 
     override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent?) {
-        portraitTouchActive = false
         endTouch()
     }
 
@@ -2772,7 +2758,6 @@ final class GameScene: SKScene {
         var arcos: [Int: CGFloat] = [:]
         if let a = board.gem(at: from) { arcos[a.id] = cell * 0.30 }
         if let b = board.gem(at: to) { arcos[b.id] = -cell * 0.16 }
-        tutorialEvent("swap")
         board.swap(from, to)
         SoundEngine.shared.play("swap")
         haptic(.light)
@@ -2803,10 +2788,6 @@ final class GameScene: SKScene {
 
     func handleHUDButton(_ name: String) -> Bool {
         switch name {
-        case "btnTutorialSkip":
-            playStone()
-            completeTutorialStep()
-            return true
         case "btnLine":
             if !inCombat {
                 playStone()
@@ -2819,7 +2800,6 @@ final class GameScene: SKScene {
         case "btnPause":
             if !busy {
                 playStone()
-                tutorialEvent("pause")
                 showPause()
             }
             return true

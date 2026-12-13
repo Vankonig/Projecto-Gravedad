@@ -1083,14 +1083,20 @@ class EnemyHPBarGeometry090:
 
 
 class MainMenuLayout090:
+    # Parte 1: 5 botones, sin Diario/Journal (Parte 3).
     BUTTON_NAMES = ("btnPlay", "btnFree", "btnBestiary",
-                    "btnJournal", "btnDaily", "btnSettings")
+                    "btnDaily", "btnSettings")
     BUTTON_WIDTH = 248.0
     BUTTON_HEIGHT = 50.0
     BUTTON_STEP = 58.0
     BUTTON_FONT_SIZE = 20.0
     PANEL_CONTENT_HEIGHT = 510.0
-    RECORD_Y = -196.0
+    RECORD_Y = -178.0
+
+    @staticmethod
+    def button_y(index):
+        n = len(MainMenuLayout090.BUTTON_NAMES)
+        return ((n - 1) / 2 - index) * MainMenuLayout090.BUTTON_STEP
 
 
 class JournalLayout090:

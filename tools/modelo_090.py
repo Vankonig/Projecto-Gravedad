@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
-"""Modelo pareado 0.9.0: mismas semillas, tablero real, medio/bueno.
+"""Modelo pareado 0.9.0 Parte 1: mismas semillas, tablero real,
+medio/bueno, SIN supers ni trucos de sombra (banderas PARTE090_* en
+combat_logic_mirror; los amuletos nunca estuvieron en el modelo).
 Uso: python3 tools/modelo_090.py [partidas] [semilla]"""
 import statistics, sys
 from concurrent.futures import ProcessPoolExecutor

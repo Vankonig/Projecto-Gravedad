@@ -603,7 +603,9 @@ class MatchEffects:
             heart_charge=(counts[3] * CHARGE_PER_GEM * k
                           + cemi_count * CEMI_HEART_CHARGE),
             gravity_charge=counts[4] * CHARGE_PER_GEM * k,
-            ability_charge=ability_base * max(0, ability_gain_percent) // 100,
+            # Parte 1: sin barra de habilidades; azul solo pega 3.
+            ability_charge=(ability_base * max(0, ability_gain_percent) // 100
+                            if PARTE090_SUPERS else 0),
             gems=len(types),
             sun_cleared=sun_cleared,
         )
@@ -1431,6 +1433,14 @@ class LockedStoneSound:
     VOLUME = 0.6
 
 # --- 0.9.0 «Caona despierta» (espejo de CombatLogic.swift) ---
+# Parte 1: Parte 2/3 dormido tras banderas, igual que Parte090.
+PARTE090_SUPERS = False        # Parte 2
+PARTE090_AMULETS = False       # Parte 2
+PARTE090_JOURNAL = False       # Parte 3
+PARTE090_TUTORIAL = False      # Parte 3
+PARTE090_MUSIC = False         # Parte 3
+PARTE090_SHADOW_TRICKS = False # Parte 3
+PARTE090_CEMI_SCREEN = False   # Parte 3
 SUPER_MAX_CHARGE = 90
 SUPER_HALF_CHARGE = 45
 SUPER_CHARGE_PER_GEM = 2
