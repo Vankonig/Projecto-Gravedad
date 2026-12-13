@@ -71,7 +71,7 @@ extension GameScene {
         if fx.gravityCharge > 0 { tutorialEvent("multiplier") }
         if done.healed > 0 { tutorialEvent("lives") }
         if done.kukuChargeGained > 0, combat?.kukuReady == true {
-            // la ayudita de Kukú se completa al tocarlo (activateKuku)
+            // la ayudita de Kukú se completa cuando vuela solo (0.9.5)
         }
         SoundEngine.shared.play("match\(min(chain, 5))")
         haptic(chain >= 2 ? .heavy : .medium)
@@ -219,7 +219,7 @@ extension GameScene {
         }
         syncShownCombat()
         updateCombatHUD()
-        dispararCorazones(completion: completion)
+        dispararAutomaticos(completion: completion)
     }
 
     // MARK: - Rayo de 4 y corazón de 5
@@ -717,7 +717,9 @@ extension GameScene {
                         guard let self = self else { return }
                         self.syncShownCombat()
                         self.updateCombatHUD()
-                        self.dispararCorazones(completion: completion)
+                        // 0.9.5: vuelta al bucle (Kukú pudo
+                        // cargarse con esta cascada).
+                        self.dispararAutomaticos(completion: completion)
                     }
                 }
             }

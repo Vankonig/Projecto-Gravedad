@@ -128,6 +128,29 @@ extension GameScene {
         enemyFrameNode.zPosition = 1
         enemyFrameNode.isHidden = true
         enemyPortraitWrap.addChild(enemyFrameNode)
+        // 0.9.5 dúo Hard / fusión Caos: retrato violeta con su
+        // anillo de ataque y su barra (solo Hard; en Caos la
+        // barra es una, la de la fusión).
+        violetWrap.zPosition = 2
+        violetWrap.isHidden = true
+        violetRingTrack.fillColor = .clear
+        violetRingTrack.strokeColor = UIColor.black.withAlphaComponent(0.75)
+        violetRingTrack.lineWidth = 5
+        violetRingTrack.zPosition = -1
+        violetWrap.addChild(violetRingTrack)
+        violetWrap.addChild(violetReactNode)
+        violetReactNode.addChild(violetPortrait)
+        violetRing.fillColor = .clear
+        violetRing.strokeColor = HUDPalette.cristal
+        violetRing.lineWidth = 4
+        violetRing.lineCap = .round
+        violetRing.zPosition = 3
+        violetWrap.addChild(violetRing)
+        combatNode.addChild(violetWrap)
+        violetHPPill.zPosition = 3
+        violetHPPill.isHidden = true
+        violetHPPill.label.fontSize = 12
+        combatNode.addChild(violetHPPill)
 
         // Idle: respira. Solo escala Y un 2.5% y X un 1%, lento; vive en
         // el retrato para no pelear con el layout ni con los golpes.
@@ -367,6 +390,55 @@ extension GameScene {
         // Próxima línea: etiqueta y píldora en la última fila de la
         // columna, dentro de la tarjeta. En la 0.3.0 era un rectángulo
         // suelto entre la tarjeta y el tablero.
+        // 0.9.5 dúo Hard / fusión Caos (vertical): dos retratos
+        // centrados como grupo a la izquierda (Hard separados sin
+        // tocarse; Caos solapados = fundidos), barras propias en
+        // Hard y una sola de fusión en Caos, todo centrado en la
+        // columna. Sin marco Hard encima: el color lo dice todo.
+        if hardDuoActive || chaosFusionActive {
+            let duo = hardDuoActive
+            enemyFrameNode.isHidden = true
+            hardMarcoNode.isHidden = true
+            hardCristalNode.isHidden = true
+            chaosMarkNode.isHidden = true
+            // Fusión: mitad negra / mitad violeta, seam al centro.
+            let sep: CGFloat = duo ? 30 : 12
+            let centroX = -cardW / 2 + 12 + 62
+            let lado: CGFloat = 48
+            enemyPortrait.size = CGSize(width: lado, height: lado)
+            violetPortrait.size = CGSize(width: lado, height: lado)
+            attackRingRadius = 28
+            violetRingRadius = 28
+            attackRingTrack.path = ringPath(radius: 28, fraction: 1)
+            violetRingTrack.path = ringPath(radius: 28, fraction: 1)
+            moveHUD(enemyPortraitWrap,
+                    to: CGPoint(x: centroX - sep, y: cardY),
+                    animated: animated)
+            violetWrap.isHidden = false
+            moveHUD(violetWrap,
+                    to: CGPoint(x: centroX + sep, y: cardY),
+                    animated: animated)
+            if duo {
+                enemyHPPill.resize(width: colW, height: 20)
+                enemyHPPill.label.fontSize = 12
+                moveHUD(enemyHPPill,
+                        to: CGPoint(x: colX, y: cardY + cardH / 2 - 40),
+                        animated: animated)
+                violetHPPill.resize(width: colW, height: 20)
+                moveHUD(violetHPPill,
+                        to: CGPoint(x: colX, y: cardY + cardH / 2 - 63),
+                        animated: animated)
+                violetHPPill.isHidden = false
+                enemyStatusLabel.isHidden = true
+            } else {
+                violetHPPill.isHidden = true
+                enemyStatusLabel.isHidden = false
+            }
+        } else {
+            violetWrap.isHidden = true
+            violetHPPill.isHidden = true
+            enemyStatusLabel.isHidden = false
+        }
         let lineaY = cardY - cardH / 2 + 14
         let lineaW = colW - 50
         moveHUD(lineLabel, to: CGPoint(x: colX0 + 22, y: lineaY), animated: animated)
@@ -384,17 +456,23 @@ extension GameScene {
         let propiaY = (pArriba + pAbajo) / 2
         playerCard.resize(width: cardW, height: propiaH)
         moveHUD(playerCard, to: CGPoint(x: 0, y: propiaY), animated: animated)
-        let fila1 = propiaY + propiaH / 2 - 24
+        let fila1 = propiaY + propiaH / 2 - 28
         let fila2 = propiaY - propiaH / 2 + 24
         let x0 = -cardW / 2 + 12
+        // 0.9.5: anillos redondos alrededor de Caona (r=24) y
+        // Kukú (r=20), Kukú separado a la derecha de Caona; los
+        // corazones empiezan tras el anillo de Kukú y la pausa
+        // queda libre a la derecha. Sin barra ancha intermedia.
         setCaonaPortraitSize(40)
-        moveHUD(caonaWrap, to: CGPoint(x: x0 + 21, y: fila1), animated: animated)
+        layoutCaonaRing(portraitSide: 40)
+        moveHUD(caonaWrap, to: CGPoint(x: x0 + 25, y: fila1), animated: animated)
         setKukuPortraitSize(32)
-        kukuBar.resize(width: 42, height: 8)
-        moveHUD(kukuWrap, to: CGPoint(x: x0 + 68, y: fila1 + 4),
+        moveHUD(kukuWrap, to: CGPoint(x: x0 + 74, y: fila1),
                 animated: animated)
+        superBar.isHidden = true
+        kukuBar.isHidden = true
         // Zona de corazones entre Kukú y la pausa, centrada en ella.
-        let zonaX0 = x0 + 96
+        let zonaX0 = x0 + 100
         let zonaX1 = cardW / 2 - 12 - 52 - 6
         let zonaW = max(90, zonaX1 - zonaX0)
         layoutHeartsRow(centerX: zonaX0 + zonaW / 2, y: fila1,
@@ -403,10 +481,6 @@ extension GameScene {
         // 0.9.4: pausa centrada en la fila de corazones y barra
         // de supers centrada bajo ella, sin chocar ni taparse.
         moveHUD(btnPause, to: CGPoint(x: cardW / 2 - 12 - 26, y: fila1),
-                animated: animated)
-        superBar.resize(width: cardW - 24,
-                        height: CGFloat(SuperBarLayout090.barHeight))
-        moveHUD(superBar, to: CGPoint(x: 0, y: propiaY - 4),
                 animated: animated)
         let chipW = (cardW - 24 - 6) / 2
         heartChip?.layout(width: chipW, height: 40, stacked: false)
@@ -459,6 +533,53 @@ extension GameScene {
         enemyStatusLabel.preferredMaxLayoutWidth = enemyW - 16
         enemyStatusLabel.fontSize = 12.5
         moveHUD(enemyStatusLabel, to: CGPoint(x: enemyX, y: nombreY - 96), animated: animated)
+        // 0.9.5 dúo/fusión lateral: retratos centrados como grupo
+        // arriba (Hard separados; Caos fundidos), barras apiladas
+        // centradas bajo el nombre.
+        if hardDuoActive || chaosFusionActive {
+            let duo = hardDuoActive
+            enemyFrameNode.isHidden = true
+            hardMarcoNode.isHidden = true
+            hardCristalNode.isHidden = true
+            chaosMarkNode.isHidden = true
+            let sep: CGFloat = duo ? min(30, enemyW / 4) : min(48, enemyW - 62) / 4
+            let lado: CGFloat = min(48, enemyW - 62)
+            enemyPortrait.size = CGSize(width: lado, height: lado)
+            violetPortrait.size = CGSize(width: lado, height: lado)
+            attackRingRadius = lado / 2 + 4
+            violetRingRadius = lado / 2 + 4
+            attackRingTrack.path = ringPath(
+                radius: attackRingRadius, fraction: 1)
+            violetRingTrack.path = ringPath(
+                radius: violetRingRadius, fraction: 1)
+            moveHUD(enemyPortraitWrap,
+                    to: CGPoint(x: enemyX - sep, y: retratoY),
+                    animated: animated)
+            violetWrap.isHidden = false
+            moveHUD(violetWrap,
+                    to: CGPoint(x: enemyX + sep, y: retratoY),
+                    animated: animated)
+            if duo {
+                enemyHPPill.resize(width: enemyW - 18, height: 20)
+                moveHUD(enemyHPPill,
+                        to: CGPoint(x: enemyX, y: nombreY - 34),
+                        animated: animated)
+                violetHPPill.resize(width: enemyW - 18, height: 20)
+                moveHUD(violetHPPill,
+                        to: CGPoint(x: enemyX, y: nombreY - 58),
+                        animated: animated)
+                violetHPPill.isHidden = false
+                crystalStageLabel.isHidden = true
+                moveHUD(enemyStatusLabel,
+                        to: CGPoint(x: enemyX, y: nombreY - 86),
+                        animated: animated)
+            } else {
+                violetHPPill.isHidden = true
+            }
+        } else {
+            violetWrap.isHidden = true
+            violetHPPill.isHidden = true
+        }
         moveHUD(lineLabel, to: CGPoint(x: enemyX, y: -cardH / 2 + 52), animated: animated)
         linePill.resize(width: enemyW - 20, height: 12)
         moveHUD(linePill, to: CGPoint(x: enemyX, y: -cardH / 2 + 30), animated: animated)
@@ -473,18 +594,16 @@ extension GameScene {
                         ancho: propiaW - 14, size: 24, porFila: 3,
                         animated: animated)
         setCaonaPortraitSize(42)
+        layoutCaonaRing(portraitSide: 42)
         moveHUD(caonaWrap, to: CGPoint(x: propiaX - propiaW / 4,
                                        y: cardH / 2 - 148),
                 animated: animated)
         setKukuPortraitSize(36)
-        kukuBar.resize(width: 42, height: 8)
         moveHUD(kukuWrap, to: CGPoint(x: propiaX + propiaW / 4,
-                                      y: cardH / 2 - 146),
+                                      y: cardH / 2 - 148),
                 animated: animated)
-        superBar.resize(width: max(56, propiaW - 16),
-                        height: CGFloat(SuperBarLayout090.barHeight))
-        moveHUD(superBar, to: CGPoint(x: propiaX, y: cardH / 2 - 188),
-                animated: animated)
+        superBar.isHidden = true
+        kukuBar.isHidden = true
         heartChip?.layout(width: propiaW - 16, height: 48, stacked: true)
         if let chip = heartChip {
             moveHUD(chip, to: CGPoint(x: propiaX, y: cardH / 2 - 222), animated: animated)
@@ -513,7 +632,8 @@ extension GameScene {
         guard let c = combat, let spec = levelSpec else { return }
         // 0.6.0: en grupo, el nombre lleva cuántas sombras quedan vivas.
         let vivas = c.shadowGroup?.aliveCount ?? 0
-        enemyNameLabel.text = spec.enemyName(in: language) + (vivas > 1 ? " ×\(vivas)" : "")
+        enemyNameLabel.text = spec.enemyName(in: language)
+            + (vivas > 1 && !hardDuoActive ? " ×\(vivas)" : "")
         let enemigo = max(0, shownEnemyHP ?? c.enemyHP)
         // 0.7.2: marcas en 75/50/25% de la barra del enemigo, los
         // mismos umbrales en que el cristal se agrieta (cracks1/2/3
@@ -523,7 +643,30 @@ extension GameScene {
         enemyHPPill.setFraction(CGFloat(enemigo) / CGFloat(max(1, c.enemyMaxHP)))
         // 0.6.0, GRUPO DE SOMBRAS: una cifra por sombra viva, mismo
         // temporizador para todo el grupo ("34+33 / 67").
-        if let g = c.shadowGroup, g.hp.count > 1 {
+        if hardDuoActive, let g = c.shadowGroup, g.hp.count == 2 {
+            // 0.9.5 dúo Hard: barra propia por sombra, con nombre.
+            // El HP mostrado sigue al total mostrado (luz en vuelo):
+            // el daño entra primero a la negra.
+            let total = enemigo
+            let negraMax = g.maxHP[0], violetaMax = g.maxHP[1]
+            let negra = max(0, min(negraMax, total - violetaMax))
+            let violeta = max(0, min(violetaMax, total - negra))
+            enemyHPPill.setFraction(
+                CGFloat(negra) / CGFloat(max(1, negraMax)))
+            enemyHPPill.setText(
+                "\(tx(.shadowBlack)) \(negra) / \(negraMax)")
+            violetHPPill.setQuarterMarks(true)
+            violetHPPill.setFraction(
+                CGFloat(violeta) / CGFloat(max(1, violetaMax)))
+            violetHPPill.setText(
+                "\(tx(.shadowViolet)) \(violeta) / \(violetaMax)")
+            enemyPortrait.alpha = negra > 0 ? 1 : 0.30
+            violetPortrait.alpha = violeta > 0 ? 1 : 0.30
+        } else if chaosFusionActive {
+            // 0.9.5 fusión Caos: UNA barra, la de la fusión.
+            enemyHPPill.setText(
+                "\(tx(.shadowFusion)) \(enemigo) / \(c.enemyMaxHP)")
+        } else if let g = c.shadowGroup, g.hp.count > 1 {
             enemyHPPill.setText("\(g.hp.map { "\($0)" }.joined(separator: "+")) / \(c.enemyMaxHP)")
         } else {
             enemyHPPill.setText("\(enemigo) / \(c.enemyMaxHP)")
@@ -582,6 +725,10 @@ extension GameScene {
     /// el nivel 3 ahora que el ataque ya tiene anillo propio).
     func refreshCombatTimerBars() {
         guard let spec = levelSpec, inCombat else { return }
+        if hardDuoActive || chaosFusionActive {
+            refreshShadowDuoTimerBars()
+            return
+        }
         let left = max(0, spec.attackInterval - attackTimer)
         let aviso = bossWindow <= 0 && left <= CombatBalance.telegraphSeconds
         if bossWindow > 0 {
@@ -663,13 +810,13 @@ extension GameScene {
         if let daily = daily {
             // 0.7.0: el diario es un SPAWN (nodo) en Normal: su
             // desbloqueo se mira por nodo, no por nivel.
-            guard progress.canPlayNode(level, difficulty: .normal) else { return }
+            guard visibleProgress.canPlayNode(level, difficulty: .normal) else { return }
             sombra = daily.spawnFight()
             spec = daily.modifiedSpec()
         } else if isBoss {
             // Nodo boss: spec de jefe en la dificultad pedida.
             let lvl = AdventureLoop.bossLevel(forNode: level)
-            guard progress.canPlayNode(level, difficulty: difficulty) else { return }
+            guard visibleProgress.canPlayNode(level, difficulty: difficulty) else { return }
             switch difficulty {
             case .normal: spec = LevelSpec.spec(lvl)
             case .hard: spec = LevelSpec.hardSpec(lvl)
@@ -679,13 +826,18 @@ extension GameScene {
             // Spawn: pelea de sombras en grupo. El tamaño del grupo es
             // azar de la escena (Normal: pareja el 35%; Hard: trío el
             // 30% / pareja el 35%; Caos: SIEMPRE 3 o 4).
-            guard progress.canPlayNode(level, difficulty: difficulty) else { return }
+            guard visibleProgress.canPlayNode(level, difficulty: difficulty) else { return }
             let tamano = ShadowFight.groupSizeFor(node: level, difficulty: difficulty,
                                                   roll: Double.random(in: 0...1))
             sombra = ShadowFight.forNode(level, difficulty: difficulty, groupSize: tamano)
             spec = sombra?.asLevelSpec()
         }
         guard let spec = spec else { return }
+        shadowFight = sombra
+        hardDuoActive = sombra?.isHardDuo ?? false
+        chaosFusionActive = sombra?.isChaosFusion ?? false
+        shadowAttackTimers = [0, 0]
+        shadowTelegraphed = [false, false]
         // El diario siempre es Normal; fuera de él, manda la dificultad.
         combatHard = daily == nil && difficulty == .hard
         combatChaos = daily == nil && difficulty == .chaos
@@ -761,6 +913,19 @@ extension GameScene {
         enemyReactNode.position = .zero
         enemyPortrait.alpha = 1
         enemyPortrait.colorBlendFactor = 0
+        if hardDuoActive || chaosFusionActive {
+            setSpriteImage(violetPortrait, "sombra-spawn",
+                           fallback: HUDPalette.cristal)
+            violetPortrait.color = UIColor(red: 0.55, green: 0.30,
+                                           blue: 0.95, alpha: 1)
+            violetPortrait.colorBlendFactor = chaosFusionActive ? 0.70 : 0.55
+            violetPortrait.alpha = 1
+            violetReactNode.removeAllActions()
+            violetReactNode.setScale(1)
+            violetReactNode.position = .zero
+            enemyPortrait.color = .black
+            enemyPortrait.colorBlendFactor = chaosFusionActive ? 0.55 : 0.35
+        }
         attackRingShown = -1
         // Barras clavadas sin animación: el fantasma de daño de la pelea
         // anterior no tiene por qué saludar en la intro de esta.
@@ -788,6 +953,12 @@ extension GameScene {
         attackTimer = 0
         bossTimer = 0
         bossWindow = 0
+        // 0.9.5: negra desde 0; violeta desfasada (Hard 4,5 s,
+        // Caos 4,25 s) para que no peguen a la vez al arrancar.
+        shadowAttackTimers = [0, hardDuoActive
+            ? -ShadowFight.hardVioletAttackOffset
+            : chaosFusionActive ? -ShadowFight.chaosVioletAttackOffset : 0]
+        shadowTelegraphed = [false, false]
         applyAmuletAtFightStart()   // amuleto: +1 corazón / barra +25%
         // 0.8.5: se arranca con la gravedad que diga el sensor.
         syncGravityWithSensor(atStart: true)
@@ -809,6 +980,10 @@ extension GameScene {
         guard let spec = levelSpec else { return }
         // El Tiempo Quieto (Parte 2): timers enemigos detenidos.
         if freezeTimer > 0 { return }
+        if hardDuoActive || chaosFusionActive {
+            updateShadowDuoTimers(dt)
+            return
+        }
         // Parte 3: truco de la Sombra en nodos pares, con aviso.
         updateShadowTrick(dt)
         if bossWindow > 0 {
@@ -911,18 +1086,33 @@ extension GameScene {
                      color: HUDPalette.cristal)
     }
 
-    func pulsePortrait() {
+    func pulsePortrait() { pulseNode(enemyReactNode) }
+
+    func pulseNode(_ react: SKNode) {
         // Aviso pulsante que se acelera: se ve venir sin leer el anillo.
-        enemyReactNode.removeAction(forKey: "aviso")
-        enemyReactNode.setScale(1)
-        enemyReactNode.position = .zero
+        react.removeAction(forKey: "aviso")
+        react.setScale(1)
+        react.position = .zero
         var pasos: [SKAction] = []
         for i in 0..<5 {
             let t = 0.24 - Double(i) * 0.025
             pasos.append(SKAction.scale(to: 1.07 + CGFloat(i) * 0.012, duration: t))
             pasos.append(SKAction.scale(to: 1.0, duration: t))
         }
-        enemyReactNode.run(SKAction.sequence(pasos), withKey: "aviso")
+        react.run(SKAction.sequence(pasos), withKey: "aviso")
+    }
+
+    func lungeNode(_ react: SKNode) {
+        react.removeAction(forKey: "aviso")
+        react.setScale(1)
+        react.position = .zero
+        let embiste = SKAction.scale(to: 1.22, duration: 0.13)
+        embiste.timingMode = .easeIn
+        react.run(SKAction.sequence([
+            embiste,
+            SKAction.scale(to: 0.95, duration: 0.11),
+            easeOutBackSuave(SKAction.scale(to: 1.0, duration: 0.20)),
+        ]), withKey: "aviso")
     }
 
     func lungePortrait() {
@@ -995,6 +1185,181 @@ extension GameScene {
         haptic(.medium)
         avisoDelJefe(tx(.gravityReturns), size: 16)
         applyGravity(effectiveGravity)
+    }
+
+    // MARK: - Dúo Hard / fusión Caos (0.9.5)
+
+    /// ¿La sombra i sigue en pie? En fusión Caos las dos mitades
+    /// viven y caen juntas (un solo HP).
+    func shadowAlive(_ i: Int) -> Bool {
+        guard let c = combat, !c.enemyLiberated else { return false }
+        if chaosFusionActive { return true }
+        guard let g = c.shadowGroup, g.hp.indices.contains(i) else {
+            return i == 0
+        }
+        return g.hp[i] > 0
+    }
+
+    func chaosAttackName(_ a: ChaosFusionAttack) -> String {
+        switch a {
+        case .rocks: return tx(.atkRocks)
+        case .roots: return tx(.atkRoots)
+        case .darkness: return tx(.atkDarkness)
+        case .mud: return tx(.atkMud)
+        case .turnGravity: return tx(.atkTurn)
+        case .stealCharge: return tx(.atkSteal)
+        }
+    }
+
+    /// Relojes propios: cada sombra avisa (pulsa ella) y ataca
+    /// con su intervalo. Si vencen a la vez, una espera a que la
+    /// otra termine (busy) sin perder su turno.
+    func updateShadowDuoTimers(_ dt: TimeInterval) {
+        guard let fight = shadowFight, state == .playing else { return }
+        updateShadowTrick(dt)   // solo Hard: la violeta prepara
+        if bossWindow > 0 {
+            bossWindow -= dt
+            if bossWindow <= 0 { endBossTurn() }
+            return
+        }
+        for i in 0...1 where shadowAlive(i) {
+            shadowAttackTimers[i] += dt
+            let intervalo = fight.attackInterval(shadowIndex: i)
+            if !shadowTelegraphed[i],
+               intervalo - shadowAttackTimers[i]
+                   <= CombatBalance.telegraphSeconds {
+                shadowTelegraphed[i] = true
+                SoundEngine.shared.play("warning", volume: 0.65)
+                pulseNode(i == 0 ? enemyReactNode : violetReactNode)
+                avisoDelJefe(i == 0 ? tx(.shadowBlack) : tx(.shadowViolet),
+                             size: 15)
+            }
+        }
+        guard !busy else { return }
+        for i in 0...1 where shadowAlive(i) {
+            if shadowAttackTimers[i]
+                >= fight.attackInterval(shadowIndex: i) {
+                shadowAttack(i)
+                return
+            }
+        }
+    }
+
+    /// Ataque propio de una sombra. Hard: 1 corazón cada una.
+    /// Caos fusión: la negra pega 1 corazón con su efecto del
+    /// tramo; la violeta hace su efecto sin corazón (tabla en
+    /// ShadowFight.chaosAttacks).
+    func shadowAttack(_ i: Int) {
+        guard state == .playing, !busy, shadowAlive(i) else { return }
+        busy = true
+        clearHint()
+        shadowAttackTimers[i] = 0
+        shadowTelegraphed[i] = false
+        lungeNode(i == 0 ? enemyReactNode : violetReactNode)
+        run(SKAction.sequence([SKAction.wait(forDuration: 0.36),
+                               SKAction.run { [weak self] in
+            guard let self = self, self.state == .playing else { return }
+            if self.chaosFusionActive, let fight = self.shadowFight {
+                let ataques = fight.chaosAttacks
+                self.chaosFusionEffect(i == 0 ? ataques.black
+                                              : ataques.violet,
+                                       heart: i == 0)
+            } else {
+                SoundEngine.shared.play("hit")
+                self.haptic(.heavy)
+                self.shakeBoard()
+                let hit = self.combat?.hurtPlayer(1)
+                self.syncShownCombat()
+                self.showPlayerDamage(
+                    hit, at: self.scenePosition(of: self.playerHPPill))
+                self.updateHUD()
+                self.finishAction()
+            }
+        }]))
+    }
+
+    func chaosFusionEffect(_ efecto: ChaosFusionAttack, heart: Bool) {
+        if heart {
+            SoundEngine.shared.play("hit")
+            haptic(.heavy)
+            shakeBoard()
+            let hit = combat?.hurtPlayer(1)
+            syncShownCombat()
+            showPlayerDamage(hit,
+                             at: scenePosition(of: playerHPPill))
+            updateHUD()
+        }
+        avisoDelJefe(chaosAttackName(efecto), size: 16)
+        switch efecto {
+        case .rocks:
+            throwRocks(2)   // cierra con finishAction
+        case .roots:
+            entangleRoots(4)
+            finishAction()
+        case .darkness:
+            showDarkness(duration: 4.0)
+            finishAction()
+        case .mud:
+            throwMud(count: 3)
+            finishAction()
+        case .stealCharge:
+            if var c = combat, c.abilityCharge > 0 {
+                c.abilityCharge = max(
+                    0, c.abilityCharge
+                        - ShadowTrick090.stealAbilityAmount)
+                combat = c
+                syncShownCombat()
+                updateCombatHUD()
+            }
+            SoundEngine.shared.play("warning", volume: 0.6)
+            finishAction()
+        case .turnGravity:
+            busy = false
+            startBossTurn()   // viraje temporal como el Culebrón
+        }
+    }
+
+    /// Anillos de ataque del dúo/fusión: negra naranja, violeta
+    /// violeta; la fila de estado dice quién viene y, en Caos,
+    /// con qué ataque. Centrado en su columna.
+    func refreshShadowDuoTimerBars() {
+        guard let fight = shadowFight else { return }
+        let fraccion = { (i: Int) -> CGFloat in
+            CGFloat(self.shadowAttackTimers[i]
+                    / max(0.1, fight.attackInterval(shadowIndex: i)))
+        }
+        if shadowAlive(0) {
+            drawAttackRing(fraccion(0),
+                           color: UIColor(red: 1.0, green: 0.62,
+                                          blue: 0.20, alpha: 1),
+                           key: "negra")
+        } else {
+            drawAttackRing(0, color: .clear, key: "negra-caida")
+        }
+        violetRing.path = shadowAlive(1)
+            ? ringPath(radius: violetRingRadius, fraction: fraccion(1))
+            : nil
+        violetRing.strokeColor = HUDPalette.cristal
+        // Aviso claro: la que esté en telegrafiado manda; en Caos
+        // sin aviso, la fila recuerda los dos ataques del tramo.
+        var texto = ""
+        if chaosFusionActive {
+            let a = fight.chaosAttacks
+            texto = tx(.chaosFusionInfo,
+                       [chaosAttackName(a.black),
+                        chaosAttackName(a.violet)])
+        }
+        for i in 0...1 where shadowTelegraphed[i] && shadowAlive(i) {
+            texto = (i == 0 ? tx(.shadowBlack) : tx(.shadowViolet))
+                + " " + tx(.incoming)
+        }
+        setText(enemyStatusLabel, texto)
+        enemyStatusLabel.fontColor = HUDPalette.cristal
+        // En vertical Hard la fila pisaría la barra violeta: el
+        // aviso va flotante sobre la tarjeta; en lateral y en
+        // Caos la fila centrada sí se enseña.
+        enemyStatusLabel.isHidden = texto.isEmpty
+            || (hardDuoActive && gravity.isVertical)
     }
 
     func enemyAttack() {
@@ -1171,18 +1536,12 @@ extension GameScene {
             crystalShards(at: scenePosition(of: enemyPortrait), count: 20, fuerza: 1.7)
             sparks(at: scenePosition(of: enemyPortrait), count: 22)
             sparks(at: boardCenter, count: 16)
-            // Parte 3: al liberar un animal NUEVO, pantalla del
-            // cemí (2.8 s, saltable, línea dorada por animal) y
-            // luego victoria -> Bestiario. Sin animal nuevo,
-            // victoria directa como en 0.8.8.
+            // 0.9.5: SIN página de liberación con cemí (fuera por
+            // completo): victoria directa, y de ahí al Diario.
             run(SKAction.sequence([SKAction.wait(forDuration: 0.85), SKAction.run { [weak self] in
                 guard let self = self, self.state == .combatEnd else { return }
-                if isBoss && isNew {
-                    self.showCemiScreen(spec: spec, newFragment: isNew)
-                } else {
-                    SoundEngine.shared.stopMusic()
-                    self.showCombatVictory(spec, newFragment: isNew)
-                }
+                SoundEngine.shared.stopMusic()
+                self.showCombatVictory(spec, newFragment: isNew)
             }]))
             return true
         }

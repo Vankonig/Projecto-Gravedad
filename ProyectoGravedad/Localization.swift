@@ -122,6 +122,9 @@ enum L10nKey: String, CaseIterable {
     case settingsTitle, soundSetting, vibrationSetting, sensitivitySetting
     case yes, no, sensitivityHigh, sensitivityNormal
     case developer, developerLocked, developerWipe, developerWipeConfirm
+    case developerUnlockAll, shadowBlack, shadowViolet, hardDuoInfo
+    case shadowFusion, chaosFusionInfo
+    case atkRocks, atkRoots, atkDarkness, atkMud, atkTurn, atkSteal
     case developerCodeNote
     // Volver de todos los menús secundarios (0.8.3: clave única)
     case back
@@ -179,7 +182,6 @@ enum L10nKey: String, CaseIterable {
     case superFreeze, superFourSkies, superHoldHint
     case amuletTitle, amuletHeart, amuletAbility, amuletSlow
     case amuletNone
-    case cemiScreenLine, cemiScreenLineFull
     case shadowSteal, shadowDarken, shadowRock, shadowTrickWarning
     case gemRedInfo, gemBlueInfo, gemGreenInfo, gemGoldInfo, gemVioletInfo
     case gemCemiInfo, gemSunInfo
@@ -245,6 +247,18 @@ enum L10n {
         .developerWipe: ("Borrar todo", "Delete everything"),
         .developerWipeConfirm: ("¿Seguro? Toca otra vez", "Sure? Tap again"),
         .developerCodeNote: ("Teclea el código para abrir la sección Desarrollador.", "Type the code to open the Developer section."),
+        .developerUnlockAll: ("Desbloquear todo: {0}", "Unlock everything: {0}"),
+        .shadowBlack: ("Negra", "Black"),
+        .shadowViolet: ("Violeta", "Violet"),
+        .hardDuoInfo: ("Hard: una negra y una violeta, cada una con su vida y su ataque. El daño va primero a la negra; la violeta prepara el truco.", "Hard: one black and one violet, each with its own health and attack. Damage hits the black one first; the violet one prepares the trick."),
+        .shadowFusion: ("Fusión", "Fusion"),
+        .chaosFusionInfo: ("Caos: fusión negra+violeta. Negra: {0}. Violeta: {1}.", "Chaos: black+violet fusion. Black: {0}. Violet: {1}."),
+        .atkRocks: ("rocas", "rocks"),
+        .atkRoots: ("raíces", "roots"),
+        .atkDarkness: ("oscuridad", "darkness"),
+        .atkMud: ("lodo", "mud"),
+        .atkTurn: ("vira la gravedad", "turns gravity"),
+        .atkSteal: ("roba carga", "steals charge"),
         .back: ("Atrás", "Back"),
         .animalLockedInfo: ("Libera al animal para verlo.", "Free the animal to see it."),
         .sunLine: ("El sol viejo de la isla limpia la oscuridad.", "The island's old sun cleans the darkness."),
@@ -336,7 +350,7 @@ enum L10n {
         .heartsLostOne: ("-1 corazón", "-1 heart"),
         .heartsLostMany: ("-{0} corazones", "-{0} hearts"),
         .heartPlus: ("+1 corazón", "+1 heart"),
-        .kukuSong: ("¡Co-quí! −4 s", "Co-quí! −4 s"),
+        .kukuSong: ("¡Co-quí!", "Co-quí!"),
         .gravityHit: ("¡GOLPE DE GRAVEDAD!{0}", "GRAVITY HIT!{0}"),
         .cemiHit: ("¡CEMÍ! 40 perforante", "CEMÍ! 40 piercing"),
         .sunHit: ("¡LUZ DEL SOL! 25 perforante", "SUNLIGHT! 25 piercing"),
@@ -393,23 +407,21 @@ enum L10n {
         .storyTitle: ("Historia", "Story"),
         .storyLocked: ("Libera al animal para leerlo.", "Free the animal to read it."),
         .journalCaona: ("Caona", "Caona"),
-        .journalCaonaInfo: ("Cose el corazón roto de Borikén y libera a los animales poseídos. Su barra de habilidades guarda El Tiempo Quieto y Cuatro Cielos; el Corazón se dispara solo con 10 cargas doradas.", "She mends Borikén's broken heart and frees the possessed animals. Her ability bar holds The Still Time and Four Skies; the Heart fires on its own at 10 gold charges."),
+        .journalCaonaInfo: ("Cose el corazón roto de Borikén y libera a los animales poseídos. El anillo de su retrato guarda El Tiempo Quieto (brillo azul a mitad) y Cuatro Cielos (brillo violeta lleno); el Corazón se dispara solo con 10 cargas doradas.", "She mends Borikén's broken heart and frees the possessed animals. Her portrait ring holds The Still Time (blue glow at half) and Four Skies (violet glow when full); the Heart fires on its own at 10 gold charges."),
         .journalKuku: ("Kukú", "Kukú"),
-        .journalKukuInfo: ("Acompaña y guía a Caona. Dice «co-quí». Su barrita se llena con matches verdes y azules; al brillar, tócalo y su canto atrasa el ataque enemigo y la línea 4 segundos.", "He keeps Caona company and guides her. He says 'co-quí'. His little bar fills with green and blue matches; when it glows, tap him and his song delays the enemy attack and the line by 4 seconds."),
+        .journalKukuInfo: ("Acompaña y guía a Caona. Dice «co-quí». Su anillo se llena con gemas verdes y azules; al llenarse vuela solo en línea recta por una fila completa y las gemas rompen como match.", "He keeps Caona company and guides her. He says 'co-quí'. His ring fills with green and blue gems; when full he flies on his own in a straight line across a whole row and its gems break like a match."),
         .journalQuebrantador: ("El Quebrantador", "El Quebrantador"),
         .journalQuebrantadorInfo: ("Partió el corazón de la isla para beberse su luz. Sus cristales violetas y sus garras tienen a los animales poseídos; las Sombras son suyas.", "He broke the island's heart to drink its light. His violet crystals and claws hold the animals possessed; the Shadows are his."),
         .journalSombras: ("Sombras", "Shadows"),
-        .journalSombrasInfo: ("Animales poseídos por fragmentos del corazón roto. No se les mata: se les libera. En nodos pares preparan un truco: roban carga de la barra, oscurecen una fila o dejan una roca.", "Animals possessed by fragments of the broken heart. They are not killed: they are freed. On even nodes they prepare a trick: they steal ability bar charge, darken a row, or drop a rock."),
+        .journalSombrasInfo: ("Animales poseídos por fragmentos del corazón roto. No se les mata: se les libera. En Hard vienen una negra y una violeta, cada una con su vida y su ataque; en Caos se funden en una sola con dos ataques distintos por tramo.", "Animals possessed by fragments of the broken heart. They are not killed: they are freed. On Hard they come as one black and one violet, each with its own health and attack; on Chaos they fuse into one with two different attacks per stretch."),
         .superFreeze: ("¡EL TIEMPO QUIETO!", "THE STILL TIME!"),
         .superFourSkies: ("¡CUATRO CIELOS!", "FOUR SKIES!"),
         .superHoldHint: ("Mantén apretado el retrato: Cuatro Cielos", "Hold the portrait: Four Skies"),
         .amuletTitle: ("Amuleto", "Amulet"),
         .amuletHeart: ("+1 corazón", "+1 heart"),
-        .amuletAbility: ("Barra +25%", "Bar +25%"),
+        .amuletAbility: ("Anillo +25%", "Ring +25%"),
         .amuletSlow: ("Líneas ×1.12", "Lines ×1.12"),
         .amuletNone: ("Sin amuleto", "No amulet"),
-        .cemiScreenLine: ("Un fragmento vuelve a la luz.", "A fragment returns to the light."),
-        .cemiScreenLineFull: ("El corazón late entero. Borikén respira.", "The heart beats whole. Borikén breathes."),
         .shadowSteal: ("¡Roba carga de la barra!", "It steals bar charge!"),
         .shadowDarken: ("¡La sombra oscurece una fila!", "The shadow darkens a row!"),
         .shadowRock: ("¡La sombra deja una roca!", "The shadow drops a rock!"),
@@ -419,8 +431,8 @@ enum L10n {
         .gemGreenInfo: ("Verde: match de 4+ da 1 corazón (con la vida llena pega 3); match de 3 pega 3. Llena a Kukú.", "Green: a match of 4+ gives 1 heart (at full health it hits for 3); a match of 3 hits for 3. It fills Kukú."),
         .gemGoldInfo: ("Dorada: pega 3 y carga el Corazón. Con 10 cargas se dispara solo.", "Gold: hits for 3 and charges the Heart. At 10 charges it fires on its own."),
         .gemVioletInfo: ("Violeta: pega 3 y carga el multiplicador de gravedad.", "Violet: hits for 3 and charges the gravity multiplier."),
-        .gemCemiInfo: ("Cemí: 40 perforante, rompe rocas, suelta raíces, +2 Corazón.", "Cemí: 40 piercing, breaks rocks, loosens roots, +2 Heart."),
-        .gemSunInfo: ("Piedra del Sol: limpia lodo y oscuridad, 25 perforante, +1 corazón (con la vida llena, carga la barra).", "Sun Stone: clears mud and darkness, 25 piercing, +1 heart (at full health, it charges the bar)."),
+        .gemCemiInfo: ("Cemí: 40 perforante, rompe rocas, suelta raíces, +2 Corazón. Se queda en el tablero hasta cobrarla o salir expulsada; puede estar junto al Sol.", "Cemí: 40 piercing, breaks rocks, loosens roots, +2 Heart. It stays on the board until collected or pushed out; it can sit beside the Sun."),
+        .gemSunInfo: ("Piedra del Sol: limpia lodo y oscuridad, 25 perforante, +1 corazón (con la vida llena, carga el anillo). Se queda hasta cobrarla o salir expulsada; puede estar junto a la Cemí.", "Sun Stone: clears mud and darkness, 25 piercing, +1 heart (at full health, it charges the ring). It stays until collected or pushed out; it can sit beside the Cemí."),
         .tutorialSkip: ("Omitir ›", "Skip ›"),
         .tutorialReplay: ("Tutorial: repetir", "Tutorial: replay"),
         .tutSwap: ("Desliza una gema de lado, perpendicular a la gravedad.", "Swipe a gem sideways, perpendicular to gravity."),
@@ -430,12 +442,12 @@ enum L10n {
         .tutPause: ("La tableta de pausa detiene la pelea.", "The pause tablet stops the fight."),
         .tutHeartAuto: ("El Corazón se dispara solo con 10 cargas doradas.", "The Heart fires on its own at 10 gold charges."),
         .tutMultiplier: ("El multiplicador se gasta solo en el Golpe de Gravedad.", "The multiplier spends itself on the Gravity Hit."),
-        .tutCemiSun: ("Cemí y Piedra del Sol son raras y nunca salen juntas.", "Cemí and Sun Stone are rare and never appear together."),
+        .tutCemiSun: ("Cemí y Sol brillan suave, pueden estar juntos y se quedan hasta cobrarlos.", "Cemí and Sun glow softly, can appear together, and stay until collected."),
         .tutAmulet: ("Escoge un amuleto antes de pelear; se desbloquean liberando animales.", "Choose an amulet before fighting; they unlock by freeing animals."),
-        .tutLives: ("Tienes 5 corazones. La verde de 4+ y el Sol curan 1.", "You have 5 hearts. A green 4+ and the Sun heal 1."),
-        .tutSuperHalf: ("Barra a mitad: toca el retrato de Caona, El Tiempo Quieto.", "Bar at half: tap Caona's portrait, The Still Time."),
-        .tutSuperFull: ("Barra llena: mantén el retrato, Cuatro Cielos.", "Bar full: hold the portrait, Four Skies."),
-        .tutKuku: ("Kukú se llena con verdes y azules. Tócalo al brillar: «co-quí» atrasa ataque y línea.", "Kukú fills with greens and blues. Tap him when he glows: 'co-quí' delays attack and line."),
+        .tutLives: ("5 corazones. Cada gema que sale quita 1, máximo 2 por línea.", "5 hearts. Every gem pushed out takes 1, at most 2 per line."),
+        .tutSuperHalf: ("Anillo a mitad y brillo azul: toca a Caona, El Tiempo Quieto.", "Ring at half with a blue glow: tap Caona, The Still Time."),
+        .tutSuperFull: ("Anillo lleno y brillo violeta: mantén a Caona, Cuatro Cielos.", "Ring full with a violet glow: hold Caona, Four Skies."),
+        .tutKuku: ("Kukú se llena con verdes y azules y vuela solo por una fila: «co-quí».", "Kukú fills with greens and blues and flies across a row on his own: 'co-quí'."),
     ]
 }
 

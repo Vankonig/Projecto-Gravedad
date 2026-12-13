@@ -43,7 +43,7 @@ import CoreMotion
 
 final class GameScene: SKScene {
 
-    enum GameState { case splash, language, title, menu, map, intro, playing, paused, gameOver, combatEnd, settings, freeMode, journal, cemi }
+    enum GameState { case splash, language, title, menu, map, intro, playing, paused, gameOver, combatEnd, settings, freeMode, journal }
 
     enum Mode: Equatable {
         case mina          // el prototipo, con corazones y récord
@@ -116,6 +116,16 @@ final class GameScene: SKScene {
     var chaosTintNode: SKSpriteNode?
     var devLock = DeveloperLock()
     var devCodeMode = false       // Ajustes muestra el teclado de 4 dígitos
+    /// 0.9.5: puntos de entrada del teclado dev (se actualizan
+    /// en sitio, sin recrear la pantalla en cada tecla).
+    var devDotNodes: [SKShapeNode] = []
+    /// 0.9.5: «Desbloquear todo» dev, overlay no destructivo.
+    var devUnlockAll = false
+    /// Progreso que se ENSEÑA (con overlay dev si está encendido
+    /// y la sección dev abierta); `progress` sigue siendo el real.
+    var visibleProgress: GameProgress {
+        progress.withDevUnlockAll(devUnlockAll && devLock.unlocked)
+    }
     var devWipeArmed = false      // borrar TODO: primer toque arma, segundo borra
     // 0.7.0: el mapa ya no pagina por tramo (`mapSegment` se fue con las
     // pestañas TRAMO); el tramo EXPANDIDO es el estado (`nil` = ninguno
@@ -144,11 +154,17 @@ final class GameScene: SKScene {
     var tutorialCurrent: String?
     var tutorialNode: SKNode?
     var tutorialShownAt: TimeInterval = 0
-    var cemiNextSpec: LevelSpec?
-    var cemiNewFragment = false
     let superBar = HUDPill(fill: UIColor(red: 0.20, green: 0.55, blue: 0.90, alpha: 1),
                            ghost: UIColor(red: 1.0, green: 0.82, blue: 0.35, alpha: 1))
     let superGlow = SKShapeNode(circleOfRadius: 34)
+    /// 0.9.5: anillo redondo de carga alrededor del retrato de
+    /// Caona (sustituye la barra ancha): pista de piedra, arco de
+    /// carga y marca de mitad. Azul suave = Tiempo Quieto listo;
+    /// violeta suave = Cuatro Cielos listo.
+    let caonaRingTrack = SKShapeNode()
+    let caonaRingArc = SKShapeNode()
+    let caonaRingHalf = SKShapeNode()
+    var caonaRingRadius: CGFloat = 24
     // 0.9.3 Kukú junto a Caona: icono marrón sin collar + barrita.
     let kukuWrap = SKNode()
     let kukuMarcoNode = SKNode()
@@ -157,6 +173,10 @@ final class GameScene: SKScene {
     let kukuBar = HUDPill(fill: UIColor(red: 0.25, green: 0.72, blue: 0.38, alpha: 1),
                           ghost: UIColor(red: 0.20, green: 0.55, blue: 0.90, alpha: 1))
     let kukuGlow = SKShapeNode(circleOfRadius: 26)
+    /// 0.9.5: anillo redondo de carga de Kukú, como el de Caona.
+    let kukuRingTrack = SKShapeNode()
+    let kukuRingArc = SKShapeNode()
+    var kukuRingRadius: CGFloat = 20
     // 0.7.0: la victoria ya no tiene estrellas (checks, no estrellas).
     // `lastStars` se fue con ellas; el check grande lo dibuja
     // `showCombatVictory` con `checkMark(node:difficulty:)`.
@@ -244,6 +264,23 @@ final class GameScene: SKScene {
     /// anillo con alfa sobre el retrato, composición de concepts/0.8.0
     /// (retrato D, marco 1,694D x 1,506D). Lo coloca layoutPortrait.
     var enemyFrameNode = SKSpriteNode()
+    /// 0.9.5, DÚO HARD: segunda sombra (violeta) con retrato,
+    /// anillo de ataque y barra de vida propios. La negra usa
+    /// los nodos enemy* de siempre. Solo visible en Hard Sombras.
+    let violetWrap = SKNode()
+    let violetReactNode = SKNode()
+    var violetPortrait = SKSpriteNode()
+    let violetRingTrack = SKShapeNode()
+    let violetRing = SKShapeNode()
+    var violetRingRadius: CGFloat = 26
+    let violetHPPill = HUDPill(fill: UIColor(red: 0.62, green: 0.35, blue: 0.95, alpha: 1),
+                               ghost: UIColor(red: 0.85, green: 0.65, blue: 1.0, alpha: 0.95))
+    /// Temporizadores de ataque del dúo (negra, violeta).
+    var shadowAttackTimers: [TimeInterval] = [0, 0]
+    var shadowTelegraphed: [Bool] = [false, false]
+    var hardDuoActive = false
+    var chaosFusionActive = false
+    var shadowFight: ShadowFight?
     /// 0.8.0, CAONA EN EL HUD: fuera de los menús (menú A), vive en la
     /// tarjeta del jugador (combate) y en la franja de manos (Mina),
     /// reubicada de lado sin tapar el tablero. Tres niveles como el
@@ -402,6 +439,7 @@ final class GameScene: SKScene {
             shadowsLiberated: defaults.integer(forKey: GameKeys.shadows))
         // 0.6.0: Desarrollador desbloqueado persiste en borikenDevUnlocked.
         devLock.unlocked = defaults.bool(forKey: GameKeys.developerUnlocked)
+        devUnlockAll = defaults.bool(forKey: GameKeys.developerUnlockAll)
 
         // Tablero fijo al centro del aparato. El ancho manda: tienen que
         // quedar márgenes laterales para el HUD cuando la gravedad es de
@@ -868,7 +906,9 @@ final class GameScene: SKScene {
         caonaMarcoNode.addChild(hueco)
         let anillo = SKShapeNode(circleOfRadius: radioAnillo)
         anillo.fillColor = .clear
-        anillo.strokeColor = gold.withAlphaComponent(0.45)
+        // 0.9.5: sin borde dorado permanente; filo de piedra. El
+        // color lo pone el anillo de carga (azul/violeta) al llenarse.
+        anillo.strokeColor = HUDPalette.piedraHondo.withAlphaComponent(0.85)
         anillo.lineWidth = CGFloat(CaonaFrame085.innerRingWidthRatio) * lado
         caonaMarcoNode.addChild(anillo)
         // Plinto: losa oscura con filo de oro bajo el portrait; su
@@ -1638,6 +1678,25 @@ final class GameScene: SKScene {
         node.zRotation = uprightAngle(gravity)   // nace derecha, siempre
         node.color = .white
         node.colorBlendFactor = 0
+        // 0.9.5: brillo suave pulsante tras Sol (dorado) y Cemí
+        // (violeta), sin tapar la gema: halo aditivo detrás.
+        if gem.type == Board.cemiType || gem.type == Board.sunType {
+            let halo = SKShapeNode(circleOfRadius: max(10, cell * 0.58))
+            halo.name = "brilloEspecial"
+            halo.fillColor = (gem.type == Board.sunType
+                ? UIColor(red: 1.0, green: 0.72, blue: 0.20, alpha: 1)
+                : UIColor(red: 0.66, green: 0.42, blue: 0.95, alpha: 1))
+                .withAlphaComponent(0.30)
+            halo.strokeColor = .clear
+            halo.blendMode = .add
+            halo.zPosition = -1
+            halo.alpha = 0.55
+            node.addChild(halo)
+            halo.run(SKAction.repeatForever(SKAction.sequence([
+                SKAction.fadeAlpha(to: 1.0, duration: 0.9),
+                SKAction.fadeAlpha(to: 0.45, duration: 0.9),
+            ])))
+        }
         gemLayer.addChild(node)
         nodesByID[gem.id] = node
         return node
@@ -2365,34 +2424,39 @@ final class GameScene: SKScene {
         graceUsed = false
         let count = board.lanes(gravity).count
         let result = board.insertLine(gravity: gravity, types: randomLineTypes(count: count))
-        // 0.6.0, CEMÍ: una por pelea en spawns, dos en jefes; nunca en la
-        // primera línea. Si la línea se llevó una sin romper, su nodo
-        // muere aquí (la lógica ya la quitó del tablero).
-        // 0.7.0, SOL: igual que la cemí, su nodo muere aquí si la línea
-        // se lo llevó (`sunRemoved`).
+        // 0.9.5: Sol y Cemí PERSISTEN con la línea nueva (se
+        // desplazan como cualquier gema; solo salen por match o
+        // expulsadas, y expulsadas cuestan 1 corazón como toda
+        // gema). Tope por pelea: 1 en Sombras, 2 en jefe.
         fightLines += 1
-        for id in result.cemiRemoved + result.sunRemoved {
-            nodesByID[id]?.removeFromParent()
-            nodesByID[id] = nil
-        }
         refreshMudOverlays()
-        // 0.9.0: Cemí y Piedra del Sol MISMO porcentaje (18% cada una
-        // desde la 2ª línea), máx 1 en tablero, nunca coinciden, tope
-        // por pelea: no farmeables, nunca en la primera línea.
-        if inCombat, fightLines >= 2,
-           let especial = SpecialGem090.roll(Double.random(in: 0...1)) {
-            let placed = especial == "cemi"
-                ? board.spawnCemi(gravity: gravity,
-                    laneIndex: Int.random(in: 0..<count), firstLine: false)
-                : board.spawnSun(gravity: gravity,
-                    laneIndex: Int.random(in: 0..<count), firstLine: false)
-            if let placed = placed {
-                let target = cellCenter(placed.pos)
-                let spawn = CGPoint(x: target.x + CGFloat(gravity.dx) * cell * 1.25,
-                                    y: target.y + CGFloat(gravity.dy) * cell * 1.25)
-                _ = ensureNode(for: placed.gem, spawn: spawn)
-                tutorialEvent("cemiSun")
+        // 0.9.5: tiradas INDEPENDIENTES 18% Cemí y 18% Sol desde
+        // la 2ª línea; pueden coexistir, máx 1 de cada una.
+        if inCombat, fightLines >= 2 {
+            let tiradas = SpecialGem090.rolls(
+                cemiRoll: Double.random(in: 0...1),
+                sunRoll: Double.random(in: 0...1))
+            var lanesUsadas = Set<Int>()
+            func sembrar(_ esCemi: Bool) {
+                let libres = (0..<count).filter { !lanesUsadas.contains($0) }
+                guard let lane = libres.randomElement() else { return }
+                let placed = esCemi
+                    ? board.spawnCemi(gravity: gravity, laneIndex: lane,
+                                      firstLine: false)
+                    : board.spawnSun(gravity: gravity, laneIndex: lane,
+                                     firstLine: false)
+                if let placed = placed {
+                    lanesUsadas.insert(lane)
+                    let target = cellCenter(placed.pos)
+                    let spawn = CGPoint(
+                        x: target.x + CGFloat(gravity.dx) * cell * 1.25,
+                        y: target.y + CGFloat(gravity.dy) * cell * 1.25)
+                    _ = ensureNode(for: placed.gem, spawn: spawn)
+                    tutorialEvent("cemiSun")
+                }
             }
+            if tiradas.cemi { sembrar(true) }
+            if tiradas.sun { sembrar(false) }
         }
         if manual {
             score += 75
@@ -2412,7 +2476,7 @@ final class GameScene: SKScene {
             // Dolor solo si perdió corazón de verdad (Mina: gemsOut > 0
             // y quedaban corazones que perder).
             if !inCombat && gemsOut > 0 && hearts > 0 { setCaonaMood(.dolor) }
-            if !inCombat { hearts = max(0, hearts - gemsOut) }
+            if !inCombat { hearts = max(0, hearts - CombatBalance.expelledHearts(gemsOut: gemsOut)) }
             SoundEngine.shared.play("warning")
             haptic(.heavy)
             shakeBoard()
@@ -2436,14 +2500,14 @@ final class GameScene: SKScene {
             }
             if inCombat {
                 if gemsOut > 0 {
-                    let hit = combat?.hurtPlayer(gemsOut * CombatBalance.expelledDamage)
+                    let hit = combat?.hurtPlayer(CombatBalance.expelledHearts(gemsOut: gemsOut))
                     syncShownCombat()
                     showPlayerDamage(hit, at: boardCenter)
                 } else {
                     floatingText(tx(.rockOut), at: boardCenter, size: 19)
                 }
             } else {
-                floatingText("-\(gemsOut) ♥", at: boardCenter, size: 30)
+                floatingText("-\(CombatBalance.expelledHearts(gemsOut: gemsOut)) ♥", at: boardCenter, size: 30)
             }
             refreshRootOverlays()
             updateHUD()
@@ -2590,16 +2654,12 @@ final class GameScene: SKScene {
                 self.menuTapEnCurso = false
                 self.handleMenuButton(hit.name)
             }
-        case .cemi:
-            finishCemiScreen()
         case .playing:
             // Parte 2: tocar el portrait de Caona gasta el super
             // (toque mitad = Tiempo Quieto; mantener llena = Cuatro
             // Cielos; toque corto con llena no gasta).
-            if kukuHit(point) {
-                activateKuku()
-                return
-            }
+            // 0.9.5: Kukú vuela solo al llenarse; tocarlo no hace
+            // nada (sin hit propio que robe toques al tablero).
             if caonaPortraitHit(point) {
                 portraitTouchBegan()
                 return

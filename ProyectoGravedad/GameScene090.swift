@@ -9,57 +9,113 @@ import UIKit
 
 extension GameScene {
 
-    // MARK: - Barra de habilidades y supers
+    // MARK: - Anillos de carga y supers (0.9.5)
+
+    /// Arco de un anillo de carga: empieza arriba y gira en el
+    /// sentido del reloj. Fracción 0 = sin arco; 1 = círculo.
+    func ringPath(radius: CGFloat, fraction: CGFloat) -> CGPath? {
+        let f = max(0, min(1, fraction))
+        if f <= 0.002 { return nil }
+        if f >= 0.998 {
+            return CGPath(ellipseIn: CGRect(x: -radius, y: -radius,
+                                            width: radius * 2,
+                                            height: radius * 2),
+                          transform: nil)
+        }
+        let arco = CGMutablePath()
+        arco.addArc(center: .zero, radius: radius,
+                    startAngle: .pi / 2,
+                    endAngle: .pi / 2 - f * 2 * .pi,
+                    clockwise: true)
+        return arco
+    }
 
     func buildSuperBar() {
-        guard Parte090.supersEnabled else {
-            superBar.isHidden = true
-            superGlow.isHidden = true
-            return
-        }
-        superBar.zPosition = 4
-        superBar.label.isHidden = true
-        superBar.setHalfMark(true)
-        superBar.setClockFraction(0)
-        combatNode.addChild(superBar)
-        superGlow.fillColor = gold.withAlphaComponent(0.30)
+        // 0.9.5: la barra ancha se jubila; el anillo redondo
+        // alrededor del retrato de Caona ES la barra. La píldora
+        // queda oculta y fuera del árbol visible.
+        superBar.isHidden = true
+        superGlow.fillColor = gemColor(1).withAlphaComponent(0.30)
         superGlow.strokeColor = .clear
         superGlow.blendMode = .add
         superGlow.alpha = 0
-        superGlow.zPosition = -2
+        superGlow.zPosition = -3
         caonaWrap.addChild(superGlow)
+        for nodo in [caonaRingTrack, caonaRingArc, caonaRingHalf] {
+            nodo.fillColor = .clear
+            nodo.lineCap = .round
+            caonaWrap.addChild(nodo)
+        }
+        caonaRingTrack.strokeColor = UIColor.black.withAlphaComponent(0.65)
+        caonaRingTrack.lineWidth = 5
+        caonaRingTrack.zPosition = 3
+        caonaRingArc.strokeColor = gemColor(1)
+        caonaRingArc.lineWidth = 4
+        caonaRingArc.zPosition = 4
+        // Marca de mitad abajo: ahí se abre El Tiempo Quieto.
+        caonaRingHalf.strokeColor = UIColor.white.withAlphaComponent(0.85)
+        caonaRingHalf.lineWidth = 2.5
+        caonaRingHalf.zPosition = 5
+        layoutCaonaRing(portraitSide: 40)
     }
 
-    // MARK: - Kukú (0.9.3)
+    /// El anillo se mide con el retrato en cada layout (4
+    /// gravedades): radio = mitad del retrato + 4, sin tapar
+    /// corazones ni pausa (vive dentro del hueco del retrato).
+    func layoutCaonaRing(portraitSide lado: CGFloat) {
+        caonaRingRadius = lado / 2 + 4
+        let r = caonaRingRadius
+        caonaRingTrack.path = CGPath(
+            ellipseIn: CGRect(x: -r, y: -r, width: r * 2, height: r * 2),
+            transform: nil)
+        let marca = CGMutablePath()
+        marca.move(to: CGPoint(x: 0, y: -r - 3))
+        marca.addLine(to: CGPoint(x: 0, y: -r + 3))
+        caonaRingHalf.path = marca
+        superGlow.path = CGPath(
+            ellipseIn: CGRect(x: -(r + 7), y: -(r + 7),
+                              width: (r + 7) * 2, height: (r + 7) * 2),
+            transform: nil)
+        refreshSuperBar()
+    }
+
+    // MARK: - Kukú (0.9.5: vuela solo)
 
     func buildKuku() {
         kukuWrap.zPosition = 3
         kukuWrap.isHidden = true
-        kukuGlow.fillColor = gold.withAlphaComponent(0.32)
+        kukuGlow.fillColor = gemColor(2).withAlphaComponent(0.30)
         kukuGlow.strokeColor = .clear
         kukuGlow.blendMode = .add
         kukuGlow.alpha = 0
-        kukuGlow.zPosition = -1
+        kukuGlow.zPosition = -3
         kukuWrap.addChild(kukuGlow)
-        // 0.9.4: portrait de Kukú como el de Caona — circular,
-        // recortado en marco de piedra (marrón moteado, barriga
-        // crema, ojos ámbar, sin collar; arte «kuku» ampliado al
-        // centro para que la hoja no se vea).
+        // Portrait de Kukú como el de Caona — circular, recortado
+        // en marco de piedra, sin collar y sin borde dorado.
         kukuMarcoNode.zPosition = -1
         kukuWrap.addChild(kukuMarcoNode)
         setSpriteImage(kukuSprite, "kuku", fallback: gemColor(2))
         kukuCrop.addChild(kukuSprite)
         kukuWrap.addChild(kukuCrop)
+        kukuBar.isHidden = true   // 0.9.5: manda el anillo
+        for nodo in [kukuRingTrack, kukuRingArc] {
+            nodo.fillColor = .clear
+            nodo.lineCap = .round
+            kukuWrap.addChild(nodo)
+        }
+        kukuRingTrack.strokeColor = UIColor.black.withAlphaComponent(0.65)
+        kukuRingTrack.lineWidth = 4.5
+        kukuRingTrack.zPosition = 3
+        kukuRingArc.strokeColor = gemColor(2)
+        kukuRingArc.lineWidth = 3.6
+        kukuRingArc.zPosition = 4
         setKukuPortraitSize(32)
-        kukuBar.zPosition = 1
-        kukuBar.label.isHidden = true
-        kukuBar.setClockFraction(0)
-        kukuWrap.addChild(kukuBar)
         combatNode.addChild(kukuWrap)
     }
 
-    /// Marco de piedra de Kukú (0.9.4): tableta arqueada como la
-    /// de Caona, sin borde dorado, arte recortado en círculo.
+    /// Marco de piedra de Kukú: tableta arqueada como la de
+    /// Caona, sin borde dorado, arte recortado en círculo y
+    /// anillo de carga redondo alrededor.
     func setKukuPortraitSize(_ lado: CGFloat) {
         kukuSprite.size = CGSize(width: lado * 1.45, height: lado * 1.45)
         let mascara = SKShapeNode(circleOfRadius: lado / 2)
@@ -82,12 +138,16 @@ extension GameScene {
         tableta.strokeColor = HUDPalette.piedraHondo
         tableta.lineWidth = max(1.2, lado * 0.03)
         kukuMarcoNode.addChild(tableta)
-        let anillo = SKShapeNode(circleOfRadius: lado * 0.54)
-        anillo.fillColor = .clear
-        anillo.strokeColor = gold.withAlphaComponent(0.45)
-        anillo.lineWidth = max(1, lado * 0.025)
-        kukuMarcoNode.addChild(anillo)
-        kukuBar.position = CGPoint(x: 0, y: -hh - 7)
+        kukuRingRadius = lado / 2 + 4
+        let r = kukuRingRadius
+        kukuRingTrack.path = CGPath(
+            ellipseIn: CGRect(x: -r, y: -r, width: r * 2, height: r * 2),
+            transform: nil)
+        kukuGlow.path = CGPath(
+            ellipseIn: CGRect(x: -(r + 6), y: -(r + 6),
+                              width: (r + 6) * 2, height: (r + 6) * 2),
+            transform: nil)
+        refreshKuku()
     }
 
     func refreshKuku() {
@@ -96,82 +156,207 @@ extension GameScene {
             return
         }
         kukuWrap.isHidden = false
-        kukuBar.setClockFraction(
-            CGFloat(c.kukuCharge) / CGFloat(KukuBalance.maxCharge))
-        kukuBar.fillColor = c.kukuReady ? gold : gemColor(2)
+        let f = CGFloat(c.kukuCharge) / CGFloat(KukuBalance.maxCharge)
+        kukuRingArc.path = ringPath(radius: kukuRingRadius, fraction: f)
+        kukuRingArc.strokeColor = c.kukuReady ? gold : gemColor(2)
         if c.kukuReady {
             if kukuGlow.action(forKey: "kukuPulsa") == nil {
                 kukuGlow.run(SKAction.repeatForever(SKAction.sequence([
-                    SKAction.fadeAlpha(to: 0.9, duration: 0.35),
-                    SKAction.fadeAlpha(to: 0.35, duration: 0.35),
+                    SKAction.fadeAlpha(to: 0.55, duration: 0.3),
+                    SKAction.fadeAlpha(to: 0.20, duration: 0.3),
                 ])), withKey: "kukuPulsa")
-                kukuSprite.run(SKAction.repeatForever(SKAction.sequence([
-                    SKAction.moveBy(x: 0, y: 3, duration: 0.3),
-                    SKAction.moveBy(x: 0, y: -3, duration: 0.3),
-                ])), withKey: "kukuSalta")
             }
         } else {
             kukuGlow.removeAction(forKey: "kukuPulsa")
             kukuGlow.alpha = 0
-            kukuSprite.removeAction(forKey: "kukuSalta")
-            kukuSprite.position = .zero
         }
     }
 
-    /// Hit generoso de Kukú (mínimo 64), distinto del portrait de
-    /// Caona y de la pausa: centros separados en el layout.
-    func kukuHit(_ point: CGPoint) -> Bool {
-        guard inCombat, state == .playing, !kukuWrap.isHidden,
-              combat?.kukuReady == true else { return false }
-        let centro = scenePosition(of: kukuWrap)
-        let lado = max(CGFloat(KukuBalance.hitMin), 56)
-        return abs(point.x - centro.x) <= lado / 2
-            && abs(point.y - centro.y) <= lado / 2
+    /// 0.9.5: Kukú vuela SOLO al llenarse su anillo. Recorre en
+    /// línea recta la fila completa más llena cantando «co-quí»;
+    /// las gemas de la fila rompen como match (daño por color y
+    /// cargas de Corazón/multiplicador/anillo de Caona, y las
+    /// verdes/azules vuelven a cargar a Kukú). Después asienta,
+    /// resuelve la cascada que deje y sigue el bucle de
+    /// automáticos (Corazón/Kukú) hasta que ninguno dé.
+    func volarKuku(completion: @escaping () -> Void) {
+        guard state == .playing, var c = combat, c.spendKuku() else {
+            completion()
+            return
+        }
+        combat = c
+        tutorialEvent("kuku")
+        let partida = partidaID
+        let vuelo = board.kukuRowStep(gravity: gravity)
+        let step = vuelo.step
+        let fx = MatchEffects.compute(
+            step: step, chain: 1, gravityHit: false,
+            abilityGainPercent: combat?.abilityGainPercent ?? 100)
+        guard let done = combat?.apply(fx) else {
+            completion()
+            return
+        }
+        refreshKuku()
+        SoundEngine.shared.play("coqui", volume: 0.9)
+        haptic(.medium)
+        let y = cellCenter(Pos(x: 0, y: vuelo.row)).y
+        let desde = CGPoint(x: boardCenter.x - cell * 3.6, y: y)
+        let hasta = CGPoint(x: boardCenter.x + cell * 3.6, y: y)
+        floatingText(tx(.kukuSong),
+                     at: CGPoint(x: boardCenter.x, y: y + cell * 0.75),
+                     size: 20, color: gold)
+        // Estela suave tras Kukú: 6 orbes con tope, sin tapar.
+        for i in 0..<6 {
+            let orbe = SKShapeNode(circleOfRadius: 7 - CGFloat(i))
+            orbe.fillColor = gemColor(i % 2 == 0 ? 2 : 1)
+                .withAlphaComponent(0.35)
+            orbe.strokeColor = .clear
+            orbe.blendMode = .add
+            orbe.position = desde
+            orbe.zPosition = 15
+            effectsLayer.addChild(orbe)
+            orbe.run(SKAction.sequence([
+                SKAction.wait(forDuration: Double(i) * 0.045),
+                SKAction.group([
+                    SKAction.move(to: hasta,
+                                  duration: KukuBalance.flightSeconds),
+                    SKAction.fadeOut(withDuration: KukuBalance.flightSeconds),
+                ]),
+                SKAction.removeFromParent(),
+            ]))
+        }
+        let kuku = safeSprite("kuku-salta", fallback: gemColor(2))
+        kuku.size = CGSize(width: 58, height: 48)
+        kuku.position = desde
+        kuku.zPosition = 16
+        effectsLayer.addChild(kuku)
+        let cruza = SKAction.move(to: hasta,
+                                  duration: KukuBalance.flightSeconds)
+        cruza.timingMode = .easeInEaseOut
+        kuku.run(SKAction.sequence([
+            SKAction.group([cruza,
+                            SKAction.sequence([
+                                SKAction.scale(to: 1.12, duration: 0.18),
+                                SKAction.scale(to: 1.0, duration: 0.37),
+                            ])]),
+            SKAction.removeFromParent(),
+        ]))
+        // Las gemas de la fila estallan a su paso, de izquierda
+        // a derecha, y la luz cobra como en un match.
+        for cobrada in step.cleared {
+            let cc = cellCenter(cobrada.pos)
+            sparks(at: cc, count: 6, color: gemColor(cobrada.gem.type))
+            if let node = nodesByID[cobrada.gem.id] {
+                node.removeAllActions()
+                node.zPosition = 4
+                node.color = .white
+                node.colorBlendFactor = 0.75
+                node.run(SKAction.group([
+                    SKAction.scale(to: 1.4, duration: 0.2),
+                    SKAction.fadeOut(withDuration: 0.2),
+                ]))
+            }
+        }
+        if step.cemiCleared > 0 {
+            SoundEngine.shared.play("special")
+            floatingText(tx(.cemiHit), at: boardCenter, size: 26, color: gold)
+        }
+        if step.sunCleared > 0 {
+            SoundEngine.shared.play("special")
+            floatingText(tx(.sunHit), at: boardCenter, size: 26, color: gold)
+            trickTimer = 0
+            darknessNode?.removeAction(forKey: "oscuridad")
+            darknessNode?.isHidden = true
+            darknessNode?.alpha = 0
+        }
+        let vueloLuz = lanzarLuz(step: step, done: done, chain: 1,
+                                 golpe: false)
+        programar(max(KukuBalance.flightSeconds, vueloLuz) + 0.05) {
+            [weak self] in
+            guard let self = self, self.partidaID == partida else {
+                completion()
+                return
+            }
+            self.syncShownCombat()
+            self.updateCombatHUD()
+            for cobrada in step.cleared {
+                self.nodesByID[cobrada.gem.id]?.removeFromParent()
+                self.nodesByID[cobrada.gem.id] = nil
+            }
+            for roca in step.rocksBroken {
+                self.nodesByID[roca.gem.id]?.removeFromParent()
+                self.nodesByID[roca.gem.id] = nil
+            }
+            if !step.rocksBroken.isEmpty {
+                SoundEngine.shared.play("rock")
+            }
+            self.board.applyMatchStep(step)
+            _ = self.board.releaseMudAdjacent(to: step.clearedPositions)
+            self.refreshRootOverlays()
+            self.refreshMudOverlays()
+            let moved = self.board.settle(self.gravity)
+            self.glow(moved)
+            self.syncGemNodes(duration: 0.20, stagger: true,
+                              landing: true) { [weak self] in
+                guard let self = self else { return }
+                self.resolveMatches(chain: 1, cause: .power) {
+                    [weak self] _ in
+                    guard let self = self else { return }
+                    self.syncShownCombat()
+                    self.updateCombatHUD()
+                    self.dispararAutomaticos(completion: completion)
+                }
+            }
+        }
     }
 
-    /// Canto «co-quí»: retrasa 4 s el próximo ataque
-    /// enemigo y la próxima línea. Solo se gasta lleno y brillando.
-    func activateKuku() {
-        guard var c = combat, c.spendKuku() else { return }
-        combat = c
-        attackTimer = max(0, attackTimer - KukuBalance.delaySeconds)
-        lineTimer = max(0, lineTimer - KukuBalance.delaySeconds)
-        attackTelegraphed = false
-        SoundEngine.shared.play("coqui", volume: 0.85)
-        haptic(.medium)
-        floatingText(tx(.kukuSong), at: boardCenter, size: 19, color: gold)
-        tutorialEvent("kuku")
-        refreshKuku()
-        refreshCombatTimerBars()
+    /// Bucle de automáticos al cerrar una cascada: Kukú primero
+    /// (su fila puede cargar el Corazón), luego Corazones; cada
+    /// uno vuelve aquí, así que una recarga durante el vuelo o
+    /// la cascada se gasta sola. Termina porque cada gasto
+    /// consume carga y las gemas del tablero son finitas.
+    func dispararAutomaticos(completion: @escaping () -> Void) {
+        if state == .playing, combat?.kukuReady == true {
+            volarKuku(completion: completion)
+        } else {
+            dispararCorazones(completion: completion)
+        }
     }
 
     func refreshSuperBar() {
         guard Parte090.supersEnabled, inCombat, let c = combat else {
             superBar.isHidden = true
             superGlow.isHidden = true
+            caonaRingTrack.isHidden = true
+            caonaRingArc.isHidden = true
+            caonaRingHalf.isHidden = true
             return
         }
-        superBar.isHidden = false
+        superBar.isHidden = true
         superGlow.isHidden = false
-        superBar.setClockFraction(
-            CGFloat(c.abilityCharge) / CGFloat(SuperBalance.maxCharge))
-        superBar.fillColor = c.canFourSkies ? gold : gemColor(1)
-        let ready = c.superReady
-        if ready {
+        caonaRingTrack.isHidden = false
+        caonaRingArc.isHidden = false
+        caonaRingHalf.isHidden = false
+        let f = CGFloat(c.abilityCharge) / CGFloat(SuperBalance.maxCharge)
+        caonaRingArc.path = ringPath(radius: caonaRingRadius, fraction: f)
+        // 0.9.5: azul = Tiempo Quieto (mitad), violeta =
+        // Cuatro Cielos (lleno); antes de la mitad, azul tenue.
+        let color = c.canFourSkies
+            ? UIColor(red: 0.66, green: 0.42, blue: 0.95, alpha: 1)
+            : gemColor(1)
+        caonaRingArc.strokeColor = color
+        superGlow.fillColor = color.withAlphaComponent(0.32)
+        if c.superReady {
             if superGlow.action(forKey: "superPulsa") == nil {
                 superGlow.run(SKAction.repeatForever(SKAction.sequence([
-                    SKAction.fadeAlpha(to: 0.85, duration: 0.35),
-                    SKAction.fadeAlpha(to: 0.30, duration: 0.35),
+                    SKAction.fadeAlpha(to: 0.50, duration: 0.45),
+                    SKAction.fadeAlpha(to: 0.18, duration: 0.45),
                 ])), withKey: "superPulsa")
             }
         } else {
             superGlow.removeAction(forKey: "superPulsa")
             superGlow.alpha = 0
         }
-        // Tutorial: la ayudita del super desaparece al GASTARLO
-        // (activateFreeze/startFourSkies), no al llenarse la barra.
-        // Si la barra se llenó sin tocar a mitad, esa ventana pasó:
-        // se avanza a la ayudita de Cuatro Cielos.
         if c.canFourSkies, tutorialCurrent == "superHalf" {
             completeTutorialStep()
         }
@@ -235,24 +420,77 @@ extension GameScene {
         }
     }
 
+    /// 0.9.5, EFECTOS MAJESTUOSOS sin tapar el tablero: marcos
+    /// de luz alrededor del panel (solo el filo), partículas con
+    /// tope fijo y blend aditivo. Nada por frame: todo SKAction.
+    func boardFramePath(inset: CGFloat) -> CGPath {
+        let w = cell * CGFloat(Board.cols) + 28 + inset * 2
+        let h = cell * CGFloat(Board.rows) + 28 + inset * 2
+        return CGPath(roundedRect: CGRect(x: -w / 2, y: -h / 2,
+                                          width: w, height: h),
+                      cornerWidth: 22, cornerHeight: 22, transform: nil)
+    }
+
     func activateFreeze() {
         guard Parte090.supersEnabled else { return }
         freezeTimer = SuperBalance.freezeSeconds(difficulty: combatDifficulty)
-        SoundEngine.shared.play("special", volume: 0.8)
+        // Sonido existente en capas: campana de especial + giro
+        // suave, como hielo que se asienta.
+        SoundEngine.shared.play("special", volume: 0.85)
+        SoundEngine.shared.play("shield", volume: 0.5)
         haptic(.heavy)
         setCaonaMood(.celebra)
-        floatingText(tx(.superFreeze), at: boardCenter, size: 27, color: gold)
-        // Luz dorada y raíces quietas: velo dorado suave, sin hielo.
+        let hielo = UIColor(red: 0.45, green: 0.80, blue: 1.0, alpha: 1)
+        floatingText(tx(.superFreeze), at: boardCenter, size: 27, color: hielo)
+        // Grupo del Tiempo Quieto: velo azul hielo muy tenue,
+        // anillo de luz detenida alrededor del panel y 24 motas
+        // suspendidas en el borde que apenas respiran (la luz se
+        // paró). Se va entero al acabar el freeze.
+        childNode(withName: "tiempoQuieto")?.removeFromParent()
+        let grupo = SKNode()
+        grupo.name = "tiempoQuieto"
+        grupo.position = boardCenter
+        grupo.zPosition = 14
+        addChild(grupo)
         let velo = SKShapeNode(rectOf: CGSize(width: 1600, height: 1600))
-        velo.fillColor = gold.withAlphaComponent(0.14)
+        velo.fillColor = hielo.withAlphaComponent(0.07)
         velo.strokeColor = .clear
         velo.blendMode = .add
-        velo.position = boardCenter
-        velo.zPosition = 14
-        velo.name = "tiempoQuieto"
-        addChild(velo)
-        velo.run(SKAction.sequence([
-            SKAction.wait(forDuration: max(0.5, freezeTimer - 0.6)),
+        grupo.addChild(velo)
+        for (inset, alfa, grosor) in [(CGFloat(6), CGFloat(0.85), CGFloat(3)),
+                                      (CGFloat(14), CGFloat(0.35), CGFloat(7))] {
+            let anillo = SKShapeNode(path: boardFramePath(inset: inset))
+            anillo.fillColor = .clear
+            anillo.strokeColor = hielo.withAlphaComponent(alfa)
+            anillo.lineWidth = grosor
+            anillo.blendMode = .add
+            grupo.addChild(anillo)
+            anillo.run(SKAction.repeatForever(SKAction.sequence([
+                SKAction.fadeAlpha(to: 0.55, duration: 1.1),
+                SKAction.fadeAlpha(to: 1.0, duration: 1.1),
+            ])))
+        }
+        let semiW = cell * CGFloat(Board.cols) / 2 + 20
+        let semiH = cell * CGFloat(Board.rows) / 2 + 20
+        for i in 0..<24 {
+            let t = CGFloat(i) / 24 * 2 * .pi
+            let mota = SKShapeNode(circleOfRadius: i % 3 == 0 ? 3.2 : 2.0)
+            mota.fillColor = (i % 4 == 0 ? UIColor.white : hielo)
+                .withAlphaComponent(0.8)
+            mota.strokeColor = .clear
+            mota.blendMode = .add
+            mota.position = CGPoint(x: cos(t) * semiW, y: sin(t) * semiH)
+            grupo.addChild(mota)
+            // Suspendida: sube y baja 3 pt muy despacio.
+            mota.run(SKAction.repeatForever(SKAction.sequence([
+                SKAction.moveBy(x: 0, y: 3, duration: 1.6),
+                SKAction.moveBy(x: 0, y: -3, duration: 1.6),
+            ])))
+        }
+        grupo.alpha = 0
+        grupo.run(SKAction.sequence([
+            SKAction.fadeIn(withDuration: 0.35),
+            SKAction.wait(forDuration: max(0.5, freezeTimer - 0.95)),
             SKAction.fadeOut(withDuration: 0.6),
             SKAction.removeFromParent(),
         ]))
@@ -265,9 +503,53 @@ extension GameScene {
         fourSkiesActive = true
         fourSkiesTurnsLeft = SuperBalance.fourSkiesTurns
         SoundEngine.shared.play("special")
+        SoundEngine.shared.play("rotate", volume: 0.8)
         haptic(.heavy)
         setCaonaMood(.celebra)
-        floatingText(tx(.superFourSkies), at: boardCenter, size: 27, color: gold)
+        let violeta = UIColor(red: 0.66, green: 0.42, blue: 0.95, alpha: 1)
+        floatingText(tx(.superFourSkies), at: boardCenter, size: 27,
+                     color: violeta)
+        // Remolino violeta: anillo de viento alrededor del panel
+        // con 16 ráfagas tangenciales que giran (una por cada
+        // dirección y sus intermedias) y 4 flechas de viento en
+        // los 4 lados. Solo el filo: el tablero se sigue viendo.
+        childNode(withName: "cuatroCielos")?.removeFromParent()
+        let grupo = SKNode()
+        grupo.name = "cuatroCielos"
+        grupo.position = boardCenter
+        grupo.zPosition = 14
+        addChild(grupo)
+        let anillo = SKShapeNode(path: boardFramePath(inset: 8))
+        anillo.fillColor = .clear
+        anillo.strokeColor = violeta.withAlphaComponent(0.55)
+        anillo.lineWidth = 5
+        anillo.blendMode = .add
+        grupo.addChild(anillo)
+        let remolino = SKNode()
+        grupo.addChild(remolino)
+        let semiW = cell * CGFloat(Board.cols) / 2 + 26
+        let semiH = cell * CGFloat(Board.rows) / 2 + 26
+        for i in 0..<16 {
+            let t = CGFloat(i) / 16 * 2 * .pi
+            let rafaga = SKShapeNode(
+                rectOf: CGSize(width: 34, height: 4), cornerRadius: 2)
+            rafaga.fillColor = (i % 4 == 0 ? UIColor.white : violeta)
+                .withAlphaComponent(0.75)
+            rafaga.strokeColor = .clear
+            rafaga.blendMode = .add
+            rafaga.position = CGPoint(x: cos(t) * semiW, y: sin(t) * semiH)
+            rafaga.zRotation = t + .pi / 2   // tangencial: viento
+            remolino.addChild(rafaga)
+        }
+        remolino.run(SKAction.repeatForever(
+            SKAction.rotate(byAngle: .pi / 2, duration: 0.95)))
+        grupo.alpha = 0
+        grupo.run(SKAction.sequence([
+            SKAction.fadeIn(withDuration: 0.3),
+            SKAction.wait(forDuration: 3.4),
+            SKAction.fadeOut(withDuration: 0.6),
+            SKAction.removeFromParent(),
+        ]))
         tutorialEvent("superFull")
         fourSkiesNextTurn()
     }
@@ -323,7 +605,7 @@ extension GameScene {
         selectedAmulet = raw == "shield" ? .heart
             : raw.flatMap { Amulet(rawValue: $0) }
         if let a = selectedAmulet,
-           !a.unlocked(animalsFreed: progress.liberated.count) {
+           !a.unlocked(animalsFreed: visibleProgress.liberated.count) {
             selectedAmulet = nil
         }
     }
@@ -346,7 +628,7 @@ extension GameScene {
         node.addChild(titulo)
         for (i, amulet) in Amulet.allCases.enumerated() {
             let abierto = amulet.unlocked(
-                animalsFreed: progress.liberated.count)
+                animalsFreed: visibleProgress.liberated.count)
             let escogido = selectedAmulet == amulet
             let chip = makeButton(
                 name: "btnAmulet\(amulet.rawValue)",
@@ -381,7 +663,7 @@ extension GameScene {
               name.hasPrefix("btnAmulet") else { return false }
         let raw = String(name.dropFirst(9))
         guard let amulet = Amulet(rawValue: raw) else { return true }
-        if amulet.unlocked(animalsFreed: progress.liberated.count) {
+        if amulet.unlocked(animalsFreed: visibleProgress.liberated.count) {
             playStone()
             selectedAmulet = selectedAmulet == amulet ? nil : amulet
             if let a = selectedAmulet {
@@ -419,7 +701,10 @@ extension GameScene {
     // MARK: - Truco de Sombras
 
     func updateShadowTrick(_ dt: TimeInterval) {
-        guard Parte090.shadowTricksEnabled,
+        // 0.9.5: en Caos el ataque violeta de la fusión ES el
+        // truco; el truco genérico no se suma. En Hard lo
+        // prepara la violeta (pulsa ella, no la negra).
+        guard Parte090.shadowTricksEnabled, !chaosFusionActive,
               let spec = levelSpec, spec.number > 100,
               let trick = ShadowTrick090.forNode(currentNode()),
               freezeTimer <= 0 else { return }
@@ -429,7 +714,8 @@ extension GameScene {
            intervalo - shadowTrickTimer <= ShadowTrick090.warningSeconds {
             shadowTrickWarned = true
             SoundEngine.shared.play("warning", volume: 0.55)
-            pulsePortrait()
+            if hardDuoActive { pulseNode(violetReactNode) }
+            else { pulsePortrait() }
             avisoDelJefe(tx(.shadowTrickWarning), size: 15)
         }
         guard shadowTrickTimer >= intervalo, !busy else { return }
@@ -483,100 +769,6 @@ extension GameScene {
             SKAction.fadeOut(withDuration: 0.4),
             SKAction.removeFromParent(),
         ]))
-    }
-
-    // MARK: - Pantalla del cemí
-
-    func showCemiScreen(spec: LevelSpec, newFragment: Bool) {
-        // Parte 3: pantalla del cemí al liberar un animal nuevo;
-        // con la bandera apagada, victoria directa.
-        guard Parte090.cemiScreenEnabled else {
-            state = .combatEnd
-            showCombatVictory(spec, newFragment: newFragment)
-            return
-        }
-        state = .cemi
-        cemiNextSpec = spec
-        cemiNewFragment = newFragment
-        SoundEngine.shared.stopMusic()
-        clearOverlay()
-        let node = makeOverlay(dim: 0.0)
-        node.zRotation = 0
-        let fondo = safeSprite(CemiScreen090.image,
-                               fallback: UIColor(red: 0.05, green: 0.04,
-                                                 blue: 0.10, alpha: 1))
-        let escala = max(size.width / max(1, fondo.size.width),
-                         size.height / max(1, fondo.size.height))
-        fondo.size = CGSize(width: fondo.size.width * escala,
-                            height: fondo.size.height * escala)
-        fondo.alpha = 0
-        node.addChild(fondo)
-        fondo.run(SKAction.fadeAlpha(to: 1, duration: 0.5))
-        // Una línea dorada más por animal liberado; 5 = brilla completo.
-        let lit = CemiScreen090.litLines(animalsFreed: progress.liberated.count)
-        for i in 0..<5 {
-            let linea = SKShapeNode(
-                rectOf: CGSize(width: size.width * 0.52, height: 3),
-                cornerRadius: 1.5)
-            let encendida = i < lit
-            linea.fillColor = encendida
-                ? gold : UIColor.white.withAlphaComponent(0.14)
-            linea.strokeColor = .clear
-            linea.blendMode = .add
-            linea.position = CGPoint(x: 0, y: 40 - CGFloat(i) * 26)
-            linea.alpha = 0
-            node.addChild(linea)
-            linea.run(SKAction.sequence([
-                SKAction.wait(forDuration: 0.35 + Double(i) * 0.22),
-                SKAction.fadeAlpha(to: encendida ? 0.95 : 0.5, duration: 0.4),
-            ]))
-            if lit == 5 {
-                linea.run(SKAction.repeatForever(SKAction.sequence([
-                    SKAction.fadeAlpha(to: 0.55, duration: 0.7),
-                    SKAction.fadeAlpha(to: 1.0, duration: 0.7),
-                ])))
-            }
-        }
-        let fragmento = safeSprite("fragmento-corazon", fallback: gold)
-        fragmento.size = CGSize(width: 46, height: 52)
-        fragmento.position = CGPoint(x: 0, y: -size.height * 0.30)
-        fragmento.alpha = 0
-        node.addChild(fragmento)
-        fragmento.run(SKAction.sequence([
-            SKAction.fadeIn(withDuration: 0.4),
-            SKAction.group([
-                SKAction.move(to: CGPoint(x: 0, y: -30), duration: 1.1),
-                SKAction.rotate(byAngle: 1.4, duration: 1.1),
-                SKAction.scale(to: 0.75, duration: 1.1),
-            ]),
-            SKAction.fadeOut(withDuration: 0.4),
-        ]))
-        let texto = makeLabel(
-            tx(lit >= 5 ? .cemiScreenLineFull : .cemiScreenLine),
-            size: 19, color: gold, wrapWidth: size.width - 64, display: true)
-        texto.position = CGPoint(x: 0, y: -size.height * 0.38)
-        texto.alpha = 0
-        node.addChild(texto)
-        texto.run(SKAction.sequence([
-            SKAction.wait(forDuration: 0.8),
-            SKAction.fadeIn(withDuration: 0.5),
-        ]))
-        SoundEngine.shared.play("victory", volume: 0.7)
-        run(SKAction.sequence([
-            SKAction.wait(forDuration: CemiScreen090.seconds),
-            SKAction.run { [weak self] in self?.finishCemiScreen() },
-        ]), withKey: "cemiScreen")
-    }
-
-    func finishCemiScreen() {
-        guard state == .cemi else { return }
-        removeAction(forKey: "cemiScreen")
-        state = .combatEnd
-        if let spec = cemiNextSpec {
-            showCombatVictory(spec, newFragment: cemiNewFragment)
-        } else {
-            showMap()
-        }
     }
 
     // MARK: - Diario / Journal
@@ -671,7 +863,7 @@ extension GameScene {
             // Animales (antes Bestiario): corrupta y sana, dato real
             // al liberar y línea de misterio siempre.
             let nivel = journalPage - Journal090.sectionStarts[1] + 1
-            let entry = progress.bestiaryEntry(nivel, in: language)
+            let entry = visibleProgress.bestiaryEntry(nivel, in: language)
             let abierto = entry != nil
             let imgs = BestiaryEntry.images(for: nivel)
             let corrupta = framedPortrait(
@@ -711,7 +903,7 @@ extension GameScene {
             centrado(truco.isEmpty ? misterio : truco + " " + misterio,
                      JournalLayout090.extraY, size: 13.5,
                      color: HUDPalette.cristal)
-            centrado(tx(.fragmentsCount, ["\(progress.liberated.count)"]),
+            centrado(tx(.fragmentsCount, ["\(visibleProgress.liberated.count)"]),
                      JournalLayout090.fragmentsY, size: 14,
                      color: ink.withAlphaComponent(0.85))
         case 2:
@@ -743,7 +935,7 @@ extension GameScene {
             let idx = journalPage - Journal090.sectionStarts[3]
             let nivel = idx + 1
             let abierto = Journal090.storyUnlocked(
-                storyIndex: idx, animalsFreed: progress.liberated.count)
+                storyIndex: idx, animalsFreed: visibleProgress.liberated.count)
             let imagen = abierto
                 ? BestiaryEntry.images(for: nivel).healthy
                 : BestiaryEntry.images(for: nivel).corrupt

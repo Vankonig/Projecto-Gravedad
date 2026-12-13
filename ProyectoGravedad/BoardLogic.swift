@@ -194,8 +194,8 @@ final class Board {
     /// 0.7.0, SOL (Piedra del Sol taíno, tipo 6): disco con rayos
     /// triangulares, dorado/naranja, SIN cara. NO sale en las líneas
     /// (randomLineTypes es 0..<5); solo la siembra la escena con
-    /// `spawnSun`, con sus límites por pelea. Nunca coincide con la cemí
-    /// en el tablero: las dos especiales comparten un solo hueco.
+    /// `spawnSun`, con sus límites por pelea. 0.9.5: puede coexistir
+    /// con la Cemí (máx. 1 de cada una) y persiste entre líneas.
     static let sunType = 6
     static let maxSunOnBoard = 1
     static let maxMuddied = 8
@@ -268,10 +268,10 @@ final class Board {
 
     var cemiCount: Int { cells.compactMap { $0 }.filter { $0.type == Board.cemiType }.count }
 
-    /// 0.7.0, SOL: cuántos soles hay en el tablero (0 o 1).
+    /// Cuántos soles hay en el tablero (0 o 1; 0.9.5: con Cemí o sin ella).
     var sunCount: Int { cells.compactMap { $0 }.filter { $0.type == Board.sunType }.count }
 
-    /// 0.7.0: hay alguna especial en el tablero (cemí o sol, nunca las dos).
+    /// Hay alguna especial en el tablero (0.9.5: pueden coexistir).
     var specialOnBoard: Bool { cemiCount > 0 || sunCount > 0 }
 
     func isMuddy(_ id: Int) -> Bool { muddyIDs.contains(id) }
@@ -301,8 +301,8 @@ final class Board {
     func spawnCemi(gravity: Gravity, laneIndex: Int, firstLine: Bool) -> (pos: Pos, gem: Gem)? {
         guard !firstLine,
               cemiCount < Board.maxCemiOnBoard,
-              cemiSpawnedThisFight < cemiSpawnLimitThisFight,
-              sunCount == 0 else { return nil }  // 0.7.0: nunca con el sol
+              cemiSpawnedThisFight < cemiSpawnLimitThisFight
+        else { return nil }  // 0.9.5: puede coexistir con el Sol
         settle(gravity)
         let allLanes = lanes(gravity)
         guard laneIndex >= 0, laneIndex < allLanes.count else { return nil }
@@ -318,16 +318,16 @@ final class Board {
     /// 0.7.0, SOL: siembra UN sol en la lane pedida (primera celda libre
     /// desde el borde de la gravedad, como una roca), o `nil` si no se
     /// puede: nunca en la primera línea, nunca si ya hay uno en el
-    /// tablero, nunca si hay una cemí (las dos especiales nunca
-    /// coinciden), nunca si se acabó el cupo de la pelea, nunca si la
-    /// lane está llena. La escena elige la lane al azar y, para que el
+    /// tablero, nunca si se acabó el cupo de la pelea, nunca si la
+    /// lane está llena (0.9.5: puede coexistir con la Cemí).
+    /// La escena elige la lane al azar y, para que el
     /// sol sea raro, solo lo intenta ~1 de cada 6 líneas (ver
     /// INTEGRACION-070.md); aquí solo mandan los topes.
     func spawnSun(gravity: Gravity, laneIndex: Int, firstLine: Bool) -> (pos: Pos, gem: Gem)? {
         guard !firstLine,
               sunCount < Board.maxSunOnBoard,
-              sunSpawnedThisFight < sunSpawnLimitThisFight,
-              cemiCount == 0 else { return nil }
+              sunSpawnedThisFight < sunSpawnLimitThisFight
+        else { return nil }
         settle(gravity)
         let allLanes = lanes(gravity)
         guard laneIndex >= 0, laneIndex < allLanes.count else { return nil }
@@ -715,6 +715,93 @@ final class Board {
         if step.sunCleared > 0 { _ = releaseAllMud() }
     }
 
+    /// 0.9.5, VUELO DE KUKÚ: la fila horizontal completa que
+    /// Kukú recorre en línea recta cuando su anillo se llena
+    /// (automático, sin tocarlo). Escoge la fila con más gemas
+    /// (rocas no cuentan para escoger, pero las de la fila se
+    /// rompen al pasar); a empate, la que tenga Sol/Cemí, luego
+    /// la más cercana al centro y luego la más baja: mismo
+    /// tablero, misma fila, siempre. Las gemas de la fila se
+    /// cobran COMO UN MATCH (daño por color y cargas los cobra
+    /// `MatchEffects` desde este paso; Sol/Cemí en la fila hacen
+    /// lo suyo, incluida la lane de la Cemí). `runs` agrupa por
+    /// color (3+) solo para la cura verde de 4+ y el tutorial:
+    /// no hay rayo ni explosión extra, el vuelo ES el especial.
+    /// No muta el tablero: la escena anima y llama
+    /// `applyMatchStep`, igual que una cascada.
+    func kukuRowStep(gravity: Gravity) -> (row: Int, step: MatchStep) {
+        var bestRow = 3
+        var bestKey: (Int, Int, Int, Int, Int)? = nil
+        for y in 0..<Board.rows {
+            var gems = 0, especiales = 0, rocas = 0
+            for x in 0..<Board.cols {
+                if let g = gem(at: Pos(x: x, y: y)) {
+                    if g.isRock {
+                        rocas += 1
+                    } else {
+                        gems += 1
+                        if g.type == Board.cemiType
+                            || g.type == Board.sunType {
+                            especiales += 1
+                        }
+                    }
+                }
+            }
+            // 0.9.5 sugerencia 2: mejor fila por valor, no solo
+            // por cuenta: gema=2, Sol/Cemí=+3 extra (vale como
+            // gema y media más), roca rota=1. Una fila de 5 con
+            // Sol (13) gana a una de 6 sin especial (12).
+            let puntos = gems * 2 + especiales * 3 + rocas
+            let key = (puntos, especiales, gems,
+                       -abs(2 * y - (Board.rows - 1)), -y)
+            if bestKey.map({ key > $0 }) ?? true {
+                bestKey = key
+                bestRow = y
+            }
+        }
+        let fila = (0..<Board.cols).map { Pos(x: $0, y: bestRow) }
+        let cleared: [ClearedGem] = fila.compactMap { p in
+            guard let g = gem(at: p), !g.isRock else { return nil }
+            return ClearedGem(pos: p, gem: g, source: .matched)
+        }
+        var runs: [MatchRun] = []
+        for t in 0..<Board.gemTypes {
+            let cells = cleared.filter { $0.gem.type == t }.map { $0.pos }
+            if cells.count >= 3 {
+                runs.append(MatchRun(type: t, cells: cells, isHorizontal: true))
+            }
+        }
+        var rockPositions = Set(fila.filter { gem(at: $0)?.isRock == true })
+        let cemiPositions = cleared.filter { $0.gem.type == Board.cemiType }
+            .map { $0.pos }
+        var cemiLaneRoots: Set<Int> = []
+        var cemiLaneMud: Set<Int> = []
+        if !cemiPositions.isEmpty {
+            let boardLanes = lanes(gravity)
+            for cemiPos in cemiPositions {
+                guard let lane = boardLanes.first(where: { $0.contains(cemiPos) })
+                else { continue }
+                for q in lane {
+                    if let g = gem(at: q) {
+                        if g.isRock { rockPositions.insert(q) }
+                        if rootedIDs.contains(g.id) { cemiLaneRoots.insert(g.id) }
+                        if muddyIDs.contains(g.id) { cemiLaneMud.insert(g.id) }
+                    }
+                }
+            }
+        }
+        let rocks: [(pos: Pos, gem: Gem)] = rockPositions
+            .sorted { $0.y != $1.y ? $0.y < $1.y : $0.x < $1.x }
+            .compactMap { q in gem(at: q).map { (pos: q, gem: $0) } }
+        let step = MatchStep(
+            runs: runs, matched: Set(cleared.map { $0.pos }), specials: [],
+            cleared: cleared, rocksBroken: rocks,
+            cemiCleared: cemiPositions.count,
+            cemiLaneRoots: cemiLaneRoots, cemiLaneMud: cemiLaneMud,
+            sunCleared: cleared.filter { $0.gem.type == Board.sunType }.count)
+        return (row: bestRow, step: step)
+    }
+
     /// Suelta las raíces de estos ids (sin tocar las gemas).
     @discardableResult
     func releaseRoots(_ ids: Set<Int>) -> Set<Int> {
@@ -997,18 +1084,11 @@ final class Board {
         guard types.count == allLanes.count else {
             return LineResult(newIDs: [], expelled: [])
         }
-        // 0.6.0, CEMÍ NO FARMEABLE: la cemí que no se rompió se va CON
-        // esta línea, antes de que entre: no cuesta corazón, no se
-        // expulsa por desborde y no bloquea la lane (la lane pierde una
-        // gema antes de juzgar si estaba llena).
-        // 0.7.0, SOL: lo mismo para el sol (no farmeable).
-        let removedCemi = allGems.filter { $0.gem.type == Board.cemiType }
-        let removedSun = allGems.filter { $0.gem.type == Board.sunType }
-        for entry in removedCemi + removedSun {
-            rootedIDs.remove(entry.gem.id)
-            muddyIDs.remove(entry.gem.id)
-            set(nil, at: entry.pos)
-        }
+        // 0.9.5: Sol y Cemí PERSISTEN con la línea nueva, como
+        // cualquier gema: se desplazan con la pila y solo salen si
+        // la lane llena las expulsa por el borde contrario (y
+        // entonces cuestan 1 corazón, como cada gema expulsada en
+        // combate) o si un match/vuelo las cobra.
         var newIDs: [Int] = []
         var expelled: [(pos: Pos, gem: Gem)] = []
         for (i, lane) in allLanes.enumerated() {
@@ -1028,8 +1108,9 @@ final class Board {
             set(g, at: lane[0])
             newIDs.append(g.id)
         }
+        // cemiRemoved/sunRemoved quedan vacíos (compatibilidad):
+        // ya ninguna especial desaparece por entrar una línea.
         return LineResult(newIDs: newIDs, expelled: expelled,
-                          cemiRemoved: removedCemi.map { $0.gem.id },
-                          sunRemoved: removedSun.map { $0.gem.id })
+                          cemiRemoved: [], sunRemoved: [])
     }
 }

@@ -251,7 +251,7 @@ extension GameScene {
     /// 3 checks pequeños por nodo (Normal, Hard, Caos), en ese orden.
     func checksRow(node n: Int, size lado: CGFloat = 16, gap: CGFloat = 6) -> SKNode {
         let row = SKNode()
-        let checks = progress.checksFor(n)
+        let checks = visibleProgress.checksFor(n)
         let estados = [(checks.normal, false), (checks.hard, false), (checks.chaos, true)]
         let total = CGFloat(3) * lado + CGFloat(2) * gap
         for (i, estado) in estados.enumerated() {
@@ -271,7 +271,7 @@ extension GameScene {
     /// sombra con los ojos violetas (`boss-mira-*`, el PNG ya trae la
     /// sombra y los ojos); liberado, su versión sana. Sin texto extra.
     func bigNodeImageName(level: Int) -> String {
-        if progress.isLiberated(level) {
+        if visibleProgress.isLiberated(level) {
             return ["juey-sano", "guaba-sana", "culebron-sano",
                     "mucaro-sano", "sapo-sano"][max(0, min(4, level - 1))]
         }
@@ -555,7 +555,7 @@ extension GameScene {
         node.addChild(press)
 
         let versionText = Bundle.main.object(
-            forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0.9.4"
+            forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0.9.5"
         let version = makeLabel(versionText, size: 12,
                                 color: MenuStyle.titleColor, heavy: false)
         version.alpha = 0.8
@@ -618,7 +618,7 @@ extension GameScene {
                 active: item.2)
             b.position = CGPoint(
                 x: 0, y: CGFloat(MainMenuLayout090.buttonY(index: i)))
-            if item.0 == "btnDaily", !progress.canPlayNode(reto.node) {
+            if item.0 == "btnDaily", !visibleProgress.canPlayNode(reto.node) {
                 b.alpha = CGFloat(MainMenuLayout084.dailyLockedAlpha)
             }
             node.addChild(b)
@@ -661,6 +661,9 @@ extension GameScene {
             let title = makeLabel(tx(.developer), size: 26, color: gold, display: true)
             title.position = CGPoint(x: 0, y: 160)
             node.addChild(title)
+            // 0.9.5: los puntos se guardan y solo se repintan al
+            // teclear (refreshDevDots): la pantalla NO se recrea.
+            devDotNodes = []
             for i in 0..<4 {
                 let punto = SKShapeNode(circleOfRadius: 9)
                 punto.fillColor = i < devLock.buffer.count
@@ -669,6 +672,7 @@ extension GameScene {
                 punto.lineWidth = 1.5
                 punto.position = CGPoint(x: CGFloat(i) * 30 - 45, y: 118)
                 node.addChild(punto)
+                devDotNodes.append(punto)
             }
             // 0.8.3: la tecla de cierre dice Back/Atrás (tx(.back))
             // en la misma tecla de siempre; fuente 15 para que
@@ -709,39 +713,55 @@ extension GameScene {
         // (Parte 3) y Back/Atrás (0.8.3, tx(.back); el nombre
         // interno btnMenu no cambia). Nada abajo.
         let fuente = CGFloat(SettingsLayout090.buttonFontSize)
-        let items: [(String, String, CGFloat)] = [
+        var items: [(String, String, CGFloat)] = [
             ("btnSound", tx(.soundSetting, [siNo(SoundEngine.shared.enabled)]), fuente),
             ("btnHaptics", tx(.vibrationSetting, [siNo(vibracion)]), fuente),
             ("btnSens", tx(.sensitivitySetting,
                            [tx(sensibilidadAlta ? .sensitivityHigh : .sensitivityNormal)]), fuente),
             ("btnLanguage", tx(.languageSetting, [language.nativeName]), fuente),
-            (desbloqueado ? "btnDevWipe" : "btnDevLock",
-             desbloqueado
-                ? (devWipeArmed ? tx(.developerWipeConfirm) : tx(.developerWipe))
-                : tx(.developerLocked),
-             desbloqueado && devWipeArmed
-                ? CGFloat(SettingsLayout090.wipeConfirmFontSize) : fuente),
-            ("btnTutorialReplay", tx(.tutorialReplay), fuente),
-            ("btnMenu", tx(.back), fuente),
         ]
-        // 7 botones re-centrados (128/76/24/-28/-80/-132/-184).
+        if desbloqueado {
+            // 0.9.5: toggle NO destructivo de desbloqueo total;
+            // al apagarlo vuelve el progreso real guardado.
+            items.append(("btnDevUnlockAll",
+                          tx(.developerUnlockAll,
+                             [devUnlockAll ? "ON" : "OFF"]), fuente))
+            items.append(("btnDevWipe",
+                          devWipeArmed ? tx(.developerWipeConfirm)
+                                       : tx(.developerWipe),
+                          devWipeArmed
+                            ? CGFloat(SettingsLayout090.wipeConfirmFontSize)
+                            : fuente))
+        } else {
+            // 0.9.5: SIN candado visual junto a Desarrollador.
+            items.append(("btnDevLock", tx(.developerLocked), fuente))
+        }
+        items.append(("btnTutorialReplay", tx(.tutorialReplay), fuente))
+        items.append(("btnMenu", tx(.back), fuente))
+        // 7 botones (128/-52) o 8 con dev abierto (132/-46),
+        // centrados en x=0 dentro del marco.
         for (i, item) in items.enumerated() {
             let b = makeButton(
                 name: item.0, text: item.1,
                 width: CGFloat(SettingsLayout090.buttonWidth),
-                height: CGFloat(SettingsLayout090.buttonHeight),
+                height: CGFloat(desbloqueado
+                    ? SettingsLayout090.devButtonHeight
+                    : SettingsLayout090.buttonHeight),
                 fontSize: item.2)
             b.position = CGPoint(
-                x: 0, y: CGFloat(SettingsLayout090.buttonY(index: i)))
+                x: 0, y: CGFloat(desbloqueado
+                    ? SettingsLayout090.devButtonY(index: i)
+                    : SettingsLayout090.buttonY(index: i)))
             node.addChild(b)
-            if item.0 == "btnDevLock" {
-                // Candado piedra+oro dibujado, sin emoji (0.8.1).
-                let candado = makeLockIcon(size: 19)
-                candado.position = CGPoint(x: MenuStyle.contentWidth / 2 - 26,
-                                           y: b.position.y)
-                candado.zPosition = 3
-                node.addChild(candado)
-            }
+        }
+    }
+
+    /// 0.9.5: repinta SOLO los puntos del keypad dev. La
+    /// pantalla no se recrea al teclear: sin flash ni parpadeo.
+    func refreshDevDots() {
+        for (i, punto) in devDotNodes.enumerated() {
+            punto.fillColor = i < devLock.buffer.count
+                ? gold : UIColor.black.withAlphaComponent(0.6)
         }
     }
 
@@ -795,12 +815,12 @@ extension GameScene {
         node.addChild(checks)
 
         let dificultades: [(String, Difficulty, Bool, Bool)] = [
-            ("btnDiffNormal", .normal, progress.canPlayNode(level, difficulty: .normal),
-             progress.checkMark(node: level, difficulty: .normal).done),
-            ("btnDiffHard", .hard, progress.canPlayNode(level, difficulty: .hard),
-             progress.checkMark(node: level, difficulty: .hard).done),
-            ("btnDiffChaos", .chaos, progress.canPlayNode(level, difficulty: .chaos),
-             progress.checkMark(node: level, difficulty: .chaos).done),
+            ("btnDiffNormal", .normal, visibleProgress.canPlayNode(level, difficulty: .normal),
+             visibleProgress.checkMark(node: level, difficulty: .normal).done),
+            ("btnDiffHard", .hard, visibleProgress.canPlayNode(level, difficulty: .hard),
+             visibleProgress.checkMark(node: level, difficulty: .hard).done),
+            ("btnDiffChaos", .chaos, visibleProgress.canPlayNode(level, difficulty: .chaos),
+             visibleProgress.checkMark(node: level, difficulty: .chaos).done),
         ]
         for (i, d) in dificultades.enumerated() {
             let y = CGFloat(DifficultyLayout082.buttonY(index: i))
@@ -886,13 +906,13 @@ extension GameScene {
         registerHit(node,
                     width: CGFloat(MapLayout085.tabletHitWidth),
                     height: CGFloat(MapLayout085.tabletHitHeight))
-        let open = progress.canPlayNode(n)
-        let done = progress.isNodeLiberated(n)
+        let open = visibleProgress.canPlayNode(n)
+        let done = visibleProgress.isNodeLiberated(n)
         // Mejor dificultad ganada manda en el borde (0.8.5).
         let mejor = MapBorder085.bestDifficulty(
             normalDone: done,
-            hardDone: progress.isNodeHardLiberated(n),
-            chaosDone: progress.isNodeChaosLiberated(n))
+            hardDone: visibleProgress.isNodeHardLiberated(n),
+            chaosDone: visibleProgress.isNodeChaosLiberated(n))
         let inner = SKNode()
         inner.name = "btnInner"
         node.addChild(inner)
@@ -988,7 +1008,7 @@ extension GameScene {
             panelHeight: CGFloat(MapLayout085.panelContentHeight), dim: 0.0)
         node.zRotation = 0
         if expandedSegment == nil {
-            expandedSegment = AdventureLoop.segmentOf(node: progress.firstIncompleteNode())
+            expandedSegment = AdventureLoop.segmentOf(node: visibleProgress.firstIncompleteNode())
         }
 
         let title = makeLabel(
@@ -1006,7 +1026,7 @@ extension GameScene {
         // 180 + 4*38 + 4*2 de huecos = 340, de 168 a -172.
         var y: CGFloat = CGFloat(MapLayout085.rowsTopY)
         for seg in 0..<5 {
-            let st = progress.segmentState(seg)
+            let st = visibleProgress.segmentState(seg)
             let level = seg + 1
             let expandido = expandedSegment == seg
             let h: CGFloat = expandido
@@ -1217,7 +1237,19 @@ extension GameScene {
             image: isSpawn ? "sombra-spawn" : spec.enemyImage,
             level: seg + 1,
             portraitD: CGFloat(LevelIntroLayout088.portraitD))
-        let misterio = makeLabel(spec.mysteryLine(in: language), size: 17,
+        // 0.9.5: en Sombras Hard/Caos la línea bajo el sello
+        // explica el dúo/la fusión y sus ataques (ES/EN, centrada).
+        let textoMisterio: String
+        if isSpawn, hardDuoActive {
+            textoMisterio = tx(.hardDuoInfo)
+        } else if isSpawn, chaosFusionActive, let fight = shadowFight {
+            textoMisterio = tx(.chaosFusionInfo,
+                               [chaosAttackName(fight.chaosAttacks.black),
+                                chaosAttackName(fight.chaosAttacks.violet)])
+        } else {
+            textoMisterio = spec.mysteryLine(in: language)
+        }
+        let misterio = makeLabel(textoMisterio, size: 15.5,
                                  heavy: false, wrapWidth: MenuStyle.contentWidth)
         let start = makeButton(
             name: "btnStartLevel", text: tx(.startLevel),
@@ -1395,7 +1427,7 @@ extension GameScene {
         let nodo = currentNode()
         let isBoss = AdventureLoop.isBossNode(nodo)
         let seg = AdventureLoop.segmentOf(node: nodo)
-        let dest = progress.victoryDestination(node: nodo)
+        let dest = visibleProgress.victoryDestination(node: nodo)
         victoryNextNode = nil
         victoryJournalLevel = nil
         let caos = combatDifficulty == .chaos
@@ -1414,8 +1446,7 @@ extension GameScene {
         let portraitImage: String
         if isBoss {
             let level = AdventureLoop.bossLevel(forNode: nodo)
-            portraitImage = level == 1 ? "liberacion"
-                : BestiaryEntry.images(for: level).healthy
+            portraitImage = BestiaryEntry.images(for: level).healthy
         } else {
             portraitImage = "sombra-spawn"
         }
@@ -1450,7 +1481,7 @@ extension GameScene {
         // se mueven entre pantallas.
         if isBoss {
             let frag = makeLabel(
-                tx(.fragmentOf, ["\(progress.liberated.count)"]),
+                tx(.fragmentOf, ["\(visibleProgress.liberated.count)"]),
                 size: CGFloat(VictoryLayout087.fragmentFontSize),
                 color: gold, wrapWidth: MenuStyle.contentWidth)
             frag.position = CGPoint(
@@ -1614,7 +1645,7 @@ extension GameScene {
         // nodos grandes (tramos), botón de retar al jefe y teclado de
         // Desarrollador (el switch de abajo no los cubre).
         if name.hasPrefix("btnNode"), let n = Int(name.dropFirst(7)) {
-            if progress.canPlayNode(n) {
+            if visibleProgress.canPlayNode(n) {
                 playStone()
                 showDifficulty(level: n)
             } else {
@@ -1631,7 +1662,7 @@ extension GameScene {
             return
         }
         if name.hasPrefix("btnBigSeg"), let seg = Int(name.dropFirst(9)) {
-            if !progress.isSegmentOpen(seg, difficulty: .normal) {
+            if !visibleProgress.isSegmentOpen(seg, difficulty: .normal) {
                 SoundEngine.shared.play("locked-stone",
                                         volume: Float(LockedStoneSound.volume))
                 haptic(.rigid)
@@ -1646,7 +1677,7 @@ extension GameScene {
         }
         if name.hasPrefix("btnBoss"), let seg = Int(name.dropFirst(7)) {
             guard let boss = AdventureLoop.bossNode(inSegment: seg) else { return }
-            if progress.canChallengeBoss(level: seg + 1, difficulty: .normal) {
+            if visibleProgress.canChallengeBoss(level: seg + 1, difficulty: .normal) {
                 playStone()
                 showDifficulty(level: boss)
             } else {
@@ -1659,15 +1690,22 @@ extension GameScene {
             return
         }
         if name.hasPrefix("btnDevDigit"), let d = name.last, d.isNumber {
-            let ok = devLock.enterDigit(d)
-            if ok {
+            // 0.9.5 keypad estático: solo cambian los puntos.
+            // Solo al acertar se cambia de pantalla.
+            let antes = devLock.buffer.count
+            if devLock.enterDigit(d) {
                 UserDefaults.standard.set(true, forKey: GameKeys.developerUnlocked)
                 devCodeMode = false
                 playStone()
+                showSettings()
             } else {
-                SoundEngine.shared.play("denied")
+                if devLock.buffer.count < antes {
+                    SoundEngine.shared.play("denied")   // intento falló
+                } else {
+                    playStone()
+                }
+                refreshDevDots()
             }
-            showSettings()
             return
         }
         switch name {
@@ -1728,7 +1766,7 @@ extension GameScene {
             // 0.7.0: el reto de hoy es un SPAWN (nodo), no un jefe. Si
             // el nodo está bloqueado no se juega a escondidas ni se salta
             // la progresión; se dice y ya.
-            if progress.canPlayNode(reto.node) {
+            if visibleProgress.canPlayNode(reto.node) {
                 playStone()
                 startCombat(level: reto.node, difficulty: .normal, daily: reto)
             } else {
@@ -1743,7 +1781,7 @@ extension GameScene {
             playStone()
             startCombat(level: pendingLevel, difficulty: .normal)
         case "btnDiffHard":
-            if progress.canPlayNode(pendingLevel, difficulty: .hard) {
+            if visibleProgress.canPlayNode(pendingLevel, difficulty: .hard) {
                 playStone()
                 startCombat(level: pendingLevel, difficulty: .hard)
             } else {
@@ -1754,7 +1792,7 @@ extension GameScene {
                              at: boardCenter, size: 17, color: ink)
             }
         case "btnDiffChaos":
-            if progress.canPlayNode(pendingLevel, difficulty: .chaos) {
+            if visibleProgress.canPlayNode(pendingLevel, difficulty: .chaos) {
                 playStone()
                 startCombat(level: pendingLevel, difficulty: .chaos)
             } else {
@@ -1769,6 +1807,12 @@ extension GameScene {
             showMap()
         case "btnDevClear":
             devLock.lock()
+            playStone()
+            refreshDevDots()   // 0.9.5: sin recrear la pantalla
+        case "btnDevUnlockAll":
+            devUnlockAll.toggle()
+            defaults.set(devUnlockAll,
+                         forKey: GameKeys.developerUnlockAll)
             playStone()
             showSettings()
         case "btnDevClose":
@@ -1788,6 +1832,7 @@ extension GameScene {
                     defaults.removeObject(forKey: key)
                 }
                 progress = GameProgress()
+                devUnlockAll = false
                 devLock.lock()
                 devCodeMode = false
                 devWipeArmed = false
@@ -1804,7 +1849,7 @@ extension GameScene {
         case "btnPlay":
             playStone()
             // El mapa abre en el tramo del primer nodo sin liberar.
-            expandedSegment = AdventureLoop.segmentOf(node: progress.firstIncompleteNode())
+            expandedSegment = AdventureLoop.segmentOf(node: visibleProgress.firstIncompleteNode())
             showMap()
         case "btnMina", "btnAgain":
             playStone()

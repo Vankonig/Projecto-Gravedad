@@ -540,7 +540,7 @@ enum BestiaryLayout082 {
 /// 17 pt en -46/-94/-142/-190, bloque [211, -212] centrado.
 enum PauseLayout082 {
     static let panelContentHeight = 510.0
-    static let titleY = 192.0
+    static let titleY = 186.0  // 0.9.5: nivel común de títulos
     static let titleFontSize = 34.0
     static let primaryNames = PauseLayout081.primaryNames
     static let primaryWidth = 248.0
@@ -677,9 +677,9 @@ enum VictoryLayout082 {
 /// en -120, ánimo -176.
 enum DefeatLayout082 {
     static let panelContentHeight = 510.0
-    static let titleY = 196.0
+    static let titleY = 186.0  // 0.9.5: nivel común
     static let titleFontSize = 25.0
-    static let portraitY = 112.0
+    static let portraitY = 104.0  // 0.9.5: sin pisar el título
     static let portraitD = 84.0
     static let lineY = 16.0
     static let retryY = -56.0
@@ -1157,11 +1157,11 @@ enum MapLayout085 {
     static let innerTopY = 231.0
     static let innerHalfWidth = 124.0
     static let titleCenterX = 0.0
-    static let titleY = 192.0
+    static let titleY = 186.0  // 0.9.5: nivel común
     static let titleFontSize = 26.0
     /// Techo/fondo estimados del título (26 pt, display).
-    static let titleTopY = 210.0
-    static let titleBottomY = 174.0
+    static let titleTopY = 204.0
+    static let titleBottomY = 168.0
     static let hasShadowsCounter = false
     static let hasBossNeedsText = false
     /// Sin marcadores en el mapa; solo en dificultad.
@@ -1169,20 +1169,20 @@ enum MapLayout085 {
     static let hasTabletChecks = false
     static let hasBossChecksOnMap = false
     static let checksOnlyInDifficulty = true
-    static let rowsTopY = 168.0
+    static let rowsTopY = 162.0  // 0.9.5: bajo el título en 186
     static let expandedRowHeight = 180.0
     static let closedRowHeight = 38.0
     static let rowGap = 2.0
     static let rowWidth = 248.0
     static let rowsTotalHeight = 340.0
-    static let rowsBottomY = -172.0
+    static let rowsBottomY = -178.0
     static let backWidth = 160.0
     static let backHeight = 40.0
     static let backFontSize = 17.0
     static let backCenterX = 0.0
     static let backY = -202.0
     static let backTexture = "boton-piedra"
-    static let blockTopY = 210.0
+    static let blockTopY = 204.0
     static let blockBottomY = -222.0
 
     // Tramo expandido, relativo al centro de la fila (±90). Sin
@@ -1380,9 +1380,9 @@ enum VictoryLayout087 {
     static let panelContentHeight = 510.0
     static let innerHalfHeight = 231.0
     static let innerHalfWidth = 124.0
-    static let titleY = 192.0
+    static let titleY = 186.0  // 0.9.5: nivel común
     static let titleFontSize = 32.0
-    static let checkY = 128.0
+    static let checkY = 122.0  // 0.9.5: sin pisar el título
     static let checkSize = 80.0
     static let portraitY = 12.0
     static let portraitD = 84.0
@@ -1474,13 +1474,13 @@ enum LevelIntroLayout088 {
     static let innerHalfHeight = 231.0
     static let innerHalfWidth = 124.0
     static let nameCenterX = 0.0
-    static let nameY = 184.0
+    static let nameY = 186.0  // 0.9.5: nivel común de títulos
     static let nameFontSize = 26.0
     static let portraitCenterX = 0.0
     static let portraitY = 98.0
     static let portraitD = 92.0
-    static let sealY = 20.0
-    static let mysteryY = -16.0
+    static let sealY = 4.0  // 0.9.5: HARD/CAOS bajo la imagen, sin tapar
+    static let mysteryY = -26.0  // 0.9.5: bajo el sello
     static let sunRowY = -60.0
     static let startY = -128.0
     static let startWidth = 248.0
@@ -1657,7 +1657,7 @@ enum SuperBarLayout090 {
 /// [213, -207] centrado en y≈0, sin solapar título ni marco.
 enum SettingsLayout090 {
     static let panelContentHeight = 510.0
-    static let titleY = 196.0
+    static let titleY = 186.0  // 0.9.5: bajado al nivel común
     static let titleFontSize = 28.0
     static let buttonSlots = ["btnSound", "btnHaptics", "btnSens",
                               "btnLanguage", "btnDeveloper",
@@ -1668,6 +1668,14 @@ enum SettingsLayout090 {
     static let buttonFontSize = 17.0
     static let wipeConfirmFontSize = 16.0
     static let firstButtonY = 128.0
+    /// 0.9.5: con Desarrollador abierto hay 8 botones (entra
+    /// «Desbloquear todo»): más bajos y juntos, centrados igual.
+    static let devButtonHeight = 40.0
+    static let devButtonStep = 46.0
+    static let devFirstButtonY = 132.0
+    static func devButtonY(index: Int) -> Double {
+        devFirstButtonY - Double(index) * devButtonStep
+    }
     static func buttonY(index: Int) -> Double {
         firstButtonY - Double(index) * buttonStep
     }

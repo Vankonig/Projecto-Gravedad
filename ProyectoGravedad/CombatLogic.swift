@@ -161,6 +161,12 @@ enum CombatBalance {
     /// 0.6.0: 1 CORAZÓN por gema expulsada (antes 4 de 100 de vida).
     /// Una roca expulsada sigue sin costar nada.
     static let expelledDamage = 1
+    /// 0.9.5 sugerencia 1: tope de 2 corazones por línea que
+    /// entra, salgan las gemas que salgan (1 por gema hasta 2).
+    static let expelledDamageCapPerLine = 2
+    static func expelledHearts(gemsOut: Int) -> Int {
+        min(expelledDamageCapPerLine, max(0, gemsOut) * expelledDamage)
+    }
     /// Gracia de línea tras girar, una por ciclo. 0.5.0: 3.0 s en Normal
     /// (las líneas ya van a 5.5/5.0/4.5 s; 3.5 era más de media línea
     /// gratis) y 2.5 s en Hard (`hardLineGraceSeconds`).
@@ -433,7 +439,7 @@ struct LevelSpec {
             enemyImage: "enemy1",
             backgroundImage: "bg_n1",
             enemyHP: 225,
-            attackInterval: 9.0,
+            attackInterval: 8.5,
             attackDamage: 1,
             rocksPerAttack: 2,
             rootsPerAttack: 0,
@@ -452,7 +458,7 @@ struct LevelSpec {
             enemyImage: "enemy2",
             backgroundImage: "bg_n2",
             enemyHP: 300,
-            attackInterval: 8.0,
+            attackInterval: 7.5,
             attackDamage: 1,
             rocksPerAttack: 0,
             rootsPerAttack: 4,
@@ -471,7 +477,7 @@ struct LevelSpec {
             enemyImage: "enemy3",
             backgroundImage: "bg_n3",
             enemyHP: 390,
-            attackInterval: 8.0,
+            attackInterval: 7.5,
             attackDamage: 1,
             rocksPerAttack: 0,
             rootsPerAttack: 0,
@@ -490,7 +496,7 @@ struct LevelSpec {
             enemyImage: "enemy4",
             backgroundImage: "bg_n4",
             enemyHP: 375,
-            attackInterval: 7.0,
+            attackInterval: 6.5,
             attackDamage: 1,
             rocksPerAttack: 0,
             rootsPerAttack: 0,
@@ -509,7 +515,7 @@ struct LevelSpec {
             enemyImage: "enemy5",
             backgroundImage: "bg_n5",
             enemyHP: 300,
-            attackInterval: 7.0,
+            attackInterval: 6.5,
             attackDamage: 1,
             rocksPerAttack: 0,
             rootsPerAttack: 0,
@@ -559,7 +565,9 @@ struct LevelSpec {
         return LevelSpec(
             number: base.number, place: base.place, enemy: base.enemy,
             enemyImage: base.enemyImage, backgroundImage: base.backgroundImage,
-            enemyHP: [1: 660, 2: 555, 3: 690, 4: 525, 5: 480][number] ?? base.enemyHP,
+            // 0.9.5: Hard = Normal x2 exacto (450/600/780/750/600;
+            // antes 660/555/690/525/480).
+            enemyHP: base.enemyHP * 2,
             attackInterval: base.attackInterval - 1.5,
             attackDamage: 1,
             rocksPerAttack: base.rocksPerAttack + 1,
@@ -602,7 +610,9 @@ struct LevelSpec {
         return LevelSpec(
             number: base.number, place: base.place, enemy: base.enemy,
             enemyImage: base.enemyImage, backgroundImage: base.backgroundImage,
-            enemyHP: [1: 510, 2: 480, 3: 570, 4: 510, 5: 435][number] ?? base.enemyHP,
+            // 0.9.5: Caos = Normal x3 exacto (675/900/1170/1125/900;
+            // antes 510/480/570/510/435, por debajo de Hard).
+            enemyHP: base.enemyHP * 3,
             attackInterval: base.attackInterval - 2.5,
             attackDamage: 1,
             rocksPerAttack: hard?.rocksPerAttack ?? base.rocksPerAttack,
@@ -755,6 +765,11 @@ enum AdventureLoop {
 /// modelo el bueno gana menos en Caos que en Hard en cada tramo
 /// (tools/balance_072.py). La línea Normal baja de 4.5 s a 3.5 s por
 /// tramo; en Hard, 0.5 s menos.
+/// Ataques de la fusión Caos (0.9.5), todos trucos existentes.
+enum ChaosFusionAttack: Equatable {
+    case rocks, roots, darkness, mud, turnGravity, stealCharge
+}
+
 struct ShadowFight: Equatable {
     let node: Int
     let segment: Int
@@ -764,11 +779,67 @@ struct ShadowFight: Equatable {
     /// `chaos`. `difficulty` es la fuente única para la escena nueva.
     let chaos: Bool
     var difficulty: Difficulty { chaos ? .chaos : hard ? .hard : .normal }
-    let groupSize: Int          // 1 solo, 2 en pareja, 3 en trío, 4 en Caos
+    let groupSize: Int          // Hard 0.9.5: siempre 2 (negra+violeta)
     let hpPerShadow: [Int]      // HP repartido, suma = HP total
     let lineInterval: Double
     let attackInterval: Double
     let attackDamage: Int       // 1 corazón, como todos los ataques 0.6.0
+
+    /// 0.9.5, DÚO HARD: en Hard SIEMPRE una sombra negra y una
+    /// violeta, cada una con su barra y su ataque propio. El HP
+    /// TOTAL no cambia (misma tabla Hard); se reparte mitad y
+    /// mitad: 330=165+165, 435=218+217, 540=270+270 (tramos
+    /// 3-5). La negra ataca cada 9 s; la violeta cada 11 s y
+    /// arranca desfasada 4,5 s, y es la violeta la que prepara
+    /// el truco de nodos pares. El daño entra primero a la
+    /// negra y, al caer, a la violeta.
+    var isHardDuo: Bool { hard && groupSize == 2 }
+    static let hardBlackAttackInterval = 9.0
+    static let hardVioletAttackInterval = 11.0
+    static let hardVioletAttackOffset = 4.5
+    /// Intervalo de ataque de cada sombra del dúo (índice 0
+    /// negra, 1 violeta); fuera del dúo, el del grupo.
+    func attackInterval(shadowIndex: Int) -> Double {
+        if isHardDuo {
+            return shadowIndex == 1 ? ShadowFight.hardVioletAttackInterval
+                                    : ShadowFight.hardBlackAttackInterval
+        }
+        if isChaosFusion {
+            return shadowIndex == 1 ? ShadowFight.chaosVioletAttackInterval
+                                    : ShadowFight.chaosBlackAttackInterval
+        }
+        return attackInterval
+    }
+
+    /// 0.9.5, FUSIÓN CAOS: en Caos las Sombras son UNA fusión
+    /// negra+violeta (un solo HP, la tabla Caos intacta:
+    /// 360/465/555/555/555) con DOS ataques distintos por tramo,
+    /// usando trucos que ya existen. La negra pega 1 corazón
+    /// cada 5,5 s con su efecto; la violeta, cada 8,5 s
+    /// desfasada 4,25 s, hace su efecto sin corazón. Tabla:
+    ///  1 Vereda:  negra rocas x2      · violeta roba carga
+    ///  2 Raíces:  negra raíces x4     · violeta oscuridad
+    ///  3 Cueva:   negra rocas x2      · violeta vira gravedad
+    ///  4 Árbol:   negra oscuridad     · violeta roba carga
+    ///  5 Charca:  negra lodo          · violeta raíces x4
+    /// Sin compensar: ni HP ni daño bajan por tener dos ataques.
+    var isChaosFusion: Bool { chaos }
+    static let chaosBlackAttackInterval = 5.5
+    static let chaosVioletAttackInterval = 8.5
+    static let chaosVioletAttackOffset = 4.25
+    var chaosAttacks: (black: ChaosFusionAttack, violet: ChaosFusionAttack) {
+        ShadowFight.chaosAttacks(segment: segment)
+    }
+    static func chaosAttacks(segment: Int)
+        -> (black: ChaosFusionAttack, violet: ChaosFusionAttack) {
+        switch max(0, min(4, segment)) {
+        case 0: return (.rocks, .stealCharge)
+        case 1: return (.roots, .darkness)
+        case 2: return (.rocks, .turnGravity)
+        case 3: return (.darkness, .stealCharge)
+        default: return (.mud, .roots)
+        }
+    }
 
     var totalHP: Int { hpPerShadow.reduce(0, +) }
 
@@ -789,11 +860,9 @@ struct ShadowFight: Equatable {
     }
 
     /// Tamaño del grupo según el azar de la escena (`roll` 0...1):
-    /// Normal: pareja (2) el 35% de las veces, nunca trío. Hard: trío (3)
-    /// el 30%, pareja el 35%, solo el resto. Caos (0.7.0): SIEMPRE 3 o 4
-    /// sombras (4 el 35% de las veces): el grupo nunca es pequeño.
-    /// Si un grupo se vuelve imposible, la perilla es el HP por sombra,
-    /// NO la línea.
+    /// Normal: pareja (2) el 35% de las veces, nunca trío. Hard
+    /// (0.9.5): SIEMPRE 2, una negra y una violeta. Caos: SIEMPRE
+    /// 3 o 4 sombras (4 el 35% de las veces).
     static func groupSizeFor(node: Int, hard: Bool, roll: Double) -> Int {
         groupSizeFor(node: node, difficulty: hard ? .hard : .normal, roll: roll)
     }
@@ -802,9 +871,9 @@ struct ShadowFight: Equatable {
         guard (1...AdventureLoop.nodeCount).contains(node) else { return 1 }
         switch difficulty {
         case .chaos:
-            return roll < 0.35 ? 4 : 3
+            return 1   // 0.9.5: una fusión negra+violeta
         case .hard:
-            return roll < 0.30 ? 3 : roll < 0.65 ? 2 : 1
+            return 2   // 0.9.5: dúo negra+violeta, sin azar
         case .normal:
             return roll < 0.35 ? 2 : 1
         }
@@ -822,12 +891,12 @@ struct ShadowFight: Equatable {
         let hard = difficulty == .hard
         let chaos = difficulty == .chaos
         let total = (chaos ? hpChaosBySegment : hard ? hpHardBySegment : hpBySegment)[seg]
-        let size = max(1, min(chaos ? 4 : hard ? 3 : 2, groupSize))
+        let size = hard ? 2 : chaos ? 1 : max(1, min(2, groupSize))
         let line = chaos ? 2.3 : lineBySegment[seg] - (hard ? 0.5 : 0)
         return ShadowFight(node: node, segment: seg, hard: hard, chaos: chaos,
             groupSize: size, hpPerShadow: splitHP(total: total, count: size),
             lineInterval: line,
-            attackInterval: chaos ? 6.0 : hard ? 7.5 : 9.0, attackDamage: 1)
+            attackInterval: chaos ? 5.5 : hard ? 7.0 : 8.5, attackDamage: 1)
     }
 
     /// Como `LevelSpec` para la escena (número 100+nodo).
@@ -1067,6 +1136,8 @@ struct AutoHeartEvent: Equatable {
 /// enseña como barra del grupo.
 struct ShadowGroup: Equatable {
     var hp: [Int]
+    /// HP máximo de cada sombra (para su barra propia, 0.9.5).
+    var maxHP: [Int] = []
     var total: Int { hp.reduce(0, +) }
     var liberated: Bool { total <= 0 }
     var aliveCount: Int { hp.filter { $0 > 0 }.count }
@@ -1112,7 +1183,8 @@ struct CombatState {
         enemyHP = shadow.totalHP
         enemyMaxHP = shadow.totalHP
         bossShield = false
-        shadowGroup = ShadowGroup(hp: shadow.hpPerShadow)
+        shadowGroup = ShadowGroup(hp: shadow.hpPerShadow,
+                                  maxHP: shadow.hpPerShadow)
     }
 
     /// 0.6.0: al GANAR un nivel se restauran los 10 corazones (la
@@ -1763,6 +1835,28 @@ struct GameProgress: Equatable {
     // 0.8.7: sin texto contador X/50 (victoria limpia); el
     // conteo `shadowsLiberated` se sigue guardando como siempre.
     var allNodesLiberated: Bool { nodesLiberated.count >= GameProgress.nodeCount }
+
+    /// 0.9.5, DESBLOQUEAR TODO (dev): copia-overlay con todo el
+    /// contenido abierto —55 nodos en Normal/Hard/Caos, 5
+    /// animales/fragmentos, Diario e Historia, amuletos y
+    /// Desafío Diario— SIN tocar el progreso real guardado.
+    /// Apagar el interruptor vuelve a enseñar este progreso tal
+    /// cual; ganar una pelea con el overlay encendido sí suma
+    /// esa victoria real, como cualquier victoria.
+    func withDevUnlockAll(_ on: Bool) -> GameProgress {
+        guard on else { return self }
+        var p = self
+        let nodos = Set(1...GameProgress.nodeCount)
+        let jefes = Set(1...GameProgress.levelCount)
+        p.nodesLiberated = nodos
+        p.nodesHardLiberated = nodos
+        p.nodesChaosLiberated = nodos
+        p.liberated = jefes
+        p.hardLiberated = jefes
+        p.chaosLiberated = jefes
+        p.shadowsLiberated = 50
+        return p
+    }
 }
 
 // MARK: - Bestiario 0.6.0 (5 entradas)
@@ -1909,6 +2003,9 @@ enum GameKeys {
     static let haptics = "vibracion"
     static let sensitivity = "sensibilidadAlta"
     static let developerUnlocked = "borikenDevUnlocked"
+    /// 0.9.5: interruptor dev «desbloquear todo» (overlay no
+    /// destructivo; el progreso real no se escribe).
+    static let developerUnlockAll = "borikenDevUnlockAll"
     /// 0.8.0, NUEVA: idioma elegido («es»/«en»). Ausente = primera
     /// apertura: se enseña el selector. Ver `LanguageStore`.
     static let language = "borikenIdioma"
@@ -1928,7 +2025,7 @@ enum GameKeys {
     static let normalWipeKeys = [liberated, hardLiberated, chaosLiberated,
                                  legacyStars, daily,
                                  nodes, nodesHard, nodesChaos, shadows]
-    /// Borrado de DESARROLLADOR: TODO (17 claves), incluido el récord
+    /// Borrado de DESARROLLADOR: TODO (todas las claves), incluido el récord
     /// de la Mina, los ajustes, el idioma, la marca del reseteo 0.8.0
     /// y el propio desbloqueo de desarrollador (empezar de cero es de
     /// cero: al volver al intro se pide idioma otra vez y la sección
@@ -1938,7 +2035,7 @@ enum GameKeys {
                           legacyStars, daily,
                           nodes, nodesHard, nodesChaos, shadows,
                           minaRecord, minaRecordChain,
-                          sound, haptics, sensitivity, developerUnlocked,
+                          sound, haptics, sensitivity, developerUnlocked, developerUnlockAll,
                           language, reset080, amulet, tutorialSeen, tutorialReplay]
 }
 
@@ -2287,7 +2384,6 @@ enum Parte090 {
     static var tutorialEnabled: Bool { true }       // Parte 3 (0.9.2)
     static var musicEnabled: Bool { true }          // Parte 3 (0.9.2)
     static var shadowTricksEnabled: Bool { true }   // Parte 3 (0.9.2)
-    static var cemiScreenEnabled: Bool { true }     // Parte 3 (0.9.2)
 }
 
 // Supers desde el portrait de Caona: UNA barra, dos gastos. Se llena
@@ -2365,16 +2461,18 @@ enum Amulet: String, CaseIterable, Equatable {
     static let lineIntervalFactor = 1.12
 }
 
-/// Cemí y Piedra del Sol: MISMO porcentaje, máx 1 en tablero, nunca
-/// coinciden, nunca en la primera línea, con tope por pelea (no
-/// farmeables). El sol sale un poco más seguido que en 0.8.8 (15% ->
-/// 18%) y la cemí baja a ese mismo 18% (antes salía garantizada).
+/// Cemí y Piedra del Sol (0.9.5): 18% CADA UNA con tiradas
+/// INDEPENDIENTES, máx 1 de cada una en tablero y PUEDEN
+/// COEXISTIR. Persisten entre líneas nuevas hasta que un
+/// match/vuelo las cobra o salen expulsadas. Nunca en la
+/// primera línea y con el tope por pelea de siempre (1 en
+/// Sombras, 2 en jefe), que no se tocó.
 enum SpecialGem090 {
     static let chanceEach = 0.18
-    static func roll(_ value: Double) -> String? {
-        if value < chanceEach { return "cemi" }
-        if value < chanceEach * 2 { return "sun" }
-        return nil
+    /// Tiradas independientes: pueden salir las dos a la vez.
+    static func rolls(cemiRoll: Double, sunRoll: Double)
+        -> (cemi: Bool, sun: Bool) {
+        (cemiRoll < chanceEach, sunRoll < chanceEach)
     }
 }
 
@@ -2431,18 +2529,6 @@ enum Music090 {
         isBoss && maxHP > 0
             && Double(enemyHP) / Double(maxHP) < intensityThreshold
             && enemyHP > 0
-    }
-}
-
-/// Pantalla del cemí al liberar un animal: imagen guardada, oscura y
-/// breve, una línea dorada más por animal liberado (5 = brilla
-/// completo), fragmento que vuela, saltable. Sin cara.
-enum CemiScreen090 {
-    static let image = "cemi-pantalla"
-    static let seconds = 2.8
-    static let skippableByTap = true
-    static func litLines(animalsFreed: Int) -> Int {
-        max(0, min(5, animalsFreed))
     }
 }
 
@@ -2505,16 +2591,20 @@ enum Journal090 {
     }
 }
 
-/// 0.9.3, KUKÚ A+1: icono junto a Caona con barrita propia. Se llena
-/// SOLO con matches verdes y azules (3 por gema cobrada, cadena
-/// incluida; un match de 3 da 9, llena en ~4 matches). Al brillar,
-/// tocarlo canta «co-quí» y retrasa 4 s el próximo
-/// ataque enemigo y la próxima línea. Nada por tiempo.
+/// 0.9.5, KUKÚ VUELA SOLO: portrait separado a la derecha de
+/// Caona, con anillo redondo de carga. Se llena SOLO con gemas
+/// verdes y azules cobradas (4 por gema, cadena incluida;
+/// 32 = 8 gemas. Antes 0.9.4: 30 a 3 por gema = 10 gemas).
+/// Al llenarse vuela AUTOMÁTICO en línea recta por la fila
+/// completa más llena cantando «co-quí»: las gemas de la fila
+/// rompen como match (daño por color y cargas). Nada por
+/// tiempo y nada que tocar.
 enum KukuBalance {
-    static let maxCharge = 30
-    static let chargePerGem = 3
-    static let delaySeconds = 4.0
-    static let hitMin = 64.0
+    static let maxCharge = 32
+    static let chargePerGem = 4
+    /// Gemas verdes/azules para llenar (antes 10, ahora 8).
+    static var gemsNeeded: Int { maxCharge / chargePerGem }
+    static let flightSeconds = 0.55
 }
 
 extension CombatState {
