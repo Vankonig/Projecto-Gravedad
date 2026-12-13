@@ -209,7 +209,6 @@ final class GameScene: SKScene {
     var sparksVivas = 0
     var menuTapEnCurso = false
     var hapticGenerators: [Int: UIImpactFeedbackGenerator] = [:]
-    var gravityEdge = SKSpriteNode(color: .systemYellow, size: CGSize(width: 10, height: 6))
 
     let scoreLabel = SKLabelNode(fontNamed: "AvenirNext-Heavy")
     /// La próxima línea, en la misma píldora recortada que las vidas
@@ -514,7 +513,6 @@ final class GameScene: SKScene {
         hudNode.position = boardCenter
         overlay?.position = boardCenter
         placeHUD(animated: false)
-        updateGravityEdge()
     }
 
     /// Arte por contrato de nombres, pero el juego SOBREVIVE si falta un
@@ -609,31 +607,6 @@ final class GameScene: SKScene {
         frameNode = frame
         addChild(frame)
 
-        gravityEdge.zPosition = 3
-        addChild(gravityEdge)
-        updateGravityEdge()
-    }
-
-    /// Barra dorada en el borde hacia el que cae todo. Es el indicador de
-    /// gravedad: sutil, pero siempre sabes dónde está el "abajo". En
-    /// peligro se pone roja y pulsa.
-    func updateGravityEdge() {
-        let w = cell * CGFloat(Board.cols)
-        let h = cell * CGFloat(Board.rows)
-        switch gravity {
-        case .down:
-            gravityEdge.size = CGSize(width: w + 10, height: 6)
-            gravityEdge.position = CGPoint(x: boardCenter.x, y: boardCenter.y - h / 2 - 11)
-        case .up:
-            gravityEdge.size = CGSize(width: w + 10, height: 6)
-            gravityEdge.position = CGPoint(x: boardCenter.x, y: boardCenter.y + h / 2 + 11)
-        case .left:
-            gravityEdge.size = CGSize(width: 6, height: h + 10)
-            gravityEdge.position = CGPoint(x: boardCenter.x - w / 2 - 11, y: boardCenter.y)
-        case .right:
-            gravityEdge.size = CGSize(width: 6, height: h + 10)
-            gravityEdge.position = CGPoint(x: boardCenter.x + w / 2 + 11, y: boardCenter.y)
-        }
     }
 
     func cellCenter(_ p: Pos) -> CGPoint {
@@ -1563,9 +1536,6 @@ final class GameScene: SKScene {
         gravity = .down
         hudNode.removeAllActions()
         hudNode.zRotation = 0
-        updateGravityEdge()
-        gravityEdge.color = .systemYellow
-        gravityEdge.alpha = 1
     }
 
     func seedBoard() {
@@ -1966,25 +1936,10 @@ final class GameScene: SKScene {
         }
     }
 
-    /// Impacto del Golpe de Gravedad: el borde del suelo destella violeta
-    /// (una copia efímera, el indicador de verdad no se toca), el tablero
-    /// se sacude leve y vibra. Escala un poco con la cadena.
+    /// Impacto del Golpe de Gravedad: sacudida y vibración
+    /// (0.9.4: sin destello de borde; línea amarilla fuera).
     func gravityHitImpact(chain: Int) {
-        let flash = SKSpriteNode(color: gemColor(4), size: gravityEdge.size)
-        flash.position = gravityEdge.position
-        flash.blendMode = .add
-        flash.zPosition = 12
-        effectsLayer.addChild(flash)
         let k = min(1.6, 1 + CGFloat(max(0, chain - 1)) * 0.25)
-        flash.run(SKAction.sequence([
-            SKAction.group([
-                // Crece por el eje fino de la barra, sea cual sea el suelo.
-                SKAction.scaleX(to: gravity.isVertical ? 1.04 : 3.2 * k, duration: 0.30),
-                SKAction.scaleY(to: gravity.isVertical ? 3.2 * k : 1.04, duration: 0.30),
-                SKAction.fadeOut(withDuration: 0.30),
-            ]),
-            SKAction.removeFromParent(),
-        ]))
         shakeBoard(strength: 0.55 * k)
         haptic(.heavy)
     }
@@ -2165,24 +2120,8 @@ final class GameScene: SKScene {
             haptic(.rigid)
         }
         wasDanger = danger
-        gravityEdge.removeAction(forKey: "pulse")
-        if danger {
-            gravityEdge.color = .systemRed
-            gravityEdge.run(SKAction.repeatForever(SKAction.sequence([
-                SKAction.fadeAlpha(to: 0.25, duration: 0.28),
-                SKAction.fadeAlpha(to: 1.0, duration: 0.28),
-            ])), withKey: "pulse")
-        } else if lineWarning {
-            // 0.9.0: aviso dorado ~1 s antes de la línea.
-            gravityEdge.color = gold
-            gravityEdge.run(SKAction.repeatForever(SKAction.sequence([
-                SKAction.fadeAlpha(to: 0.35, duration: 0.16),
-                SKAction.fadeAlpha(to: 1.0, duration: 0.16),
-            ])), withKey: "pulse")
-        } else {
-            gravityEdge.color = .systemYellow
-            gravityEdge.alpha = 1
-        }
+        // 0.9.4: sin línea visual de peligro; quedan sonido,
+        // háptico, tutorial y barra de LÍNEA del HUD.
     }
 
     // MARK: - El giro
@@ -2226,7 +2165,6 @@ final class GameScene: SKScene {
             SKAction.scale(to: 1.0, duration: CombatBalance.turnTransitionSeconds / 2),
         ]), withKey: "respira")
         placeHUD(animated: true)
-        updateGravityEdge()
 
         // Cambiar la gravedad suelta las raíces de la guabá y el lodo
         // del sapo, venga el giro del sensor o del culebrón.
@@ -2256,8 +2194,6 @@ final class GameScene: SKScene {
                 if !moved.isEmpty {
                     SoundEngine.shared.play("thud")
                     self.haptic(.heavy)
-                    // Polvito de aterrizaje en el borde nuevo.
-                    self.sparks(at: self.gravityEdge.position, count: 12)
                 }
                 // Y lo importante: si el giro creó matches, se cobran —
                 // en combate eso es el GOLPE DE GRAVEDAD, con el
@@ -2414,7 +2350,6 @@ final class GameScene: SKScene {
             hudNode.zRotation = hudAngle(gravity)
             _ = board.settle(gravity)
             placeHUD(animated: false)
-            updateGravityEdge()
         } else {
             applyGravity(effectiveGravity)
         }
@@ -2461,7 +2396,7 @@ final class GameScene: SKScene {
         }
         if manual {
             score += 75
-            floatingText("+75", at: gravityEdge.position, size: 19)
+            floatingText("+75", at: boardCenter, size: 19)
         }
         SoundEngine.shared.play("line", volume: 0.8)
         haptic(.light)

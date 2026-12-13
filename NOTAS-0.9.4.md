@@ -16,3 +16,5 @@ Feedback William 2026-12-13 15:33 CST (foto Diario/Sombras):
   destello de impacto. Pool con tope, sin tapar tablero.
 - Corazón: 6→10 cargas doradas (HUD 10 puntos, tutorial y
   Journal actualizados ES/EN). Sin compensar otra cosa.
+- Fuera línea amarilla de gravedad (gravityEdge), sin reemplazo.
+  Mecánicas, barra de LÍNEA y efectos intactos.

@@ -120,6 +120,11 @@ check('textos 10 cargas ES/EN', 'Con 10 cargas se dispara solo' in loc
 check('hud puntos desde coste', 'cost: CombatBalance.heartCost' in combat_src
       and '10 cuentas' in src('ProyectoGravedad/GameSceneHUD.swift'))
 
+check('sin linea amarilla gravedad', 'gravityEdge' not in scene_src
+      and 'gravityEdge' not in menus_src
+      and 'updateGravityEdge' not in scene_src)
+check('barra linea intacta', 'linePill' in scene_src)
+
 if fallos:
     print('FALLA test_094:', fallos); sys.exit(1)
 print('OK test_094')

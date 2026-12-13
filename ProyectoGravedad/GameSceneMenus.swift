@@ -115,7 +115,6 @@ extension GameScene {
     func setBoardVisible(_ visible: Bool) {
         panelNode?.isHidden = !visible
         frameNode?.isHidden = !visible
-        gravityEdge.isHidden = !visible
         for (_, node) in cellNodes { node.isHidden = !visible }
     }
 

@@ -122,7 +122,7 @@ check('anti-vacio', anti_void_timer(0.5, 4.0, 10) == 3.0
       and anti_void_timer(0.5, 4.0, 16) == 0.5
       and anti_void_timer(0.5, 4.0, 40) == 0.5)
 check('aviso dorado 1s', line_is_warning(0.9) and not line_is_warning(1.1)
-      and 'aviso dorado' in scene and 'LinePacing090' in scene)
+      and 'lineWarning' in scene and 'LinePacing090' in scene)
 
 # 6 HP enemigo: geometría al rotar, cristales 25/50/75
 check('hp fill determinista',

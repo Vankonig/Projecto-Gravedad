@@ -34,7 +34,7 @@ check("azul pega 3 y llena barra (fx gated + texto ES/EN)",
 check("Sol=Cemí 18%, no primera línea",
       "chanceEach = 0.18" in logic and "fightLines >= 2" in escena)
 check("líneas rápidas + anti-vacío + aviso dorado 1 s",
-      "LinePacing090" in escena and "aviso dorado" in escena)
+      "LinePacing090" in escena and "lineWarning" in escena)
 check("HP enemigo geometría al rotar (cuartos 25/50/75)",
       "EnemyHPBarGeometry090" in hud)
 check("icono sol dorado + bundle igual",

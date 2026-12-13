@@ -113,7 +113,7 @@ check('lineas boss rapidas', [l.line_interval for l in LEVELS]
 check('anti-vacio', anti_void_timer(0.5, 4.0, 10) == 3.0
       and anti_void_timer(0.5, 4.0, 40) == 0.5)
 check('aviso dorado 1s', line_is_warning(0.9) and not line_is_warning(1.1)
-      and 'aviso dorado' in scene)
+      and 'lineWarning' in scene)
 
 # 10 Dificultad
 check('5 vidas', PLAYER_MAX_HP == 5)
