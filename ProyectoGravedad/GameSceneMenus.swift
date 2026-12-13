@@ -1534,20 +1534,7 @@ extension GameScene {
             panelHeight: CGFloat(VictoryLayout082.panelContentHeight),
             dim: 0.45)
 
-        // 0.8.5: borde según mejor dificultad ganada, sin bolitas:
-        // Normal verde, Hard rojo, Caos dorado con filo violeta
-        // por dentro y brillo suave. Disponible pulsa, bloqueada
-        // candado centrado.
         let verde = UIColor(red: 0.38, green: 0.85, blue: 0.36, alpha: 1)
-        let rojo = UIColor(red: 0.92, green: 0.30, blue: 0.24, alpha: 1)
-        let borde: UIColor
-        switch mejor {
-        case "chaos": borde = gold
-        case "hard": borde = rojo
-        case "normal": borde = verde
-        default: borde = open ? gold : UIColor(
-            red: 0.45, green: 0.36, blue: 0.16, alpha: 1)
-        }
         let title = makeLabel(
             VictoryText.title(in: language),
             size: CGFloat(VictoryLayout082.titleFontSize),
