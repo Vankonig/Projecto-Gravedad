@@ -1,11 +1,4 @@
-result=success
-run_number=27
-run_id=49064485381
-commit=87bfcab7af7485160d22efd6e5738da3bd5f8476
-branch=main
-ipa_file=ProyectoGravedad.ipa
-ipa_bytes=52285217
-ipa_sha256=261c132180666e1d84b9320ea2ba62391f4388e22cc51ebf857300dd5fdee25c
-chunks=388
-chunk_pattern=ci-output/ipa-chunk-*.b64
-rebuild=cat ci-output/ipa-chunk-*.b64 | base64 -d > ProyectoGravedad.ipa
+result=failure
+commit=08133e7d5df6c6f5f9484a0f6fb5e9ebb50aa138
+xcodebuild_exit_code=65
+error_log=ci-output/error-log.txt
