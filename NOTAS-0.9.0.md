@@ -29,3 +29,5 @@ Balance modelo pareado (80/celda, semilla 20261212): boss Normal medio
 HP boss Normal 75/100/130/125/100, Hard 220/185/230/175/160, Caos
 170/160/190/170/145 (antes 228/309/390/375/294, 600/505/625/480/420,
 400/375/450/400/325 con 10 vidas y daño viejo).
+
+Build 21.
