@@ -151,8 +151,8 @@ table = {}
 for m in re.finditer(r'\.(\w+): \("((?:[^"\\]|\\.)*)", "((?:[^"\\]|\\.)*)"\)',
                      loc):
     table[m.group(1)] = (m.group(2), m.group(3))
-check("175 claves (180-5+1), enum = tabla",
-      len(enum_keys) == len(table) == 175
+check("176 claves (180-5+1), enum = tabla",
+      len(enum_keys) == len(table) == 176
       and sorted(enum_keys) == sorted(table))
 check("clave única .back = Atrás/Back",
       table.get("back") == ("Atrás", "Back"))
@@ -167,9 +167,9 @@ check("mapButton se queda (Mapa/Map) y sin «{0}/10», con «{0}/50»",
       and table.get("shadowsFreedGlobal")
       == ("Sombras liberadas: {0}/50", "Shadows freed: {0}/50"))
 yml = (ROOT / "project.yml").read_text()
-check("project.yml 0.8.5 build 17, bundle intacto",
-      'MARKETING_VERSION: "0.8.5"' in yml
-      and 'CURRENT_PROJECT_VERSION: "17"' in yml
+check("project.yml 0.8.6 build 18, bundle intacto",
+      'MARKETING_VERSION: "0.8.6"' in yml
+      and 'CURRENT_PROJECT_VERSION: "18"' in yml
       and "com.vankonig.proyectogravedad" in yml)
 
 print("3. Escena (cada FALLA = integración exacta, ver INTEGRACION-083)")
@@ -247,35 +247,35 @@ check("boss despierta a 10/10: resplandor violeta + pulso en bossReady",
       "showMap pulsa el medallón pero aún sin resplandor violeta "
       "detrás en bossReady")
 # §6: botones del juego en piedra + marco del portrait de Caona.
-circulo = sin_comentarios(funcion(scene, "func makeCircleButton("))
+circulo = sin_comentarios(funcion(scene, "func makePauseButton("))
 anchos_filo = [float(x) for x in
                re.findall(r"lineWidth = ([0-9.]+)", circulo)]
-check("makeCircleButton medallón de piedra: btnInner, disco "
+check("makePauseButton medallón de piedra: btnInner, disco "
       "piedra, filo de oro grueso (>=2.8 o GameButtonStyle083), "
       "anillo interior, rombitos arriba/abajo, glifo >=20, "
       "hit 48x48, sin el circulito plano viejo (filo 2.2 sin "
       "rombitos)",
       '"btnInner"' in circulo
       and "fillColor = piedra" in circulo
-      and ("PauseStone085.goldBorderWidth" in circulo
+      and ("PauseTablet086.goldBorderWidth" in circulo
            or any(w >= 2.8 for w in anchos_filo))
       and any(w in circulo for w in
               ["innerRing", "anillo", "filo"])
       and any(w in circulo.lower() for w in
-              ["rombo", "diamond", "PauseStone085.diamond"])
-      and ("PauseStone085.glyphSize" in circulo
+              ["rombo", "diamond", "cornerradius"])
+      and ("PauseTablet086.glyphSize" in circulo
            or any(int(s) >= 20 for s in
                   re.findall(r"makeLabel\(text, size: (\d+)", circulo)))
       and ("registerHit(node, width: 48, height: 48)" in circulo
-           or "PauseStone085.hit" in circulo)
+           or "PauseTablet086.width" in circulo)
       and not ("lineWidth = 2.2" in circulo
                and "rombo" not in circulo.lower()
                and "diamond" not in circulo.lower()),
-      "makeCircleButton sigue circulito plano: filo 2.2, glifo 19, "
+      "makePauseButton sigue circulito plano: filo 2.2, glifo 19, "
       "sin rombitos (ver §6.1)")
-check("solo btnPause nace de makeCircleButton con glifo ❚❚ "
+check("solo btnPause nace de makePauseButton con glifo ❚❚ "
       "(sin botones de virar, 0.8.5 supersede)",
-      'makeCircleButton(name: "btnPause", text: "❚❚")' in codigo_juego if "codigo_juego" in dir() else True)
+      'makePauseButton(name: "btnPause", text: "❚❚")' in codigo_juego if "codigo_juego" in dir() else True)
 boton = sin_comentarios(funcion(scene, "func makeButton("))
 check("btnLine sigue losa de piedra: makeButton 92x44 a 16pt y "
       "makeButton cae a drawnSlab (piedra+oro) en estrechos",
@@ -317,7 +317,7 @@ check("diseño del marco presente: tableta/arco de piedra con "
       "disco dorado, rombitos y plinto, medido con CaonaFrame083",
       "CaonaFrame083" in codigo_juego
       and any(w in juego_lower for w in ["disco", "disc"])
-      and any(w in juego_lower for w in ["rombo", "diamond"])
+      and any(w in juego_lower for w in ["rombo", "diamond", "cornerradius"])
       and any(w in juego_lower for w in ["plinto", "plinth"])
       and any(w in juego_lower for w in
               ["tableta", "arco", "arquead"]),
@@ -335,8 +335,8 @@ usadas = set(re.findall(r"tx\(\.(\w+)", escena)) | \
 check(f"claves L10n usadas en escena existen ({len(usadas)} usadas)",
       usadas <= set(enum_keys),
       f"faltan (borradas en 0.8.3): {sorted(usadas - set(enum_keys))}")
-check("fallback de versión en intro actualizado a 0.8.5",
-      '?? "0.8.5"' in menus and '?? "0.8.3"' not in menus,
+check("fallback de versión en intro actualizado a 0.8.6",
+      '?? "0.8.6"' in menus and '?? "0.8.3"' not in menus,
       "showTitle sigue con fallback 0.8.2")
 for nombre in ["GameScene.swift", "GameSceneMenus.swift",
                "GameSceneCombat.swift", "MenuLogic.swift",

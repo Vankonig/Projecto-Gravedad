@@ -145,7 +145,7 @@ check("buttonHit por rectángulo registrado, no por nodes(at:)/alfa",
       and "abs(local.y) <= h / 2" in scene)
 for nombre, firma in [("makeButton", "func makeButton("),
                       ("makeArrowButton", "func makeArrowButton("),
-                      ("makeCircleButton", "func makeCircleButton(")]:
+                      ("makePauseButton", "func makePauseButton(")]:
     check(f"{nombre} registra su rectángulo entero",
           "registerHit" in funcion(scene, firma))
 check("mapa: nodos sombra y filas de tramo registran hit",
@@ -201,10 +201,10 @@ check("sonidito de piedra también en botones HUD (línea/pausa; sin virar desde
 
 print("7. Versión, bundle y llaves")
 yml = (ROOT / "project.yml").read_text()
-check("bundle y versión 0.8.5 build 17",
+check("bundle y versión 0.8.6 build 18",
       "com.vankonig.proyectogravedad" in yml
-      and 'MARKETING_VERSION: "0.8.5"' in yml
-      and 'CURRENT_PROJECT_VERSION: "17"' in yml)
+      and 'MARKETING_VERSION: "0.8.6"' in yml
+      and 'CURRENT_PROJECT_VERSION: "18"' in yml)
 for nombre in ["GameScene.swift", "GameSceneMenus.swift", "MenuLogic.swift",
                "MenuStyle.swift", "Localization.swift", "CombatLogic.swift"]:
     texto = leer(nombre)

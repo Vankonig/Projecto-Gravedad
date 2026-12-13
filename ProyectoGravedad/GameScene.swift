@@ -700,7 +700,7 @@ final class GameScene: SKScene {
         // 0.8.5: sin botones de virar; solo pausa (medallón de
         // piedra evidente, PauseStone085) y +LÍNEA en la Mina.
         btnLine = makeButton(name: "btnLine", text: tx(.addLineButton), width: 92, height: 44, fontSize: 16)
-        btnPause = makeCircleButton(name: "btnPause", text: "❚❚")
+        btnPause = makePauseButton(name: "btnPause", text: "❚❚")
         [btnLine, btnPause].forEach { hudNode.addChild($0) }
 
         // 0.6.0, OSCURIDAD DEL MÚCARO: velo negro sobre el tablero (z 15:
@@ -1226,60 +1226,43 @@ final class GameScene: SKScene {
         return node
     }
 
-    /// Botón de pausa del juego (❚❚), único botón redondo desde
-    /// la 0.8.5 (fuera los de virar). Medallón de piedra tallada
-    /// EVIDENTE con la estética de los menús, medidas de
-    /// `PauseStone085`: disco de piedra marrón radio 23, filo de
-    /// oro grueso 3,5, hueco interior hundido con anillo tallado,
-    /// rombitos de oro arriba y abajo y glifo dorado de 22 pt.
-    /// Hit 52x52 registrado. Lo visual vive en `btnInner` para
-    /// hundirse al tocar, con su sonidito de piedra. `btnLine`
-    /// (+LÍNEA) ya es losa de piedra y no pasa por aquí.
-    func makeCircleButton(name: String, text: String) -> SKNode {
+    /// Botón de pausa del juego (❚❚), 0.8.6: SIN círculo ni
+    /// anillo (pedido de William). Tableta de piedra monumental
+    /// rectangular con esquinas talladas y filo de oro, como los
+    /// botones de menú en miniatura (`PauseTablet086`): losa
+    /// 52x44, filo interior dorado y glifo ❚❚ dorado centrado.
+    /// Hit completo 52x44 registrado. Lo visual vive en
+    /// `btnInner` para hundirse al tocar, con su sonidito de
+    /// piedra. `btnLine` (+LÍNEA) ya es losa de piedra.
+    func makePauseButton(name: String, text: String) -> SKNode {
         let node = SKNode()
         node.name = name
-        registerHit(node, width: CGFloat(PauseStone085.hitWidth),
-                    height: CGFloat(PauseStone085.hitHeight))
+        registerHit(node, width: CGFloat(PauseTablet086.width),
+                    height: CGFloat(PauseTablet086.height))
         let inner = SKNode()
         inner.name = "btnInner"
-        let radio = CGFloat(PauseStone085.drawnRadius)
-        let bg = SKShapeNode(circleOfRadius: radio)
+        let bg = SKShapeNode(
+            rectOf: CGSize(width: CGFloat(PauseTablet086.width),
+                           height: CGFloat(PauseTablet086.height)),
+            cornerRadius: CGFloat(PauseTablet086.cornerRadius))
         bg.fillColor = piedra
         bg.strokeColor = gold.withAlphaComponent(0.95)
-        bg.lineWidth = CGFloat(PauseStone085.goldBorderWidth)
+        bg.lineWidth = CGFloat(PauseTablet086.goldBorderWidth)
         inner.addChild(bg)
-        // Hueco hundido dentro del anillo: un punto más hondo que el
-        // disco, para que el glifo parezca grabado en la piedra y no
-        // pegado encima.
-        let radioAnillo = CGFloat(PauseStone085.innerRingRadius)
-        let hueco = SKShapeNode(circleOfRadius: radioAnillo)
-        hueco.fillColor = HUDPalette.piedraHondo.withAlphaComponent(0.55)
-        hueco.strokeColor = .clear
-        inner.addChild(hueco)
-        let anillo = SKShapeNode(circleOfRadius: radioAnillo)
-        anillo.fillColor = .clear
-        anillo.strokeColor = gold.withAlphaComponent(0.45)
-        anillo.lineWidth = CGFloat(PauseStone085.innerRingWidth)
-        inner.addChild(anillo)
-        // Rombitos de oro arriba/abajo, remachando el filo grueso:
-        // la punta asoma sobre el borde (22,7) sin salirse del hit
-        // (24) y la de dentro no toca el glifo.
-        let romboLado = CGFloat(PauseStone085.diamondSize)
-        for signo in [-1, 1] {
-            let rombo = SKShapeNode(
-                rectOf: CGSize(width: romboLado, height: romboLado))
-            rombo.fillColor = gold
-            rombo.strokeColor = HUDPalette.oroSombra.withAlphaComponent(0.9)
-            rombo.lineWidth = 0.8
-            rombo.zRotation = .pi / 4
-            rombo.position = CGPoint(
-                x: 0,
-                y: CGFloat(signo)
-                    * CGFloat(PauseStone085.diamondOffsetY))
-            inner.addChild(rombo)
-        }
+        // Filo interior tallado, rectangular como la tableta.
+        let filo = SKShapeNode(
+            rectOf: CGSize(
+                width: CGFloat(PauseTablet086.width
+                               - PauseTablet086.innerInset * 2),
+                height: CGFloat(PauseTablet086.height
+                                - PauseTablet086.innerInset * 2)),
+            cornerRadius: CGFloat(PauseTablet086.innerCornerRadius))
+        filo.fillColor = .clear
+        filo.strokeColor = gold.withAlphaComponent(0.38)
+        filo.lineWidth = 1
+        inner.addChild(filo)
         inner.addChild(makeLabel(
-            text, size: CGFloat(PauseStone085.glyphSize),
+            text, size: CGFloat(PauseTablet086.glyphSize),
             color: MenuStyle.titleColor))
         node.addChild(inner)
         return node

@@ -157,8 +157,8 @@ table = {}
 for m in re.finditer(r'\.(\w+): \("((?:[^"\\]|\\.)*)", "((?:[^"\\]|\\.)*)"\)',
                      loc):
     table[m.group(1)] = (m.group(2), m.group(3))
-check("175 claves (176-bossNeedsShadows), enum = tabla",
-      len(enum_keys) == len(table) == 175
+check("176 claves (175+shadowsTitle), enum = tabla",
+      len(enum_keys) == len(table) == 176
       and sorted(enum_keys) == sorted(table),
       f"enum={len(enum_keys)} tabla={len(table)}")
 check("bossNeedsShadows eliminada de enum y tabla; sin «10/10» en textos",
@@ -172,9 +172,9 @@ check("shadowsFreedGlobal se queda (solo victoria): "
 check("clave única .back = Atrás/Back (Back en piedra en los menús)",
       table.get("back") == ("Atrás", "Back"))
 yml = (ROOT / "project.yml").read_text()
-check("project.yml 0.8.5 build 17, bundle intacto",
-      'MARKETING_VERSION: "0.8.5"' in yml
-      and 'CURRENT_PROJECT_VERSION: "17"' in yml
+check("project.yml 0.8.6 build 18, bundle intacto",
+      'MARKETING_VERSION: "0.8.6"' in yml
+      and 'CURRENT_PROJECT_VERSION: "18"' in yml
       and "com.vankonig.proyectogravedad" in yml)
 
 print("3. Escena (cada FALLA = integración exacta pendiente)")
@@ -292,27 +292,27 @@ check("splash sin banda/elipse del nombre y con la banda del disco "
       and splash_codigo.count("bandaBrillo(") == 2,
       "showSplash sigue con la banda sobre VANKONIG STUDIOS")
 # Botones piedra en Free Mode / Adventure / Daily: mismo HUD.
-circulo = sin_comentarios(funcion(scene, "func makeCircleButton("))
-check("makeCircleButton medallón de piedra sin sombra: btnInner, "
+circulo = sin_comentarios(funcion(scene, "func makePauseButton("))
+check("makePauseButton medallón de piedra sin sombra: btnInner, "
       "disco piedra, filo de oro grueso, anillo, rombitos, glifo "
       "grande, hit 48x48",
       '"btnInner"' in circulo
       and "fillColor = piedra" in circulo
-      and ("PauseStone085.goldBorderWidth" in circulo
+      and ("PauseTablet086.goldBorderWidth" in circulo
            or any(float(x) >= 2.8 for x in
                   re.findall(r"lineWidth = ([0-9.]+)", circulo)))
       and any(w in circulo for w in ["innerRing", "anillo", "filo"])
-      and any(w in circulo.lower() for w in ["rombo", "diamond"])
-      and ("PauseStone085.glyphSize" in circulo
+      and any(w in circulo.lower() for w in ["rombo", "diamond", "cornerradius"])
+      and ("PauseTablet086.glyphSize" in circulo
            or any(int(s) >= 20 for s in
                   re.findall(r"makeLabel\(text, size: (\d+)", circulo)))
       and ("registerHit(node, width: 48, height: 48)" in circulo
-           or "PauseStone085.hit" in circulo)
+           or "PauseTablet086.width" in circulo)
       and "piedraSombra" not in circulo,
-      "makeCircleButton aún no es medallón de piedra limpio")
-check("solo btnPause nace de makeCircleButton con glifo ❚❚ "
+      "makePauseButton aún no es medallón de piedra limpio")
+check("solo btnPause nace de makePauseButton con glifo ❚❚ "
       "(sin botones de virar, 0.8.5 supersede)",
-      'makeCircleButton(name: "btnPause", text: "❚❚")' in codigo_juego if "codigo_juego" in dir() else True)
+      'makePauseButton(name: "btnPause", text: "❚❚")' in codigo_juego if "codigo_juego" in dir() else True)
 boton = sin_comentarios(funcion(scene, "func makeButton("))
 check("btnLine losa de piedra: makeButton 92x44 a 16pt y "
       "makeButton en piedra (textura o drawnSlab) sin placa negra",
@@ -347,8 +347,8 @@ usadas = set(re.findall(r"tx\(\.(\w+)", escena)) | \
 check(f"claves L10n usadas en escena existen ({len(usadas)} usadas)",
       usadas <= set(enum_keys),
       f"faltan (borradas en 0.8.4): {sorted(usadas - set(enum_keys))}")
-check("fallback de versión en intro actualizado a 0.8.5",
-      '?? "0.8.5"' in menus and '?? "0.8.3"' not in menus,
+check("fallback de versión en intro actualizado a 0.8.6",
+      '?? "0.8.6"' in menus and '?? "0.8.3"' not in menus,
       "showTitle sigue con fallback 0.8.3")
 for nombre in ["GameScene.swift", "GameSceneMenus.swift",
                "GameSceneCombat.swift", "MenuLogic.swift",

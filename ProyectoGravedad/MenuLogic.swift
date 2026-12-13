@@ -1300,3 +1300,61 @@ enum MapBorder085 {
         return nil
     }
 }
+
+/// 0.8.6 (pedido de William sobre la pantalla de dificultad):
+/// el título de un nodo sombra dice solo «Sombras» / «Shadows»
+/// (antes «Sombras del Quebrantador», que se salía del recuadro),
+/// centrado en x=0 dentro del marco interior (ancho útil 248) y
+/// al mismo tamaño que un nombre de boss (23 pt). Las opciones
+/// de dificultad no disponibles NO llevan candado: se ven más
+/// oscuras (alfa 0,55, como el Daily bloqueado) hasta ser
+/// accesibles; tocarlas da el golpe sordo de piedra sin entrar.
+/// Los checks se quedan en esta pantalla. Las tabletas y bosses
+/// bloqueados del mapa conservan su candado centrado.
+enum DifficultyLayout086 {
+    static let titleCenterX = 0.0
+    static let titleFontSize = 23.0
+    /// Nombre de boss largo (Guabá de las Raíces): baja a 19 pt
+    /// para caber en una línea dentro del recuadro, sin cambiar
+    /// el nombre ni envolver sobre el subtítulo.
+    static let titleLongFontSize = 19.0
+    static let titleLongThreshold = 16
+    static let titleMaxWidth = 248.0
+    static let hasLockOnLockedOption = false
+    static let lockedOptionAlpha = 0.55
+    static let unlockedOptionAlpha = 1.0
+}
+
+/// 0.8.6 (pedido de William sobre la vista de combate): botón de
+/// pausa SIN círculo ni anillo. Tableta de piedra monumental
+/// rectangular 52x44 con esquinas talladas (radio 8), filo de oro
+/// 2,6, filo interior rectangular y glifo ❚❚ dorado de 20 pt
+/// centrado. Hit completo 52x44, se hunde con sonidito de piedra.
+/// El portrait de Caona conserva su marco como está.
+enum PauseTablet086 {
+    static let hasCircle = false
+    static let hasRing = false
+    static let width = 52.0
+    static let height = 44.0
+    static let cornerRadius = 8.0
+    static let goldBorderWidth = 2.6
+    static let innerInset = 4.0
+    static let innerCornerRadius = 5.0
+    static let glyphSize = 20.0
+}
+
+/// 0.8.6 (sugerencia 2 escogida por William): filo de cada
+/// dificultad en su color en la pantalla de selección, igual que
+/// las tabletas del mapa: Normal verde, Hard rojo, Caos dorado
+/// con filo violeta por dentro. En opción bloqueada/oscura el
+/// color se apaga junto con el botón (alfa 0,55); desbloqueada,
+/// vivo. Checks como están.
+enum DifficultyBorder086 {
+    static let normalBorder = "verde"
+    static let hardBorder = "rojo"
+    static let chaosBorder = "dorado-violeta"
+    static let chaosInnerViolet = true
+    static let innerInset = 4.0
+    static let innerCornerRadius = 9.0
+    static let innerLineWidth = 1.8
+}

@@ -888,3 +888,39 @@ class MapBorder085:
         if normal_done:
             return "normal"
         return None
+
+
+class DifficultyLayout086:
+    """0.8.6: título «Sombras»/«Shadows» centrado dentro del
+    recuadro; opciones no disponibles sin candado, alfa 0,55."""
+    TITLE_CENTER_X = 0.0
+    TITLE_FONT_SIZE = 23.0
+    TITLE_LONG_FONT_SIZE = 19.0
+    TITLE_LONG_THRESHOLD = 16
+    TITLE_MAX_WIDTH = 248.0
+    HAS_LOCK_ON_LOCKED_OPTION = False
+    LOCKED_OPTION_ALPHA = 0.55
+    UNLOCKED_OPTION_ALPHA = 1.0
+
+
+class PauseTablet086:
+    """0.8.6: pausa tableta rectangular de piedra, sin círculo."""
+    HAS_CIRCLE = False
+    HAS_RING = False
+    WIDTH = 52.0
+    HEIGHT = 44.0
+    CORNER_RADIUS = 8.0
+    GOLD_BORDER_WIDTH = 2.6
+    INNER_INSET = 4.0
+    INNER_CORNER_RADIUS = 5.0
+    GLYPH_SIZE = 20.0
+
+
+class DifficultyBorder086:
+    NORMAL_BORDER = "verde"
+    HARD_BORDER = "rojo"
+    CHAOS_BORDER = "dorado-violeta"
+    CHAOS_INNER_VIOLET = True
+    INNER_INSET = 4.0
+    INNER_CORNER_RADIUS = 9.0
+    INNER_LINE_WIDTH = 1.8

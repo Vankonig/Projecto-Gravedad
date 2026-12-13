@@ -113,7 +113,7 @@ enum L10nKey: String, CaseIterable {
     case bestiaryHint1, bestiaryHint2, bestiaryHint3, bestiaryHint4, bestiaryHint5
     // Dificultades y mapa
     case difficultyNormal, difficultyHard, difficultyChaos
-    case shadowsOfQuebrantador, nodeSegment, bossSuffix
+    case shadowsOfQuebrantador, shadowsTitle, nodeSegment, bossSuffix
     case chaosUnlockNote, hardUnlockNote, chaosBossNote, chaosShadowNote
     case adventureTitle, shadowsFreedGlobal
     case bossFreed, challengeBoss
@@ -237,6 +237,10 @@ enum L10n {
         .difficultyHard: ("HARD", "HARD"),
         .difficultyChaos: ("CAOS", "CHAOS"),
         .shadowsOfQuebrantador: ("Sombras del Quebrantador", "Shadows of El Quebrantador"),
+        // 0.8.6: título corto de la pantalla de dificultad (William:
+        // solo «Sombras», centrado y dentro del recuadro). El nombre
+        // largo se queda en combate/Bestiario vía shadowsOfQuebrantador.
+        .shadowsTitle: ("Sombras", "Shadows"),
         .nodeSegment: ("Nodo {0} · Tramo {1}", "Node {0} · Stretch {1}"),
         .bossSuffix: (" · Jefe", " · Boss"),
         .chaosUnlockNote: ("Caos se desbloquea al completar este nodo en Hard.", "Chaos unlocks when you complete this node on Hard."),

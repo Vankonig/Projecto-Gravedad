@@ -4,6 +4,14 @@ import UIKit
 // Borikén — pantallas: splash, título, mapa de 5 nodos grandes, intro de
 // nivel, pausa, fin de la Mina, animal liberado y derrota.
 //
+// 0.8.6 (build 18), feedback de William sobre la pantalla de
+// dificultad de la 0.8.5: título solo «Sombras»/«Shadows»
+// centrado dentro del recuadro (DifficultyLayout086) y opciones
+// no disponibles sin candado, más oscuras hasta ser accesibles.
+// Se conserva todo lo de la 0.8.5: mapa sin bolitas, checks solo
+// en dificultad, borde según mejor victoria, sin botones de
+// virar. La 0.9.0 sigue guardada: nada de ella va aquí.
+//
 // 0.8.5 (build 17), feedback de William tras la 0.8.4 (foto del
 // mapa Adventure): título ADVENTURE/AVENTURA más abajo y centrado
 // dentro del recuadro (MapLayout085, y=192), FUERA las bolitas/
@@ -546,7 +554,7 @@ extension GameScene {
         node.addChild(press)
 
         let versionText = Bundle.main.object(
-            forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0.8.5"
+            forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0.8.6"
         let version = makeLabel(versionText, size: 12,
                                 color: MenuStyle.titleColor, heavy: false)
         version.alpha = 0.8
@@ -846,7 +854,7 @@ extension GameScene {
 
     /// Elegir dificultad en el mapa: Normal siempre; Hard solo si ese
     /// nodo ya se completó en Normal; CAOS solo si se completó en Hard
-    /// (candado visible + texto claro). Cada botón enseña su check.
+    /// (opción oscura sin candado, 0.8.6). Cada botón enseña su check.
     /// Solo "Caos" como texto visible, nunca "Modo Caos".
     func showDifficulty(level: Int) {
         pendingLevel = level
@@ -854,7 +862,7 @@ extension GameScene {
         let seg = AdventureLoop.segmentOf(node: level)
         let titleText = isBoss
             ? LevelSpec.bossName(level: seg + 1, in: language)
-            : tx(.shadowsOfQuebrantador)
+            : tx(.shadowsTitle)
         // 0.8.2: bloque centralizado dentro del marco interior
         // (DifficultyLayout082, panel 500, interior ±226).
         let node = makeContainedMenu(
@@ -868,9 +876,20 @@ extension GameScene {
             portraitD: CGFloat(DifficultyLayout082.portraitD))
         retrato.position = CGPoint(x: 0, y: CGFloat(DifficultyLayout082.portraitY))
         node.addChild(retrato)
-        let title = makeLabel(titleText, size: isBoss ? 23 : 20, color: gold,
-                              wrapWidth: MenuStyle.contentWidth, display: true)
-        title.position = CGPoint(x: 0, y: CGFloat(DifficultyLayout082.titleY))
+        // 0.8.6: título centrado en el medio y dentro del recuadro
+        // (DifficultyLayout086); «Sombras» corto al tamaño de boss.
+        let title = makeLabel(
+            titleText,
+            size: CGFloat(titleText.count
+                > DifficultyLayout086.titleLongThreshold
+                ? DifficultyLayout086.titleLongFontSize
+                : DifficultyLayout086.titleFontSize),
+            color: gold,
+            wrapWidth: CGFloat(DifficultyLayout086.titleMaxWidth),
+            display: true)
+        title.position = CGPoint(
+            x: CGFloat(DifficultyLayout086.titleCenterX),
+            y: CGFloat(DifficultyLayout082.titleY))
         node.addChild(title)
         let subtitulo = makeLabel(tx(.nodeSegment, ["\(level)", "\(seg + 1)"])
                                   + (isBoss ? tx(.bossSuffix) : ""),
@@ -893,23 +912,56 @@ extension GameScene {
         for (i, d) in dificultades.enumerated() {
             let y = CGFloat(DifficultyLayout082.buttonY(index: i))
             let nombre = LevelSpec.difficultyName(d.1, in: language)
+            // 0.8.6 (sugerencia 2 de Segis, escogida por William):
+            // filo de cada dificultad en su color, como las
+            // tabletas del mapa: Normal verde, Hard rojo, Caos
+            // dorado con filo violeta por dentro. Losa dibujada
+            // para que el filo sea el borde de la piedra; en
+            // opción oscura el color se apaga con el botón.
+            let filoColor: UIColor
+            switch d.1 {
+            case .normal:
+                filoColor = UIColor(red: 0.38, green: 0.85,
+                                    blue: 0.36, alpha: 1)
+            case .hard:
+                filoColor = UIColor(red: 0.92, green: 0.30,
+                                    blue: 0.24, alpha: 1)
+            case .chaos:
+                filoColor = gold
+            }
             let b = makeButton(
                 name: d.0, text: nombre,
                 width: CGFloat(DifficultyLayout082.buttonWidth),
                 height: CGFloat(DifficultyLayout082.buttonHeight),
                 fontSize: CGFloat(DifficultyLayout082.buttonFontSize),
-                               accent: d.1 == .chaos ? HUDPalette.cristal : nil,
+                               accent: filoColor,
                                textColor: d.1 == .chaos ? HUDPalette.cristal : nil,
-                               active: d.1 == .normal)
-            b.position = CGPoint(x: 0, y: y)
-            node.addChild(b)
-            if !d.2 {
-                // Candado piedra+oro dibujado, sin emoji (0.8.1).
-                let candado = makeLockIcon(size: 20)
-                candado.position = CGPoint(x: 96, y: y)
-                candado.zPosition = 3
-                node.addChild(candado)
+                               active: d.1 == .normal,
+                               forceDrawnSlab: true)
+            if d.1 == .chaos,
+               let inner = b.childNode(withName: "btnInner") {
+                let filoVioleta = SKShapeNode(
+                    rectOf: CGSize(
+                        width: CGFloat(DifficultyLayout082.buttonWidth
+                                       - DifficultyBorder086.innerInset * 2),
+                        height: CGFloat(DifficultyLayout082.buttonHeight
+                                        - DifficultyBorder086.innerInset * 2)),
+                    cornerRadius: CGFloat(
+                        DifficultyBorder086.innerCornerRadius))
+                filoVioleta.fillColor = .clear
+                filoVioleta.strokeColor = HUDPalette.cristal
+                    .withAlphaComponent(0.95)
+                filoVioleta.lineWidth = CGFloat(
+                    DifficultyBorder086.innerLineWidth)
+                inner.addChild(filoVioleta)
             }
+            b.position = CGPoint(x: 0, y: y)
+            // 0.8.6: sin candado en opciones no disponibles; se ven
+            // más oscuras hasta ser accesibles (como el Daily).
+            b.alpha = CGFloat(d.2
+                ? DifficultyLayout086.unlockedOptionAlpha
+                : DifficultyLayout086.lockedOptionAlpha)
+            node.addChild(b)
             if d.3 {
                 // Check verde (Caos: verde con filo violeta) en la losa.
                 let check = checkSprite(done: true, chaos: d.1 == .chaos, size: 26)
@@ -1849,7 +1901,8 @@ extension GameScene {
                 playStone()
                 startCombat(level: pendingLevel, difficulty: .hard)
             } else {
-                SoundEngine.shared.play("denied")
+                SoundEngine.shared.play("locked-stone",
+                                        volume: Float(LockedStoneSound.volume))
                 haptic(.rigid)
                 floatingText(tx(.completeNormalFirst),
                              at: boardCenter, size: 17, color: ink)
@@ -1859,7 +1912,8 @@ extension GameScene {
                 playStone()
                 startCombat(level: pendingLevel, difficulty: .chaos)
             } else {
-                SoundEngine.shared.play("denied")
+                SoundEngine.shared.play("locked-stone",
+                                        volume: Float(LockedStoneSound.volume))
                 haptic(.rigid)
                 floatingText(tx(.completeHardFirst),
                              at: boardCenter, size: 17, color: ink)

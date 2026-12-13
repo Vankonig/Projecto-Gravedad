@@ -140,10 +140,10 @@ check("victoria conserva su check grande",
       if "func showVictory" in menus_swift else "checkSprite" in menus_swift)
 
 section("6. Versión y primer nodo jugable")
-check("project.yml 0.8.5 (17)",
-      'MARKETING_VERSION: "0.8.5"' in project_yml
-      and 'CURRENT_PROJECT_VERSION: "17"' in project_yml)
-check("fallback de versión en intro 0.8.5", '?? "0.8.5"' in menus_swift)
+check("project.yml 0.8.6 (18)",
+      'MARKETING_VERSION: "0.8.6"' in project_yml
+      and 'CURRENT_PROJECT_VERSION: "18"' in project_yml)
+check("fallback de versión en intro 0.8.5", '?? "0.8.6"' in menus_swift)
 try:
     prog = C.GameProgress()
     check("primer nodo jugable en progreso nuevo",
@@ -171,13 +171,16 @@ P = M.PauseStone085
 check("pausa único botón redondo, sin virar",
       P.BUTTON_NAMES == ["btnPause"] and P.HAS_TURN_BUTTONS is False
       and P.GRAVITY_FROM_SENSOR_ONLY is True)
-check("pausa medallón evidente: radio 23, filo 3,5, hit 52",
-      P.DRAWN_RADIUS == 23.0 and P.GOLD_BORDER_WIDTH == 3.5
-      and P.HIT_WIDTH == P.HIT_HEIGHT == 52.0 and P.GLYPH_SIZE == 22.0)
-check("escena crea solo btnPause redondo con PauseStone085",
-      'makeCircleButton(name: "btnPause"' in scene
-      and scene.count("makeCircleButton(name: \"") == 1
-      and "PauseStone085.drawnRadius" in scene)
+check("pausa tableta 086 sin círculo: 52x44, filo 2,6, glifo 20",
+      M.PauseTablet086.HAS_CIRCLE is False
+      and M.PauseTablet086.WIDTH == 52.0
+      and M.PauseTablet086.HEIGHT == 44.0
+      and M.PauseTablet086.GOLD_BORDER_WIDTH == 2.6
+      and M.PauseTablet086.GLYPH_SIZE == 20.0)
+check("escena crea solo btnPause tableta con PauseTablet086",
+      'makePauseButton(name: "btnPause"' in scene
+      and scene.count("makePauseButton(name: \"") == 1
+      and "PauseTablet086.width" in scene)
 F = M.CaonaFrame085
 check("marco de Caona más evidente: filo 0,06, anillo 0,035, disco 0,07",
       F.GOLD_BORDER_RATIO == 0.06 and F.INNER_RING_WIDTH_RATIO == 0.035

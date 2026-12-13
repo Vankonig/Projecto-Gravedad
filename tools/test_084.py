@@ -386,20 +386,20 @@ for nombre, texto in [("GameScene.swift", scene_swift),
                       ("GameSceneMenus.swift", menus_swift)]:
     check(f"sin ningún nodo piedraSombra en {nombre} (ni en comentarios)",
           "piedraSombra" not in texto)
-circulo = sin_comentarios(funcion(scene_swift, "func makeCircleButton("))
-check("makeCircleButton medallón de piedra sin sombra: btnInner, "
+circulo = sin_comentarios(funcion(scene_swift, "func makePauseButton("))
+check("makePauseButton medallón de piedra sin sombra: btnInner, "
       "disco piedra, filo de oro grueso, rombitos, hit 48x48",
       '"btnInner"' in circulo
       and "fillColor = piedra" in circulo
-      and "PauseStone085.goldBorderWidth" in circulo
-      and "PauseStone085.diamond" in circulo
-      and "PauseStone085.hit" in circulo
+      and "PauseTablet086.goldBorderWidth" in circulo
+      and "PauseTablet086.cornerRadius" in circulo
+      and "PauseTablet086.width" in circulo
       and "piedraSombra" not in circulo)
 juego = sin_comentarios(scene_swift + combate_swift)
-check("solo btnPause nace de makeCircleButton (❚❚, sin virar) y "
+check("solo btnPause nace de makePauseButton (❚❚, sin virar) y "
       "btnLine es losa makeButton 92x44 a 16pt",
       all(s in juego for s in [
-          'makeCircleButton(name: "btnPause", text: "❚❚")',
+          'makePauseButton(name: "btnPause", text: "❚❚")',
           'makeButton(name: "btnLine"',
           "width: 92, height: 44, fontSize: 16"]))
 boton = sin_comentarios(funcion(scene_swift, "func makeButton("))
@@ -428,15 +428,15 @@ check("tres modos comparten los botones piedra: Mina (Free Mode) y "
           "daily: reto)" in sin_comentarios(menus_swift))
 
 # --- 7. Mapa sin textos de sombras; localización 175 --------------------------
-section("7. Mapa sin sombras/boss-opens; bossNeedsShadows fuera (175 claves)")
+section("7. Mapa sin sombras/boss-opens; bossNeedsShadows fuera (176 claves)")
 check("showMap con MapLayout085 (0.8.5 supersede) y sin shadowsFreedText ni "
       "bossNeedsShadows ni MapLayout083",
       "MapLayout085" in mapa
       and "shadowsFreedText" not in mapa
       and "bossNeedsShadows" not in mapa
       and "MapLayout083" not in mapa)
-check("175 claves enum = tabla, sin duplicados (176 - bossNeedsShadows)",
-      len(enum_keys) == len(table) == 175
+check("176 claves enum = tabla, sin duplicados (175 + shadowsTitle 0.8.6)",
+      len(enum_keys) == len(table) == 176
       and sorted(enum_keys) == sorted(table),
       f"enum={len(enum_keys)} tabla={len(table)}")
 check("bossNeedsShadows eliminada de enum, tabla y escena",
@@ -475,12 +475,12 @@ check("tiempos del disco intactos: brillo 0.45-1.55, total 2.70, saltable",
       and C.SplashSol.TOTAL_SECONDS == 2.70
       and C.SplashSol.SKIPPABLE_BY_TAP is True)
 yml = (ROOT / "project.yml").read_text()
-check("project.yml: 0.8.5 / build 17, bundle intacto",
-      'MARKETING_VERSION: "0.8.5"' in yml
-      and 'CURRENT_PROJECT_VERSION: "17"' in yml
+check("project.yml: 0.8.6 / build 18, bundle intacto",
+      'MARKETING_VERSION: "0.8.6"' in yml
+      and 'CURRENT_PROJECT_VERSION: "18"' in yml
       and "PRODUCT_BUNDLE_IDENTIFIER: com.vankonig.proyectogravedad" in yml)
-check("fallback de versión en intro actualizado a 0.8.5",
-      '?? "0.8.5"' in menus_swift and '?? "0.8.3"' not in menus_swift)
+check("fallback de versión en intro actualizado a 0.8.6",
+      '?? "0.8.6"' in menus_swift and '?? "0.8.3"' not in menus_swift)
 store = {C.GameKeys.RESET_080: True, C.GameKeys.LANGUAGE: "en",
          C.GameKeys.NODES: [1, 2, 3], "record": 777}
 antes = dict(store)
