@@ -9,3 +9,8 @@ Feedback William 2026-12-13 15:33 CST (foto Diario/Sombras):
 - Progreso e idioma conservados. Pruebas test_094 + auditoria_094.
 - Previa: nombre dentro/centrado (nameY 198→184, portrait 106→98),
   fuera texto «Libera animales para desbloquear amuletos» ES/EN.
+- HUD: Caona sin borde dorado; Kukú portrait circular en marco
+  piedra; barra de supers y pausa centradas sin chocar.
+- Rayos/luces de match más gruesos y brillantes: orbes con halo
+  del color de la gema y núcleo blanco, rayo de lane con halo,
+  destello de impacto. Pool con tope, sin tapar tablero.

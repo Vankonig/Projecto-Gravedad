@@ -41,15 +41,53 @@ extension GameScene {
         kukuGlow.alpha = 0
         kukuGlow.zPosition = -1
         kukuWrap.addChild(kukuGlow)
+        // 0.9.4: portrait de Kukú como el de Caona — circular,
+        // recortado en marco de piedra (marrón moteado, barriga
+        // crema, ojos ámbar, sin collar; arte «kuku» ampliado al
+        // centro para que la hoja no se vea).
+        kukuMarcoNode.zPosition = -1
+        kukuWrap.addChild(kukuMarcoNode)
         setSpriteImage(kukuSprite, "kuku", fallback: gemColor(2))
-        kukuSprite.size = CGSize(width: 36, height: 36)
-        kukuWrap.addChild(kukuSprite)
+        kukuCrop.addChild(kukuSprite)
+        kukuWrap.addChild(kukuCrop)
+        setKukuPortraitSize(32)
         kukuBar.zPosition = 1
         kukuBar.label.isHidden = true
         kukuBar.setClockFraction(0)
-        kukuBar.position = CGPoint(x: 0, y: -21)  // bajo Kukú, sin pisar la barra de supers
         kukuWrap.addChild(kukuBar)
         combatNode.addChild(kukuWrap)
+    }
+
+    /// Marco de piedra de Kukú (0.9.4): tableta arqueada como la
+    /// de Caona, sin borde dorado, arte recortado en círculo.
+    func setKukuPortraitSize(_ lado: CGFloat) {
+        kukuSprite.size = CGSize(width: lado * 1.45, height: lado * 1.45)
+        let mascara = SKShapeNode(circleOfRadius: lado / 2)
+        mascara.fillColor = .white
+        mascara.strokeColor = .clear
+        kukuCrop.maskNode = mascara
+        kukuMarcoNode.removeAllChildren()
+        let hw = lado * 0.61
+        let hh = lado * 0.62
+        let p = CGMutablePath()
+        let arranque = hh - hw
+        p.move(to: CGPoint(x: -hw, y: -hh))
+        p.addLine(to: CGPoint(x: -hw, y: arranque))
+        p.addArc(center: CGPoint(x: 0, y: arranque), radius: hw,
+                 startAngle: .pi, endAngle: 0, clockwise: true)
+        p.addLine(to: CGPoint(x: hw, y: -hh))
+        p.closeSubpath()
+        let tableta = SKShapeNode(path: p)
+        tableta.fillColor = piedra
+        tableta.strokeColor = HUDPalette.piedraHondo
+        tableta.lineWidth = max(1.2, lado * 0.03)
+        kukuMarcoNode.addChild(tableta)
+        let anillo = SKShapeNode(circleOfRadius: lado * 0.54)
+        anillo.fillColor = .clear
+        anillo.strokeColor = gold.withAlphaComponent(0.45)
+        anillo.lineWidth = max(1, lado * 0.025)
+        kukuMarcoNode.addChild(anillo)
+        kukuBar.position = CGPoint(x: 0, y: -hh - 7)
     }
 
     func refreshKuku() {
@@ -86,8 +124,7 @@ extension GameScene {
         guard inCombat, state == .playing, !kukuWrap.isHidden,
               combat?.kukuReady == true else { return false }
         let centro = scenePosition(of: kukuWrap)
-        let lado = max(CGFloat(KukuBalance.hitMin),
-                       kukuSprite.size.width + 28)
+        let lado = max(CGFloat(KukuBalance.hitMin), 56)
         return abs(point.x - centro.x) <= lado / 2
             && abs(point.y - centro.y) <= lado / 2
     }

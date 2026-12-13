@@ -387,11 +387,11 @@ extension GameScene {
         let fila1 = propiaY + propiaH / 2 - 24
         let fila2 = propiaY - propiaH / 2 + 24
         let x0 = -cardW / 2 + 12
-        setCaonaPortraitSize(42)
+        setCaonaPortraitSize(40)
         moveHUD(caonaWrap, to: CGPoint(x: x0 + 21, y: fila1), animated: animated)
-        kukuSprite.size = CGSize(width: 34, height: 34)
+        setKukuPortraitSize(32)
         kukuBar.resize(width: 42, height: 8)
-        moveHUD(kukuWrap, to: CGPoint(x: x0 + 68, y: fila1 + 6),
+        moveHUD(kukuWrap, to: CGPoint(x: x0 + 68, y: fila1 + 4),
                 animated: animated)
         // Zona de corazones entre Kukú y la pausa, centrada en ella.
         let zonaX0 = x0 + 96
@@ -400,13 +400,13 @@ extension GameScene {
         layoutHeartsRow(centerX: zonaX0 + zonaW / 2, y: fila1,
                         ancho: zonaW, size: 29, porFila: 6,
                         animated: animated)
-        moveHUD(btnPause, to: CGPoint(x: cardW / 2 - 12 - 26,
-                                      y: propiaY + propiaH / 4),
+        // 0.9.4: pausa centrada en la fila de corazones y barra
+        // de supers centrada bajo ella, sin chocar ni taparse.
+        moveHUD(btnPause, to: CGPoint(x: cardW / 2 - 12 - 26, y: fila1),
                 animated: animated)
-        // Barra de supers ancha (antes 64 bajo Caona, pisaba el chip).
         superBar.resize(width: cardW - 24,
                         height: CGFloat(SuperBarLayout090.barHeight))
-        moveHUD(superBar, to: CGPoint(x: 0, y: propiaY + 2),
+        moveHUD(superBar, to: CGPoint(x: 0, y: propiaY - 4),
                 animated: animated)
         let chipW = (cardW - 24 - 6) / 2
         heartChip?.layout(width: chipW, height: 40, stacked: false)
@@ -472,14 +472,14 @@ extension GameScene {
         layoutHeartsRow(centerX: propiaX, y: cardH / 2 - 72,
                         ancho: propiaW - 14, size: 24, porFila: 3,
                         animated: animated)
-        setCaonaPortraitSize(46)
+        setCaonaPortraitSize(42)
         moveHUD(caonaWrap, to: CGPoint(x: propiaX - propiaW / 4,
                                        y: cardH / 2 - 148),
                 animated: animated)
-        kukuSprite.size = CGSize(width: 34, height: 34)
+        setKukuPortraitSize(36)
         kukuBar.resize(width: 42, height: 8)
         moveHUD(kukuWrap, to: CGPoint(x: propiaX + propiaW / 4,
-                                      y: cardH / 2 - 142),
+                                      y: cardH / 2 - 146),
                 animated: animated)
         superBar.resize(width: max(56, propiaW - 16),
                         height: CGFloat(SuperBarLayout090.barHeight))

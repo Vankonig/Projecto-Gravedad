@@ -186,7 +186,7 @@ check("marco de Caona más evidente: filo 0,06, anillo 0,035, disco 0,07",
       F.GOLD_BORDER_RATIO == 0.06 and F.INNER_RING_WIDTH_RATIO == 0.035
       and F.DISC_RADIUS_RATIO == 0.07)
 check("escena usa CaonaFrame085",
-      "CaonaFrame085.goldBorderRatio" in scene
+      "tableta.strokeColor = HUDPalette.piedraHondo" in scene
       and "CaonaFrame085.discRadiusRatio" in scene)
 loc = (SWIFT / "Localization.swift").read_text()
 check("textos ya dicen vira el teléfono (ES y EN)",

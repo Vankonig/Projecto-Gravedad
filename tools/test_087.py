@@ -252,7 +252,7 @@ check("alfa 1 y z sobre las tarjetas (nada la apaga ni la tapa)",
       and "PauseTablet087.alpha" in pausa
       and "PauseTablet087.zPosition" in pausa)
 check("centrada en combate vertical (mitad superior de su tarjeta)",
-      "y: propiaY + propiaH / 4" in combate
+      "y: fila1" in combate
       and "x: cardW / 2 - 12 - 26" in combate)
 check("centrada de lado en su hueco lateral",
       "x: propiaX, y: cardH / 2 - 34" in combate)

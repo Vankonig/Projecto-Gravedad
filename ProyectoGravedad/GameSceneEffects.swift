@@ -246,8 +246,11 @@ extension GameScene {
         let centro = gravity.isVertical
             ? CGPoint(x: ancla.x, y: boardCenter.y)
             : CGPoint(x: boardCenter.x, y: ancla.y)
-        for (grosor, tinte, alfa) in [(CGFloat(20), color, CGFloat(0.85)),
-                                      (CGFloat(7), UIColor.white, CGFloat(1.0))] {
+        // 0.9.4: rayo más grueso y brillante, con halo del color
+        // de la gema y núcleo blanco; breve, sin tapar el tablero.
+        for (grosor, tinte, alfa) in [(CGFloat(34), color, CGFloat(0.35)),
+                                      (CGFloat(22), color, CGFloat(0.95)),
+                                      (CGFloat(9), UIColor.white, CGFloat(1.0))] {
             let rayo = SKSpriteNode(color: tinte, size: gravity.isVertical
                 ? CGSize(width: grosor, height: largo)
                 : CGSize(width: largo, height: grosor))
@@ -268,7 +271,7 @@ extension GameScene {
                 SKAction.removeFromParent(),
             ]))
         }
-        sparks(at: ancla, count: 14, color: color)
+        sparks(at: ancla, count: 20, color: color)
         shakeBoard(strength: 0.45)
         floatingText(tx(especial.isIntersection ? .crossLightning : .lightning),
                      at: offsetPoint(ancla, up: 26), size: 19, color: color)
@@ -341,7 +344,7 @@ extension GameScene {
                 origenes = step.cleared.filter { $0.gem.type == tipo }
                     .map { cellCenter($0.pos) }
                 color = gemColor(tipo)
-                tamano = golpe ? 30 : 26
+                tamano = golpe ? 38 : 34
             case .laneClear:
                 let rayos = step.specials.filter { $0.kind == .laneClear }
                 origenes = rayos.map { cellCenter($0.anchor) }
@@ -357,7 +360,7 @@ extension GameScene {
                 origenes = step.cleared.filter { $0.gem.type == 2 }
                     .map { cellCenter($0.pos) }
                 color = gemColor(2)
-                tamano = golpe ? 30 : 26
+                tamano = golpe ? 38 : 34
             }
             guard !origenes.isEmpty else { continue }
             let vuelo: TimeInterval = 0.25
@@ -391,7 +394,7 @@ extension GameScene {
             let hasta = scenePosition(of: destino)
             for (i, origen) in muestra(origenes, tope: 4).enumerated() {
                 lanzarOrbe(desde: origen, hasta: hasta, color: gemColor(tipo),
-                           retraso: Double(i) * 0.015, vuelo: 0.27, tamano: 20,
+                           retraso: Double(i) * 0.015, vuelo: 0.27, tamano: 24,
                            curva: i % 2 == 0 ? -1 : 1)
             }
             fin = max(fin, 0.29)
@@ -490,7 +493,38 @@ extension GameScene {
         orbe.setScale(0.7)
         orbe.alpha = 0
         orbe.color = color
-        orbe.colorBlendFactor = 0.9
+        orbe.colorBlendFactor = 1.0
+        // 0.9.4: halo del color de la gema + núcleo blanco, para
+        // que la luz se lea en vuelo sin tapar el tablero. Hijos
+        // reusados del pool: cero nodos nuevos por frame.
+        let halo: SKSpriteNode
+        if let h = orbe.childNode(withName: "halo") as? SKSpriteNode {
+            halo = h
+        } else {
+            halo = safeSprite("spark", fallback: gold)
+            halo.name = "halo"
+            halo.blendMode = .add
+            halo.zPosition = -1
+            orbe.addChild(halo)
+        }
+        halo.size = CGSize(width: tamano * 1.9, height: tamano * 1.9)
+        halo.color = color
+        halo.colorBlendFactor = 1.0
+        halo.alpha = 0.38
+        let nucleo: SKSpriteNode
+        if let n = orbe.childNode(withName: "nucleo") as? SKSpriteNode {
+            nucleo = n
+        } else {
+            nucleo = safeSprite("spark", fallback: gold)
+            nucleo.name = "nucleo"
+            nucleo.blendMode = .add
+            nucleo.zPosition = 1
+            orbe.addChild(nucleo)
+        }
+        nucleo.size = CGSize(width: tamano * 0.5, height: tamano * 0.5)
+        nucleo.color = .white
+        nucleo.colorBlendFactor = 1.0
+        nucleo.alpha = 0.95
         orbe.position = desde
         orbe.zPosition = 16
         if orbe.parent == nil { effectsLayer.addChild(orbe) }
@@ -525,8 +559,8 @@ extension GameScene {
             SKAction.group([
                 viaja,
                 SKAction.sequence([
-                    SKAction.scale(to: 1.15, duration: dur * 0.55),
-                    SKAction.scale(to: 0.8, duration: dur * 0.45),
+                    SKAction.scale(to: 1.35, duration: dur * 0.55),
+                    SKAction.scale(to: 0.95, duration: dur * 0.45),
                 ]),
             ]),
             SKAction.run { [weak self, weak orbe] in
@@ -550,7 +584,21 @@ extension GameScene {
         SoundEngine.shared.play("hit", volume: golpe ? 0.95 : 0.7)
         reactToHit(strength: golpe ? 1.35 : 0.75 + CGFloat(min(3, chain - 1)) * 0.25
                    + CGFloat(min(40, aplicado.dealt)) / 90)
-        sparks(at: punto, count: aplicado.packet.source == .gems ? 8 : 16, color: color)
+        sparks(at: punto, count: aplicado.packet.source == .gems ? 14 : 24, color: color)
+        // 0.9.4: destello de impacto del color de la gema.
+        let destello = SKShapeNode(circleOfRadius: 16)
+        destello.fillColor = color.withAlphaComponent(0.45)
+        destello.strokeColor = .white
+        destello.lineWidth = 2
+        destello.blendMode = .add
+        destello.position = punto
+        destello.zPosition = 17
+        effectsLayer.addChild(destello)
+        destello.run(SKAction.sequence([
+            SKAction.group([SKAction.scale(to: 2.4, duration: 0.22),
+                            SKAction.fadeOut(withDuration: 0.22)]),
+            SKAction.removeFromParent(),
+        ]))
         if c.bossShield && aplicado.packet.kind == .normal
             && aplicado.afterCrystal < aplicado.packet.raw {
             destelloDeCristal()

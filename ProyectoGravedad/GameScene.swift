@@ -151,6 +151,8 @@ final class GameScene: SKScene {
     let superGlow = SKShapeNode(circleOfRadius: 34)
     // 0.9.3 Kukú junto a Caona: icono marrón sin collar + barrita.
     let kukuWrap = SKNode()
+    let kukuMarcoNode = SKNode()
+    let kukuCrop = SKCropNode()
     var kukuSprite = SKSpriteNode()
     let kukuBar = HUDPill(fill: UIColor(red: 0.25, green: 0.72, blue: 0.38, alpha: 1),
                           ghost: UIColor(red: 0.20, green: 0.55, blue: 0.90, alpha: 1))
@@ -879,8 +881,9 @@ final class GameScene: SKScene {
         }
         let tableta = SKShapeNode(path: arcoPath(semiancho: hw, semialto: hh))
         tableta.fillColor = piedra
-        tableta.strokeColor = gold.withAlphaComponent(0.95)
-        tableta.lineWidth = CGFloat(CaonaFrame085.goldBorderRatio) * lado
+        // 0.9.4: sin borde dorado (William); filo de piedra oscura.
+        tableta.strokeColor = HUDPalette.piedraHondo
+        tableta.lineWidth = max(1.2, lado * 0.03)
         caonaMarcoNode.addChild(tableta)
         // Hueco tallado tras el arte circular y su anillo de filo
         // tenue: el portrait (radio 0,50x) respira dentro del anillo
@@ -906,7 +909,7 @@ final class GameScene: SKScene {
                 height: plintoAlto),
             cornerRadius: plintoAlto * 0.35)
         plinto.fillColor = HUDPalette.piedra
-        plinto.strokeColor = gold.withAlphaComponent(0.9)
+        plinto.strokeColor = HUDPalette.piedraHondo
         plinto.lineWidth = max(1.2, lado * 0.03)
         plinto.position = CGPoint(
             x: 0, y: CGFloat(CaonaFrame083.plinthCenterYRatio) * lado)

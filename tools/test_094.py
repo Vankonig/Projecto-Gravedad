@@ -82,6 +82,34 @@ check('amuletos dentro marco', abs(A.chip_x(0)) + A.CHIP_WIDTH / 2 <= 124
 check('previa todo x=0', 'name.position' in menus_src
       and 'LevelIntroLayout088.nameCenterX' in menus_src)
 
+# HUD combate: Caona sin borde dorado, Kukú circular en piedra,
+# barra y pausa sin chocar (4 gravedades = vertical + lateral)
+scene_src = src('ProyectoGravedad/GameScene.swift')
+combat_src = src('ProyectoGravedad/GameSceneCombat.swift')
+check('caona sin borde dorado', 'sin borde dorado (William)' in scene_src
+      and 'tableta.strokeColor = gold' not in scene_src)
+check('kuku portrait circular piedra', 'setKukuPortraitSize' in s090
+      and 'kukuCrop.maskNode' in s090 and 'kukuMarcoNode' in s090
+      and 'setKukuPortraitSize(32)' in combat_src
+      and 'setKukuPortraitSize(36)' in combat_src)
+check('pausa centrada fila corazones', 'y: fila1),\n                animated: animated)' in combat_src
+      and 'propiaY + propiaH / 4' not in combat_src)
+check('barra supers sin chocar pausa', 'y: propiaY - 4' in combat_src)
+check('corazones centrados zona', 'layoutHeartsRow(centerX: zonaX0 + zonaW / 2' in combat_src
+      and 'layoutHeartsRow(centerX: propiaX' in combat_src)
+
+# Rayos/luces de match más visibles
+fx = src('ProyectoGravedad/GameSceneEffects.swift')
+check('orbes grandes con halo y nucleo', 'tamano = golpe ? 38 : 34' in fx
+      and '"halo"' in fx and '"nucleo"' in fx
+      and 'colorBlendFactor = 1.0' in fx)
+check('rayo lane grueso con halo', 'CGFloat(34), color, CGFloat(0.35)' in fx
+      and 'CGFloat(22), color, CGFloat(0.95)' in fx
+      and 'CGFloat(9), UIColor.white' in fx)
+check('impacto claro', 'destello de impacto' in fx
+      and 'count: aplicado.packet.source == .gems ? 14 : 24' in fx)
+check('pool con tope performance', 'orbesVivas < 40' in fx)
+
 if fallos:
     print('FALLA test_094:', fallos); sys.exit(1)
 print('OK test_094')
