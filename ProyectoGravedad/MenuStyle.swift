@@ -144,10 +144,8 @@ enum MenuStyle {
     static let minBodySize = CGFloat(MenuTextMinimum.bodySize)              // 14,5
     static let minNoteSize = CGFloat(MenuTextMinimum.noteSize)              // 13,5
 
-    /// Corazones del HUD de combate (0.6.0): la vida se enseña como
-    /// fila de 10 corazones rojos, no como número "♥ n/10" solo. El
-    /// escudo es contador "🛡 n/5" con el tope visible (ver
-    /// INTEGRACION-060.md, § HUD).
-    static let maxHeartsShown = CombatBalance.playerMaxHP   // 10
-    static let maxShieldsShown = CombatBalance.shieldMax    // 5
+    /// Corazones del HUD de combate: fila de corazones rojos
+    /// grandes y centrados; 5 de base, 6 con el amuleto de corazón
+    /// (0.9.3, sin contador de escudos).
+    static let maxHeartsShown = CombatBalance.playerMaxHP + 1   // 6
 }

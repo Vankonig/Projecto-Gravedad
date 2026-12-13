@@ -22,15 +22,15 @@ def check(n, c):
 check("banderas: las tres partes encendidas",
       logic.count("Bool { true }") == 7
       and "Bool { false }" not in logic)
-check("5 vidas, escudo máx 5 solo Piedra del Sol",
-      "playerMaxHP = 5" in logic and "shieldMax = 5" in logic
-      and "fx.shield = sunCount * CombatBalance.sunShield" in logic)
+check("5 vidas, sin escudos, Sol cura (0.9.3)",
+      "playerMaxHP = 5" in logic and "shieldMax" not in logic
+      and "fx.sunHeal = sunCount * CombatBalance.sunHeal" in logic)
 check("gemas roja 5 azul 3 verde/dorada/violeta 3",
       "damagePerGem = [5, 3, 3, 3, 3]" in logic)
 check("azul pega 3 y llena barra (fx gated + texto ES/EN)",
       "fx.abilityCharge = Parte090.supersEnabled" in logic
-      and "Azul: pega 3 y llena la barra de habilidades." in loc
-      and "Blue: hits for 3 and fills the ability bar." in loc)
+      and "Azul: pega 3, llena la barra de habilidades y a Kukú." in loc
+      and "Blue: hits for 3 and fills the ability bar and Kukú." in loc)
 check("Sol=Cemí 18%, no primera línea",
       "chanceEach = 0.18" in logic and "fightLines >= 2" in escena)
 check("líneas rápidas + anti-vacío + aviso dorado 1 s",
@@ -75,8 +75,8 @@ check("abilityCharge una vez por struct (MatchEffects+CombatState)",
       logic.count("var abilityCharge =") == 2)
 check("progreso conservado, sin reseteo 090",
       "Reset090" not in logic + escena)
-check("versión 0.9.2 (23)",
-      '"0.9.2"' in (ROOT / "project.yml").read_text()
-      and '"23"' in (ROOT / "project.yml").read_text())
+check("versión 0.9.3 (24)",
+      '"0.9.3"' in (ROOT / "project.yml").read_text()
+      and '"24"' in (ROOT / "project.yml").read_text())
 print(f"\n{21 - len(fallos)}/21 auditoria 090 parte1 (actualizada Parte 3)")
 sys.exit(1 if fallos else 0)

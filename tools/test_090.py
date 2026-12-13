@@ -40,8 +40,8 @@ check('cuatro cielos sensor espera', 'if fourSkiesActive' in scene)
 
 # 2 Amuletos
 check('desbloqueo 1/2/3', [AMULET_ANIMALS_NEEDED[a] for a in
-      ('shield', 'ability', 'slowLines')] == [1, 2, 3])
-check('amuleto escudo +1', AMULET_START_SHIELD == 1)
+      ('heart', 'ability', 'slowLines')] == [1, 2, 3])
+check('amuleto corazon +1', AMULET_START_HEART == 1)
 check('amuleto barra +25%', AMULET_ABILITY_GAIN_PERCENT == 125)
 check('amuleto lineas lentas', AMULET_LINE_FACTOR > 1)
 check('amuletos en previa', 'addAmuletRow(to: node)' in menus)
@@ -60,11 +60,11 @@ check('respeta sonido', 'startMusic' in sound)
 check('arranca en combate', 'startMusic(Music090.track' in csc)
 
 # 4 Sombras con truco
-check('truco nodos pares', shadow_trick_for_node(6) == 'stealShield'
+check('truco nodos pares', shadow_trick_for_node(6) == 'stealAbility'
       and shadow_trick_for_node(3) is None
       and shadow_trick_for_node(11) is None)
 check('truco tres tipos', {shadow_trick_for_node(n) for n in (2, 4, 6)}
-      == {'stealShield', 'darkenRow', 'dropRock'})
+      == {'stealAbility', 'darkenRow', 'dropRock'})
 check('truco aviso', 'avisoDelJefe' in s090)
 check('truco intervalos', shadow_trick_interval('normal')
       > shadow_trick_interval('chaos'))
@@ -93,8 +93,8 @@ check('bundle igual', 'com.vankonig.proyectogravedad' in src('project.yml'))
 check('caos dorado', ChaosGold090.CHAOS_BORDER == 'dorado'
       and not ChaosGold090.CHAOS_INNER_VIOLET)
 check('sin filo violeta menus', 'filoVioleta' not in menus)
-check('check caos dorado', CheckStyle.asset_name(True, 'chaos') == 'check-dorado'
-      and CheckStyle.tint_rgb(True, 'chaos') == CheckStyle.GOLD_RGB)
+check('check caos verde como demas (0.9.3)', CheckStyle.asset_name(True, 'chaos') == 'check-verde'
+      and CheckStyle.tint_rgb(True, 'chaos') == CheckStyle.GREEN_RGB)
 
 # 8 HP rotar
 for g in range(4):
@@ -117,12 +117,12 @@ check('aviso dorado 1s', line_is_warning(0.9) and not line_is_warning(1.1)
 
 # 10 Dificultad
 check('5 vidas', PLAYER_MAX_HP == 5)
-check('escudo max 5', SHIELD_MAX == 5)
+check('sin escudos (0.9.3)', 'SHIELD_MAX' not in dir())
 check('ataques rapidos', [l.attack_interval for l in LEVELS]
       == [10.0, 9.0, 9.0, 8.0, 8.0])
-check('hp normal', [l.enemy_hp for l in LEVELS] == [75, 100, 130, 125, 100])
-check('hp hard', [HARD_HP[i] for i in range(1, 6)] == [220, 185, 230, 175, 160])
-check('hp caos', [CHAOS_HP[i] for i in range(1, 6)] == [170, 160, 190, 170, 145])
+check('hp normal', [l.enemy_hp for l in LEVELS] == [225, 300, 390, 375, 300])
+check('hp hard', [HARD_HP[i] for i in range(1, 6)] == [660, 555, 690, 525, 480])
+check('hp caos', [CHAOS_HP[i] for i in range(1, 6)] == [510, 480, 570, 510, 435])
 
 # 11 Gemas exactas
 check('dano exacto', DAMAGE_PER_GEM == {0: 5, 1: 3, 2: 3, 3: 3, 4: 3})
@@ -134,9 +134,9 @@ hp0 = st.enemy_hp; st.player_hp = 5
 st.apply(MatchEffects.compute([2, 2, 2, 2], 0, 0, 1, False, green_heal_runs=1))
 check('verde lleno pega 12', hp0 - st.enemy_hp == 12)
 fx3 = MatchEffects.compute([2, 2, 2], 0, 0, 1, False)
-check('verde 3 sin escudo ni corazon', fx3.shield == 0 and fx3.heart_charge == 0)
+check('verde 3 sin corazon, llena a Kuku', fx3.heart_charge == 0 and fx3.kuku_charge == 9)
 fx4 = MatchEffects.compute([1, 1, 1], 0, 0, 1, False, sun_count=1)
-check('azul sin escudo sol +1', fx4.shield == 1)
+check('azul + sol: sol cura 1 corazon', fx4.sun_heal == 1 and fx4.kuku_charge == 9)
 check('azul llena barra mas', fx4.ability_charge
       > MatchEffects.compute([0, 0, 0], 0, 0, 1, False).ability_charge)
 fx5 = MatchEffects.compute([3, 3, 3, 4, 4, 4], 0, 0, 1, False)
@@ -162,8 +162,8 @@ for v in TUTORIAL_STEPS.values(): todos |= set(v)
 check('tutorial todos mecanismos', todos == {
     'swap', 'rotate', 'matchDamage', 'lineWarning', 'pause', 'gemRed',
     'gemBlue', 'gemGreen', 'gemGold', 'gemViolet', 'heartAuto',
-    'multiplier', 'cemiSun', 'amulet', 'livesShield', 'superHalf',
-    'superFull'})
+    'multiplier', 'cemiSun', 'amulet', 'lives', 'superHalf',
+    'superFull', 'kuku'})
 check('solo normal nuevo', tutorial_eligible(1, 'normal', False, 0, [1], False)
       and not tutorial_eligible(1, 'hard', False, 0, [1], False)
       and not tutorial_eligible(1, 'normal', False, 3, [1, 2, 3, 4], False)
@@ -186,11 +186,11 @@ check('historia desbloquea', journal_story_unlocked(0, 1)
       and not journal_story_unlocked(1, 1))
 check('kuku co-qui', 'co-quí' in loc)
 check('boton diario menu', 'btnJournal' in menus
-      and len(MainMenuLayout090.BUTTON_NAMES) == 6)
+      and len(MainMenuLayout090.BUTTON_NAMES) == 5)
 check('journal flechas/back', 'btnJournalPrev' in s090 and 'btnMenu' in s090)
 
-check('version 0.9.2 (23)', '"0.9.2"' in src('project.yml')
-      and '"23"' in src('project.yml'))
+check('version 0.9.3 (24)', '"0.9.3"' in src('project.yml')
+      and '"24"' in src('project.yml'))
 
 if fallos:
     print('FALLOS 090:', fallos); sys.exit(1)

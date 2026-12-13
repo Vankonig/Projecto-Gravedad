@@ -141,9 +141,9 @@ check("victoria conserva su check grande",
 
 section("6. Versión y primer nodo jugable")
 check("project.yml 0.8.8 (20)",
-      'MARKETING_VERSION: "0.9.2"' in project_yml
-      and 'CURRENT_PROJECT_VERSION: "23"' in project_yml)
-check("fallback de versión en intro 0.8.5", '?? "0.9.2"' in menus_swift)
+      'MARKETING_VERSION: "0.9.3"' in project_yml
+      and 'CURRENT_PROJECT_VERSION: "24"' in project_yml)
+check("fallback de versión en intro 0.8.5", '?? "0.9.3"' in menus_swift)
 try:
     prog = C.GameProgress()
     check("primer nodo jugable en progreso nuevo",

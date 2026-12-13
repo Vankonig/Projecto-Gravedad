@@ -43,7 +43,7 @@ import CoreMotion
 
 final class GameScene: SKScene {
 
-    enum GameState { case splash, language, title, menu, map, intro, playing, paused, gameOver, combatEnd, settings, freeMode, bestiary, journal, cemi }
+    enum GameState { case splash, language, title, menu, map, intro, playing, paused, gameOver, combatEnd, settings, freeMode, journal, cemi }
 
     enum Mode: Equatable {
         case mina          // el prototipo, con corazones y récord
@@ -126,8 +126,7 @@ final class GameScene: SKScene {
     /// spawn con siguiente -> nodo siguiente. Lo lee `btnNext` /
     /// `btnVictoryBestiary` en `handleMenuButton`.
     var victoryNextNode: Int?
-    var victoryBestiaryLevel: Int?
-    var bestiaryPage = 1          // Bestiario, 1...5
+    var victoryJournalLevel: Int?
     // 0.9.0
     var journalPage = 0
     var selectedAmulet: Amulet?
@@ -150,6 +149,12 @@ final class GameScene: SKScene {
     let superBar = HUDPill(fill: UIColor(red: 0.20, green: 0.55, blue: 0.90, alpha: 1),
                            ghost: UIColor(red: 1.0, green: 0.82, blue: 0.35, alpha: 1))
     let superGlow = SKShapeNode(circleOfRadius: 34)
+    // 0.9.3 Kukú junto a Caona: icono marrón sin collar + barrita.
+    let kukuWrap = SKNode()
+    var kukuSprite = SKSpriteNode()
+    let kukuBar = HUDPill(fill: UIColor(red: 0.25, green: 0.72, blue: 0.38, alpha: 1),
+                          ghost: UIColor(red: 0.20, green: 0.55, blue: 0.90, alpha: 1))
+    let kukuGlow = SKShapeNode(circleOfRadius: 26)
     // 0.7.0: la victoria ya no tiene estrellas (checks, no estrellas).
     // `lastStars` se fue con ellas; el check grande lo dibuja
     // `showCombatVictory` con `checkMark(node:difficulty:)`.
@@ -271,8 +276,6 @@ final class GameScene: SKScene {
                               ghost: UIColor(red: 1.0, green: 0.75, blue: 0.55, alpha: 0.95))
     let playerHPPill = HUDPill(fill: UIColor(red: 0.25, green: 0.78, blue: 0.38, alpha: 1),
                                ghost: UIColor(red: 1.0, green: 0.60, blue: 0.45, alpha: 0.95))
-    let shieldPill = HUDPill(fill: UIColor(red: 0.20, green: 0.55, blue: 0.90, alpha: 1),
-                             ghost: UIColor(red: 0.55, green: 0.78, blue: 1.0, alpha: 0.95))
     // Los dos automáticos, indicadores y no botones. Nacen en
     // buildCombatHUD porque llevan arte (el corazón y la amatista).
     var heartChip: HeartChip?
@@ -289,7 +292,6 @@ final class GameScene: SKScene {
     // siempre; esto solo decide en qué instante se cuenta.
     var shownEnemyHP: Int?
     var shownPlayerHP: Int?
-    var shownShield: Int?
     var shownHeartCharge: Int?
     var shownGravityCharge: Int?
     var shownCrystalStage: CrystalStage = .intact
@@ -836,6 +838,7 @@ final class GameScene: SKScene {
     /// Caona visible solo jugando: los menús (menú A) no la enseñan.
     func setCaonaHUDVisible(_ visible: Bool) {
         caonaWrap.isHidden = !visible
+        kukuWrap.isHidden = !visible || !inCombat
         if visible { setCaonaMood(.normal) }
     }
 
@@ -1168,7 +1171,8 @@ final class GameScene: SKScene {
                             accent: UIColor? = nil, textColor: UIColor? = nil,
                             active: Bool = false,
                             forceDrawnSlab: Bool = false,
-                            forceTexture: Bool = false) -> SKNode {
+                            forceTexture: Bool = false,
+                            smallText: Bool = false) -> SKNode {
         let node = SKNode()
         node.name = name
         registerHit(node, width: width, height: height)
@@ -1202,7 +1206,8 @@ final class GameScene: SKScene {
             // Sin textura (bundle viejo), la pareja monumental cae
             // a losa dibujada SIN rombos, nunca a la oscura de antes.
             inner = drawnSlab(width: width, height: height,
-                              accent: accent, sinRombos: forceTexture)
+                              accent: accent,
+                              sinRombos: forceTexture || smallText)
         }
         // Auto-ajuste con suelo (0.8.1): un texto largo se encoge en
         // horizontal antes que salirse de la losa, pero nunca por
@@ -1211,11 +1216,17 @@ final class GameScene: SKScene {
         // hasta ilegible (así se rompió la pausa de la 0.8.0).
         // Con textura forzada a 120 pt el marco interior útil es
         // ~79 pt (ancho - 48 con respiro = 72, VictoryLayout087).
-        let disponible = max(30, width - (forceTexture && usaTextura
-                                          ? 48 : (usaTextura ? 70 : 30)))
+        // 0.9.3 chips (smallText): sin rombos, el texto usa casi
+        // todo el ancho y SÍ encoge hasta caber centrado (antes el
+        // suelo buttonFontMin dejaba xScale=1 y el texto pisaba los
+        // rombos: foto de los amuletos).
+        let disponible = max(24, width - (smallText ? 14
+            : (forceTexture && usaTextura ? 48 : (usaTextura ? 70 : 30))))
         if anchoTexto > disponible {
-            label.xScale = max(disponible / anchoTexto,
-                               min(1.0, MenuStyle.buttonFontMin / fontSize))
+            label.xScale = smallText
+                ? max(0.55, disponible / anchoTexto)
+                : max(disponible / anchoTexto,
+                      min(1.0, MenuStyle.buttonFontMin / fontSize))
         }
         inner.addChild(label)
         node.addChild(inner)
@@ -2631,7 +2642,7 @@ final class GameScene: SKScene {
                     SKAction.run { [weak self] in self?.menuTapEnCurso = false },
                 ]))
             }
-        case .menu, .map, .intro, .paused, .gameOver, .combatEnd, .settings, .freeMode, .bestiary, .language, .journal:
+        case .menu, .map, .intro, .paused, .gameOver, .combatEnd, .settings, .freeMode, .language, .journal:
             // El botón se hunde y a los 50 ms actúa; el candado evita que
             // un doble toque rápido dispare dos pantallas.
             guard !menuTapEnCurso, let hit = buttonHit(at: point) else { return }
@@ -2647,6 +2658,10 @@ final class GameScene: SKScene {
             // Parte 2: tocar el portrait de Caona gasta el super
             // (toque mitad = Tiempo Quieto; mantener llena = Cuatro
             // Cielos; toque corto con llena no gasta).
+            if kukuHit(point) {
+                activateKuku()
+                return
+            }
             if caonaPortraitHit(point) {
                 portraitTouchBegan()
                 return

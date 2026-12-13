@@ -48,26 +48,22 @@ check('abilityCharge una vez por struct',
 
 # 1 Parte 1: 5 vidas, escudo máx 5 solo Piedra del Sol
 check('5 vidas', PLAYER_MAX_HP == 5 and 'playerMaxHP = 5' in logic)
-check('escudo max 5', SHIELD_MAX == 5 and 'shieldMax = 5' in logic)
-check('verde sin escudo',
-      MatchEffects.compute([2, 2, 2], 0, 0, 1, False).shield == 0)
-check('azul sin escudo',
-      MatchEffects.compute([1, 1, 1], 0, 0, 1, False).shield == 0)
-check('sol +1 escudo',
-      MatchEffects.compute([1, 1, 1], 0, 0, 1, False,
-                           sun_count=1).shield == 1)
-st = CombatState(LEVELS[0]); st.shield = 5
+check('sin escudos: sol cura 1 corazon (0.9.3)',
+      'shieldMax' not in logic
+      and MatchEffects.compute([1, 1, 1], 0, 0, 1, False,
+                               sun_count=1).sun_heal == 1)
+st = CombatState(LEVELS[0]); st.player_hp = 3
 st.apply(MatchEffects.compute([0, 0, 0], 0, 0, 1, False, sun_count=1))
-check('escudo tope 5', st.shield == 5)
+check('sol cura aplicado, tope 5', st.player_hp == 4)
 
 # 2 Enemigos un poco más rápidos que 0.8.8 + HP de las notas
 check('ataques boss', [l.attack_interval for l in LEVELS]
       == [10.0, 9.0, 9.0, 8.0, 8.0])
-check('hp normal', [l.enemy_hp for l in LEVELS] == [75, 100, 130, 125, 100])
+check('hp normal', [l.enemy_hp for l in LEVELS] == [225, 300, 390, 375, 300])
 check('hp hard', [HARD_HP[i] for i in range(1, 6)]
-      == [220, 185, 230, 175, 160])
+      == [660, 555, 690, 525, 480])
 check('hp caos', [CHAOS_HP[i] for i in range(1, 6)]
-      == [170, 160, 190, 170, 145])
+      == [510, 480, 570, 510, 435])
 
 # 3 Gemas exactas (azul pega 3 Y llena la barra, Parte 2)
 check('dano exacto', DAMAGE_PER_GEM == {0: 5, 1: 3, 2: 3, 3: 3, 4: 3}
@@ -97,8 +93,8 @@ fx5 = MatchEffects.compute([3, 3, 3, 4, 4, 4], 0, 0, 1, False)
 check('dorada corazon violeta mult',
       fx5.heart_charge > 0 and fx5.gravity_charge > 0)
 check('textos azul ES/EN con barra',
-      'Azul: pega 3 y llena la barra de habilidades.' in loc
-      and 'Blue: hits for 3 and fills the ability bar.' in loc)
+      'Azul: pega 3, llena la barra de habilidades y a Kukú.' in loc
+      and 'Blue: hits for 3 and fills the ability bar and Kukú.' in loc)
 check('textos gemas ES/EN',
       'Roja: pega 5.' in loc and 'Red: hits for 5.' in loc
       and 'match de 4+ da 1 corazón' in loc
@@ -156,13 +152,12 @@ check('sin sombra verde', not ChaosGold090.LIBERATED_GREEN_SHADOW
 
 # 8 Parte 3 viva sobre Parte 1
 # Menú principal 6 botones centrados, con Journal
-check('menu 6 botones', MainMenuLayout090.BUTTON_NAMES ==
-      ('btnPlay', 'btnFree', 'btnBestiary', 'btnJournal',
-       'btnDaily', 'btnSettings'))
-check('menu centros 145..-145',
-      [MainMenuLayout090.button_y(i) for i in range(6)]
-      == [145.0, 87.0, 29.0, -29.0, -87.0, -145.0])
-check('record en su hueco', MainMenuLayout090.RECORD_Y == -196.0)
+check('menu 5 botones sin Bestiary (0.9.3)', MainMenuLayout090.BUTTON_NAMES ==
+      ('btnPlay', 'btnFree', 'btnJournal', 'btnDaily', 'btnSettings'))
+check('menu centros 116..-116',
+      [MainMenuLayout090.button_y(i) for i in range(5)]
+      == [116.0, 58.0, 0.0, -58.0, -116.0])
+check('record en su hueco', MainMenuLayout090.RECORD_Y == -168.0)
 check('previa con fila de amuletos (Parte 2)',
       'addAmuletRow(to: node)' in menus
       and 'start.position = CGPoint(x: 0, y: -152)' in menus
@@ -202,7 +197,7 @@ check('amuletos vivos', 'addAmuletRow(to: node)' in menus
       and 'applyAmuletAtFightStart()' in csc
       and 'loadAmulet()' in csc and 'loadAmulet()' in menus)
 check('amuleto default ninguno',
-      'selectedAmulet = raw.flatMap' in s090
+      'selectedAmulet = raw == "shield" ? .heart' in s090
       and 'removeObject(forKey: GameKeys.amulet)' in s090)
 check('linea con factor amuleto', 'Amulet.lineIntervalFactor' in scene)
 check('amuletos gated por bandera',
@@ -231,8 +226,8 @@ check('balance con supers y trucos',
 # 9 Progreso conservado, versión
 check('sin reseteo 090', 'Reset090' not in logic + scene
       and 'reset090' not in logic + scene)
-check('version 0.9.2 (23)', '"0.9.2"' in src('project.yml')
-      and '"23"' in src('project.yml'))
+check('version 0.9.3 (24)', '"0.9.3"' in src('project.yml')
+      and '"24"' in src('project.yml'))
 
 if fallos:
     print('FALLOS 090 PARTE1:', fallos); sys.exit(1)

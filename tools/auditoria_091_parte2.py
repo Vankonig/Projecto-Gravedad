@@ -46,16 +46,16 @@ check("portrait hit>=64, pulsa con gasto, tacto cableado",
       and "checkPortraitHold()" in escena)
 check("HUD barra vertical y lateral con marca de mitad",
       "buildSuperBar()" in combate and "refreshSuperBar()" in combate
-      and "superBar.resize(width: 64" in combate
-      and "superBar.resize(width: max(56, propiaW - 24)" in combate
+      and "superBar.resize(width: cardW - 24" in combate
+      and "superBar.resize(width: max(56, propiaW - 16)" in combate
       and "setHalfMark(true)" in s090)
 check("azul pega 3 y llena barra, texto ES/EN",
       "damagePerGem = [5, 3, 3, 3, 3]" in logic
-      and "Azul: pega 3 y llena la barra de habilidades." in loc
-      and "Blue: hits for 3 and fills the ability bar." in loc)
+      and "Azul: pega 3, llena la barra de habilidades y a Kukú." in loc
+      and "Blue: hits for 3 and fills the ability bar and Kukú." in loc)
 check("amuletos previa: +1 escudo (1), barra +25% (2), lineas x1.12 (3)",
       "addAmuletRow(to: node)" in menus
-      and "case .shield: return 1" in logic
+      and "case .heart: return 1" in logic
       and "static let abilityGainPercent = 125" in logic
       and "static let lineIntervalFactor = 1.12" in logic
       and "Amulet.lineIntervalFactor" in escena
@@ -64,9 +64,9 @@ check("amuletos bloqueados oscuros sin candado, piedra+oro centrados",
       "lockedAlpha = 0.45" in leer("MenuLogic.swift")
       and "hasLockOnLockedOption = false" in leer("MenuLogic.swift")
       and "forceDrawnSlab: true" in s090
-      and "+1 escudo" in loc and "Lines ×1.12" in loc)
+      and "+1 corazón" in loc and "Lines ×1.12" in loc)
 check("amuleto default ninguno",
-      "selectedAmulet = raw.flatMap" in s090
+      'selectedAmulet = raw == "shield" ? .heart' in s090
       and "loadAmulet()" in combate and "loadAmulet()" in menus)
 check("menu principal 6 botones con Diario",
       "btnJournal" in menus and "showJournal()" in vivos)
@@ -94,9 +94,9 @@ check("abilityCharge una vez por struct (MatchEffects+CombatState)",
       and logic.count("var abilityGainPercent = 100") == 1)
 check("progreso conservado, sin reseteo",
       "Reset090" not in logic + escena)
-check("version 0.9.2 (23)",
-      '"0.9.2"' in (ROOT / "project.yml").read_text()
-      and '"23"' in (ROOT / "project.yml").read_text())
+check("version 0.9.3 (24)",
+      '"0.9.3"' in (ROOT / "project.yml").read_text()
+      and '"24"' in (ROOT / "project.yml").read_text())
 
 # Assets: chunk-000 solo ruta, una línea; decode == AssetsBase64.
 chunk000 = sorted((ROOT / "assets-b64").rglob("chunk-000"))

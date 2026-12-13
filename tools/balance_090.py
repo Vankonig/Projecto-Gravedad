@@ -274,8 +274,9 @@ class Game:
             elif event == "strick":
                 self.strick_timer = 0.0
                 kind = C.shadow_trick_for_node(self.shadow.node)
-                if kind == "stealShield" and self.state.shield > 0:
-                    self.state.shield -= 1
+                if kind == "stealAbility":
+                    self.state.ability_charge = max(
+                        0, self.state.ability_charge - 15)
                 elif kind == "dropRock":
                     open_lanes = [i for i, lane in enumerate(lanes(self.gravity))
                                   if any(self.board.gem_at(p) is None for p in lane)]
@@ -398,7 +399,7 @@ class Game:
                     for p in fx.packets)
         # Daño manda; escudo/cura/cargas y despejar la pila también tiran.
         need = 1.5 if self.state.player_hp <= 3 else 0.5  # corazones, no 100 HP
-        return (dealt + need * (fx.shield + fx.heal)
+        return (dealt + need * (fx.sun_heal + fx.heal)
                 + 2.0 * (fx.heart_charge + fx.gravity_charge)
                 + 1.5 * len(step.cleared) + self.rng.gauss(0, 4))
 
@@ -440,6 +441,11 @@ class Game:
         # si aprieta, Cuatro Cielos con barra llena; la azul carga).
         # Amuletos fuera del modelo (default ninguno) y trucos de
         # sombra dormidos (Parte 3), como en el juego.
+        if self.state.kuku_ready and self.state.spend_kuku():
+            self.attack_timer = max(0.0, self.attack_timer
+                                    - C.KUKU_DELAY_SECONDS)
+            self.line_timer = max(0.0, self.line_timer
+                                  - C.KUKU_DELAY_SECONDS)
         if C.PARTE090_SUPERS and self.state.ability_charge >= C.SUPER_MAX_CHARGE:
             self.state.ability_charge -= C.SUPER_MAX_CHARGE
             self.r.turns += 4

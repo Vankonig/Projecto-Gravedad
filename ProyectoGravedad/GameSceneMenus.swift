@@ -556,7 +556,7 @@ extension GameScene {
         node.addChild(press)
 
         let versionText = Bundle.main.object(
-            forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0.9.2"
+            forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0.9.3"
         let version = makeLabel(versionText, size: 12,
                                 color: MenuStyle.titleColor, heavy: false)
         version.alpha = 0.8
@@ -606,7 +606,6 @@ extension GameScene {
         let items: [(String, L10nKey, Bool)] = [
             ("btnPlay", .adventure, true),
             ("btnFree", .freeMode, false),
-            ("btnBestiary", .bestiary, false),
             ("btnJournal", .journal, false),
             ("btnDaily", .dailyChallenge, false),
             ("btnSettings", .settings, false),
@@ -747,122 +746,6 @@ extension GameScene {
         }
     }
 
-    /// Bestiario de 5, una entrada por página: corrupta a la izquierda
-    /// (siempre visible) y sana a la derecha (con candado hasta liberar).
-    /// La línea de info real solo existe tras liberar: antes, solo nombre
-    /// "???" y corrupta. Abajo, la Piedra del Sol con su línea.
-    func showBestiary() {
-        state = .bestiary
-        // 0.8.8: TODA la información centrada dentro del
-        // recuadro y sin solapamientos (BestiaryLayout088,
-        // panel 510, interior ±231): filas con hueco para el
-        // alto envuelto del dato y la pista violeta, que en
-        // la foto de William se montaba sobre el dorado.
-        // Back/Atrás de piedra en la fila inferior.
-        let node = makeContainedMenu(
-            panelHeight: CGFloat(BestiaryLayout088.panelContentHeight))
-        let level = bestiaryPage
-        let entry = progress.bestiaryEntry(level, in: language)
-        let abierto = entry != nil
-        let imgs = BestiaryEntry.images(for: level)
-
-        let title = makeLabel(
-            tx(.bestiaryTitle),
-            size: CGFloat(BestiaryLayout088.titleFontSize),
-            color: gold, display: true)
-        title.position = CGPoint(x: 0, y: CGFloat(BestiaryLayout088.titleY))
-        node.addChild(title)
-        let pagina = makeLabel(tx(.bestiaryPage, ["\(level)"]), size: 15,
-                               color: ink.withAlphaComponent(0.8), heavy: false)
-        pagina.position = CGPoint(x: 0, y: CGFloat(BestiaryLayout088.pageY))
-        node.addChild(pagina)
-
-        // Corrupta y sana con su marco elemental (D=72 -> marco
-        // ~122x108; a x=±62 el conjunto mide ±123, dentro del marco
-        // interior ±124).
-        let corrupta = framedPortrait(
-            image: imgs.corrupt, level: level,
-            portraitD: CGFloat(BestiaryLayout088.portraitD))
-        corrupta.position = CGPoint(
-            x: -CGFloat(BestiaryLayout088.portraitCenterX),
-            y: CGFloat(BestiaryLayout088.portraitY))
-        node.addChild(corrupta)
-        let sana = framedPortrait(
-            image: imgs.healthy, level: level,
-            portraitD: CGFloat(BestiaryLayout088.portraitD),
-            alpha: abierto ? 1 : 0.25)
-        sana.position = CGPoint(
-            x: CGFloat(BestiaryLayout088.portraitCenterX),
-            y: CGFloat(BestiaryLayout088.portraitY))
-        node.addChild(sana)
-        if !abierto {
-            let candado = makeLockIcon(size: 34)
-            candado.position = sana.position
-            candado.zPosition = 3
-            node.addChild(candado)
-        }
-        let nombre = makeLabel(abierto ? (entry?.name ?? "???") : "???",
-                               size: 22, color: gold, display: true)
-        nombre.position = CGPoint(x: 0, y: CGFloat(BestiaryLayout088.nameY))
-        node.addChild(nombre)
-        let fragmento = makeLabel(abierto ? (entry?.fragmentLine ?? "") : "",
-                                  size: 15, color: gold, heavy: false)
-        fragmento.position = CGPoint(x: 0, y: CGFloat(BestiaryLayout088.fragmentY))
-        node.addChild(fragmento)
-        let info = makeLabel(abierto ? (entry?.infoLine ?? "") : tx(.bestiaryLockedInfo),
-                             size: 14.5, heavy: false, wrapWidth: MenuStyle.contentWidth)
-        info.position = CGPoint(x: 0, y: CGFloat(BestiaryLayout088.infoY))
-        node.addChild(info)
-        let truco = makeLabel(abierto ? (entry?.trickLine ?? "") : "",
-                              size: 14.5, color: ink.withAlphaComponent(0.9),
-                              heavy: false, wrapWidth: MenuStyle.contentWidth)
-        truco.position = CGPoint(x: 0, y: CGFloat(BestiaryLayout088.trickY))
-        node.addChild(truco)
-        let pista = makeLabel(abierto ? (entry?.nextHint ?? "") : "",
-                              size: 13.5, color: HUDPalette.cristal,
-                              heavy: false, wrapWidth: MenuStyle.contentWidth)
-        pista.position = CGPoint(x: 0, y: CGFloat(BestiaryLayout088.hintY))
-        node.addChild(pista)
-        // Piedra del Sol: la gema grande + su línea localizada.
-        let sol = safeSprite("gema-sol-grande", fallback: gemColor(3))
-        sol.size = CGSize(width: 36, height: 36)
-        sol.position = CGPoint(x: -106, y: CGFloat(BestiaryLayout088.sunRowY))
-        node.addChild(sol)
-        let solLinea = makeLabel(BestiaryEntry.sunLine(in: language), size: 13.5,
-                                 color: gold, heavy: false, wrapWidth: 196)
-        solLinea.position = CGPoint(x: 18, y: CGFloat(BestiaryLayout088.sunRowY))
-        node.addChild(solLinea)
-        // Fragmentos del corazón: quedan en el Bestiario (no en el
-        // menú principal), una línea de texto sin piedritas.
-        let fragLabel = makeLabel(
-            tx(.fragmentsCount, ["\(progress.liberated.count)"]),
-            size: 14, color: ink.withAlphaComponent(0.85), heavy: false)
-        fragLabel.position = CGPoint(x: 0, y: CGFloat(BestiaryLayout088.fragmentsY))
-        node.addChild(fragLabel)
-        // Fila de navegación: medallones flecha-piedra-* y
-        // Back/Atrás 128x50 en el centro (0.8.3). Lleva la textura
-        // boton-piedra como los botones anchos (regla 0.8.2 de
-        // estrecho con texto corto en makeButton): nada de losa
-        // azul vieja. Nombre interno btnMenu, sin cambios.
-        let prev = makeArrowButton(name: "btnBestPrev", left: true)
-        prev.position = CGPoint(
-            x: -CGFloat(BestiaryLayout088.arrowCenterX),
-            y: CGFloat(BestiaryLayout088.navRowY))
-        node.addChild(prev)
-        let back = makeButton(
-            name: "btnMenu", text: tx(.back),
-            width: CGFloat(BestiaryLayout088.menuWidth),
-            height: CGFloat(BestiaryLayout088.menuHeight),
-            fontSize: CGFloat(BestiaryLayout088.menuFontSize))
-        back.position = CGPoint(x: 0, y: CGFloat(BestiaryLayout088.navRowY))
-        node.addChild(back)
-        let next = makeArrowButton(name: "btnBestNext", left: false)
-        next.position = CGPoint(
-            x: CGFloat(BestiaryLayout088.arrowCenterX),
-            y: CGFloat(BestiaryLayout088.navRowY))
-        node.addChild(next)
-    }
-
     /// Elegir dificultad en el mapa: Normal siempre; Hard solo si ese
     /// nodo ya se completó en Normal; CAOS solo si se completó en Hard
     /// (opción oscura sin candado, 0.8.6). Cada botón enseña su check.
@@ -957,20 +840,19 @@ extension GameScene {
                 : DifficultyLayout086.lockedOptionAlpha)
             node.addChild(b)
         }
-        let notaText: String
-        if !dificultades[2].2 {
-            notaText = tx(.chaosUnlockNote)
-        } else if !dificultades[1].2 {
-            notaText = tx(.hardUnlockNote)
-        } else if isBoss {
-            notaText = tx(.chaosBossNote)
-        } else {
-            notaText = tx(.chaosShadowNote)
+        // 0.9.3: sin explicación de Caos; solo la nota de desbloqueo
+        // cuando una dificultad aún está cerrada, centrada.
+        let notaText: String? = !dificultades[2].2 ? tx(.chaosUnlockNote)
+            : (!dificultades[1].2 ? tx(.hardUnlockNote) : nil)
+        if let notaText = notaText {
+            let nota = makeLabel(notaText, size: 14.5,
+                                 color: ink.withAlphaComponent(0.85),
+                                 heavy: false,
+                                 wrapWidth: MenuStyle.contentWidth)
+            nota.position = CGPoint(x: 0,
+                                    y: CGFloat(DifficultyLayout082.noteY))
+            node.addChild(nota)
         }
-        let nota = makeLabel(notaText, size: 14.5, color: ink.withAlphaComponent(0.85),
-                             heavy: false, wrapWidth: MenuStyle.contentWidth)
-        nota.position = CGPoint(x: 0, y: CGFloat(DifficultyLayout082.noteY))
-        node.addChild(nota)
         // Back/Atrás 160x48 con textura (0.8.3, tx(.back); el
         // nombre interno btnDiffBack y su handler no cambian).
         let back = makeButton(
@@ -1357,30 +1239,7 @@ extension GameScene {
             x: CGFloat(LevelIntroLayout088.portraitCenterX),
             y: CGFloat(LevelIntroLayout088.portraitY))
         node.addChild(portrait)
-        // 0.8.8 (sugerencia 3 aprobada): filo de la dificultad
-        // escogida alrededor del portrait de la previa, mismo
-        // idioma de colores del mapa: verde Normal, rojo Hard,
-        // dorado con filo violeta por dentro en Caos (el
-        // solo-dorado llega en la 0.9.0).
-        let filoColor: UIColor
-        switch combatDifficulty {
-        case .normal:
-            filoColor = UIColor(red: 0.38, green: 0.85,
-                                blue: 0.36, alpha: 1)
-        case .hard:
-            filoColor = UIColor(red: 0.92, green: 0.30,
-                                blue: 0.24, alpha: 1)
-        case .chaos:
-            filoColor = gold
-        }
-        let filoR = CGFloat(LevelIntroLayout088.portraitD) / 2 + 7
-        let filo = SKShapeNode(circleOfRadius: filoR)
-        filo.fillColor = .clear
-        filo.strokeColor = filoColor
-        filo.lineWidth = 3.2
-        filo.position = portrait.position
-        filo.zPosition = 3
-        node.addChild(filo)
+        // 0.9.3: sin círculo de color alrededor del animal/Sombra.
         if hard {
             let marco = safeSprite("hard-marco", fallback: UIColor(red: 0.5, green: 0.2, blue: 0.8, alpha: 1))
             marco.size = CGSize(width: 150, height: 150)
@@ -1539,7 +1398,7 @@ extension GameScene {
         let seg = AdventureLoop.segmentOf(node: nodo)
         let dest = progress.victoryDestination(node: nodo)
         victoryNextNode = nil
-        victoryBestiaryLevel = nil
+        victoryJournalLevel = nil
         let caos = combatDifficulty == .chaos
         let node = makeContainedMenu(
             panelHeight: CGFloat(VictoryLayout087.panelContentHeight),
@@ -1617,10 +1476,10 @@ extension GameScene {
         }
         var primary: SKNode?
         switch dest {
-        case .bestiary(let level):
-            victoryBestiaryLevel = level
+        case .journalAnimal(let level):
+            victoryJournalLevel = level
             primary = makeButton(
-                name: "btnVictoryBestiary", text: tx(.viewInBestiary),
+                name: "btnVictoryJournal", text: tx(.viewInJournal),
                 width: CGFloat(VictoryLayout087.primaryWidth),
                 height: CGFloat(VictoryLayout087.primaryHeight),
                 fontSize: CGFloat(VictoryLayout087.primaryFontSize),
@@ -1742,6 +1601,14 @@ extension GameScene {
 
     func handleMenuButton(_ name: String) {
         let defaults = UserDefaults.standard
+        if name.hasPrefix("btnJournalSection"),
+           let i = Int(name.dropFirst(17)),
+           Journal090.sectionStarts.indices.contains(i) {
+            playStone()
+            journalPage = Journal090.sectionStarts[i]
+            showJournal()
+            return
+        }
         // Parte 2: chips de amuleto de la previa.
         if handleAmuletButton(name) { return }
         // 0.7.0, botones por prefijo: nodos del mapa (sombras y jefes),
@@ -1836,9 +1703,6 @@ extension GameScene {
             playStone()
             setBoardVisible(true)
             startGame()
-        case "btnBestiary":
-            playStone()
-            showBestiary()
         case "btnJournal":
             playStone()
             journalPage = 0
@@ -1938,14 +1802,6 @@ extension GameScene {
                 SoundEngine.shared.play("warning", volume: 0.6)
                 showSettings()
             }
-        case "btnBestPrev":
-            bestiaryPage = bestiaryPage <= 1 ? 5 : bestiaryPage - 1
-            playStone()
-            showBestiary()
-        case "btnBestNext":
-            bestiaryPage = bestiaryPage >= 5 ? 1 : bestiaryPage + 1
-            playStone()
-            showBestiary()
         case "btnPlay":
             playStone()
             // El mapa abre en el tramo del primer nodo sin liberar.
@@ -1966,14 +1822,13 @@ extension GameScene {
                 victoryNextNode = nil
                 showDifficulty(level: n)
             }
-        case "btnVictoryBestiary":
-            // 0.7.0, LIBERACIÓN AUTOMÁTICA: directo a su entrada del
-            // Bestiario (sin pantalla de selección: no existe).
+        case "btnVictoryJournal":
+            // 0.9.3: directo a su entrada en Diario/Animales.
             playStone()
-            if let level = victoryBestiaryLevel {
-                bestiaryPage = level
+            if let level = victoryJournalLevel {
+                journalPage = Journal090.animalPage(level: level)
             }
-            showBestiary()
+            showJournal()
         case "btnRetry":
             // 0.7.0, REINTENTO RÁPIDO: sin pasar otra vez por la intro
             // ni por el mapa, con la misma dificultad y el mismo reto

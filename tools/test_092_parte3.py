@@ -42,23 +42,22 @@ check('espejo flags todo on', all([
     C.PARTE090_SUPERS, C.PARTE090_AMULETS, C.PARTE090_JOURNAL,
     C.PARTE090_TUTORIAL, C.PARTE090_MUSIC, C.PARTE090_SHADOW_TRICKS,
     C.PARTE090_CEMI_SCREEN]))
-check('version 0.9.2 (23)', '"0.9.2"' in src('project.yml')
-      and '"23"' in src('project.yml') and '?? "0.9.2"' in menus)
+check('version 0.9.3 (24)', '"0.9.3"' in src('project.yml')
+      and '"24"' in src('project.yml') and '?? "0.9.3"' in menus)
 check('abilityCharge una vez por struct',
       len(re.findall(r'var abilityCharge =', logic)) == 2)
 
 # 1 Diario/Journal: menú 6 sin iconos, piedra+oro centrado, Back
-check('menu 6 botones con Diario',
+check('menu 5 botones con Diario, sin Bestiary',
       MainMenuLayout090.BUTTON_NAMES ==
-      ('btnPlay', 'btnFree', 'btnBestiary', 'btnJournal',
-       'btnDaily', 'btnSettings')
+      ('btnPlay', 'btnFree', 'btnJournal', 'btnDaily', 'btnSettings')
       and '("btnJournal", .journal, false)' in menus
       and 'case "btnJournal":' in menus and 'showJournal()' in menus)
-check('menu centros 145..-145 re-centrado',
-      [MainMenuLayout090.button_y(i) for i in range(6)]
-      == [145.0, 87.0, 29.0, -29.0, -87.0, -145.0]
-      and MainMenuLayout090.RECORD_Y == -196.0
-      and 'recordY = -196.0' in menulogic)
+check('menu centros 116..-116 re-centrado',
+      [MainMenuLayout090.button_y(i) for i in range(5)]
+      == [116.0, 58.0, 0.0, -58.0, -116.0]
+      and MainMenuLayout090.RECORD_Y == -168.0
+      and 'recordY = -168.0' in menulogic)
 check('diario ES/EN', '.journal: ("DIARIO", "JOURNAL")' in loc
       and '.journalTitle: ("DIARIO", "JOURNAL")' in loc)
 check('journal paginas 4+5', JOURNAL_CHARACTERS
@@ -89,8 +88,8 @@ check('historia desbloquea por animal',
       and 'spec.mysteryLine(in: language)' in s090
       and 'BestiaryEntry.nextHint(after: nivel, in: language)' in s090)
 check('historia bloqueada oscura sin candado',
-      'oscuro = true' in s090 and 'alpha: oscuro ? 0.30 : 1' in s090
-      and 'makeLockIcon' not in s090
+      'alpha: abierto ? 1 : 0.30' in s090
+      and 'makeLockIcon(size: 30)' in s090  # candado solo en Animales
       and 'Libera al animal para leerlo.' in loc
       and 'Free the animal to read it.' in loc)
 check('journal flechas y Back/Atras centrado',
@@ -110,8 +109,8 @@ for v in TUTORIAL_STEPS.values(): todos |= set(v)
 check('tutorial todos mecanismos', todos == {
     'swap', 'rotate', 'matchDamage', 'lineWarning', 'pause', 'gemRed',
     'gemBlue', 'gemGreen', 'gemGold', 'gemViolet', 'heartAuto',
-    'multiplier', 'cemiSun', 'amulet', 'livesShield', 'superHalf',
-    'superFull'})
+    'multiplier', 'cemiSun', 'amulet', 'lives', 'superHalf',
+    'superFull', 'kuku'})
 check('solo jugador nuevo Normal',
       tutorial_eligible(1, 'normal', False, 0, [1], False)
       and tutorial_eligible(3, 'normal', False, 0, [1, 2], False)
@@ -126,10 +125,10 @@ check('arranca en combate', 'startTutorialIfEligible(node: currentNode())'
 for ev in ('swap', 'rotate', 'lineWarning', 'cemiSun', 'pause'):
     check(f'evento {ev}', f'tutorialEvent("{ev}")' in scene)
 for ev in ('matchDamage', 'gemRed', 'gemBlue', 'gemGreen', 'gemGold',
-           'gemViolet', 'multiplier', 'heartAuto', 'livesShield'):
+           'gemViolet', 'multiplier', 'heartAuto', 'lives'):
     check(f'evento {ev}', f'tutorialEvent("{ev}")' in effects)
-check('evento livesShield al recibir golpe',
-      'tutorialEvent("livesShield")' in csc)
+check('evento lives al recibir golpe',
+      'tutorialEvent("lives")' in csc)
 check('eventos super al gastar, no al llenar',
       'tutorialEvent("superHalf")' in s090
       and 'tutorialEvent("superFull")' in s090
@@ -153,7 +152,7 @@ check('tutorial ES/EN', 'Desliza una gema de lado' in loc
       and 'Swipe a gem sideways' in loc
       and 'Barra llena: mantén el retrato, Cuatro Cielos.' in loc
       and 'Bar full: hold the portrait, Four Skies.' in loc
-      and 'Tienes 5 vidas' in loc and 'You have 5 lives' in loc)
+      and 'Tienes 5 corazones' in loc and 'You have 5 hearts' in loc)
 # Ajustes 7 con repetir, re-centrado
 check('ajustes 7 botones',
       SettingsLayout090.BUTTON_SLOTS ==
@@ -200,14 +199,14 @@ check('respeta sonido apagado',
 check('truco solo pares no boss',
       shadow_trick_for_node(2) == 'dropRock'
       and shadow_trick_for_node(4) == 'darkenRow'
-      and shadow_trick_for_node(6) == 'stealShield'
+      and shadow_trick_for_node(6) == 'stealAbility'
       and shadow_trick_for_node(3) is None
       and shadow_trick_for_node(11) is None
       and shadow_trick_for_node(22) is None
       and shadow_trick_for_node(0) is None
       and shadow_trick_for_node(56) is None)
 check('truco tres tipos', {shadow_trick_for_node(n) for n in (2, 4, 6)}
-      == {'stealShield', 'darkenRow', 'dropRock'})
+      == {'stealAbility', 'darkenRow', 'dropRock'})
 check('truco intervalos 18/15/12',
       (shadow_trick_interval('normal'), shadow_trick_interval('hard'),
        shadow_trick_interval('chaos')) == (18.0, 15.0, 12.0)
@@ -219,12 +218,13 @@ check('truco cableado con aviso',
       and 'La sombra prepara un truco…' in loc
       and 'The shadow is preparing a trick…' in loc)
 check('truco efectos ES/EN',
-      'c.shield -= 1' in s090 and 'darkenOneRow()' in s090
+      'c.abilityCharge = max(0, c.abilityCharge' in s090
+      and 'darkenOneRow()' in s090
       and 'throwRocks(1)' in s090
-      and '¡La sombra roba un escudo!' in loc
+      and '¡Roba carga de la barra!' in loc
       and '¡La sombra oscurece una fila!' in loc
       and '¡La sombra deja una roca!' in loc
-      and 'The shadow steals a shield!' in loc)
+      and 'It steals bar charge!' in loc)
 check('truco no en freeze', 'freezeTimer <= 0 else { return }' in s090
       and 'if freezeTimer > 0 { return }' in csc)
 res = src('tools/balance_092_parte3_resultados.txt')

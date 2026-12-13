@@ -1572,18 +1572,18 @@ enum EnemyHPBarGeometry090 {
     }
 }
 
-/// Menú principal (Parte 3): 6 botones piedra centrados, sin iconos,
-/// con Diario/Journal. Centros con paso 58: 145/87/29/-29/-87/-145,
-/// bloque centrado en y=0 como el de 0.8.4.
+/// Menú principal (0.9.3): 5 botones piedra centrados, sin iconos
+/// y SIN Bestiario (su info vive en el Diario). Centros con paso
+/// 58: 116/58/0/-58/-116, bloque centrado en y=0.
 enum MainMenuLayout090 {
-    static let buttonNames = ["btnPlay", "btnFree", "btnBestiary",
-                              "btnJournal", "btnDaily", "btnSettings"]
+    static let buttonNames = ["btnPlay", "btnFree", "btnJournal",
+                              "btnDaily", "btnSettings"]
     static let buttonWidth = 248.0
     static let buttonHeight = 50.0
     static let buttonStep = 58.0
     static let buttonFontSize = 20.0
     static let panelContentHeight = 510.0
-    static let recordY = -196.0  // hueco reservado bajo el bloque de 6
+    static let recordY = -168.0  // hueco reservado bajo el bloque de 5
     static let recordFontSize = 14.5
     static func buttonY(index: Int) -> Double {
         MenuCentering082.rowCenters(count: buttonNames.count,
@@ -1591,16 +1591,32 @@ enum MainMenuLayout090 {
     }
 }
 
-/// Diario/Journal tipo Bestiario: piedra centrada, Back/Atrás.
+/// Diario/Journal (0.9.3): secciones Héroes/Animales/Gemas/Historia
+/// en chips centrados bajo el título; todo centrado en x=0 y dentro
+/// del marco interior (±124 x, ±231 y). Animales: corrupta/sana a
+/// ±60 con D=64 (marco ~108, conjunto ±114).
 enum JournalLayout090 {
     static let panelContentHeight = 510.0
-    static let titleY = 196.0
-    static let titleFontSize = 30.0
-    static let pageY = 170.0
-    static let portraitY = 96.0
-    static let portraitD = 92.0
-    static let nameY = 18.0
+    static let titleY = 202.0
+    static let titleFontSize = 28.0
+    static let tabY = 168.0
+    static let tabWidth = 58.0
+    static let tabHeight = 34.0
+    static let tabGap = 4.0
+    static func tabX(index: Int) -> Double {
+        (Double(index) - 1.5) * (tabWidth + tabGap)
+    }
+    static let pageY = 140.0
+    static let portraitY = 82.0
+    static let portraitD = 84.0
+    static let animalPortraitD = 64.0
+    static let animalPortraitCenterX = 60.0
+    static let gemArtSize = 104.0
+    static let nameY = 16.0
+    static let fragmentY = -6.0
     static let infoY = -52.0
+    static let extraY = -112.0
+    static let fragmentsY = -152.0
     static let navRowY = -198.0
     static let arrowCenterX = 94.0
     static let menuWidth = 128.0
@@ -1659,7 +1675,7 @@ enum SettingsLayout090 {
 /// 9 s para que los pasos de un nodo quepan en la pelea.
 enum TutorialLayout090 {
     static let chipWidth = 300.0
-    static let chipHeight = 54.0
-    static let fontSize = 15.0
+    static let chipHeight = 72.0
+    static let fontSize = 14.0
     static let autoAdvanceSeconds = 9.0
 }

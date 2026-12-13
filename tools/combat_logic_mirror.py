@@ -25,19 +25,20 @@ from dataclasses import dataclass, field
 
 # --- CombatBalance (TODOS los números; espejo exacto del Swift) ---
 PLAYER_MAX_HP = 5  # 0.6.0: 10 CORAZONES ROJOS (el nombre se queda por la escena)
-SHIELD_MAX = 5  # 0.6.0 (William): máximo 5 escudos; cada uno absorbe 1 golpe
 
 # Daño base por gema cobrada, sea match, barrida por el rayo o explotada.
 DAMAGE_PER_GEM = {0: 5, 1: 3, 2: 3, 3: 3, 4: 3}
-GREEN_GEMS_PER_SHIELD = 3     # 1 escudo por cada 3 verdes (cadena incluida)
-GREEN_GEMS_PER_HEART_CHARGE = 3  # 1 carga de Corazón por cada 3 verdes
 CEMI_DAMAGE = 40  # 0.6.0: William la bajó de 60; fijo, sin cadena ni multiplicador
 CEMI_HEART_CHARGE = 2
 # 0.7.0, SOL (Piedra del Sol taíno): 25 perforante (William lo bajó de 45:
 # su valor es la limpieza, no el daño) + 1 escudo (tope 5). Sin cadena ni
 # multiplicador, sin cargas de Corazón. Limpia TODO el lodo y la oscuridad.
 SUN_DAMAGE = 25
-SUN_SHIELD = 1
+SUN_HEAL = 1
+SUN_ABILITY_WHEN_FULL = 15  # 0.9.3: vida llena -> carga de supers
+KUKU_MAX_CHARGE = 30
+KUKU_CHARGE_PER_GEM = 3  # verdes y azules cobradas, cadena incluida
+KUKU_DELAY_SECONDS = 4.0
 CHARGE_PER_GEM = 1              # guanín y amatista, 1 por gema
 
 GRAVITY_HIT_PER_GEM = 4         # extra por CADA gema en un Golpe
@@ -240,22 +241,22 @@ class LevelSpec:
 # 0.5.0: líneas 5.5/5.0/4.5 s (eran 7.5/7.0/6.5); una sola línea de
 # misterio por nivel, sin párrafos; el truco se descubre jugando.
 LEVELS = [
-    LevelSpec(1, "La Vereda Mojada", "Juey Enredado", 75, 10.0, 1, 2, 0, 4.0, 0, False,
+    LevelSpec(1, "La Vereda Mojada", "Juey Enredado", 225, 10.0, 1, 2, 0, 4.0, 0, False,
               "normal", LINE_GRACE_SECONDS, ("Algo brilla bajo el agua.",)),
-    LevelSpec(2, "Las Raíces de la Ceiba", "Guabá de las Raíces", 100, 9.0, 1, 0, 4, 3.6, 0, False,
+    LevelSpec(2, "Las Raíces de la Ceiba", "Guabá de las Raíces", 300, 9.0, 1, 0, 4, 3.6, 0, False,
               "normal", LINE_GRACE_SECONDS, ("Las raíces se mueven solas.",)),
-    LevelSpec(3, "La Boca de la Cueva", "El Culebrón", 130, 9.0, 1, 0, 0, 3.2, 20.0, True,
+    LevelSpec(3, "La Boca de la Cueva", "El Culebrón", 390, 9.0, 1, 0, 0, 3.2, 20.0, True,
               "normal", LINE_GRACE_SECONDS, ("Algo respira dentro de la cueva.",)),
-    LevelSpec(4, "El Árbol Hueco", "Múcaro", 125, 8.0, 1, 0, 0, 3.2, 0, False,
+    LevelSpec(4, "El Árbol Hueco", "Múcaro", 375, 8.0, 1, 0, 0, 3.2, 0, False,
               "normal", LINE_GRACE_SECONDS, ("Algo parpadea en la oscuridad.",),
               BossTrick.darkness(25.0, 4.0)),
-    LevelSpec(5, "La Charca Escondida", "Sapo Concho", 100, 8.0, 1, 0, 0, 3.2, 0, False,
+    LevelSpec(5, "La Charca Escondida", "Sapo Concho", 300, 8.0, 1, 0, 0, 3.2, 0, False,
               "normal", LINE_GRACE_SECONDS, ("Algo se mueve bajo el lodo.",),
               BossTrick.mud(20.0, 3)),
 ]
 
-HARD_HP = {1: 220, 2: 185, 3: 230, 4: 175, 5: 160}  # 0.7.2: x1.2
-CHAOS_HP = {1: 170, 2: 160, 3: 190, 4: 170, 5: 145}  # 0.7.2: modelo
+HARD_HP = {1: 660, 2: 555, 3: 690, 4: 525, 5: 480}  # 0.9.3: x3 literal
+CHAOS_HP = {1: 510, 2: 480, 3: 570, 4: 510, 5: 435}  # 0.9.3: x3 literal
 CHAOS_LINES = {1: 2.3, 2: 1.9, 3: 1.9, 4: 1.9, 5: 1.9}
 # 0.7.0: SIN ESTRELLAS. La victoria es "¡Completado!" con un check grande
 # (dorado en Normal/Hard, violeta en Caos). Las claves viejas de estrellas
@@ -387,9 +388,9 @@ class ShadowFight:
     attack_interval: float
     attack_damage: int = 1
 
-    HP_BY_SEGMENT = (65, 85, 105, 105, 105)        # Normal 0.7.2
-    HP_HARD_BY_SEGMENT = (110, 145, 180, 180, 180)   # Hard 0.7.2
-    HP_CHAOS_BY_SEGMENT = (120, 155, 185, 185, 185)  # Caos 0.7.2
+    HP_BY_SEGMENT = (195, 255, 315, 315, 315)      # Normal 0.9.3 x3
+    HP_HARD_BY_SEGMENT = (330, 435, 540, 540, 540)  # Hard 0.9.3 x3
+    HP_CHAOS_BY_SEGMENT = (360, 465, 555, 555, 555)  # Caos 0.9.3 x3
     LINE_BY_SEGMENT = (4.0, 3.8, 3.6, 3.4, 3.2)
 
     @property
@@ -516,8 +517,9 @@ class DamagePacket:
 @dataclass
 class MatchEffects:
     packets: tuple = ()
-    shield: int = 0
     heal: int = 0
+    sun_heal: int = 0
+    kuku_charge: int = 0
     heart_charge: int = 0
     gravity_charge: int = 0
     ability_charge: int = 0
@@ -598,8 +600,9 @@ class MatchEffects:
                         + (SUPER_GRAVITY_BONUS if gravity_hit else 0))
         return MatchEffects(
             packets=tuple(packets),
-            shield=sun_count * SUN_SHIELD,
             heal=green_heal_runs,
+            sun_heal=sun_count * SUN_HEAL,
+            kuku_charge=(counts[1] + counts[2]) * KUKU_CHARGE_PER_GEM * k,
             heart_charge=(counts[3] * CHARGE_PER_GEM * k
                           + cemi_count * CEMI_HEART_CHARGE),
             gravity_charge=counts[4] * CHARGE_PER_GEM * k,
@@ -634,8 +637,10 @@ class AppliedDamage:
 @dataclass
 class AppliedEffects:
     damage: tuple = ()   # AppliedDamage en orden de paquetes
-    shield_gained: int = 0
     healed: int = 0
+    sun_healed: int = 0
+    sun_ability_gained: int = 0
+    kuku_charge_gained: int = 0
     heart_charge_gained: int = 0
     gravity_charge_gained: int = 0
     ability_charge_gained: int = 0
@@ -691,7 +696,8 @@ class ShadowGroup:
 class CombatState:
     level: LevelSpec
     player_hp: int = PLAYER_MAX_HP
-    shield: int = 0
+    player_max_hp: int = PLAYER_MAX_HP
+    kuku_charge: int = 0
     enemy_hp: int = 0
     heart_charge: int = 0      # SIN tope: el excedente no se pierde
     gravity_charge: int = 0    # tope 9 (x2.5)
@@ -710,7 +716,7 @@ class CombatState:
 
     def restore_full_hearts(self) -> None:
         """0.6.0: al ganar un nivel se restauran los 10 corazones."""
-        self.player_hp = PLAYER_MAX_HP
+        self.player_hp = self.player_max_hp
 
     @property
     def enemy_max_hp(self):
@@ -758,8 +764,8 @@ class CombatState:
         applied = []
         healed = 0
         for packet in fx.packets:
-            if packet.source == "greenHeal" and self.player_hp < PLAYER_MAX_HP:
-                cura = min(fx.heal, PLAYER_MAX_HP - self.player_hp)
+            if packet.source == "greenHeal" and self.player_hp < self.player_max_hp:
+                cura = min(fx.heal, self.player_max_hp - self.player_hp)
                 self.player_hp += cura
                 healed += cura
                 applied.append(AppliedDamage(packet, 0, 0))
@@ -769,9 +775,21 @@ class CombatState:
                                          self.hurt_enemy(packet.raw, packet.kind)))
         done = AppliedEffects(damage=tuple(applied))
         done.healed = healed
-        before = self.shield
-        self.shield = min(SHIELD_MAX, self.shield + max(0, fx.shield))
-        done.shield_gained = self.shield - before
+        for _ in range(max(0, fx.sun_heal)):
+            if self.player_hp < self.player_max_hp:
+                self.player_hp += 1
+                done.sun_healed += 1
+                done.healed += 1
+            else:
+                antes = self.ability_charge
+                self.ability_charge = min(
+                    SUPER_MAX_CHARGE,
+                    self.ability_charge + SUN_ABILITY_WHEN_FULL)
+                done.sun_ability_gained += self.ability_charge - antes
+        antes = self.kuku_charge
+        self.kuku_charge = min(KUKU_MAX_CHARGE,
+                               self.kuku_charge + max(0, fx.kuku_charge))
+        done.kuku_charge_gained = self.kuku_charge - antes
         before = self.heart_charge
         self.heart_charge += max(0, fx.heart_charge)  # excedente intacto
         done.heart_charge_gained = self.heart_charge - before
@@ -785,13 +803,20 @@ class CombatState:
         done.ability_charge_gained = self.ability_charge - before
         return done
 
-    def hurt_player(self, amount: int) -> tuple[int, int]:
-        total = max(0, amount)
-        absorbed = min(self.shield, total)
-        self.shield -= absorbed
-        hp_lost = min(self.player_hp, total - absorbed)
+    def hurt_player(self, amount: int) -> int:
+        hp_lost = min(self.player_hp, max(0, amount))
         self.player_hp -= hp_lost
-        return absorbed, hp_lost
+        return hp_lost
+
+    @property
+    def kuku_ready(self):
+        return self.kuku_charge >= KUKU_MAX_CHARGE and not self.enemy_liberated
+
+    def spend_kuku(self) -> bool:
+        if not self.kuku_ready:
+            return False
+        self.kuku_charge = 0
+        return True
 
     # -- Corazón automático --
     def take_auto_heart(self) -> AutoHeartEvent | None:
@@ -974,7 +999,7 @@ class GameProgress:
 
     @staticmethod
     def check_color_name(difficulty: str) -> str:
-        return "dorado" if difficulty == "chaos" else "verde"  # 0.8.0: verde, no dorado
+        return "verde"  # 0.9.3: tercer check verde como los demás
 
     def check_mark(self, node: int, difficulty: str):
         done = {"normal": node in self.nodes_liberated,
@@ -1180,7 +1205,7 @@ class GameProgress:
         if not (1 <= node <= self.NODE_COUNT):
             return ("map", None)
         if AdventureLoop.is_boss_node(node):
-            return ("bestiary", AdventureLoop.boss_level(node))
+            return ("journalAnimal", AdventureLoop.boss_level(node))
         if node < self.NODE_COUNT and self.can_play_node(node + 1):
             return ("next", node + 1)
         return ("map", None)
@@ -1346,14 +1371,13 @@ class CheckStyle:
     def asset_name(done: bool, difficulty: str) -> str:
         if not done:
             return "check-vacio"
-        return "check-dorado" if difficulty == "chaos" else "check-verde"
+        return "check-verde"
 
     @staticmethod
     def tint_rgb(done: bool, difficulty: str):
         if not done:
             return CheckStyle.EMPTY_RGB
-        return (CheckStyle.GOLD_RGB if difficulty == "chaos"
-                else CheckStyle.GREEN_RGB)
+        return CheckStyle.GREEN_RGB
 
     @staticmethod
     def color_name(done: bool, difficulty: str) -> str:
@@ -1466,8 +1490,8 @@ def super_spend_kind(charge: int, held: bool):
     return None
 
 
-AMULET_ANIMALS_NEEDED = {"shield": 1, "ability": 2, "slowLines": 3}
-AMULET_START_SHIELD = 1
+AMULET_ANIMALS_NEEDED = {"heart": 1, "ability": 2, "slowLines": 3}
+AMULET_START_HEART = 1
 AMULET_ABILITY_GAIN_PERCENT = 125
 AMULET_LINE_FACTOR = 1.12
 
@@ -1499,7 +1523,7 @@ def anti_void_timer(timer: float, interval: float, playable_gems: int) -> float:
 def shadow_trick_for_node(node: int):
     if not (1 <= node <= 55) or AdventureLoop.is_boss_node(node) or node % 2:
         return None
-    return ("stealShield", "darkenRow", "dropRock")[node % 3]
+    return ("stealAbility", "darkenRow", "dropRock")[node % 3]
 
 
 def shadow_trick_interval(difficulty: str) -> float:
@@ -1531,7 +1555,7 @@ TUTORIAL_STEPS = {
     1: ("swap", "rotate", "matchDamage", "lineWarning", "pause"),
     2: ("gemRed", "gemBlue", "gemGreen", "gemGold", "gemViolet",
         "heartAuto", "multiplier", "cemiSun"),
-    3: ("amulet", "livesShield", "superHalf", "superFull"),
+    3: ("amulet", "lives", "superHalf", "superFull", "kuku"),
 }
 
 
@@ -1545,7 +1569,23 @@ def tutorial_eligible(node, difficulty, is_daily, animals_freed,
 
 
 JOURNAL_CHARACTERS = ("caona", "kuku", "quebrantador", "sombras")
+JOURNAL_ANIMAL_PAGES = 5
+JOURNAL_GEM_PAGES = ("red", "blue", "green", "gold", "violet", "cemi", "sun")
 JOURNAL_STORY_PAGES = 5
+JOURNAL_SECTION_STARTS = (0, 4, 9, 16)
+JOURNAL_PAGE_COUNT = 21
+
+
+def journal_section(page: int) -> int:
+    s = 0
+    for i, start in enumerate(JOURNAL_SECTION_STARTS):
+        if page >= start:
+            s = i
+    return s
+
+
+def journal_animal_page(level: int) -> int:
+    return JOURNAL_SECTION_STARTS[1] + max(0, min(4, level - 1))
 
 
 def journal_story_unlocked(index: int, animals_freed: int) -> bool:

@@ -56,15 +56,15 @@ def check(name: str, ok: bool) -> None:
 OLD_BOSS = {"normal": (200, 270, 340, 330, 260),
             "hard": (500, 420, 520, 400, 350),
             "chaos": (1500, 1800, 2000, 2200, 2400)}
-NEW_BOSS = {"normal": (75, 100, 130, 125, 100),  # 0.9.0 supersede
-            "hard": (220, 185, 230, 175, 160),
-            "chaos": (170, 160, 190, 170, 145)}
+NEW_BOSS = {"normal": (225, 300, 390, 375, 300),  # 0.9.3 x3 literal
+            "hard": (660, 555, 690, 525, 480),
+            "chaos": (510, 480, 570, 510, 435)}
 OLD_SHADOW = {"normal": (60, 80, 100, 100, 100),
               "hard": (120, 160, 200, 200, 200),
               "chaos": (180, 240, 300, 300, 300)}
-NEW_SHADOW = {"normal": (65, 85, 105, 105, 105),
-              "hard": (110, 145, 180, 180, 180),
-              "chaos": (120, 155, 185, 185, 185)}
+NEW_SHADOW = {"normal": (195, 255, 315, 315, 315),
+              "hard": (330, 435, 540, 540, 540),
+              "chaos": (360, 465, 555, 555, 555)}
 NODES = (1, 12, 23, 34, 45)
 
 
@@ -84,8 +84,8 @@ def main() -> int:
 
     # --- Versión ---
     check("versión 0.8.8 build 20 en project.yml",
-          'MARKETING_VERSION: "0.9.2"' in PROJECT_YML
-          and 'CURRENT_PROJECT_VERSION: "23"' in PROJECT_YML)
+          'MARKETING_VERSION: "0.9.3"' in PROJECT_YML
+          and 'CURRENT_PROJECT_VERSION: "24"' in PROJECT_YML)
     check("bundle intacto com.vankonig.proyectogravedad",
           "PRODUCT_BUNDLE_IDENTIFIER: com.vankonig.proyectogravedad"
           in PROJECT_YML)
@@ -96,10 +96,8 @@ def main() -> int:
               boss_hp(diff) == NEW_BOSS[diff])
         check(f"sombras {diff}: HP total exactos {NEW_SHADOW[diff]}",
               shadow_hp(diff) == NEW_SHADOW[diff])
-    check("0.9.0 HP bajo: 5 vidas y dano exacto", NEW_BOSS["normal"][0] < OLD_BOSS["normal"][0])
-    check("0.9.0 HP jefes menor que 0.7.1 (5 vidas, dano exacto)",
-          all(new < old for diff in ("normal", "hard")
-              for old, new in zip(OLD_BOSS[diff], NEW_BOSS[diff])))
+    check("0.9.3 HP x3 literal de 0.9.2", NEW_BOSS["normal"][0] == 75 * 3
+          and NEW_SHADOW["chaos"][0] == 120 * 3)
 
     # --- Caos: efectivo > Hard, nominal entre Normal y Hard ---
     check("HP Caos jefes: mayor que Normal y menor que Hard, en los 5",
@@ -175,28 +173,28 @@ def main() -> int:
     st = C.CombatState(C.chaos_spec(3))
     check("CombatState.enemy_hp_bar: jefe Caos lleno (450, 4 cuartos)",
           (st.enemy_hp_bar.hp, st.enemy_hp_bar.max_hp,
-           st.enemy_hp_bar.quarters_remaining) == (190, 190, 4))
-    st.hurt_enemy(95, "piercing")
+           st.enemy_hp_bar.quarters_remaining) == (570, 570, 4))
+    st.hurt_enemy(285, "piercing")
     check("tras 225 perforante: 225/450 = 50%, 2 cuartos, fractured",
           (st.enemy_hp, st.enemy_hp_bar.fraction,
            st.enemy_hp_bar.quarters_remaining, st.crystal_stage)
-          == (95, 0.5, 2, "fractured"))
+          == (285, 0.5, 2, "fractured"))
     sts = C.CombatState.from_shadow(
         C.ShadowFight.for_node_difficulty(45, "chaos", 4))
     check("barra de sombras = total del grupo (360, 4 cuartos)",
           (sts.enemy_hp_bar.max_hp, sts.enemy_hp_bar.quarters_remaining)
-          == (185, 4))
+          == (555, 4))
 
     # --- Guardia Swift <-> espejo ---
     check("Swift: HP jefes Normal 228/309/390/375/294",
           all(f"enemyHP: {hp}," in SWIFT for hp in NEW_BOSS["normal"]))
     check("Swift: HP Hard 600/505/625/480/420 y Caos 400/375/450/400/325",
-          "[1: 220, 2: 185, 3: 230, 4: 175, 5: 160]" in SWIFT
-          and "[1: 170, 2: 160, 3: 190, 4: 170, 5: 145]" in SWIFT)
+          "[1: 660, 2: 555, 3: 690, 4: 525, 5: 480]" in SWIFT
+          and "[1: 510, 2: 480, 3: 570, 4: 510, 5: 435]" in SWIFT)
     check("Swift: tablas de sombras 180../240../240.. por dificultad",
-          "hpBySegment = [65, 85, 105, 105, 105]" in SWIFT
-          and "hpHardBySegment = [110, 145, 180, 180, 180]" in SWIFT
-          and "hpChaosBySegment = [120, 155, 185, 185, 185]" in SWIFT)
+          "hpBySegment = [195, 255, 315, 315, 315]" in SWIFT
+          and "hpHardBySegment = [330, 435, 540, 540, 540]" in SWIFT
+          and "hpChaosBySegment = [360, 465, 555, 555, 555]" in SWIFT)
     check("Swift: EnemyHPBar + enemyHPBarFor + CombatState.enemyHPBar",
           "struct EnemyHPBar" in SWIFT
           and "func enemyHPBarFor(hp: Int, maxHP: Int)" in SWIFT

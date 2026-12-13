@@ -148,7 +148,7 @@ extension GameScene {
         for l in [enemyNameLabel, enemyStatusLabel, crystalStageLabel] {
             combatNode.addChild(l)
         }
-        for pill in [enemyHPPill, playerHPPill, shieldPill] {
+        for pill in [enemyHPPill, playerHPPill] {
             pill.zPosition = 3
             combatNode.addChild(pill)
         }
@@ -176,6 +176,7 @@ extension GameScene {
         }
         playerHPPill.isHidden = true
         buildSuperBar()   // Parte 2: barra de habilidades en el HUD
+        buildKuku()       // 0.9.3: Kukú junto a Caona
         combatNode.isHidden = true
     }
 
@@ -183,9 +184,14 @@ extension GameScene {
     /// `porFila` manda el salto de fila; el centro es el de la zona de vida.
     func layoutHeartsRow(centerX: CGFloat, y: CGFloat, ancho: CGFloat,
                          size: CGFloat, porFila: Int, animated: Bool) {
-        let paso = min(size + 1, ancho / CGFloat(max(1, porFila)))
-        let total = paso * CGFloat(porFila - 1)
+        let visibles = max(1, min(heartsRow.count,
+                                  combat?.playerMaxHP
+                                      ?? CombatBalance.playerMaxHP))
+        let enFila = min(porFila, visibles)
+        let paso = min(size + 2, ancho / CGFloat(max(1, enFila)))
+        let total = paso * CGFloat(enFila - 1)
         for (i, h) in heartsRow.enumerated() {
+            h.isHidden = i >= visibles
             let fila = i / porFila
             let col = i % porFila
             h.size = CGSize(width: size, height: size)
@@ -368,9 +374,10 @@ extension GameScene {
         moveHUD(linePill, to: CGPoint(x: colX0 + 50 + lineaW / 2, y: lineaY),
                 animated: animated)
 
-        // Tú abajo: vida y escudo arriba, y una sola fila de manos con
-        // los dos automáticos a todo ancho (0.8.5: sin botones de
-        // virar, los chips crecen y no queda hueco).
+        // Tú abajo (0.9.3, sin escudos): Caona + Kukú a la izquierda,
+        // corazones GRANDES centrados en su zona, pausa a la derecha;
+        // barra de supers ancha a todo el ancho entre filas y los
+        // dos automáticos abajo. Nada se solapa.
         let pArriba = -panelD / 2 - 7
         let pAbajo = -playerH / 2 + margenSeguro(ins.bottom)
         let propiaH = min(104, pArriba - pAbajo)
@@ -378,40 +385,35 @@ extension GameScene {
         playerCard.resize(width: cardW, height: propiaH)
         moveHUD(playerCard, to: CGPoint(x: 0, y: propiaY), animated: animated)
         let fila1 = propiaY + propiaH / 2 - 24
-        let fila2 = propiaY - propiaH / 2 + 27
+        let fila2 = propiaY - propiaH / 2 + 24
         let x0 = -cardW / 2 + 12
-        // 0.8.0: Caona (44 pt) a la izquierda de la fila de vida; los
-        // 10 corazones se quedan en fila, un pelo más pequeños (16),
-        // sin tapar tablero ni robar la fila de manos. 0.8.3: con su
-        // marco de piedra (crece ~5 pt por lado: asoma 3 pt sobre la
-        // tarjeta, sin llegar al tablero, y no toca los corazones).
-        setCaonaPortraitSize(44)
-        moveHUD(caonaWrap, to: CGPoint(x: x0 + 22, y: fila1), animated: animated)
-        let vidaX0 = x0 + 50
-        let vidaW = cardW - 24 - 50 - 78 - 52 - 16
-        layoutHeartsRow(centerX: vidaX0 + vidaW / 2, y: fila1, ancho: vidaW,
-                        size: min(20, vidaW / 5), porFila: 5, animated: animated)
-        shieldPill.resize(width: 78, height: 24)
-        shieldPill.label.fontSize = 13
-        moveHUD(shieldPill, to: CGPoint(x: vidaX0 + vidaW + 8 + 39, y: fila1), animated: animated)
-        // 0.8.7: pausa centrada en SU espacio: a la derecha con
-        // 12 pt de margen (como el resto de la fila) y en el
-        // centro de la mitad superior de la tarjeta
-        // (propiaY + propiaH/4), no pegada al borde de arriba
-        // como antes (fila1 dejaba 2 pt sobre la tableta).
+        setCaonaPortraitSize(42)
+        moveHUD(caonaWrap, to: CGPoint(x: x0 + 21, y: fila1), animated: animated)
+        kukuSprite.size = CGSize(width: 34, height: 34)
+        kukuBar.resize(width: 42, height: 8)
+        moveHUD(kukuWrap, to: CGPoint(x: x0 + 68, y: fila1 + 6),
+                animated: animated)
+        // Zona de corazones entre Kukú y la pausa, centrada en ella.
+        let zonaX0 = x0 + 96
+        let zonaX1 = cardW / 2 - 12 - 52 - 6
+        let zonaW = max(90, zonaX1 - zonaX0)
+        layoutHeartsRow(centerX: zonaX0 + zonaW / 2, y: fila1,
+                        ancho: zonaW, size: 29, porFila: 6,
+                        animated: animated)
         moveHUD(btnPause, to: CGPoint(x: cardW / 2 - 12 - 26,
                                       y: propiaY + propiaH / 4),
                 animated: animated)
-
-        // Parte 2 (vertical): barra de habilidades bajo Caona.
-        superBar.resize(width: 64, height: CGFloat(SuperBarLayout090.barHeight))
-        moveHUD(superBar, to: CGPoint(x: x0 + 22, y: fila1 - 34), animated: animated)
+        // Barra de supers ancha (antes 64 bajo Caona, pisaba el chip).
+        superBar.resize(width: cardW - 24,
+                        height: CGFloat(SuperBarLayout090.barHeight))
+        moveHUD(superBar, to: CGPoint(x: 0, y: propiaY + 2),
+                animated: animated)
         let chipW = (cardW - 24 - 6) / 2
-        heartChip?.layout(width: chipW, height: 44, stacked: false)
+        heartChip?.layout(width: chipW, height: 40, stacked: false)
         if let chip = heartChip {
             moveHUD(chip, to: CGPoint(x: x0 + chipW / 2, y: fila2), animated: animated)
         }
-        gravityChip?.layout(width: chipW, height: 44, stacked: false)
+        gravityChip?.layout(width: chipW, height: 40, stacked: false)
         if let chip = gravityChip {
             moveHUD(chip, to: CGPoint(x: x0 + chipW + 6 + chipW / 2, y: fila2),
                     animated: animated)
@@ -463,34 +465,34 @@ extension GameScene {
 
         playerCard.resize(width: propiaW, height: cardH)
         moveHUD(playerCard, to: CGPoint(x: propiaX, y: 0), animated: animated)
-        // 0.8.7: pausa centrada en su hueco lateral: x en el
-        // centro de la tarjeta y y en el centro entre el borde
-        // de arriba y la fila de corazones (cardH/2 - 34).
         moveHUD(btnPause, to: CGPoint(x: propiaX, y: cardH / 2 - 34), animated: animated)
-        // De lado: corazones en dos filas de 5, escudo, Caona (56) y
-        // los chips apilados un pelo más bajos, sin pisarse ni tapar
-        // el tablero (todo dentro de la tarjeta lateral).
-        layoutHeartsRow(centerX: propiaX, y: cardH / 2 - 76, ancho: propiaW - 18,
-                        size: 17, porFila: 5, animated: animated)
-        shieldPill.resize(width: propiaW - 18, height: 22)
-        shieldPill.label.fontSize = 12.5
-        moveHUD(shieldPill, to: CGPoint(x: propiaX, y: cardH / 2 - 126), animated: animated)
-        setCaonaPortraitSize(56)
-        moveHUD(caonaWrap, to: CGPoint(x: propiaX, y: cardH / 2 - 170), animated: animated)
-        // Parte 2 (lateral): barra de habilidades bajo Caona.
-        superBar.resize(width: max(56, propiaW - 24),
+        // De lado (0.9.3, sin escudos): corazones grandes centrados
+        // en dos filas, Caona y Kukú lado a lado, barra de supers
+        // ancha y chips apilados, sin pisarse.
+        layoutHeartsRow(centerX: propiaX, y: cardH / 2 - 72,
+                        ancho: propiaW - 14, size: 24, porFila: 3,
+                        animated: animated)
+        setCaonaPortraitSize(46)
+        moveHUD(caonaWrap, to: CGPoint(x: propiaX - propiaW / 4,
+                                       y: cardH / 2 - 148),
+                animated: animated)
+        kukuSprite.size = CGSize(width: 34, height: 34)
+        kukuBar.resize(width: 42, height: 8)
+        moveHUD(kukuWrap, to: CGPoint(x: propiaX + propiaW / 4,
+                                      y: cardH / 2 - 142),
+                animated: animated)
+        superBar.resize(width: max(56, propiaW - 16),
                         height: CGFloat(SuperBarLayout090.barHeight))
-        moveHUD(superBar, to: CGPoint(x: propiaX, y: cardH / 2 - 198),
+        moveHUD(superBar, to: CGPoint(x: propiaX, y: cardH / 2 - 188),
                 animated: animated)
         heartChip?.layout(width: propiaW - 16, height: 48, stacked: true)
         if let chip = heartChip {
-            moveHUD(chip, to: CGPoint(x: propiaX, y: cardH / 2 - 226), animated: animated)
+            moveHUD(chip, to: CGPoint(x: propiaX, y: cardH / 2 - 222), animated: animated)
         }
         gravityChip?.layout(width: propiaW - 16, height: 48, stacked: true)
         if let chip = gravityChip {
-            moveHUD(chip, to: CGPoint(x: propiaX, y: cardH / 2 - 278), animated: animated)
+            moveHUD(chip, to: CGPoint(x: propiaX, y: cardH / 2 - 274), animated: animated)
         }
-        // 0.8.5: sin botones de virar al fondo de la tarjeta.
     }
 
     // MARK: - Refresco del HUD
@@ -503,7 +505,6 @@ extension GameScene {
         guard let c = combat else { return }
         shownEnemyHP = c.enemyHP
         shownPlayerHP = c.playerHP
-        shownShield = c.shield
         shownHeartCharge = c.heartCharge
         shownGravityCharge = c.gravityCharge
     }
@@ -528,16 +529,12 @@ extension GameScene {
             enemyHPPill.setText("\(enemigo) / \(c.enemyMaxHP)")
         }
         let vida = max(0, shownPlayerHP ?? c.playerHP)
-        playerHPPill.setFraction(CGFloat(vida) / CGFloat(CombatBalance.playerMaxHP))
+        playerHPPill.setFraction(CGFloat(vida) / CGFloat(max(1, c.playerMaxHP)))
         playerHPPill.fillColor = vida <= 3
             ? UIColor(red: 0.88, green: 0.30, blue: 0.22, alpha: 1)
             : UIColor(red: 0.25, green: 0.78, blue: 0.38, alpha: 1)
-        playerHPPill.setText("♥ \(vida) / \(CombatBalance.playerMaxHP)")
+        playerHPPill.setText("♥ \(vida) / \(c.playerMaxHP)")
         refreshHeartsRow(vida: vida)
-        let escudo = max(0, shownShield ?? c.shield)
-        shieldPill.setFraction(CGFloat(escudo) / CGFloat(CombatBalance.shieldMax))
-        shieldPill.setText("🛡 \(escudo)/\(CombatBalance.shieldMax)")
-        shieldPill.alpha = escudo > 0 ? 1 : 0.62
         // Los automáticos: cuentas acotadas (la carga puede pasar de 6 en
         // una cascada y el excedente dispara el siguiente Corazón) y el
         // multiplicador que va a llevar el próximo Golpe que cobre.
@@ -546,6 +543,7 @@ extension GameScene {
         gravityChip?.setCharge(violeta, tenths: gravityMultiplierTenths(charge: violeta))
         refreshCrystal(celebrate: false)
         refreshSuperBar()   // Parte 2
+        refreshKuku()       // 0.9.3
         // Parte 3: la música aprieta con el boss bajo 1/4 de vida.
         SoundEngine.shared.setMusicIntense(Music090.isIntense(
             enemyHP: c.enemyHP, maxHP: c.enemyMaxHP,
@@ -779,7 +777,6 @@ extension GameScene {
         // anterior no tiene por qué saludar en la intro de esta.
         enemyHPPill.setFraction(1, animated: false)
         playerHPPill.setFraction(1, animated: false)
-        shieldPill.setFraction(0, animated: false)
         linePill.setClockFraction(0)
         hudNode.isHidden = false
         refreshHUDMode()
@@ -802,7 +799,7 @@ extension GameScene {
         attackTimer = 0
         bossTimer = 0
         bossWindow = 0
-        applyAmuletAtFightStart()   // Parte 2: +1 escudo / barra +25%
+        applyAmuletAtFightStart()   // amuleto: +1 corazón / barra +25%
         // 0.8.5: se arranca con la gravedad que diga el sensor.
         syncGravityWithSensor(atStart: true)
         // Parte 3: tutorial en los primeros 3 nodos Normal (solo
@@ -1104,25 +1101,14 @@ extension GameScene {
                           withKey: "golpe")
     }
 
-    func showPlayerDamage(_ hit: (absorbed: Int, hpLost: Int)?, at point: CGPoint) {
-        guard let hit = hit else { return }
-        if hit.hpLost > 0 || hit.absorbed > 0 {
-            tutorialEvent("livesShield")
-        }
-        if hit.hpLost > 0 {
-            // Dolor SOLO si perdió corazón de verdad; si el escudo
-            // absorbió todo (hpLost == 0), Caona no reacciona.
-            setCaonaMood(.dolor)
-            floatingText(hit.hpLost == 1 ? tx(.heartsLostOne)
-                         : tx(.heartsLostMany, ["\(hit.hpLost)"]),
-                         at: point, size: 24,
-                         color: UIColor(red: 0.95, green: 0.35, blue: 0.30, alpha: 1))
-        }
-        if hit.absorbed > 0 {
-            floatingText("🛡 -\(hit.absorbed)",
-                         at: offsetPoint(point, up: hit.hpLost > 0 ? 30 : 0),
-                         size: 19, color: gemColor(1))
-        }
+    func showPlayerDamage(_ hpLost: Int?, at point: CGPoint) {
+        guard let hpLost = hpLost, hpLost > 0 else { return }
+        tutorialEvent("lives")
+        setCaonaMood(.dolor)
+        floatingText(hpLost == 1 ? tx(.heartsLostOne)
+                     : tx(.heartsLostMany, ["\(hpLost)"]),
+                     at: point, size: 24,
+                     color: UIColor(red: 0.95, green: 0.35, blue: 0.30, alpha: 1))
     }
 
     // MARK: - Fin del combate

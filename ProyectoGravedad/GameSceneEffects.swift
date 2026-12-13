@@ -52,9 +52,6 @@ extension GameScene {
             step: step, chain: chain, gravityHit: golpe,
             gravityMultiplierTenths: multiplierTenths,
             abilityGainPercent: combat?.abilityGainPercent ?? 100)
-        // 0.7.0, SOL: el escudo ANTES de cobrar, para saber si el +1 del
-        // sol cabe (tope 5): si ya estaba en 5, no se enseña "+1 escudo".
-        let escudoAntes = combat?.shield ?? 0
         guard let done = combat?.apply(fx) else {
             completion(matched)
             return
@@ -72,7 +69,10 @@ extension GameScene {
             }
         }
         if fx.gravityCharge > 0 { tutorialEvent("multiplier") }
-        if done.shieldGained > 0 { tutorialEvent("livesShield") }
+        if done.healed > 0 { tutorialEvent("lives") }
+        if done.kukuChargeGained > 0, combat?.kukuReady == true {
+            // la ayudita de Kukú se completa al tocarlo (activateKuku)
+        }
         SoundEngine.shared.play("match\(min(chain, 5))")
         haptic(chain >= 2 ? .heavy : .medium)
 
@@ -109,9 +109,9 @@ extension GameScene {
         if step.sunCleared > 0 {
             SoundEngine.shared.play("special")
             floatingText(tx(.sunHit), at: centro, size: 26, color: gold)
-            if escudoAntes < CombatBalance.shieldMax {
-                floatingText(tx(.shieldPlus), at: offsetPoint(centro, up: 30),
-                             size: 19, color: gemColor(1))
+            if done.sunHealed > 0 {
+                floatingText(tx(.heartPlus), at: offsetPoint(centro, up: 30),
+                             size: 19, color: gemColor(2))
             }
             sparks(at: centro, count: 18, color: gold)
             trickTimer = 0
@@ -401,23 +401,29 @@ extension GameScene {
                 cuandoLlegue()
             }
         }
-        if done.shieldGained > 0 {
-            aCasa(tipo: 6, destino: shieldPill) { [weak self] in
+        if done.kukuChargeGained > 0 {
+            // Luz verde/azul a Kukú: se ve de dónde sale su carga.
+            aCasa(tipo: 2, destino: kukuWrap) { [weak self] in
+                self?.refreshKuku()
+            }
+            aCasa(tipo: 1, destino: kukuWrap) { [weak self] in
+                self?.refreshKuku()
+            }
+        }
+        if done.sunHealed > 0 || done.sunAbilityGained > 0 {
+            aCasa(tipo: 6, destino: caonaWrap) { [weak self] in
                 guard let self = self else { return }
-                self.shownShield = self.combat?.shield
-                SoundEngine.shared.play("shield", volume: 0.7)
-                self.floatingText("🛡 +\(done.shieldGained)",
-                                  at: self.offsetPoint(self.scenePosition(of: self.shieldPill), up: 22),
-                                  size: 18, color: self.gemColor(1))
+                self.shownPlayerHP = self.combat?.playerHP
+                SoundEngine.shared.play("heal", volume: 0.7)
                 self.updateCombatHUD()
             }
         }
-        if done.healed > 0 {
+        if done.healed > done.sunHealed {
             aCasa(tipo: 2, destino: caonaWrap) { [weak self] in
                 guard let self = self else { return }
                 self.shownPlayerHP = self.combat?.playerHP
                 SoundEngine.shared.play("heal", volume: 0.7)
-                self.floatingText("♥ +\(done.healed)",
+                self.floatingText("♥ +\(done.healed - done.sunHealed)",
                                   at: self.offsetPoint(self.scenePosition(of: self.caonaWrap), up: 34),
                                   size: 18, color: self.gemColor(2))
                 self.updateCombatHUD()

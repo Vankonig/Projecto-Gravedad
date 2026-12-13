@@ -1,0 +1,16 @@
+Modelo pareado 0.9.0 Parte 1 (80/celda, semilla 20261212, sin supers ni trucos de sombra; amuletos nunca estuvieron en el modelo):
+boss normal medio: 207/400 (52%) 75HP 61/80 21s · 100HP 38/80 22s · 130HP 31/80 24s · 125HP 35/80 23s · 100HP 42/80 20s
+boss normal bueno: 338/400 (84%) 75HP 78/80 17s · 100HP 67/80 20s · 130HP 66/80 23s · 125HP 62/80 22s · 100HP 65/80 19s
+boss hard medio: 49/400 (12%) 220HP 8/80 25s · 185HP 12/80 22s · 230HP 2/80 21s · 175HP 9/80 21s · 160HP 18/80 18s
+boss hard bueno: 153/400 (38%) 220HP 32/80 27s · 185HP 35/80 23s · 230HP 24/80 23s · 175HP 33/80 22s · 160HP 29/80 19s
+boss chaos medio: 53/400 (13%) 170HP 14/80 18s · 160HP 13/80 15s · 190HP 6/80 16s · 170HP 6/80 15s · 145HP 14/80 14s
+boss chaos bueno: 124/400 (31%) 170HP 27/80 20s · 160HP 20/80 17s · 190HP 27/80 17s · 170HP 20/80 17s · 145HP 30/80 16s
+shadow normal medio: 263/400 (66%) 65HP 68/80 19s · 85HP 52/80 20s · 105HP 48/80 22s · 105HP 49/80 21s · 105HP 46/80 21s
+shadow normal bueno: 348/400 (87%) 65HP 75/80 16s · 85HP 72/80 18s · 105HP 70/80 19s · 105HP 73/80 19s · 105HP 58/80 19s
+shadow hard medio: 106/400 (26%) 110HP 43/80 24s · 145HP 20/80 23s · 180HP 13/80 24s · 180HP 18/80 23s · 180HP 12/80 22s
+shadow hard bueno: 232/400 (58%) 110HP 66/80 21s · 145HP 54/80 24s · 180HP 41/80 26s · 180HP 40/80 26s · 180HP 31/80 23s
+shadow chaos medio: 44/400 (11%) 120HP 17/80 18s · 155HP 10/80 19s · 185HP 1/80 18s · 185HP 8/80 19s · 185HP 8/80 19s
+shadow chaos bueno: 123/400 (31%) 120HP 39/80 18s · 155HP 26/80 19s · 185HP 22/80 20s · 185HP 22/80 20s · 185HP 14/80 21s
+
+Comparación paquete completo (balance_090_resultados.txt): boss Normal medio 54%, bueno 86%; Hard bueno 50%; Caos bueno 38%; sombras Normal medio 67%.
+Parte 1: boss Normal medio 52% (207/400), bueno 84%; Hard bueno 38%; Caos bueno 31%; sombras Normal medio 66%. Normal medio sobre ~50%: HP sin ajuste.

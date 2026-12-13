@@ -235,7 +235,7 @@ check("solo «Guabá de las Raíces» ES pasa de 137 y encoge; el resto cabe",
 # --- 5. Localización 0.8.3 ---------------------------------------------------
 section("5. Localización: clave única .back, 180 -> 176, sin «0/10»")
 check("158 claves enum = tabla, sin duplicados (0.8.7 supersede)",
-      len(enum_keys) == len(table) == 212
+      len(enum_keys) == len(table) == 215
       and sorted(enum_keys) == sorted(table))
 check(".back existe ES/EN: Atrás/Back",
       table.get("back") == ("Atrás", "Back"))
@@ -292,8 +292,8 @@ check("390x844: la banda cruza el disco (centro ~1,59 r=69) como antes",
 section("7. Versión 0.8.3/15, sin reseteo, primer nodo jugable")
 yml = (ROOT / "project.yml").read_text()
 check("project.yml: 0.8.8 / build 20, bundle intacto",
-      'MARKETING_VERSION: "0.9.2"' in yml
-      and 'CURRENT_PROJECT_VERSION: "23"' in yml
+      'MARKETING_VERSION: "0.9.3"' in yml
+      and 'CURRENT_PROJECT_VERSION: "24"' in yml
       and "PRODUCT_BUNDLE_IDENTIFIER: com.vankonig.proyectogravedad" in yml)
 store = {C.GameKeys.RESET_080: True, C.GameKeys.LANGUAGE: "en",
          C.GameKeys.NODES: [1, 2, 3], "record": 777}
@@ -310,8 +310,8 @@ check("de cero: primer nodo jugable (solo el 1), tramo Juey abierto",
       and p.segment_spawn_count(0, "normal") == 0
       and p.shadows_liberated == 0)
 check("HP jefes/sombras 0.7.2 e icono intactos",
-      [C.spec(i).enemy_hp for i in range(1, 6)] == [75, 100, 130, 125, 100]
-      and list(C.ShadowFight.HP_BY_SEGMENT) == [65, 85, 105, 105, 105]
+      [C.spec(i).enemy_hp for i in range(1, 6)] == [225, 300, 390, 375, 300]
+      and list(C.ShadowFight.HP_BY_SEGMENT) == [195, 255, 315, 315, 315]
       and (ROOT / "AssetsBase64" / "icon-1024.png.b64").exists())
 
 
@@ -332,7 +332,7 @@ check("icono x=-88 radio 16 dentro del botón de 248 y su hit box; "
       and I.ICON_CENTER_X + I.ICON_RADIUS == -72
       and "iconCenterX" not in menu_swift)
 # Etiquetas del menú a 21pt desplazadas +14: siguen dentro de ±124.
-etiquetas = [table[k][j] for k in ("adventure", "freeMode", "bestiary",
+etiquetas = [table[k][j] for k in ("adventure", "freeMode", "journal",
                                    "dailyChallenge", "settings")
              for j in (0, 1)]
 check("etiquetas ES/EN a 21pt centradas (0.8.4) dentro de ±124",

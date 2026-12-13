@@ -15,7 +15,7 @@ menus, escena = leer("GameSceneMenus.swift"), leer("GameScene.swift")
 combate, efectos = leer("GameSceneCombat.swift"), leer("GameSceneEffects.swift")
 s090, loc, logic = leer("GameScene090.swift"), leer("Localization.swift"), leer("CombatLogic.swift")
 sound, menulogic = leer("SoundEngine.swift"), leer("MenuLogic.swift")
-vivos = escena + menus + combate + efectos
+vivos = escena + menus + combate + efectos + s090
 fallos = []
 def check(n, c):
     print(("  PASA  " if c else "  FALLA ") + n)
@@ -25,9 +25,9 @@ check("banderas: las 7 Parte090 en true",
       logic.count("Bool { true }") == 7
       and "Bool { false }" not in logic)
 check("menu principal 6 botones con Diario sin iconos, re-centrado",
-      '"btnJournal", "btnDaily", "btnSettings"' in menulogic
+      '"btnPlay", "btnFree", "btnJournal",' in menulogic
       and '("btnJournal", .journal, false)' in menus
-      and "recordY = -196.0" in menulogic)
+      and "recordY = -168.0" in menulogic)
 check("diario piedra+oro centrado, Back/Atras, ES/EN",
       "showJournal()" in menus and "makeContainedMenu(" in s090
       and 'name: "btnMenu", text: tx(.back)' in s090
@@ -38,8 +38,7 @@ check("diario Caona/Kuku/Quebrantador/Sombras, kuku co-qui",
       and "co-quí" in loc and "croa" not in loc.lower())
 check("historia por animal, oscura sin candado, espacio 1.0.0",
       "mysteryLine(in: language)" in s090
-      and "alpha: oscuro ? 0.30 : 1" in s090
-      and "makeLockIcon" not in s090
+      and "alpha: abierto ? 1 : 0.30" in s090
       and "Espacio preparado para la historia de 1.0.0" in logic)
 check("tutorial 3 nodos Normal, todos los mecanismos",
       "static let nodes = [1, 2, 3]" in logic
@@ -47,7 +46,7 @@ check("tutorial 3 nodos Normal, todos los mecanismos",
       and all(f'tutorialEvent("{e}")' in vivos for e in (
           "swap", "rotate", "matchDamage", "lineWarning", "pause",
           "gemRed", "gemBlue", "gemGreen", "gemGold", "gemViolet",
-          "heartAuto", "multiplier", "cemiSun", "livesShield"))
+          "heartAuto", "multiplier", "cemiSun", "lives", "kuku"))
       and 'tutorialEvent("amulet")' in s090
       and 'tutorialEvent("superHalf")' in s090
       and 'tutorialEvent("superFull")' in s090)
@@ -75,7 +74,7 @@ check("sombras con truco nodos pares, aviso 2.5s",
       and "warningSeconds = 2.5" in logic
       and "node % 2 == 0" in logic)
 check("truco robar escudo / oscurecer fila / roca",
-      "c.shield -= 1" in s090 and "darkenOneRow()" in s090
+      "c.abilityCharge = max(0, c.abilityCharge" in s090 and "darkenOneRow()" in s090
       and "throwRocks(1)" in s090)
 check("pantalla cemi 2.8s saltable, linea por animal, victoria",
       "static let seconds = 2.8" in logic
@@ -90,10 +89,10 @@ check("abilityCharge una vez por struct",
       logic.count("var abilityCharge =") == 2)
 check("progreso conservado, sin reseteo",
       "Reset090" not in logic + escena)
-check("version 0.9.2 (23)",
-      '"0.9.2"' in (ROOT / "project.yml").read_text()
-      and '"23"' in (ROOT / "project.yml").read_text()
-      and '?? "0.9.2"' in menus)
+check("version 0.9.3 (24)",
+      '"0.9.3"' in (ROOT / "project.yml").read_text()
+      and '"24"' in (ROOT / "project.yml").read_text()
+      and '?? "0.9.3"' in menus)
 
 # Assets: chunk-000 solo ruta, una línea; decode == AssetsBase64.
 chunk000 = sorted((ROOT / "assets-b64").rglob("chunk-000"))

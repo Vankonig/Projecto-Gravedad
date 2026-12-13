@@ -351,7 +351,7 @@ check("espejo: hasIcons=false, hasDailyLock=false, alfa 0.55, "
       "etiqueta centrada (shift 0)",
       P.HAS_ICONS is False and P.HAS_DAILY_LOCK is False
       and P.DAILY_LOCKED_ALPHA == 0.55 and P.LABEL_SHIFT_X == 0)
-etiquetas = [table[k][j] for k in ("adventure", "freeMode", "bestiary",
+etiquetas = [table[k][j] for k in ("adventure", "freeMode", "journal",
                                    "dailyChallenge", "settings")
              for j in (0, 1)]
 check("etiquetas ES/EN a 21pt centradas (shift 0) dentro de ±124",
@@ -436,7 +436,7 @@ check("showMap con MapLayout085 (0.8.5 supersede) y sin shadowsFreedText ni "
       and "bossNeedsShadows" not in mapa
       and "MapLayout083" not in mapa)
 check("158 claves enum = tabla, sin duplicados (0.8.7: 176-12)",
-      len(enum_keys) == len(table) == 212
+      len(enum_keys) == len(table) == 215
       and sorted(enum_keys) == sorted(table),
       f"enum={len(enum_keys)} tabla={len(table)}")
 check("bossNeedsShadows eliminada de enum, tabla y escena",
@@ -475,11 +475,11 @@ check("tiempos del disco intactos: brillo 0.45-1.55, total 2.70, saltable",
       and C.SplashSol.SKIPPABLE_BY_TAP is True)
 yml = (ROOT / "project.yml").read_text()
 check("project.yml: 0.8.8 / build 20, bundle intacto",
-      'MARKETING_VERSION: "0.9.2"' in yml
-      and 'CURRENT_PROJECT_VERSION: "23"' in yml
+      'MARKETING_VERSION: "0.9.3"' in yml
+      and 'CURRENT_PROJECT_VERSION: "24"' in yml
       and "PRODUCT_BUNDLE_IDENTIFIER: com.vankonig.proyectogravedad" in yml)
 check("fallback de versión en intro actualizado a 0.8.7",
-      '?? "0.9.2"' in menus_swift and '?? "0.8.3"' not in menus_swift)
+      '?? "0.9.3"' in menus_swift and '?? "0.8.3"' not in menus_swift)
 store = {C.GameKeys.RESET_080: True, C.GameKeys.LANGUAGE: "en",
          C.GameKeys.NODES: [1, 2, 3], "record": 777}
 antes = dict(store)
@@ -494,8 +494,8 @@ check("de cero: primer nodo jugable (solo el 1), tramo Juey abierto",
       and p.segment_state(0).available_node == 1
       and p.segment_spawn_count(0, "normal") == 0)
 check("HP jefes/sombras 0.7.2 e icono intactos",
-      [C.spec(i).enemy_hp for i in range(1, 6)] == [75, 100, 130, 125, 100]
-      and list(C.ShadowFight.HP_BY_SEGMENT) == [65, 85, 105, 105, 105]
+      [C.spec(i).enemy_hp for i in range(1, 6)] == [225, 300, 390, 375, 300]
+      and list(C.ShadowFight.HP_BY_SEGMENT) == [195, 255, 315, 315, 315]
       and (ROOT / "AssetsBase64" / "icon-1024.png.b64").exists())
 
 print(f"\n{'=' * 70}")

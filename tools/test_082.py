@@ -247,7 +247,7 @@ for nombre in ["PauseLayout082", "LanguageLayout082", "DifficultyLayout082",
 # --- 6. Localización 0.8.2 ----------------------------------------------------
 section("6. Localización: 158 claves (0.8.7 supersede), volver Back/Atrás, un borrado")
 check("158 claves enum = tabla, sin duplicados (0.8.7 supersede)",
-      len(enum_keys) == len(table) == 212
+      len(enum_keys) == len(table) == 215
       and sorted(enum_keys) == sorted(table))
 fuera = ["deleteProgress", "deleteProgressConfirm", "deleteProgressNote",
          "developerWipeNote"]
@@ -345,8 +345,8 @@ check("normalWipeKeys se conserva SOLO como base de Reset080 (9+2=11)",
 section("9. Versión 0.8.3/15, sin reseteo nuevo, HP 0.7.2 intactos")
 yml = (ROOT / "project.yml").read_text()
 check("project.yml: 0.8.8 / build 20, bundle intacto",
-      'MARKETING_VERSION: "0.9.2"' in yml
-      and 'CURRENT_PROJECT_VERSION: "23"' in yml
+      'MARKETING_VERSION: "0.9.3"' in yml
+      and 'CURRENT_PROJECT_VERSION: "24"' in yml
       and "PRODUCT_BUNDLE_IDENTIFIER: com.vankonig.proyectogravedad" in yml)
 store = {C.GameKeys.RESET_080: True, C.GameKeys.LANGUAGE: "en",
          C.GameKeys.NODES: [1, 2, 3], "record": 777}
@@ -355,8 +355,8 @@ check("0.8.3 no resetea: progreso e idioma se conservan",
       C.Reset080.apply_if_needed(store) is False and store == antes
       and C.LanguageStore.current(store) == "en")
 check("HP jefes/sombras 0.7.2 e icono intactos",
-      [C.spec(i).enemy_hp for i in range(1, 6)] == [75, 100, 130, 125, 100]
-      and list(C.ShadowFight.HP_BY_SEGMENT) == [65, 85, 105, 105, 105]
+      [C.spec(i).enemy_hp for i in range(1, 6)] == [225, 300, 390, 375, 300]
+      and list(C.ShadowFight.HP_BY_SEGMENT) == [195, 255, 315, 315, 315]
       and (ROOT / "AssetsBase64" / "icon-1024.png.b64").exists())
 
 print(f"\n{'=' * 70}")

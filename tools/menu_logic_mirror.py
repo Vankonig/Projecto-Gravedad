@@ -1084,14 +1084,14 @@ class EnemyHPBarGeometry090:
 
 class MainMenuLayout090:
     # Parte 3: 6 botones con Diario/Journal, sin iconos.
-    BUTTON_NAMES = ("btnPlay", "btnFree", "btnBestiary",
-                    "btnJournal", "btnDaily", "btnSettings")
+    BUTTON_NAMES = ("btnPlay", "btnFree", "btnJournal",
+                    "btnDaily", "btnSettings")
     BUTTON_WIDTH = 248.0
     BUTTON_HEIGHT = 50.0
     BUTTON_STEP = 58.0
     BUTTON_FONT_SIZE = 20.0
     PANEL_CONTENT_HEIGHT = 510.0
-    RECORD_Y = -196.0
+    RECORD_Y = -168.0
 
     @staticmethod
     def button_y(index):
@@ -1101,15 +1101,31 @@ class MainMenuLayout090:
 
 class JournalLayout090:
     PANEL_CONTENT_HEIGHT = 510.0
-    TITLE_Y = 196.0
-    PORTRAIT_Y = 96.0
-    PORTRAIT_D = 92.0
-    NAME_Y = 18.0
+    TITLE_Y = 202.0
+    TAB_Y = 168.0
+    TAB_WIDTH = 58.0
+    TAB_HEIGHT = 34.0
+    TAB_GAP = 4.0
+    PAGE_Y = 140.0
+    PORTRAIT_Y = 82.0
+    PORTRAIT_D = 84.0
+    ANIMAL_PORTRAIT_D = 64.0
+    ANIMAL_PORTRAIT_CENTER_X = 60.0
+    GEM_ART_SIZE = 104.0
+    NAME_Y = 16.0
+    FRAGMENT_Y = -6.0
     INFO_Y = -52.0
+    EXTRA_Y = -112.0
+    FRAGMENTS_Y = -152.0
     NAV_ROW_Y = -198.0
     ARROW_CENTER_X = 94.0
     MENU_WIDTH = 128.0
     MENU_HEIGHT = 50.0
+
+    @staticmethod
+    def tab_x(index):
+        return (index - 1.5) * (JournalLayout090.TAB_WIDTH
+                                + JournalLayout090.TAB_GAP)
 
 
 class AmuletLayout090:

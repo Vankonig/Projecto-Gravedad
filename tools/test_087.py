@@ -72,7 +72,7 @@ fuera = ["freed1", "freed2", "freed3", "freed4", "freed5",
          "allFragments", "fragmentAlready", "noChains",
          "shadowsFreedGlobal"]
 check("12 claves fuera de enum y tabla (176 -> 164)",
-      len(enum_keys) == len(table) == 212
+      len(enum_keys) == len(table) == 215
       and sorted(enum_keys) == sorted(table)
       and not any(k in table or k in enum_keys for k in fuera),
       f"enum={len(enum_keys)} tabla={len(table)}")
@@ -125,16 +125,16 @@ check("boss: solo dato esencial del fragmento ES/EN",
       and "tx(.fragmentOf" in vic and "if isBoss {" in vic)
 check("fragmento animado si es nuevo se queda",
       '"fragmento-corazon"' in vic and "newFragment && isBoss" in vic)
-check("boss sigue yendo al Bestiario",
-      "btnVictoryBestiary" in vic and "tx(.viewInBestiary)" in vic
-      and "victoryBestiaryLevel = level" in vic)
+check("boss va al Diario/Animales (0.9.3, sin Bestiario)",
+      "btnVictoryJournal" in vic and "tx(.viewInJournal)" in vic
+      and "victoryJournalLevel = level" in vic)
 check("sombra sigue a Next node ES/EN",
       table["nextNode"] == ("Siguiente nodo ›", "Next node ›")
       and "btnNext" in vic)
 check("dato animal y misterio se quedan (Bestiario/intro)",
-      all(f"bestiaryInfo{i}" in table for i in range(1, 6))
+      all(f"animalInfo{i}" in table for i in range(1, 6))
       and all(f"mystery{i}" in table for i in range(1, 6))
-      and "bestiaryInfo" in sin_comentarios(combat_logic))
+      and "animalInfo" in sin_comentarios(combat_logic))
 check("sin añadidos no pedidos: ni pulso en Next ni brillo nuevo",
       vic.count("repeatForever") == 1  # solo el latido del corazón
       and "pulseNode" not in vic)
@@ -188,7 +188,7 @@ for texto, pt, util in [("¡Completado!", 32, 248), ("Completed!", 32, 248),
 # Primario: makeButton auto-ajusta a 178 útiles con suelo de
 # 15 pt reales; el texto largo EN queda ~180, dentro de la losa.
 for texto in ("Siguiente nodo ›", "Next node ›",
-              "Ver en el Bestiario ›", "See it in the Bestiary ›"):
+              "Ver en el Diario ›", "See it in the Journal ›"):
     estimado = len(texto) * 0.50 * V.PRIMARY_FONT_SIZE  # Georgia, más estrecha que DejaVu
     efectivo = min(estimado, max(178.0, estimado * 15 / V.PRIMARY_FONT_SIZE))
     check(f"«{texto}» auto-ajustado cabe en la losa (~{efectivo:.0f})",
@@ -264,10 +264,10 @@ check("btnPause usa la tableta 087",
       and "PauseTablet087" in pausa and "PauseTablet086" not in pausa)
 
 print("\n6. Versión y reglas")
-check("0.8.8 build 20", 'MARKETING_VERSION: "0.9.2"' in yml
-      and 'CURRENT_PROJECT_VERSION: "23"' in yml
+check("0.8.8 build 20", 'MARKETING_VERSION: "0.9.3"' in yml
+      and 'CURRENT_PROJECT_VERSION: "24"' in yml
       and "PRODUCT_BUNDLE_IDENTIFIER: com.vankonig.proyectogravedad" in yml)
-check("fallback de versión en intro 0.8.7", '?? "0.9.2"' in menus)
+check("fallback de versión en intro 0.8.7", '?? "0.9.3"' in menus)
 check("sin reseteo nuevo (progreso e idioma se conservan)",
       "borikenReseteo087" not in menus and "borikenReseteo087" not in escena)
 

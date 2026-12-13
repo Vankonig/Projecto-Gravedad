@@ -105,23 +105,14 @@ enum CombatBalance {
     /// corazones. Expulsada = 1 corazón, ataque telegrafiado = 1 corazón
     /// (también en Hard: el jefe ataca más seguido, no más fuerte).
     static let playerMaxHP = 5
-    /// 0.6.0 (William): MÁXIMO 5 ESCUDOS acumulados. Cada escudo absorbe
-    /// 1 golpe (1 corazón) y el escudo absorbe primero, siempre. La
-    /// escena lo enseña como contador "🛡 n/5" (ver INTEGRACION-060.md).
-    static let shieldMax = 5
+    // 0.9.3: SIN sistema de escudos del jugador (fuera contador,
+    // Sol/amuleto/truco). El cristal del culebrón (`bossShield`) es
+    // otra mecánica y se queda.
 
     /// Daño base por gema cobrada, por tipo 0...4, sea de match, barrida
     /// por el rayo o explotada por el corazón de 5+. Match de 3 quieto:
     /// roja 21, azul 9, verde 9, guanín 15, amatista 12.
     static let damagePerGem = [5, 3, 3, 3, 3]
-    /// 0.6.0: 1 escudo por cada 3 gemas VERDES cobradas en el escalón
-    /// (la cadena multiplica antes de dividir: 3 verdes en cadena x2 =
-    /// 2 escudos). 1 o 2 verdes sueltas no dan escudo: el escudo es
-    /// premio del match verde, no de cada gema.
-    static let greenGemsPerShield = 3
-    /// 0.6.0: la verde también da "un poco" de carga de Corazón: 1 carga
-    /// por cada 3 verdes (misma cuenta que el escudo).
-    static let greenGemsPerHeartCharge = 3
     /// 0.6.0, CEMÍ: 40 de daño perforante por cemí cobrada (William la
     /// bajó de 60: era demasiado). No se multiplica por cadena ni por el
     /// multiplicador de amatista: es un golpe fijo de 40 que atraviesa.
@@ -131,10 +122,11 @@ enum CombatBalance {
     /// 0.7.0, SOL (Piedra del Sol taíno): 25 de daño perforante por sol
     /// cobrado (William lo bajó de 45: su valor es la limpieza, no el
     /// daño). Fijo, sin cadena ni multiplicador, como la cemí. +1
-    /// escudo (tope 5, lo aplica `CombatState.apply` con el resto del
-    /// escudo del escalón) y limpieza total de lodo y oscuridad.
+    /// limpieza total de lodo y oscuridad. 0.9.3: da 1 corazón; con
+    /// la vida llena, carga la barra de supers (`sunAbilityWhenFull`).
     static let sunDamage = 25
-    static let sunShield = 1
+    static let sunHeal = 1
+    static let sunAbilityWhenFull = 15
     static let chargePerGem = 1           // guanín y amatista, 1 por gema
 
     /// GOLPE DE GRAVEDAD: daño extra por CADA gema cobrada en la cascada
@@ -440,7 +432,7 @@ struct LevelSpec {
             enemy: "Juey Enredado",
             enemyImage: "enemy1",
             backgroundImage: "bg_n1",
-            enemyHP: 75,
+            enemyHP: 225,
             attackInterval: 10.0,
             attackDamage: 1,
             rocksPerAttack: 2,
@@ -459,7 +451,7 @@ struct LevelSpec {
             enemy: "Guabá de las Raíces",
             enemyImage: "enemy2",
             backgroundImage: "bg_n2",
-            enemyHP: 100,
+            enemyHP: 300,
             attackInterval: 9.0,
             attackDamage: 1,
             rocksPerAttack: 0,
@@ -478,7 +470,7 @@ struct LevelSpec {
             enemy: "El Culebrón",
             enemyImage: "enemy3",
             backgroundImage: "bg_n3",
-            enemyHP: 130,
+            enemyHP: 390,
             attackInterval: 9.0,
             attackDamage: 1,
             rocksPerAttack: 0,
@@ -497,7 +489,7 @@ struct LevelSpec {
             enemy: "Múcaro",
             enemyImage: "enemy4",
             backgroundImage: "bg_n4",
-            enemyHP: 125,
+            enemyHP: 375,
             attackInterval: 8.0,
             attackDamage: 1,
             rocksPerAttack: 0,
@@ -516,7 +508,7 @@ struct LevelSpec {
             enemy: "Sapo Concho",
             enemyImage: "enemy5",
             backgroundImage: "bg_n5",
-            enemyHP: 100,
+            enemyHP: 300,
             attackInterval: 8.0,
             attackDamage: 1,
             rocksPerAttack: 0,
@@ -567,7 +559,7 @@ struct LevelSpec {
         return LevelSpec(
             number: base.number, place: base.place, enemy: base.enemy,
             enemyImage: base.enemyImage, backgroundImage: base.backgroundImage,
-            enemyHP: [1: 220, 2: 185, 3: 230, 4: 175, 5: 160][number] ?? base.enemyHP,
+            enemyHP: [1: 660, 2: 555, 3: 690, 4: 525, 5: 480][number] ?? base.enemyHP,
             attackInterval: base.attackInterval - 1.5,
             attackDamage: 1,
             rocksPerAttack: base.rocksPerAttack + 1,
@@ -610,7 +602,7 @@ struct LevelSpec {
         return LevelSpec(
             number: base.number, place: base.place, enemy: base.enemy,
             enemyImage: base.enemyImage, backgroundImage: base.backgroundImage,
-            enemyHP: [1: 170, 2: 160, 3: 190, 4: 170, 5: 145][number] ?? base.enemyHP,
+            enemyHP: [1: 510, 2: 480, 3: 570, 4: 510, 5: 435][number] ?? base.enemyHP,
             attackInterval: base.attackInterval - 2.5,
             attackDamage: 1,
             rocksPerAttack: hard?.rocksPerAttack ?? base.rocksPerAttack,
@@ -782,9 +774,9 @@ struct ShadowFight: Equatable {
 
     /// HP total Normal por tramo (0.7.2). `hpBySegment` se queda como
     /// nombre del Normal para no romper lectores viejos.
-    static let hpBySegment = [65, 85, 105, 105, 105]
-    static let hpHardBySegment = [110, 145, 180, 180, 180]
-    static let hpChaosBySegment = [120, 155, 185, 185, 185]
+    static let hpBySegment = [195, 255, 315, 315, 315]
+    static let hpHardBySegment = [330, 435, 540, 540, 540]
+    static let hpChaosBySegment = [360, 465, 555, 555, 555]
     static let lineBySegment = [4.0, 3.8, 3.6, 3.4, 3.2]
 
     /// Reparte el HP total entre las sombras, lo más parejo posible: el
@@ -892,8 +884,9 @@ struct DamagePacket: Equatable {
 /// forma real lo sustituye (ver `Board.findMatchStep`).
 struct MatchEffects: Equatable {
     var packets: [DamagePacket] = []
-    var shield = 0
     var heal = 0
+    var sunHeal = 0
+    var kukuCharge = 0
     var heartCharge = 0
     var gravityCharge = 0
     /// Parte 2 (0.9.1): carga de la barra de habilidades de Caona;
@@ -989,8 +982,12 @@ struct MatchEffects: Equatable {
         // 0.9.0: escudo SOLO Piedra del Sol (máx 5); verde ya no da
         // escudo ni carga de Corazón. Parte 2: azul pega 3 y llena
         // la barra de habilidades (extra sobre la carga de todo match).
-        fx.shield = sunCount * CombatBalance.sunShield
+        fx.sunHeal = sunCount * CombatBalance.sunHeal
         fx.heal = greenHealRuns
+        // 0.9.3 Kukú: verdes y azules cobradas llenan su barrita
+        // (cadena incluida); nada por tiempo.
+        fx.kukuCharge = (counts[1] + counts[2])
+            * KukuBalance.chargePerGem * k
         fx.heartCharge = counts[3] * CombatBalance.chargePerGem * k
             + cemiCount * CombatBalance.cemiHeartCharge
         fx.gravityCharge = counts[4] * CombatBalance.chargePerGem * k
@@ -1036,8 +1033,10 @@ struct AppliedDamage: Equatable {
 /// flotantes: nunca se anuncia una cura que el tope se comió.
 struct AppliedEffects: Equatable {
     var damage: [AppliedDamage] = []   // colores 0...4 y luego planos
-    var shieldGained = 0
     var healed = 0
+    var sunHealed = 0
+    var sunAbilityGained = 0
+    var kukuChargeGained = 0
     var heartChargeGained = 0
     var gravityChargeGained = 0
     var abilityChargeGained = 0
@@ -1082,7 +1081,10 @@ struct ShadowGroup: Equatable {
 
 struct CombatState {
     var playerHP = CombatBalance.playerMaxHP
-    var shield = 0
+    /// Máximo de esta pelea: 5, o 6 con el amuleto de corazón.
+    var playerMaxHP = CombatBalance.playerMaxHP
+    /// 0.9.3: carga de Kukú (0...KukuBalance.maxCharge).
+    var kukuCharge = 0
     var enemyHP: Int
     let enemyMaxHP: Int
     let bossShield: Bool
@@ -1118,7 +1120,7 @@ struct CombatState {
     /// en 10; esto existe para el camino que reusa el estado y para que
     /// la regla tenga un sitio con nombre en la lógica).
     mutating func restoreFullHearts() {
-        playerHP = CombatBalance.playerMaxHP
+        playerHP = playerMaxHP
     }
 
     var enemyLiberated: Bool { enemyHP <= 0 }
@@ -1145,9 +1147,9 @@ struct CombatState {
     mutating func apply(_ fx: MatchEffects) -> AppliedEffects {
         var done = AppliedEffects()
         for packet in fx.packets {
-            if packet.source == .greenHeal && playerHP < CombatBalance.playerMaxHP {
+            if packet.source == .greenHeal && playerHP < playerMaxHP {
                 // Verde 4+: cura en vez de pegar (máx 5 vidas).
-                let cura = min(fx.heal, CombatBalance.playerMaxHP - playerHP)
+                let cura = min(fx.heal, playerMaxHP - playerHP)
                 playerHP += cura
                 done.healed += cura
                 done.damage.append(AppliedDamage(packet: packet,
@@ -1161,9 +1163,23 @@ struct CombatState {
                 dealt: hurtEnemy(packet.raw, kind: packet.kind)))
         }
 
-        let shieldBefore = shield
-        shield = min(CombatBalance.shieldMax, shield + max(0, fx.shield))
-        done.shieldGained = shield - shieldBefore
+        // 0.9.3 Sol: 1 corazón; con la vida llena, carga supers.
+        for _ in 0..<max(0, fx.sunHeal) {
+            if playerHP < playerMaxHP {
+                playerHP += 1
+                done.sunHealed += 1
+                done.healed += 1
+            } else {
+                let antes = abilityCharge
+                abilityCharge = min(SuperBalance.maxCharge,
+                    abilityCharge + CombatBalance.sunAbilityWhenFull)
+                done.sunAbilityGained += abilityCharge - antes
+            }
+        }
+        let kukuBefore = kukuCharge
+        kukuCharge = min(KukuBalance.maxCharge,
+                         kukuCharge + max(0, fx.kukuCharge))
+        done.kukuChargeGained = kukuCharge - kukuBefore
 
         // La cura verde ya entró arriba (o pegó si la vida estaba llena).
 
@@ -1198,16 +1214,12 @@ struct CombatState {
         return dealt
     }
 
-    /// Daño al jugador: el escudo absorbe primero, siempre. Devuelve
-    /// (absorbido por el escudo, vida perdida) para contarlo en pantalla.
+    /// Daño al jugador (0.9.3, sin escudos): devuelve la vida perdida.
     @discardableResult
-    mutating func hurtPlayer(_ amount: Int) -> (absorbed: Int, hpLost: Int) {
-        let total = max(0, amount)
-        let absorbed = min(shield, total)
-        shield -= absorbed
-        let hpLost = min(playerHP, total - absorbed)
+    mutating func hurtPlayer(_ amount: Int) -> Int {
+        let hpLost = min(playerHP, max(0, amount))
         playerHP -= hpLost
-        return (absorbed, hpLost)
+        return hpLost
     }
 
     // MARK: Corazón automático
@@ -1302,7 +1314,7 @@ struct CombatState {
 /// No existe ningún estado de "seleccionar animal a liberar".
 enum VictoryDestination: Equatable {
     /// Jefe liberado: directo a su entrada del Bestiario (nivel 1...5).
-    case bestiary(level: Int)
+    case journalAnimal(level: Int)
     /// Spawn liberado y queda siguiente jugable: al siguiente nodo.
     case nextNode(node: Int)
     /// Último nodo (55) o sin siguiente: al mapa.
@@ -1424,7 +1436,7 @@ struct GameProgress: Equatable {
     /// antes dorado), VIOLETA en Caos. La escena dibuja el check con
     /// `CheckStyle` (asset + tinte exactos), no a ojo.
     static func checkColorName(difficulty: Difficulty) -> String {
-        difficulty == .chaos ? "dorado" : "verde"
+        "verde"
     }
 
     /// Check de un nodo en una dificultad: hecho o no, y de qué color.
@@ -1726,7 +1738,7 @@ struct GameProgress: Equatable {
     func victoryDestination(node: Int) -> VictoryDestination {
         guard node >= 1, node <= GameProgress.nodeCount else { return .map }
         if AdventureLoop.isBossNode(node) {
-            return .bestiary(level: AdventureLoop.bossLevel(forNode: node))
+            return .journalAnimal(level: AdventureLoop.bossLevel(forNode: node))
         }
         if node < GameProgress.nodeCount && canPlayNode(node + 1) {
             return .nextNode(node: node + 1)
@@ -1781,8 +1793,8 @@ struct BestiaryEntry: Equatable {
 
     /// 0.8.0: el dato del animal en el idioma elegido.
     static func infoLine(for level: Int, in language: GameLanguage) -> String {
-        let keys: [L10nKey] = [.bestiaryInfo1, .bestiaryInfo2, .bestiaryInfo3,
-                               .bestiaryInfo4, .bestiaryInfo5]
+        let keys: [L10nKey] = [.animalInfo1, .animalInfo2, .animalInfo3,
+                               .animalInfo4, .animalInfo5]
         return L10n.t(keys[max(0, min(4, level - 1))], language)
     }
 
@@ -1834,8 +1846,8 @@ struct BestiaryEntry: Equatable {
 
     /// 0.8.0: el truco en el idioma elegido.
     static func trickLine(for level: Int, in language: GameLanguage) -> String {
-        let keys: [L10nKey] = [.bestiaryTrick1, .bestiaryTrick2, .bestiaryTrick3,
-                               .bestiaryTrick4, .bestiaryTrick5]
+        let keys: [L10nKey] = [.animalTrick1, .animalTrick2, .animalTrick3,
+                               .animalTrick4, .animalTrick5]
         return L10n.t(keys[max(0, min(4, level - 1))], language)
     }
 
@@ -1851,8 +1863,8 @@ struct BestiaryEntry: Equatable {
     }
     /// 0.8.0: la pista del siguiente en el idioma elegido.
     static func nextHint(after level: Int, in language: GameLanguage) -> String {
-        let keys: [L10nKey] = [.bestiaryHint1, .bestiaryHint2, .bestiaryHint3,
-                               .bestiaryHint4, .bestiaryHint5]
+        let keys: [L10nKey] = [.animalHint1, .animalHint2, .animalHint3,
+                               .animalHint4, .animalHint5]
         return L10n.t(keys[max(0, min(4, level - 1))], language)
     }
 
@@ -2021,7 +2033,7 @@ extension LevelSpec {
     /// La línea de misterio de la intro, en el idioma elegido.
     func mysteryLine(in language: GameLanguage) -> String {
         guard let k = levelKey([.mystery1, .mystery2, .mystery3, .mystery4, .mystery5])
-        else { return mysteryLine }
+        else { return L10n.t(.shadowsMystery, language) }
         return L10n.t(k, language)
     }
     /// Nombre del animal de un tramo (mapa), en el idioma elegido.
@@ -2113,13 +2125,13 @@ enum CheckStyle {
     /// Imagen del check según estado y dificultad.
     static func assetName(done: Bool, difficulty: Difficulty) -> String {
         if !done { return "check-vacio" }
-        return difficulty == .chaos ? "check-dorado" : "check-verde"
+        return "check-verde"
     }
     /// Tinte exacto del check según estado y dificultad.
     static func tintRGB(done: Bool, difficulty: Difficulty)
         -> (r: Double, g: Double, b: Double) {
         if !done { return emptyRGB }
-        return difficulty == .chaos ? goldRGB : greenRGB
+        return greenRGB
     }
     /// Nombre de color («verde»/«violeta»/«vacio»), para pruebas.
     static func colorName(done: Bool, difficulty: Difficulty) -> String {
@@ -2337,10 +2349,10 @@ extension CombatState {
 /// Amuletos sencillos, uno por pelea, desbloqueados liberando
 /// animales (1/2/3). Se escogen en la previa al combate.
 enum Amulet: String, CaseIterable, Equatable {
-    case shield, ability, slowLines
+    case heart, ability, slowLines
     var animalsNeeded: Int {
         switch self {
-        case .shield: return 1
+        case .heart: return 1
         case .ability: return 2
         case .slowLines: return 3
         }
@@ -2348,7 +2360,7 @@ enum Amulet: String, CaseIterable, Equatable {
     func unlocked(animalsFreed: Int) -> Bool {
         animalsFreed >= animalsNeeded
     }
-    static let startShield = 1
+    static let startHeart = 1
     static let abilityGainPercent = 125
     static let lineIntervalFactor = 1.12
 }
@@ -2387,7 +2399,9 @@ enum LinePacing090 {
 /// escudo si la pelea se alarga, oscurecer una fila un rato o dejar
 /// una roca. Aviso visual 2.5 s antes. Solo algunas sombras.
 enum ShadowTrick090: String, Equatable {
-    case stealShield, darkenRow, dropRock
+    case stealAbility, darkenRow, dropRock
+    /// Carga de supers que roba el truco (0.9.3, antes escudo).
+    static let stealAbilityAmount = 15
     static let warningSeconds = 2.5
     static let darkenSeconds = 4.0
     static func interval(difficulty: Difficulty) -> Double {
@@ -2400,7 +2414,7 @@ enum ShadowTrick090: String, Equatable {
     static func forNode(_ node: Int) -> ShadowTrick090? {
         guard node >= 1, node <= 55, !AdventureLoop.isBossNode(node),
               node % 2 == 0 else { return nil }
-        return [.stealShield, .darkenRow, .dropRock][node % 3]
+        return [.stealAbility, .darkenRow, .dropRock][node % 3]
     }
 }
 
@@ -2443,7 +2457,7 @@ enum Tutorial090 {
         case 1: return ["swap", "rotate", "matchDamage", "lineWarning", "pause"]
         case 2: return ["gemRed", "gemBlue", "gemGreen", "gemGold",
                         "gemViolet", "heartAuto", "multiplier", "cemiSun"]
-        case 3: return ["amulet", "livesShield", "superHalf", "superFull"]
+        case 3: return ["amulet", "lives", "superHalf", "superFull", "kuku"]
         default: return []
         }
     }
@@ -2463,11 +2477,54 @@ enum Tutorial090 {
 /// animales reutilizando las líneas de misterio/pista existentes.
 /// Espacio preparado para la historia de 1.0.0; sin contenido nuevo.
 enum Journal090 {
+    /// 0.9.3: el Diario absorbe al Bestiario. Secciones en orden:
+    /// Héroes (4) / Animales (5) / Gemas (7) / Historia (5) = 21.
     static let characterPages = ["caona", "kuku", "quebrantador", "sombras"]
+    static let animalPages = 5
+    static let gemPages = ["red", "blue", "green", "gold", "violet",
+                           "cemi", "sun"]
     static let storyPages = 5
-    static var pageCount: Int { characterPages.count + storyPages }
+    static let sectionStarts = [0, 4, 9, 16]
+    static var pageCount: Int {
+        characterPages.count + animalPages + gemPages.count + storyPages
+    }
+    static func section(ofPage page: Int) -> Int {
+        var s = 0
+        for (i, start) in sectionStarts.enumerated() where page >= start {
+            s = i
+        }
+        return s
+    }
+    /// Página del animal 1...5 dentro de Animales (victoria -> aquí).
+    static func animalPage(level: Int) -> Int {
+        sectionStarts[1] + max(0, min(4, level - 1))
+    }
     static func storyUnlocked(storyIndex: Int, animalsFreed: Int) -> Bool {
         storyIndex >= 0 && storyIndex < storyPages
             && animalsFreed > storyIndex
+    }
+}
+
+/// 0.9.3, KUKÚ A+1: icono junto a Caona con barrita propia. Se llena
+/// SOLO con matches verdes y azules (3 por gema cobrada, cadena
+/// incluida; un match de 3 da 9, llena en ~4 matches). Al brillar,
+/// tocarlo canta «co-quí» y retrasa 4 s el próximo
+/// ataque enemigo y la próxima línea. Nada por tiempo.
+enum KukuBalance {
+    static let maxCharge = 30
+    static let chargePerGem = 3
+    static let delaySeconds = 4.0
+    static let hitMin = 64.0
+}
+
+extension CombatState {
+    var kukuReady: Bool {
+        kukuCharge >= KukuBalance.maxCharge && !enemyLiberated
+    }
+    @discardableResult
+    mutating func spendKuku() -> Bool {
+        guard kukuReady else { return false }
+        kukuCharge = 0
+        return true
     }
 }

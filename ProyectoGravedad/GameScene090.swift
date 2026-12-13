@@ -30,6 +30,84 @@ extension GameScene {
         caonaWrap.addChild(superGlow)
     }
 
+    // MARK: - Kukú (0.9.3)
+
+    func buildKuku() {
+        kukuWrap.zPosition = 3
+        kukuWrap.isHidden = true
+        kukuGlow.fillColor = gold.withAlphaComponent(0.32)
+        kukuGlow.strokeColor = .clear
+        kukuGlow.blendMode = .add
+        kukuGlow.alpha = 0
+        kukuGlow.zPosition = -1
+        kukuWrap.addChild(kukuGlow)
+        setSpriteImage(kukuSprite, "kuku", fallback: gemColor(2))
+        kukuSprite.size = CGSize(width: 36, height: 36)
+        kukuWrap.addChild(kukuSprite)
+        kukuBar.zPosition = 1
+        kukuBar.label.isHidden = true
+        kukuBar.setClockFraction(0)
+        kukuBar.position = CGPoint(x: 0, y: -21)  // bajo Kukú, sin pisar la barra de supers
+        kukuWrap.addChild(kukuBar)
+        combatNode.addChild(kukuWrap)
+    }
+
+    func refreshKuku() {
+        guard inCombat, let c = combat, !caonaWrap.isHidden else {
+            kukuWrap.isHidden = true
+            return
+        }
+        kukuWrap.isHidden = false
+        kukuBar.setClockFraction(
+            CGFloat(c.kukuCharge) / CGFloat(KukuBalance.maxCharge))
+        kukuBar.fillColor = c.kukuReady ? gold : gemColor(2)
+        if c.kukuReady {
+            if kukuGlow.action(forKey: "kukuPulsa") == nil {
+                kukuGlow.run(SKAction.repeatForever(SKAction.sequence([
+                    SKAction.fadeAlpha(to: 0.9, duration: 0.35),
+                    SKAction.fadeAlpha(to: 0.35, duration: 0.35),
+                ])), withKey: "kukuPulsa")
+                kukuSprite.run(SKAction.repeatForever(SKAction.sequence([
+                    SKAction.moveBy(x: 0, y: 3, duration: 0.3),
+                    SKAction.moveBy(x: 0, y: -3, duration: 0.3),
+                ])), withKey: "kukuSalta")
+            }
+        } else {
+            kukuGlow.removeAction(forKey: "kukuPulsa")
+            kukuGlow.alpha = 0
+            kukuSprite.removeAction(forKey: "kukuSalta")
+            kukuSprite.position = .zero
+        }
+    }
+
+    /// Hit generoso de Kukú (mínimo 64), distinto del portrait de
+    /// Caona y de la pausa: centros separados en el layout.
+    func kukuHit(_ point: CGPoint) -> Bool {
+        guard inCombat, state == .playing, !kukuWrap.isHidden,
+              combat?.kukuReady == true else { return false }
+        let centro = scenePosition(of: kukuWrap)
+        let lado = max(CGFloat(KukuBalance.hitMin),
+                       kukuSprite.size.width + 28)
+        return abs(point.x - centro.x) <= lado / 2
+            && abs(point.y - centro.y) <= lado / 2
+    }
+
+    /// Canto «co-quí»: retrasa 4 s el próximo ataque
+    /// enemigo y la próxima línea. Solo se gasta lleno y brillando.
+    func activateKuku() {
+        guard var c = combat, c.spendKuku() else { return }
+        combat = c
+        attackTimer = max(0, attackTimer - KukuBalance.delaySeconds)
+        lineTimer = max(0, lineTimer - KukuBalance.delaySeconds)
+        attackTelegraphed = false
+        SoundEngine.shared.play("coqui", volume: 0.85)
+        haptic(.medium)
+        floatingText(tx(.kukuSong), at: boardCenter, size: 19, color: gold)
+        tutorialEvent("kuku")
+        refreshKuku()
+        refreshCombatTimerBars()
+    }
+
     func refreshSuperBar() {
         guard Parte090.supersEnabled, inCombat, let c = combat else {
             superBar.isHidden = true
@@ -204,7 +282,9 @@ extension GameScene {
             return
         }
         let raw = UserDefaults.standard.string(forKey: GameKeys.amulet)
-        selectedAmulet = raw.flatMap { Amulet(rawValue: $0) }
+        // 0.9.3: el amuleto guardado "shield" pasa a corazón.
+        selectedAmulet = raw == "shield" ? .heart
+            : raw.flatMap { Amulet(rawValue: $0) }
         if let a = selectedAmulet,
            !a.unlocked(animalsFreed: progress.liberated.count) {
             selectedAmulet = nil
@@ -213,7 +293,7 @@ extension GameScene {
 
     func amuletName(_ amulet: Amulet) -> String {
         switch amulet {
-        case .shield: return tx(.amuletShield)
+        case .heart: return tx(.amuletHeart)
         case .ability: return tx(.amuletAbility)
         case .slowLines: return tx(.amuletSlow)
         }
@@ -236,7 +316,20 @@ extension GameScene {
                 text: amuletName(amulet),
                 width: CGFloat(AmuletLayout090.chipWidth),
                 height: CGFloat(AmuletLayout090.chipHeight),
-                fontSize: 12.5, active: escogido, forceDrawnSlab: true)
+                fontSize: 13, active: escogido, forceDrawnSlab: true,
+                smallText: true)
+            if amulet == .heart,
+               let inner = chip.childNode(withName: "btnInner") {
+                // Icono corazón centrado sobre el texto centrado.
+                if let label = inner.childNode(withName: "btnLabel") {
+                    label.position = CGPoint(x: 0, y: -11)
+                }
+                let icono = safeSprite("corazon-rojo", fallback: gemColor(0))
+                icono.size = CGSize(width: 17, height: 17)
+                icono.position = CGPoint(x: 0, y: 11)
+                icono.zPosition = 2
+                inner.addChild(icono)
+            }
             chip.position = CGPoint(
                 x: CGFloat(AmuletLayout090.chipX(index: i)),
                 y: CGFloat(AmuletLayout090.chipY))
@@ -285,9 +378,9 @@ extension GameScene {
         }
         c.abilityGainPercent = selectedAmulet == .ability
             ? Amulet.abilityGainPercent : 100
-        if selectedAmulet == .shield {
-            c.shield = min(CombatBalance.shieldMax,
-                           c.shield + Amulet.startShield)
+        if selectedAmulet == .heart {
+            c.playerMaxHP = CombatBalance.playerMaxHP + Amulet.startHeart
+            c.playerHP = c.playerMaxHP
         }
         combat = c
         syncShownCombat()
@@ -313,15 +406,16 @@ extension GameScene {
         shadowTrickTimer = 0
         shadowTrickWarned = false
         switch trick {
-        case .stealShield:
-            if var c = combat, c.shield > 0 {
-                c.shield -= 1
+        case .stealAbility:
+            if var c = combat, c.abilityCharge > 0 {
+                c.abilityCharge = max(0, c.abilityCharge
+                    - ShadowTrick090.stealAbilityAmount)
                 combat = c
                 syncShownCombat()
                 updateCombatHUD()
                 floatingText(tx(.shadowSteal), at: boardCenter,
                              size: 18, color: HUDPalette.cristal)
-                SoundEngine.shared.play("shield", volume: 0.7)
+                SoundEngine.shared.play("warning", volume: 0.6)
             }
         case .darkenRow:
             darkenOneRow()
@@ -460,6 +554,8 @@ extension GameScene {
     func showJournal() {
         guard Parte090.journalEnabled else { return }
         state = .journal
+        journalPage = max(0, min(Journal090.pageCount - 1, journalPage))
+        let seccion = Journal090.section(ofPage: journalPage)
         let node = makeContainedMenu(
             panelHeight: CGFloat(JournalLayout090.panelContentHeight))
         let title = makeLabel(tx(.journalTitle),
@@ -467,62 +563,167 @@ extension GameScene {
                               color: gold, display: true)
         title.position = CGPoint(x: 0, y: CGFloat(JournalLayout090.titleY))
         node.addChild(title)
-        let pagina = makeLabel("\(journalPage + 1) / \(Journal090.pageCount)",
-                               size: 15, color: ink.withAlphaComponent(0.8),
+        // Secciones centradas: Héroes / Animales / Gemas / Historia.
+        let secciones: [L10nKey] = [.journalHeroes, .journalAnimals,
+                                    .journalGems, .journalStory]
+        for (i, clave) in secciones.enumerated() {
+            let tab = makeButton(
+                name: "btnJournalSection\(i)", text: tx(clave),
+                width: CGFloat(JournalLayout090.tabWidth),
+                height: CGFloat(JournalLayout090.tabHeight),
+                fontSize: 12, active: i == seccion,
+                forceDrawnSlab: true, smallText: true)
+            tab.position = CGPoint(
+                x: CGFloat(JournalLayout090.tabX(index: i)),
+                y: CGFloat(JournalLayout090.tabY))
+            tab.alpha = i == seccion ? 1 : 0.72
+            node.addChild(tab)
+        }
+        let enSeccion = journalPage - Journal090.sectionStarts[seccion] + 1
+        let totalSeccion = [4, 5, 7, 5][seccion]
+        let pagina = makeLabel("\(enSeccion) / \(totalSeccion)",
+                               size: 14, color: ink.withAlphaComponent(0.8),
                                heavy: false)
-        pagina.position = CGPoint(x: 0, y: 170)
+        pagina.position = CGPoint(x: 0, y: CGFloat(JournalLayout090.pageY))
         node.addChild(pagina)
 
-        let nombre: String
-        let info: String
-        let imagen: String
-        var oscuro = false
-        switch journalPage {
+        func centrado(_ texto: String, _ y: Double, size: CGFloat = 15,
+                      color: UIColor? = nil, display: Bool = false) {
+            let l = makeLabel(texto, size: size, color: color,
+                              heavy: display, wrapWidth: MenuStyle.contentWidth,
+                              display: display)
+            l.position = CGPoint(x: 0, y: CGFloat(y))
+            node.addChild(l)
+        }
+
+        switch seccion {
         case 0:
-            nombre = tx(.journalCaona); info = tx(.journalCaonaInfo)
-            imagen = "caona-normal"
+            let nombre: String
+            let info: String
+            let imagen: String
+            switch journalPage {
+            case 0:
+                nombre = tx(.journalCaona); info = tx(.journalCaonaInfo)
+                imagen = "caona-normal"
+            case 1:
+                nombre = tx(.journalKuku); info = tx(.journalKukuInfo)
+                imagen = "kuku"
+            case 2:
+                nombre = tx(.journalQuebrantador)
+                info = tx(.journalQuebrantadorInfo)
+                imagen = "quebrantador-sombra"
+            default:
+                nombre = tx(.journalSombras); info = tx(.journalSombrasInfo)
+                imagen = "sombra-spawn"
+            }
+            let retrato = framedPortrait(
+                image: imagen, level: 1,
+                portraitD: CGFloat(JournalLayout090.portraitD))
+            retrato.position = CGPoint(
+                x: 0, y: CGFloat(JournalLayout090.portraitY))
+            node.addChild(retrato)
+            centrado(nombre, JournalLayout090.nameY, size: 23,
+                     color: gold, display: true)
+            centrado(info, JournalLayout090.infoY - 18)
         case 1:
-            nombre = tx(.journalKuku); info = tx(.journalKukuInfo)
-            imagen = "kuku"
+            // Animales (antes Bestiario): corrupta y sana, dato real
+            // al liberar y línea de misterio siempre.
+            let nivel = journalPage - Journal090.sectionStarts[1] + 1
+            let entry = progress.bestiaryEntry(nivel, in: language)
+            let abierto = entry != nil
+            let imgs = BestiaryEntry.images(for: nivel)
+            let corrupta = framedPortrait(
+                image: imgs.corrupt, level: nivel,
+                portraitD: CGFloat(JournalLayout090.animalPortraitD))
+            corrupta.position = CGPoint(
+                x: -CGFloat(JournalLayout090.animalPortraitCenterX),
+                y: CGFloat(JournalLayout090.portraitY))
+            node.addChild(corrupta)
+            let sana = framedPortrait(
+                image: imgs.healthy, level: nivel,
+                portraitD: CGFloat(JournalLayout090.animalPortraitD),
+                alpha: abierto ? 1 : 0.25)
+            sana.position = CGPoint(
+                x: CGFloat(JournalLayout090.animalPortraitCenterX),
+                y: CGFloat(JournalLayout090.portraitY))
+            node.addChild(sana)
+            if !abierto {
+                let candado = makeLockIcon(size: 30)
+                candado.position = sana.position
+                candado.zPosition = 3
+                node.addChild(candado)
+            }
+            centrado(abierto ? (entry?.name ?? "???") : "???",
+                     JournalLayout090.nameY, size: 22, color: gold,
+                     display: true)
+            if abierto {
+                centrado(entry?.fragmentLine ?? "",
+                         JournalLayout090.fragmentY, size: 14, color: gold)
+            }
+            centrado(abierto ? (entry?.infoLine ?? "")
+                         : tx(.animalLockedInfo),
+                     JournalLayout090.infoY, size: 14.5)
+            let misterio = LevelSpec.spec(nivel)?.mysteryLine(in: language)
+                ?? ""
+            let truco = abierto ? (entry?.trickLine ?? "") : ""
+            centrado(truco.isEmpty ? misterio : truco + " " + misterio,
+                     JournalLayout090.extraY, size: 13.5,
+                     color: HUDPalette.cristal)
+            centrado(tx(.fragmentsCount, ["\(progress.liberated.count)"]),
+                     JournalLayout090.fragmentsY, size: 14,
+                     color: ink.withAlphaComponent(0.85))
         case 2:
-            nombre = tx(.journalQuebrantador)
-            info = tx(.journalQuebrantadorInfo)
-            imagen = "quebrantador-sombra"
-        case 3:
-            nombre = tx(.journalSombras); info = tx(.journalSombrasInfo)
-            imagen = "sombra-spawn"
+            // Gemas: arte + qué hace, ES/EN, centrado. Incluye
+            // Cemí y Piedra del Sol.
+            let idx = journalPage - Journal090.sectionStarts[2]
+            let nombres: [L10nKey] = [.gemRedName, .gemBlueName,
+                .gemGreenName, .gemGoldName, .gemVioletName,
+                .gemCemiName, .gemSunName]
+            let infos: [L10nKey] = [.gemRedInfo, .gemBlueInfo,
+                .gemGreenInfo, .gemGoldInfo, .gemVioletInfo,
+                .gemCemiInfo, .gemSunInfo]
+            let artes = ["gem0", "gem1", "gem2", "gem3", "gem4",
+                         "gema-cemi-grande", "gema-sol-grande"]
+            let arte = safeSprite(artes[idx], fallback: gemColor(min(idx, 4)))
+            arte.size = CGSize(width: CGFloat(JournalLayout090.gemArtSize),
+                               height: CGFloat(JournalLayout090.gemArtSize))
+            arte.position = CGPoint(
+                x: 0, y: CGFloat(JournalLayout090.portraitY))
+            node.addChild(arte)
+            centrado(tx(nombres[idx]), JournalLayout090.nameY, size: 23,
+                     color: gold, display: true)
+            centrado(tx(infos[idx]), JournalLayout090.infoY - 18)
+            if idx >= 5 {
+                centrado(BestiaryEntry.sunLine(in: language),
+                         JournalLayout090.extraY, size: 13.5, color: gold)
+            }
         default:
-            let idx = journalPage - 4
+            let idx = journalPage - Journal090.sectionStarts[3]
             let nivel = idx + 1
             let abierto = Journal090.storyUnlocked(
                 storyIndex: idx, animalsFreed: progress.liberated.count)
-            nombre = tx(.storyTitle) + " \(nivel)"
+            let imagen = abierto
+                ? BestiaryEntry.images(for: nivel).healthy
+                : BestiaryEntry.images(for: nivel).corrupt
+            let retrato = framedPortrait(
+                image: imagen, level: nivel,
+                portraitD: CGFloat(JournalLayout090.portraitD),
+                alpha: abierto ? 1 : 0.30)
+            retrato.position = CGPoint(
+                x: 0, y: CGFloat(JournalLayout090.portraitY))
+            node.addChild(retrato)
+            centrado(tx(.storyTitle) + " \(nivel)",
+                     JournalLayout090.nameY, size: 23, color: gold,
+                     display: true)
+            let info: String
             if abierto, let spec = LevelSpec.spec(nivel) {
                 info = spec.mysteryLine(in: language) + " "
                     + BestiaryEntry.nextHint(after: nivel, in: language)
-                imagen = BestiaryEntry.images(for: nivel).healthy
             } else {
                 info = tx(.storyLocked)
-                imagen = BestiaryEntry.images(for: nivel).corrupt
-                oscuro = true
             }
+            centrado(info, JournalLayout090.infoY - 18)
         }
-        let retrato = framedPortrait(
-            image: imagen,
-            level: journalPage >= 4 ? journalPage - 3 : 1,
-            portraitD: CGFloat(JournalLayout090.portraitD),
-            alpha: oscuro ? 0.30 : 1)
-        retrato.position = CGPoint(x: 0, y: CGFloat(JournalLayout090.portraitY))
-        node.addChild(retrato)
-        let nombreLabel = makeLabel(nombre, size: 23, color: gold,
-                                    wrapWidth: MenuStyle.contentWidth,
-                                    display: true)
-        nombreLabel.position = CGPoint(x: 0, y: CGFloat(JournalLayout090.nameY))
-        node.addChild(nombreLabel)
-        let infoLabel = makeLabel(info, size: 15, heavy: false,
-                                  wrapWidth: MenuStyle.contentWidth)
-        infoLabel.position = CGPoint(x: 0, y: CGFloat(JournalLayout090.infoY))
-        node.addChild(infoLabel)
         let prev = makeArrowButton(name: "btnJournalPrev", left: true)
         prev.position = CGPoint(x: -CGFloat(JournalLayout090.arrowCenterX),
                                 y: CGFloat(JournalLayout090.navRowY))
@@ -548,17 +749,18 @@ extension GameScene {
         case "matchDamage": return tx(.tutMatchDamage)
         case "lineWarning": return tx(.tutLineWarning)
         case "pause": return tx(.tutPause)
-        case "gemRed": return tx(.tutGemRed) + " " + tx(.gemRedInfo)
-        case "gemBlue": return tx(.tutGemBlue) + " " + tx(.gemBlueInfo)
-        case "gemGreen": return tx(.tutGemGreen) + " " + tx(.gemGreenInfo)
-        case "gemGold": return tx(.tutGemGold) + " " + tx(.gemGoldInfo)
-        case "gemViolet": return tx(.tutGemViolet) + " " + tx(.gemVioletInfo)
+        case "gemRed": return tx(.gemRedInfo)
+        case "gemBlue": return tx(.gemBlueInfo)
+        case "gemGreen": return tx(.gemGreenInfo)
+        case "gemGold": return tx(.gemGoldInfo)
+        case "gemViolet": return tx(.gemVioletInfo)
         case "heartAuto": return tx(.tutHeartAuto)
         case "multiplier": return tx(.tutMultiplier)
-        case "cemiSun": return tx(.tutCemiSun) + " " + tx(.gemCemiInfo) + " " + tx(.gemSunInfo)
+        case "cemiSun": return tx(.tutCemiSun)
         case "amulet": return tx(.tutAmulet)
-        case "livesShield": return tx(.tutLivesShield)
-        case "superHalf": return tx(.tutSuperHalf) + " " + tx(.superTapHint)
+        case "lives": return tx(.tutLives)
+        case "kuku": return tx(.tutKuku)
+        case "superHalf": return tx(.tutSuperHalf)
         case "superFull": return tx(.tutSuperFull)
         default: return ""
         }
@@ -582,7 +784,8 @@ extension GameScene {
             tutorialCurrent = nil
             return
         }
-        let seen = Set(defaults.stringArray(forKey: GameKeys.tutorialSeen) ?? [])
+        var seen = Set(defaults.stringArray(forKey: GameKeys.tutorialSeen) ?? [])
+        if seen.contains("livesShield") { seen.insert("lives") }
         tutorialQueue = Tutorial090.steps(node: node).filter {
             replay || !seen.contains($0)
         }
@@ -615,8 +818,8 @@ extension GameScene {
         let texto = makeLabel(tutorialText(step),
                               size: CGFloat(TutorialLayout090.fontSize),
                               color: ink, heavy: false,
-                              wrapWidth: CGFloat(TutorialLayout090.chipWidth) - 70)
-        texto.position = CGPoint(x: -18, y: 0)
+                              wrapWidth: CGFloat(TutorialLayout090.chipWidth) - 104)
+        texto.position = CGPoint(x: -28, y: 0)
         chip.addChild(texto)
         let omitir = makeLabel(tx(.tutorialSkip), size: 13, color: gold,
                                heavy: false)

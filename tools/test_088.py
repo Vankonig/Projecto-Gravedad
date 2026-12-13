@@ -27,7 +27,7 @@ loc = (SWIFT/"Localization.swift").read_text()
 logic = (SWIFT/"CombatLogic.swift").read_text()
 yml = (ROOT/"project.yml").read_text()
 previa = sin(funcion(menus, "func showLevelIntro"))
-best = sin(funcion(menus, "func showBestiary()"))
+best = sin(funcion((SWIFT/"GameScene090.swift").read_text(), "func showJournal()"))
 hud = sin(funcion(combate, "func refreshCombatTimerBars()"))
 table = {}
 for m in re.finditer(r'\.(\w+): \("((?:[^"\\]|\\.)*)", "((?:[^"\\]|\\.)*)"\)', loc):
@@ -43,9 +43,9 @@ check("Sombras 10.5/9.0/7.5",
       [C.ShadowFight.for_node_difficulty(1,d,1).attack_interval
        for d in ("normal","hard","chaos")] == [10.0,8.5,7.0])
 check("HP bosses Normal -5%: 228/309/390/375/294",
-      [C.spec(n).enemy_hp for n in range(1,6)] == [75,100,130,125,100])
+      [C.spec(n).enemy_hp for n in range(1,6)] == [225,300,390,375,300])
 check("Swift espeja tiempos y HP",
-      all(s in logic for s in ("enemyHP: 75", "attackInterval: 10.0",
+      all(s in logic for s in ("enemyHP: 225", "attackInterval: 10.0",
           "chaos ? 7.0 : hard ? 8.5 : 10.0")))
 check("Hard más rápido que Normal y Caos que Hard, todo",
       all(C.spec(n).attack_interval > C.hard_spec(n).attack_interval
@@ -63,10 +63,8 @@ check("sin encabezado de tramo ni info de velocidad",
       and "bossStats" not in previa and "numbers" not in previa)
 check("previa usa layout 088 y nombre al tamaño de boss",
       "LevelIntroLayout088" in previa and "nameFontSize" in previa)
-check("filo de dificultad en la previa (sugerencia 3)",
-      "filoColor" in previa and "combatDifficulty" in previa
-      and "filoVioleta" not in previa and "0.38, green: 0.85" in previa
-      and "0.92, green: 0.30" in previa)
+check("previa sin circulo/filo de color (0.9.3)",
+      "filoColor" not in previa and "filoR" not in previa)
 
 print("\n3. HUD sin segundos, aviso visual (sugerencia 1)")
 check("sin texto Ataca en / cuenta atrás",
@@ -82,7 +80,7 @@ check("estado solo avisos, sin segundos",
 
 print("\n4. «Sombras» a secas, animales intactos y centrados")
 check("158 claves, fuera las 6 de velocidad/nombre largo",
-      len(table) == 212 and not any(k in table for k in
+      len(table) == 215 and not any(k in table for k in
           ("shadowsOfQuebrantador","shadowStats","bossStats",
            "attacksIn","rocksSuffix","rootsSuffix")))
 check("Sombras/Shadows en todas partes",
@@ -99,7 +97,7 @@ for clave, es, en in [("enemy1","Juey Enredado","Tangled Juey"),
 
 print("\n5. Bestiario centrado sin solapes (5 animales)")
 B = M.BestiaryLayout088
-check("bestiario usa layout 088", "BestiaryLayout088" in best)
+check("diario usa layout Journal090 (0.9.3)", "Journal090" in best)
 check("retratos conjunto centrado ±62 dentro de ±124",
       B.PORTRAIT_CENTER_X == 62 and B.PORTRAIT_CENTER_X + 61 <= 124)
 # Altos envueltos estimados: dato 3 líneas 14.5, pista 2 líneas 13.5.
@@ -114,7 +112,7 @@ check("bloque dentro del marco ±231",
       B.TITLE_Y + B.TITLE_FONT_SIZE/2 <= 231
       and B.NAV_ROW_Y - 25 >= -231)
 for i in range(1,6):
-    for clave in (f"bestiaryInfo{i}", f"bestiaryTrick{i}", f"bestiaryHint{i}"):
+    for clave in (f"animalInfo{i}", f"animalTrick{i}", f"animalHint{i}"):
         check(f"{clave} ES/EN presente", clave in table and all(table[clave]))
 
 print("\n6. Giro más rápido y fluido")
@@ -129,7 +127,7 @@ check("asiento más rápido: espera 0.02, sync 0.24, rodada tope 0.30",
       and "syncGemNodes(duration: 0.24" in escena
       and "min(0.30, 0.14 + 0.08" in escena)
 check("versión 0.8.8 build 20",
-      'MARKETING_VERSION: "0.9.2"' in yml
-      and 'CURRENT_PROJECT_VERSION: "23"' in yml)
+      'MARKETING_VERSION: "0.9.3"' in yml
+      and 'CURRENT_PROJECT_VERSION: "24"' in yml)
 print(f"\n{_p} pasan, {_f} fallan")
 sys.exit(1 if _f else 0)

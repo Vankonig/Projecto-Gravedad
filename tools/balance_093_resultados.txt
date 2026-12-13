@@ -1,0 +1,37 @@
+Borikén 0.9.3 build 24 — balance HP x3 literal (William: TODOS los
+enemigos, TODAS las dificultades, SIN EXCEPCIONES y SIN compensar).
+
+Modelo pareado tools/modelo_090.py, 80 partidas/celda, semilla
+20261212, tablero real, medio/bueno, con supers, trucos de sombra,
+Kukú (se toca al llenarse: -4 s ataque y línea), sin escudos y Sol
+que cura/carga barra. Amuletos fuera del modelo (default ninguno),
+como en las partes anteriores. Comando:
+  python3 tools/modelo_090.py 80 20261212
+
+HP antes (0.9.2) -> después (0.9.3 = x3 literal):
+  Boss Normal 75/100/130/125/100 -> 225/300/390/375/300
+  Boss Hard 220/185/230/175/160 -> 660/555/690/525/480
+  Boss Caos 170/160/190/170/145 -> 510/480/570/510/435
+  Sombras Normal 65/85/105/105/105 -> 195/255/315/315/315
+  Sombras Hard 110/145/180/180/180 -> 330/435/540/540/540
+  Sombras Caos 120/155/185/185/185 -> 360/465/555/555/555
+
+Resultados 0.9.3 (victorias; antes 0.9.2 Parte 3 entre paréntesis):
+boss normal medio: 67/400 (17%) [antes 54%] 225HP 26/80 34s · 300HP 17/80 34s · 390HP 11/80 33s · 375HP 6/80 33s · 300HP 7/80 28s
+boss normal bueno: 180/400 (45%) [antes 86%] 225HP 55/80 40s · 300HP 33/80 42s · 390HP 34/80 49s · 375HP 24/80 45s · 300HP 34/80 39s
+boss hard medio: 4/400 (1%) [antes 18%] 660HP 1/80 30s · 555HP 2/80 27s · 690HP 1/80 24s · 525HP 0/80 24s · 480HP 0/80 22s
+boss hard bueno: 26/400 (6%) [antes 50%] 660HP 2/80 47s · 555HP 4/80 38s · 690HP 6/80 39s · 525HP 5/80 38s · 480HP 9/80 31s
+boss chaos medio: 6/400 (2%) [antes 14%] 510HP 1/80 20s · 480HP 0/80 16s · 570HP 2/80 18s · 510HP 1/80 17s · 435HP 2/80 17s
+boss chaos bueno: 19/400 (5%) [antes 38%] 510HP 4/80 29s · 480HP 5/80 22s · 570HP 7/80 27s · 510HP 1/80 23s · 435HP 2/80 22s
+shadow normal medio: 88/400 (22%) [antes 67%] 195HP 26/80 34s · 255HP 20/80 33s · 315HP 17/80 36s · 315HP 14/80 37s · 315HP 11/80 31s
+shadow normal bueno: 232/400 (58%) [antes 89%] 195HP 57/80 34s · 255HP 54/80 38s · 315HP 44/80 44s · 315HP 48/80 46s · 315HP 29/80 41s
+shadow hard medio: 8/400 (2%) 330HP 6/80 34s · 435HP 1/80 29s · 540HP 0/80 30s · 540HP 1/80 30s · 540HP 0/80 27s
+shadow hard bueno: 69/400 (17%) 330HP 28/80 44s · 435HP 18/80 44s · 540HP 7/80 45s · 540HP 9/80 44s · 540HP 7/80 36s
+shadow chaos medio: 3/400 (1%) 360HP 3/80 21s · 465HP 0/80 22s · 555HP 0/80 20s · 555HP 0/80 23s · 555HP 0/80 22s
+shadow chaos bueno: 24/400 (6%) 360HP 15/80 29s · 465HP 3/80 28s · 555HP 1/80 29s · 555HP 4/80 30s · 555HP 1/80 30s
+
+Lectura honesta: con HP x3 sin compensar, Normal medio cae a
+17% (boss) / 22% (sombras) y Hard/Caos quedan casi cerrados
+(bueno 5-17%). No se ajustó NADA para compensar, como se pidió:
+ni daño, ni líneas, ni ataques, ni corazones. El playtest de
+William manda si esto se queda o se revisa en otra versión.

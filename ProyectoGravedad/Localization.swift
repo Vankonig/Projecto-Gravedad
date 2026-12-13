@@ -81,7 +81,7 @@ import Foundation
 // (relleno del fin de la Mina: sin cadena no se enseña línea)
 // y `shadowsFreedGlobal` (contador X/50: fuera del mapa en la
 // 0.8.4 y fuera de la victoria en la 0.8.7, ya no se pinta).
-// El dato del animal (`bestiaryInfo*`), su truco y la línea de
+// El dato del animal (`animalInfo*`), su truco y la línea de
 // misterio (`mystery*`, intro y pista del Bestiario) se quedan.
 //
 // 0.8.8 (feedback de William): salen 6 claves (164 -> 158):
@@ -115,7 +115,7 @@ enum L10nKey: String, CaseIterable {
     case gameTitle, pressStart
     case chooseLanguage, languageSpanish, languageEnglish, languageSetting
     // Menú principal y Desafío Diario
-    case adventure, freeMode, bestiary, settings
+    case adventure, freeMode, settings
     case dailyChallenge, minaRecord
     case fragmentsCount, fragmentOf
     // Ajustes y Desarrollador
@@ -126,14 +126,14 @@ enum L10nKey: String, CaseIterable {
     // Volver de todos los menús secundarios (0.8.3: clave única)
     case back
     // Bestiario
-    case bestiaryTitle, bestiaryLockedInfo, sunLine, bestiaryPage
-    case bestiaryInfo1, bestiaryInfo2, bestiaryInfo3, bestiaryInfo4, bestiaryInfo5
-    case bestiaryTrick1, bestiaryTrick2, bestiaryTrick3, bestiaryTrick4, bestiaryTrick5
-    case bestiaryHint1, bestiaryHint2, bestiaryHint3, bestiaryHint4, bestiaryHint5
+    case animalLockedInfo, sunLine
+    case animalInfo1, animalInfo2, animalInfo3, animalInfo4, animalInfo5
+    case animalTrick1, animalTrick2, animalTrick3, animalTrick4, animalTrick5
+    case animalHint1, animalHint2, animalHint3, animalHint4, animalHint5
     // Dificultades y mapa
     case difficultyNormal, difficultyHard, difficultyChaos
     case shadowsTitle, nodeSegment, bossSuffix
-    case chaosUnlockNote, hardUnlockNote, chaosBossNote, chaosShadowNote
+    case chaosUnlockNote, hardUnlockNote, shadowsMystery
     case adventureTitle
     case bossFreed, challengeBoss
     case lockedSegmentMessage, completeShadowsFirst, freePreviousNode
@@ -151,12 +151,12 @@ enum L10nKey: String, CaseIterable {
     case minaFell, points, maxChain, newRecord, recordLine
     case playAgain
     // Victoria y derrota
-    case victoryTitle, viewInBestiary, nextNode, replayNode
+    case victoryTitle, viewInJournal, nextNode, replayNode
     case defeatBossTitle, defeatShadowTitle, defeatBossLine, defeatShadowLine
     case retryNow, caonaNoGiveUp
     // HUD y combate
     case lineLabel, addLineButton, scoreLine, chainText, levelText
-    case heartsLostOne, heartsLostMany, shieldPlus
+    case heartsLostOne, heartsLostMany, heartPlus, kukuSong
     case gravityHit, cemiHit, sunHit, crossLightning, lightning
     case fiveInLine, heartBlast, multiplierOnTurn
     case crystalIntact, crystalCracked, crystalFractured
@@ -170,11 +170,14 @@ enum L10nKey: String, CaseIterable {
     case gravityReturns, turnWindow, coilingWarning, incoming
     case incomingRocks, incomingRoots, crystalTurnIn
     case journal, journalTitle, storyTitle, storyLocked
+    case journalHeroes, journalAnimals, journalGems, journalStory
+    case gemRedName, gemBlueName, gemGreenName, gemGoldName
+    case gemVioletName, gemCemiName, gemSunName
     case journalCaona, journalCaonaInfo, journalKuku, journalKukuInfo
     case journalQuebrantador, journalQuebrantadorInfo
     case journalSombras, journalSombrasInfo
-    case superFreeze, superFourSkies, superHoldHint, superTapHint
-    case amuletTitle, amuletShield, amuletAbility, amuletSlow
+    case superFreeze, superFourSkies, superHoldHint
+    case amuletTitle, amuletHeart, amuletAbility, amuletSlow
     case amuletLocked, amuletNone
     case cemiScreenLine, cemiScreenLineFull
     case shadowSteal, shadowDarken, shadowRock, shadowTrickWarning
@@ -182,9 +185,8 @@ enum L10nKey: String, CaseIterable {
     case gemCemiInfo, gemSunInfo
     case tutorialSkip, tutorialReplay
     case tutSwap, tutRotate, tutMatchDamage, tutLineWarning, tutPause
-    case tutGemRed, tutGemBlue, tutGemGreen, tutGemGold, tutGemViolet
     case tutHeartAuto, tutMultiplier, tutCemiSun
-    case tutAmulet, tutLivesShield, tutSuperHalf, tutSuperFull
+    case tutAmulet, tutLives, tutSuperHalf, tutSuperFull, tutKuku
 }
 
 enum L10n {
@@ -225,7 +227,6 @@ enum L10n {
         .languageSetting: ("Idioma: {0}", "Language: {0}"),
         .adventure: ("AVENTURA", "ADVENTURE"),
         .freeMode: ("MODO LIBRE", "FREE MODE"),
-        .bestiary: ("BESTIARIO", "BESTIARY"),
         .settings: ("AJUSTES", "SETTINGS"),
         .dailyChallenge: ("DESAFÍO DIARIO", "DAILY CHALLENGE"),
         .minaRecord: ("Récord de la Mina: {0} pts", "Mine Record: {0} pts"),
@@ -245,25 +246,23 @@ enum L10n {
         .developerWipeConfirm: ("¿Seguro? Toca otra vez", "Sure? Tap again"),
         .developerCodeNote: ("Teclea el código para abrir la sección Desarrollador.", "Type the code to open the Developer section."),
         .back: ("Atrás", "Back"),
-        .bestiaryTitle: ("BESTIARIO", "BESTIARY"),
-        .bestiaryLockedInfo: ("Libera al animal para verlo.", "Free the animal to see it."),
+        .animalLockedInfo: ("Libera al animal para verlo.", "Free the animal to see it."),
         .sunLine: ("El sol viejo de la isla limpia la oscuridad.", "The island's old sun cleans the darkness."),
-        .bestiaryPage: ("{0} / 5", "{0} / 5"),
-        .bestiaryInfo1: ("Cangrejo de tierra que vive en cuevas que excava en la costa y sale de noche a comer.", "A land crab that lives in burrows it digs on the coast and comes out at night to eat."),
-        .bestiaryInfo2: ("Araña látigo inofensiva, sin veneno, que vive en cuevas y palpa la oscuridad con sus patas largas.", "A harmless whip spider, with no venom, that lives in caves and feels the darkness with its long legs."),
-        .bestiaryInfo3: ("Boa endémica de Puerto Rico que crece hasta casi 2 metros y caza por constricción, sin veneno.", "A boa found only in Puerto Rico that grows to almost 2 meters and hunts by constriction, with no venom."),
-        .bestiaryInfo4: ("El único búho endémico de Puerto Rico; caza de noche y su nombre significa «pies desnudos».", "The only owl found only in Puerto Rico; it hunts at night and its name means 'bare feet'."),
-        .bestiaryInfo5: ("El único sapo nativo de Puerto Rico, en peligro de extinción, con crestas marcadas sobre los ojos.", "The only toad native to Puerto Rico, endangered, with marked crests over its eyes."),
-        .bestiaryTrick1: ("Tira rocas.", "Throws rocks."),
-        .bestiaryTrick2: ("Enreda gemas en raíces.", "Tangles gems in roots."),
-        .bestiaryTrick3: ("Vira la gravedad y se esconde tras un cristal.", "Turns gravity and hides behind a crystal."),
-        .bestiaryTrick4: ("Apaga la luz.", "Turns out the light."),
-        .bestiaryTrick5: ("Embarra gemas de lodo.", "Covers gems in mud."),
-        .bestiaryHint1: ("Algo se enreda entre las raíces, esperando.", "Something is tangled among the roots, waiting."),
-        .bestiaryHint2: ("Algo respira hondo dentro de la cueva.", "Something breathes deep inside the cave."),
-        .bestiaryHint3: ("De noche, unos ojos se abren en el árbol hueco.", "At night, eyes open in the hollow tree."),
-        .bestiaryHint4: ("Bajo el lodo, algo espera con la boca llena de barro.", "Under the mud, something waits with a mouth full of clay."),
-        .bestiaryHint5: ("El corazón late entero. Borikén respira.", "The heart beats whole. Borikén breathes."),
+        .animalInfo1: ("Cangrejo de tierra que vive en cuevas que excava en la costa y sale de noche a comer.", "A land crab that lives in burrows it digs on the coast and comes out at night to eat."),
+        .animalInfo2: ("Araña látigo inofensiva, sin veneno, que vive en cuevas y palpa la oscuridad con sus patas largas.", "A harmless whip spider, with no venom, that lives in caves and feels the darkness with its long legs."),
+        .animalInfo3: ("Boa endémica de Puerto Rico que crece hasta casi 2 metros y caza por constricción, sin veneno.", "A boa found only in Puerto Rico that grows to almost 2 meters and hunts by constriction, with no venom."),
+        .animalInfo4: ("El único búho endémico de Puerto Rico; caza de noche y su nombre significa «pies desnudos».", "The only owl found only in Puerto Rico; it hunts at night and its name means 'bare feet'."),
+        .animalInfo5: ("El único sapo nativo de Puerto Rico, en peligro de extinción, con crestas marcadas sobre los ojos.", "The only toad native to Puerto Rico, endangered, with marked crests over its eyes."),
+        .animalTrick1: ("Tira rocas.", "Throws rocks."),
+        .animalTrick2: ("Enreda gemas en raíces.", "Tangles gems in roots."),
+        .animalTrick3: ("Vira la gravedad y se esconde tras un cristal.", "Turns gravity and hides behind a crystal."),
+        .animalTrick4: ("Apaga la luz.", "Turns out the light."),
+        .animalTrick5: ("Embarra gemas de lodo.", "Covers gems in mud."),
+        .animalHint1: ("Algo se enreda entre las raíces, esperando.", "Something is tangled among the roots, waiting."),
+        .animalHint2: ("Algo respira hondo dentro de la cueva.", "Something breathes deep inside the cave."),
+        .animalHint3: ("De noche, unos ojos se abren en el árbol hueco.", "At night, eyes open in the hollow tree."),
+        .animalHint4: ("Bajo el lodo, algo espera con la boca llena de barro.", "Under the mud, something waits with a mouth full of clay."),
+        .animalHint5: ("El corazón late entero. Borikén respira.", "The heart beats whole. Borikén breathes."),
         .difficultyNormal: ("NORMAL", "NORMAL"),
         .difficultyHard: ("HARD", "HARD"),
         .difficultyChaos: ("CAOS", "CHAOS"),
@@ -275,8 +274,7 @@ enum L10n {
         .bossSuffix: (" · Jefe", " · Boss"),
         .chaosUnlockNote: ("Caos se desbloquea al completar este nodo en Hard.", "Chaos unlocks when you complete this node on Hard."),
         .hardUnlockNote: ("Hard se desbloquea al completar este nodo en Normal.", "Hard unlocks when you complete this node on Normal."),
-        .chaosBossNote: ("Caos: más vida, líneas rapidísimas, trucos más seguidos.", "Chaos: more health, super-fast lines, tricks more often."),
-        .chaosShadowNote: ("Caos: más vida, líneas rapidísimas, en grupos de 3 o 4 sombras.", "Chaos: more health, super-fast lines, in groups of 3 or 4 shadows."),
+        .shadowsMystery: ("Sombras en la oscuridad.", "Shadows in the darkness."),
         .adventureTitle: ("AVENTURA", "ADVENTURE"),
         .bossFreed: ("Jefe liberado", "Boss freed"),
         .challengeBoss: ("RETAR AL JEFE ›", "CHALLENGE THE BOSS ›"),
@@ -321,7 +319,7 @@ enum L10n {
         .recordLine: ("Récord: {0} pts", "Record: {0} pts"),
         .playAgain: ("Otra vez", "Play again"),
         .victoryTitle: ("¡Completado!", "Completed!"),
-        .viewInBestiary: ("Ver en el Bestiario ›", "See it in the Bestiary ›"),
+        .viewInJournal: ("Ver en el Diario ›", "See it in the Journal ›"),
         .nextNode: ("Siguiente nodo ›", "Next node ›"),
         .replayNode: ("Rejugar", "Replay"),
         .defeatBossTitle: ("EL CRISTAL AGUANTÓ", "THE CRYSTAL HELD"),
@@ -337,7 +335,8 @@ enum L10n {
         .levelText: ("NIVEL {0}", "LEVEL {0}"),
         .heartsLostOne: ("-1 corazón", "-1 heart"),
         .heartsLostMany: ("-{0} corazones", "-{0} hearts"),
-        .shieldPlus: ("+1 escudo", "+1 shield"),
+        .heartPlus: ("+1 corazón", "+1 heart"),
+        .kukuSong: ("¡Co-quí! −4 s", "Co-quí! −4 s"),
         .gravityHit: ("¡GOLPE DE GRAVEDAD!{0}", "GRAVITY HIT!{0}"),
         .cemiHit: ("¡CEMÍ! 40 perforante", "CEMÍ! 40 piercing"),
         .sunHit: ("¡LUZ DEL SOL! 25 perforante", "SUNLIGHT! 25 piercing"),
@@ -380,39 +379,49 @@ enum L10n {
         .crystalTurnIn: ("Cristal · se enrosca…", "Crystal · coiling…"),
         .journal: ("DIARIO", "JOURNAL"),
         .journalTitle: ("DIARIO", "JOURNAL"),
+        .journalHeroes: ("Héroes", "Heroes"),
+        .journalAnimals: ("Animales", "Animals"),
+        .journalGems: ("Gemas", "Gems"),
+        .journalStory: ("Historia", "Story"),
+        .gemRedName: ("Hematita roja", "Red hematite"),
+        .gemBlueName: ("Crisocola azul", "Blue chrysocolla"),
+        .gemGreenName: ("Serpentinita verde", "Green serpentinite"),
+        .gemGoldName: ("Guanín dorado", "Golden guanín"),
+        .gemVioletName: ("Amatista violeta", "Violet amethyst"),
+        .gemCemiName: ("Cemí", "Cemí"),
+        .gemSunName: ("Piedra del Sol", "Sun Stone"),
         .storyTitle: ("Historia", "Story"),
         .storyLocked: ("Libera al animal para leerlo.", "Free the animal to read it."),
         .journalCaona: ("Caona", "Caona"),
         .journalCaonaInfo: ("Cose el corazón roto de Borikén y libera a los animales poseídos. Su barra de habilidades guarda El Tiempo Quieto y Cuatro Cielos; el Corazón se dispara solo al llenarse.", "She mends Borikén's broken heart and frees the possessed animals. Her ability bar holds The Still Time and Four Skies; the Heart fires on its own when full."),
         .journalKuku: ("Kukú", "Kukú"),
-        .journalKukuInfo: ("Acompaña y guía a Caona. Dice «co-quí».", "He keeps Caona company and guides her. He says 'co-quí'."),
+        .journalKukuInfo: ("Acompaña y guía a Caona. Dice «co-quí». Su barrita se llena con matches verdes y azules; al brillar, tócalo y su canto atrasa el ataque enemigo y la línea 4 segundos.", "He keeps Caona company and guides her. He says 'co-quí'. His little bar fills with green and blue matches; when it glows, tap him and his song delays the enemy attack and the line by 4 seconds."),
         .journalQuebrantador: ("El Quebrantador", "El Quebrantador"),
         .journalQuebrantadorInfo: ("Partió el corazón de la isla para beberse su luz. Sus cristales violetas y sus garras tienen a los animales poseídos; las Sombras son suyas.", "He broke the island's heart to drink its light. His violet crystals and claws hold the animals possessed; the Shadows are his."),
         .journalSombras: ("Sombras", "Shadows"),
-        .journalSombrasInfo: ("Animales poseídos por fragmentos del corazón roto. No se les mata: se les libera. En nodos pares preparan un truco: roban un escudo, oscurecen una fila o dejan una roca.", "Animals possessed by fragments of the broken heart. They are not killed: they are freed. On even nodes they prepare a trick: they steal a shield, darken a row, or drop a rock."),
+        .journalSombrasInfo: ("Animales poseídos por fragmentos del corazón roto. No se les mata: se les libera. En nodos pares preparan un truco: roban carga de la barra, oscurecen una fila o dejan una roca.", "Animals possessed by fragments of the broken heart. They are not killed: they are freed. On even nodes they prepare a trick: they steal ability bar charge, darken a row, or drop a rock."),
         .superFreeze: ("¡EL TIEMPO QUIETO!", "THE STILL TIME!"),
         .superFourSkies: ("¡CUATRO CIELOS!", "FOUR SKIES!"),
         .superHoldHint: ("Mantén apretado el retrato: Cuatro Cielos", "Hold the portrait: Four Skies"),
-        .superTapHint: ("Toca el retrato: El Tiempo Quieto", "Tap the portrait: The Still Time"),
         .amuletTitle: ("Amuleto", "Amulet"),
-        .amuletShield: ("+1 escudo", "+1 shield"),
+        .amuletHeart: ("+1 corazón", "+1 heart"),
         .amuletAbility: ("Barra +25%", "Bar +25%"),
         .amuletSlow: ("Líneas ×1.12", "Lines ×1.12"),
         .amuletLocked: ("Libera animales para desbloquear amuletos.", "Free animals to unlock amulets."),
         .amuletNone: ("Sin amuleto", "No amulet"),
         .cemiScreenLine: ("Un fragmento vuelve a la luz.", "A fragment returns to the light."),
         .cemiScreenLineFull: ("El corazón late entero. Borikén respira.", "The heart beats whole. Borikén breathes."),
-        .shadowSteal: ("¡La sombra roba un escudo!", "The shadow steals a shield!"),
+        .shadowSteal: ("¡Roba carga de la barra!", "It steals bar charge!"),
         .shadowDarken: ("¡La sombra oscurece una fila!", "The shadow darkens a row!"),
         .shadowRock: ("¡La sombra deja una roca!", "The shadow drops a rock!"),
         .shadowTrickWarning: ("La sombra prepara un truco…", "The shadow is preparing a trick…"),
         .gemRedInfo: ("Roja: pega 5.", "Red: hits for 5."),
-        .gemBlueInfo: ("Azul: pega 3 y llena la barra de habilidades.", "Blue: hits for 3 and fills the ability bar."),
-        .gemGreenInfo: ("Verde: match de 4+ da 1 corazón; match de 3 pega 3.", "Green: a match of 4+ gives 1 heart; a match of 3 hits for 3."),
+        .gemBlueInfo: ("Azul: pega 3, llena la barra de habilidades y a Kukú.", "Blue: hits for 3 and fills the ability bar and Kukú."),
+        .gemGreenInfo: ("Verde: match de 4+ da 1 corazón (con la vida llena pega 3); match de 3 pega 3. Llena a Kukú.", "Green: a match of 4+ gives 1 heart (at full health it hits for 3); a match of 3 hits for 3. It fills Kukú."),
         .gemGoldInfo: ("Dorada: pega 3 y carga el Corazón.", "Gold: hits for 3 and charges the Heart."),
         .gemVioletInfo: ("Violeta: pega 3 y carga el multiplicador de gravedad.", "Violet: hits for 3 and charges the gravity multiplier."),
         .gemCemiInfo: ("Cemí: 40 perforante, rompe rocas, suelta raíces, +2 Corazón.", "Cemí: 40 piercing, breaks rocks, loosens roots, +2 Heart."),
-        .gemSunInfo: ("Piedra del Sol: limpia lodo y oscuridad, 25 perforante, +1 escudo.", "Sun Stone: clears mud and darkness, 25 piercing, +1 shield."),
+        .gemSunInfo: ("Piedra del Sol: limpia lodo y oscuridad, 25 perforante, +1 corazón (con la vida llena, carga la barra).", "Sun Stone: clears mud and darkness, 25 piercing, +1 heart (at full health, it charges the bar)."),
         .tutorialSkip: ("Omitir ›", "Skip ›"),
         .tutorialReplay: ("Tutorial: repetir", "Tutorial: replay"),
         .tutSwap: ("Desliza una gema de lado, perpendicular a la gravedad.", "Swipe a gem sideways, perpendicular to gravity."),
@@ -420,18 +429,14 @@ enum L10n {
         .tutMatchDamage: ("Todo match pega solo. Las cadenas pegan más.", "Every match hits on its own. Chains hit harder."),
         .tutLineWarning: ("El borde dorado avisa: viene una línea nueva.", "The golden edge warns you: a new line is coming."),
         .tutPause: ("La tableta de pausa detiene la pelea.", "The pause tablet stops the fight."),
-        .tutGemRed: ("Roja: pega 5, la más dura.", "Red: hits for 5, the hardest."),
-        .tutGemBlue: ("Azul: pega 3 y llena la barra de habilidades.", "Blue: hits for 3 and fills the ability bar."),
-        .tutGemGreen: ("Verde: match de 4+ da 1 corazón (máx 5).", "Green: a match of 4+ gives 1 heart (max 5)."),
-        .tutGemGold: ("Dorada: pega 3 y carga el Corazón.", "Gold: hits for 3 and charges the Heart."),
-        .tutGemViolet: ("Violeta: pega 3 y carga el multiplicador al virar.", "Violet: hits for 3 and charges the turn multiplier."),
         .tutHeartAuto: ("El Corazón se dispara solo al llenarse.", "The Heart fires on its own when full."),
         .tutMultiplier: ("El multiplicador se gasta solo en el Golpe de Gravedad.", "The multiplier spends itself on the Gravity Hit."),
-        .tutCemiSun: ("Cemí y Piedra del Sol son raras: el escudo solo viene del Sol.", "Cemí and Sun Stone are rare: shields only come from the Sun."),
+        .tutCemiSun: ("Cemí y Piedra del Sol son raras y nunca salen juntas.", "Cemí and Sun Stone are rare and never appear together."),
         .tutAmulet: ("Escoge un amuleto antes de pelear; se desbloquean liberando animales.", "Choose an amulet before fighting; they unlock by freeing animals."),
-        .tutLivesShield: ("Tienes 5 vidas. El escudo (máx 5) solo lo da la Piedra del Sol.", "You have 5 lives. Shields (max 5) only come from the Sun Stone."),
+        .tutLives: ("Tienes 5 corazones. La verde de 4+ y el Sol curan 1.", "You have 5 hearts. A green 4+ and the Sun heal 1."),
         .tutSuperHalf: ("Barra a mitad: toca el retrato de Caona, El Tiempo Quieto.", "Bar at half: tap Caona's portrait, The Still Time."),
         .tutSuperFull: ("Barra llena: mantén el retrato, Cuatro Cielos.", "Bar full: hold the portrait, Four Skies."),
+        .tutKuku: ("Kukú se llena con verdes y azules. Tócalo al brillar: «co-quí» atrasa ataque y línea.", "Kukú fills with greens and blues. Tap him when he glows: 'co-quí' delays attack and line."),
     ]
 }
 

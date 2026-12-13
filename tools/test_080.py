@@ -65,7 +65,7 @@ check("claves del enum = claves de la tabla, sin duplicados",
       f"enum {len(enum_keys)}, tabla {len(table)}, "
       f"solo enum {sorted(set(enum_keys)-set(table))}, "
       f"solo tabla {sorted(set(table)-set(enum_keys))}")
-check("158 claves (176 de la 0.8.6 - 12 de victoria limpia 0.8.7)", len(table) == 212,
+check("215 claves 0.9.3 (Diario por secciones + Kukú, sin Bestiario)", len(table) == 215,
       f"hay {len(table)}")
 check("ningún texto vacío en ES ni EN",
       all(es.strip() and en.strip() for es, en in table.values()))
@@ -94,7 +94,7 @@ check("Caos/Chaos como dificultad",
 WHITELIST = ["Borikén", "Caona", "Kukú", "El Quebrantador",
              "Vankonig Studios", "Español", "English",
              "juey", "guabá", "culebrón", "múcaro", "sapo concho",
-             "cemí", "ceiba", "co-quí"]
+             "cemí", "ceiba", "co-quí", "guanín"]
 SPANISH_WORDS = {
     "el", "la", "los", "las", "de", "del", "una", "uno", "para", "con",
     "sin", "que", "por", "al", "su", "se", "es", "y", "o", "cada",
@@ -153,11 +153,11 @@ check("nombres propios sin traducir donde aparecen",
       and table["shadowsTitle"] == ("Sombras", "Shadows")
       and table["enemy4"] == ("Múcaro", "Múcaro")
       and table["enemy5"] == ("Sapo Concho", "Sapo Concho"))
-check("Bestiario localizado entero: 5 datos, 5 trucos, 5 pistas",
-      all(f"bestiary{kind}{i}" in table
+check("Animales del Diario localizados enteros: 5 datos, 5 trucos, 5 pistas",
+      all(f"animal{kind}{i}" in table
           for kind in ("Info", "Trick", "Hint") for i in range(1, 6))
-      and table["bestiaryInfo1"][0] != table["bestiaryInfo1"][1]
-      and "Puerto Rico" in table["bestiaryInfo3"][1])
+      and table["animalInfo1"][0] != table["animalInfo1"][1]
+      and "Puerto Rico" in table["animalInfo3"][1])
 check("tutorial/ayudas localizados (sol y pistas; 0.8.1 sin menuHint)",
       table["sunLine"][1].startswith("The island")
       and table["hintTurn"][1].startswith("Turn the phone")
@@ -265,16 +265,16 @@ section("5. Checks verdes")
 check("Normal/Hard verde, Caos violeta, vacío gris",
       C.GameProgress.check_color_name("normal") == "verde"
       and C.GameProgress.check_color_name("hard") == "verde"
-      and C.GameProgress.check_color_name("chaos") == "dorado"
+      and C.GameProgress.check_color_name("chaos") == "verde"
       and C.CheckStyle.color_name(False, "normal") == "vacio")
 check("assets de check: check-verde / check-caos (verde filo violeta) / check-vacio",
       C.CheckStyle.asset_name(True, "normal") == "check-verde"
       and C.CheckStyle.asset_name(True, "hard") == "check-verde"
-      and C.CheckStyle.asset_name(True, "chaos") == "check-dorado"
+      and C.CheckStyle.asset_name(True, "chaos") == "check-verde"
       and C.CheckStyle.asset_name(False, "chaos") == "check-vacio")
 check("tintes exactos y distinguibles (verde ≠ violeta ≠ gris)",
       C.CheckStyle.tint_rgb(True, "normal") == (0.22, 0.78, 0.38)
-      and C.CheckStyle.tint_rgb(True, "chaos") == (1.0, 0.82, 0.35)
+      and C.CheckStyle.tint_rgb(True, "chaos") == (0.22, 0.78, 0.38)
       and len({C.CheckStyle.GREEN_RGB, C.CheckStyle.GOLD_RGB,
                C.CheckStyle.EMPTY_RGB}) == 3)
 p2 = C.GameProgress(nodes_liberated={1}, nodes_hard_liberated={1},
@@ -282,7 +282,7 @@ p2 = C.GameProgress(nodes_liberated={1}, nodes_hard_liberated={1},
 check("checkMark: hecho y color por dificultad",
       p2.check_mark(1, "normal") == (True, "verde")
       and p2.check_mark(1, "hard") == (True, "verde")
-      and p2.check_mark(1, "chaos") == (True, "dorado")
+      and p2.check_mark(1, "chaos") == (True, "verde")
       and p2.check_mark(2, "normal") == (False, "verde"))
 check("CheckStyle sincronizado en el Swift",
       "enum CheckStyle" in combat and '"check-verde"' in combat
@@ -340,19 +340,19 @@ check("constantes del sonido sincronizadas",
 section("8. Versión 0.8.3/15, bundle y balance 0.7.2 intacto")
 yml = (ROOT / "project.yml").read_text()
 check("project.yml: 0.8.8 / build 20, bundle intacto",
-      'MARKETING_VERSION: "0.9.2"' in yml
-      and 'CURRENT_PROJECT_VERSION: "23"' in yml
+      'MARKETING_VERSION: "0.9.3"' in yml
+      and 'CURRENT_PROJECT_VERSION: "24"' in yml
       and "PRODUCT_BUNDLE_IDENTIFIER: com.vankonig.proyectogravedad" in yml)
 check("HP de jefes 0.7.2 intactos (Normal/Hard/Caos)",
-      [C.spec(i).enemy_hp for i in range(1, 6)] == [75, 100, 130, 125, 100]
+      [C.spec(i).enemy_hp for i in range(1, 6)] == [225, 300, 390, 375, 300]
       and [C.hard_spec(i).enemy_hp for i in range(1, 6)]
-          == [220, 185, 230, 175, 160]
+          == [660, 555, 690, 525, 480]
       and [C.chaos_spec(i).enemy_hp for i in range(1, 6)]
-          == [170, 160, 190, 170, 145])
+          == [510, 480, 570, 510, 435])
 check("HP de sombras 0.7.2 intactos",
-      list(C.ShadowFight.HP_BY_SEGMENT) == [65, 85, 105, 105, 105]
-      and list(C.ShadowFight.HP_HARD_BY_SEGMENT) == [110, 145, 180, 180, 180]
-      and list(C.ShadowFight.HP_CHAOS_BY_SEGMENT) == [120, 155, 185, 185, 185])
+      list(C.ShadowFight.HP_BY_SEGMENT) == [195, 255, 315, 315, 315]
+      and list(C.ShadowFight.HP_HARD_BY_SEGMENT) == [330, 435, 540, 540, 540]
+      and list(C.ShadowFight.HP_CHAOS_BY_SEGMENT) == [360, 465, 555, 555, 555])
 
 print(f"\n{'=' * 70}")
 print(f"RESULTADO: {_passed}/{_passed + _failed} casos pasan")
