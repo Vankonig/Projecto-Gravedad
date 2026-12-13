@@ -193,8 +193,8 @@ check("abajo: aviso/Jefe liberado en y=-72 a 13.5pt, RETAR 228x36 "
        L.CHALLENGE_HEIGHT, L.CHALLENGE_FONT_SIZE, L.CHALLENGE_Y)
       == (-72, 13.5, 228, 36, 16, -70)
       and L.CHALLENGE_Y - L.CHALLENGE_HEIGHT / 2 == -88
-      and all(W(table["bossNeedsShadows"][i], 13.5) <= 248
-              for i in (0, 1))
+      # 0.8.4: bossNeedsShadows fuera del mapa y de la tabla.
+      and "bossNeedsShadows" not in table
       and all(W(table["bossFreed"][i], 15) <= 248 for i in (0, 1)))
 check("MapLayout083 sincronizado en el Swift (constantes del contrato)",
       "enum MapLayout083" in menu_swift
@@ -235,8 +235,8 @@ check("solo «Guabá de las Raíces» ES pasa de 137 y encoge; el resto cabe",
 
 # --- 5. Localización 0.8.3 ---------------------------------------------------
 section("5. Localización: clave única .back, 180 -> 176, sin «0/10»")
-check("176 claves enum = tabla, sin duplicados",
-      len(enum_keys) == len(table) == 176
+check("175 claves enum = tabla, sin duplicados",
+      len(enum_keys) == len(table) == 175
       and sorted(enum_keys) == sorted(table))
 check(".back existe ES/EN: Atrás/Back",
       table.get("back") == ("Atrás", "Back"))
@@ -247,12 +247,11 @@ check(f"5 claves fuera: {', '.join(fuera)}",
 check("mapButton se queda solo para victoria: Mapa/Map",
       table.get("mapButton") == ("Mapa", "Map"))
 check("sin texto «{0}/10» en la tabla y con el global «{0}/50» "
-      "(el «10/10» del aviso del jefe se queda)",
+      "solo para victoria (0.8.4: aviso boss-opens fuera)",
       not any("{0}/10" in es + en for es, en in table.values())
       and table["shadowsFreedGlobal"]
       == ("Sombras liberadas: {0}/50", "Shadows freed: {0}/50")
-      and "10/10" in table["bossNeedsShadows"][0]
-      and "10/10" in table["bossNeedsShadows"][1])
+      and "bossNeedsShadows" not in table)
 check("ningún texto vacío y los {n} coinciden entre ES y EN",
       all(es.strip() and en.strip() for es, en in table.values())
       and not [k for k, (es, en) in table.items()
@@ -294,9 +293,9 @@ check("390x844: la banda cruza el disco (centro ~1,59 r=69) como antes",
 # --- 7. Versión, progreso, primer nodo ---------------------------------------
 section("7. Versión 0.8.3/15, sin reseteo, primer nodo jugable")
 yml = (ROOT / "project.yml").read_text()
-check("project.yml: 0.8.3 / build 15, bundle intacto",
-      'MARKETING_VERSION: "0.8.3"' in yml
-      and 'CURRENT_PROJECT_VERSION: "15"' in yml
+check("project.yml: 0.8.4 / build 16, bundle intacto",
+      'MARKETING_VERSION: "0.8.4"' in yml
+      and 'CURRENT_PROJECT_VERSION: "16"' in yml
       and "PRODUCT_BUNDLE_IDENTIFIER: com.vankonig.proyectogravedad" in yml)
 store = {C.GameKeys.RESET_080: True, C.GameKeys.LANGUAGE: "en",
          C.GameKeys.NODES: [1, 2, 3], "record": 777}
@@ -321,29 +320,25 @@ check("HP jefes/sombras 0.7.2 e icono intactos",
 # --- 8. Sugerencias aprobadas (§5): iconos, sonido bloqueado, boss 10/10 ---
 section("8. Sugerencias: iconitos, locked-stone, boss despierta a 10/10")
 I = M.MainMenuIcon083
-check("iconos en los 5 botones: brújula/pico/huella/sol/engranaje",
+check("iconos 0.8.3 en el espejo histórico; 0.8.4 los quita del Swift",
       I.ICON_BY_BUTTON == [("btnPlay", "compass"), ("btnFree", "pick"),
                            ("btnBestiary", "paw"), ("btnDaily", "sun"),
                            ("btnSettings", "gear")]
       and [b for b, _ in I.ICON_BY_BUTTON]
       == M.MainMenuLayout082.BUTTON_NAMES
-      and "enum MainMenuIcon083" in menu_swift
-      and all(f'("{b}", "{i}")' in menu_swift
-              for b, i in I.ICON_BY_BUTTON))
+      and "enum MainMenuIcon083" not in menu_swift)
 check("icono x=-88 radio 16 dentro del botón de 248 y su hit box; "
       "etiqueta desplazada a x=+14",
       (I.ICON_CENTER_X, I.ICON_RADIUS, I.LABEL_SHIFT_X) == (-88, 16, 14)
       and I.ICON_CENTER_X - I.ICON_RADIUS == -104 >= -124
       and I.ICON_CENTER_X + I.ICON_RADIUS == -72
-      and "iconCenterX = -88.0" in menu_swift
-      and "iconRadius = 16.0" in menu_swift
-      and "labelShiftX = 14.0" in menu_swift)
+      and "iconCenterX" not in menu_swift)
 # Etiquetas del menú a 21pt desplazadas +14: siguen dentro de ±124.
 etiquetas = [table[k][j] for k in ("adventure", "freeMode", "bestiary",
                                    "dailyChallenge", "settings")
              for j in (0, 1)]
-check("etiquetas ES/EN a 21pt con desplazamiento +14 dentro de ±124",
-      all(I.LABEL_SHIFT_X + W(t, 21) / 2 <= 124 for t in etiquetas),
+check("etiquetas ES/EN a 21pt centradas (0.8.4) dentro de ±124",
+      all(W(t, 21) / 2 <= 124 for t in etiquetas),
       f"anchos: {[round(W(t, 21)) for t in etiquetas]}")
 check("LockedStoneSound: locked-stone a volumen discreto 0.6, "
       "distinto de button-stone (0.55) y de denied",
@@ -436,7 +431,8 @@ check("GameButtonStyle083 sincronizado en el Swift real",
           "goldBorderWidth = 3.0", "innerRingRadius = 17.5",
           "innerRingWidth = 1.2", "glyphSize = 21.0",
           "diamondSize = 6.0", "diamondOffsetY = 18.5",
-          "shadowOffsetY = -3.0", "lineButtonWidth = 92.0",
+          # 0.8.4: shadowOffsetY fuera (sin sombra negra)
+          "lineButtonWidth = 92.0",
           "lineButtonHeight = 44.0", "lineButtonFontSize = 16.0",
           "static func hitRect(centerX: Double, centerY: Double)"]))
 

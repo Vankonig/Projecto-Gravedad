@@ -245,9 +245,9 @@ for nombre in ["PauseLayout082", "LanguageLayout082", "DifficultyLayout082",
           f"enum {nombre}" in menu_swift)
 
 # --- 6. Localización 0.8.2 ----------------------------------------------------
-section("6. Localización: 176 claves (0.8.3 supersede), volver Back/Atrás, un borrado")
-check("176 claves enum = tabla, sin duplicados",
-      len(enum_keys) == len(table) == 176
+section("6. Localización: 175 claves (0.8.3 supersede), volver Back/Atrás, un borrado")
+check("175 claves enum = tabla, sin duplicados",
+      len(enum_keys) == len(table) == 175
       and sorted(enum_keys) == sorted(table))
 fuera = ["deleteProgress", "deleteProgressConfirm", "deleteProgressNote",
          "developerWipeNote"]
@@ -344,9 +344,9 @@ check("normalWipeKeys se conserva SOLO como base de Reset080 (9+2=11)",
 # --- 9. Versión, progreso, HP ---------------------------------------------------
 section("9. Versión 0.8.3/15, sin reseteo nuevo, HP 0.7.2 intactos")
 yml = (ROOT / "project.yml").read_text()
-check("project.yml: 0.8.3 / build 15, bundle intacto",
-      'MARKETING_VERSION: "0.8.3"' in yml
-      and 'CURRENT_PROJECT_VERSION: "15"' in yml
+check("project.yml: 0.8.4 / build 16, bundle intacto",
+      'MARKETING_VERSION: "0.8.4"' in yml
+      and 'CURRENT_PROJECT_VERSION: "16"' in yml
       and "PRODUCT_BUNDLE_IDENTIFIER: com.vankonig.proyectogravedad" in yml)
 store = {C.GameKeys.RESET_080: True, C.GameKeys.LANGUAGE: "en",
          C.GameKeys.NODES: [1, 2, 3], "record": 777}

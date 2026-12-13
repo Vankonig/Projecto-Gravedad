@@ -1,14 +1,17 @@
-"""Espejo en Python de ``MenuLogic.swift`` (Borikén 0.8.3, build 15).
+"""Espejo en Python de ``MenuLogic.swift`` (Borikén 0.8.4, build 16).
 
 Geometría táctil de botones (rectángulo completo), tamaños mínimos
 de texto de menú, menú principal limpio, pausa legible, flechas del
 Bestiario, hundimiento al tocar, mapa Adventure 083 (un solo
-contador amarillo, Back abajo, tabletas de piedra) y §6 083
-(botones del juego en piedra y marco del portrait de Caona).
-Mismos números
+contador amarillo, Back abajo, tabletas de piedra), §6 083
+(botones del juego en piedra y marco del portrait de Caona) y
+084 (sin placa/sombra negra, menú principal sin iconos ni candado
+con Daily oscurecido, mapa centrado sin textos de sombras).
+``MainMenuIcon083`` se queda como histórico para ``test_083.py``;
+en 084 ya no existe en el Swift. Mismos números
 que el Swift; si cambia un número en un sitio, cambia en el otro y
-se corre ``python3 tools/test_081.py``, ``test_082.py`` y
-``test_083.py``.
+se corre ``python3 tools/test_081.py``, ``test_082.py``,
+``test_083.py`` y ``test_084.py``.
 """
 
 from __future__ import annotations
@@ -677,3 +680,97 @@ class CaonaFrame083:
         ancho, alto = CaonaFrame083.frame_size(portrait_size)
         return ((ancho - portrait_size) / 2,
                 (alto - portrait_size) / 2)
+
+
+# --- 0.8.4: sin sombra negra, menú sin iconos, mapa centrado -------------
+class MenuShadow084:
+    # Sin placa/sombra negra detrás de panel, botones, flechas,
+    # medallones del juego ni marco de Caona: no queda ningún
+    # nodo `piedraSombra` en GameScene.swift ni en
+    # GameSceneMenus.swift.
+    HAS_BLACK_BACKING = False
+
+
+class MainMenuLayout084:
+    # Menú principal sin iconitos y sin candado: etiqueta centrada
+    # (desplazamiento 0). Daily bloqueado se ve más oscuro (alfa
+    # 0.55) y al tocarlo suena locked-stone sin entrar.
+    HAS_ICONS = False
+    HAS_DAILY_LOCK = False
+    DAILY_LOCKED_ALPHA = 0.55
+    LABEL_SHIFT_X = 0.0
+
+
+class MapLayout084:
+    PANEL_CONTENT_HEIGHT = 510.0
+    TITLE_CENTER_X = 0.0
+    TITLE_Y = 210.0
+    TITLE_FONT_SIZE = 28.0
+    HAS_SHADOWS_COUNTER = False
+    HAS_BOSS_NEEDS_TEXT = False
+    ROWS_TOP_Y = 184.0
+    EXPANDED_ROW_HEIGHT = 184.0
+    CLOSED_ROW_HEIGHT = 40.0
+    ROW_GAP = 3.0
+    ROW_WIDTH = 248.0
+    ROWS_TOTAL_HEIGHT = 356.0
+    ROWS_BOTTOM_Y = -172.0
+    BACK_WIDTH = 160.0
+    BACK_HEIGHT = 40.0
+    BACK_FONT_SIZE = 17.0
+    BACK_CENTER_X = 0.0
+    BACK_Y = -202.0
+    BLOCK_TOP_Y = 224.0
+    BLOCK_BOTTOM_Y = -222.0
+    # Tramo expandido (relativo al centro de la fila, ±92)
+    EXPANDED_MEDALLION_D = 36.0
+    EXPANDED_FRAME_WIDTH = 61.0
+    EXPANDED_FRAME_HEIGHT = 54.0
+    EXPANDED_MEDALLION_X = -81.0
+    EXPANDED_MEDALLION_Y = 62.0
+    EXPANDED_LOCKED_ALPHA = 0.55
+    EXPANDED_LOCK_SIZE = 16.0
+    EXPANDED_NAME_CENTER_X = 36.5
+    EXPANDED_NAME_Y = 74.0
+    EXPANDED_NAME_FONT_SIZE = 16.5
+    EXPANDED_NAME_MAX_WIDTH = 150.0
+    EXPANDED_BOSS_CHECKS_CENTER_X = 36.5
+    EXPANDED_BOSS_CHECKS_Y = 48.0
+    EXPANDED_BOSS_CHECK_SIZE = 18.0
+    EXPANDED_BOSS_CHECK_GAP = 6.0
+    HEADER_GROUP_LEFT_X = -111.5
+    HEADER_GROUP_RIGHT_X = 111.5
+    TABLET_WIDTH = 46.0
+    TABLET_HEIGHT = 40.0
+    TABLET_COLUMN_XS = [-98.0, -49.0, 0.0, 49.0, 98.0]
+    TABLET_ROW_YS = [6.0, -38.0]
+    TABLET_NUMBER_FONT_SIZE = 13.0
+    TABLET_NUMBER_Y = 8.0
+    TABLET_LOCK_SIZE = 15.0
+    TABLET_CHECKS_Y = -11.0
+    TABLET_CHECK_SIZE = 13.0
+    TABLET_CHECK_GAP = 1.0
+    TABLET_HIT_WIDTH = 46.0
+    TABLET_HIT_HEIGHT = 44.0
+    EXPANDED_BOTTOM_Y = -76.0
+    CHALLENGE_WIDTH = 228.0
+    CHALLENGE_HEIGHT = 32.0
+    CHALLENGE_FONT_SIZE = 16.0
+    CHALLENGE_Y = -76.0
+    # Tramo cerrado (alto 40, relativo al centro)
+    CLOSED_MEDALLION_D = 24.0
+    CLOSED_FRAME_WIDTH = 41.0
+    CLOSED_FRAME_HEIGHT = 36.0
+    CLOSED_MEDALLION_X = -101.0
+    CLOSED_MEDALLION_Y = 0.0
+    CLOSED_LOCK_SIZE = 16.0
+    CLOSED_NAME_CENTER_X = -5.5
+    CLOSED_NAME_Y = 0.0
+    CLOSED_NAME_FONT_SIZE = 15.5
+    CLOSED_NAME_MAX_WIDTH = 130.0
+    CLOSED_BOSS_CHECKS_CENTER_X = 94.5
+    CLOSED_BOSS_CHECKS_Y = 0.0
+    CLOSED_BOSS_CHECK_SIZE = 16.0
+    CLOSED_BOSS_CHECK_GAP = 3.0
+    CLOSED_GROUP_LEFT_X = -121.5
+    CLOSED_GROUP_RIGHT_X = 121.5

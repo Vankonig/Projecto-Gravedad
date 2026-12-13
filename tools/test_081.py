@@ -204,7 +204,7 @@ check("sonido button-stone a 0.55, mismo recurso que ButtonStoneSound",
       and (SWIFT / "Sounds" / "button-stone.wav").exists())
 
 # --- 6. Localización 0.8.1 ---------------------------------------------------
-section("6. Localización: 176 claves (0.8.3), fuera menú viejo y borrado normal")
+section("6. Localización: 175 claves (0.8.3), fuera menú viejo y borrado normal")
 enum_block = loc_swift[loc_swift.index("enum L10nKey"):
                        loc_swift.index("enum L10n {")]
 enum_keys = []
@@ -216,8 +216,8 @@ table = {}
 for m in re.finditer(r'\.(\w+): \("((?:[^"\\]|\\.)*)", "((?:[^"\\]|\\.)*)"\)',
                      loc_swift):
     table[m.group(1)] = (m.group(2), m.group(3))
-check("176 claves enum = tabla, sin duplicados",
-      len(enum_keys) == len(table) == 176
+check("175 claves enum = tabla, sin duplicados",
+      len(enum_keys) == len(table) == 175
       and sorted(enum_keys) == sorted(table))
 fuera = ["kukuCall", "dailyCard", "dailyLockedSuffix", "dailyRuleRapid",
          "dailyRuleDoubleGravity", "dailyRuleSlowAttacks", "caonaRole",
@@ -248,9 +248,9 @@ check(f"claves sin uso en escena solo documentadas: {sin_uso}",
 # --- 7. Versión, progreso e idioma conservados, HP intactos ----------------
 section("7. Versión 0.8.3/15, sin reseteo nuevo, HP 0.7.2 intactos")
 yml = (ROOT / "project.yml").read_text()
-check("project.yml: 0.8.3 / build 15, bundle intacto",
-      'MARKETING_VERSION: "0.8.3"' in yml
-      and 'CURRENT_PROJECT_VERSION: "15"' in yml
+check("project.yml: 0.8.4 / build 16, bundle intacto",
+      'MARKETING_VERSION: "0.8.4"' in yml
+      and 'CURRENT_PROJECT_VERSION: "16"' in yml
       and "PRODUCT_BUNDLE_IDENTIFIER: com.vankonig.proyectogravedad" in yml)
 store = {C.GameKeys.RESET_080: True, C.GameKeys.LANGUAGE: "en",
          C.GameKeys.NODES: [1, 2, 3], "record": 777}

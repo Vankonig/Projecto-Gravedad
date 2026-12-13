@@ -79,15 +79,9 @@ check("MapLayout083 en MenuLogic.swift con las constantes del contrato",
           "tabletWidth = 46.0", "tabletHeight = 40.0",
           "tabletHitWidth = 46.0", "tabletHitHeight = 44.0",
           "closedNameMaxWidth = 137.0"]))
-check("MainMenuIcon083: 5 pares botón->icono y medidas -88/16/+14",
-      "enum MainMenuIcon083" in menu_logic
-      and all(f'("{b}", "{i}")' in menu_logic for b, i in [
-          ("btnPlay", "compass"), ("btnFree", "pick"),
-          ("btnBestiary", "paw"), ("btnDaily", "sun"),
-          ("btnSettings", "gear")])
-      and "iconCenterX = -88.0" in menu_logic
-      and "iconRadius = 16.0" in menu_logic
-      and "labelShiftX = 14.0" in menu_logic)
+check("MainMenuIcon083 fuera en 0.8.4 (menú sin iconos)",
+      "enum MainMenuIcon083" not in menu_logic
+      and "enum MainMenuLayout084" in menu_logic)
 check("GameButtonStyle083: medallón radio 21, hit 48x48, filo "
       "grueso 3.0, anillo 17.5, glifo 21, rombitos 6 a ±18.5, "
       "+LÍNEA losa 92x44",
@@ -157,8 +151,8 @@ table = {}
 for m in re.finditer(r'\.(\w+): \("((?:[^"\\]|\\.)*)", "((?:[^"\\]|\\.)*)"\)',
                      loc):
     table[m.group(1)] = (m.group(2), m.group(3))
-check("176 claves (180-5+1), enum = tabla",
-      len(enum_keys) == len(table) == 176
+check("175 claves (180-5+1), enum = tabla",
+      len(enum_keys) == len(table) == 175
       and sorted(enum_keys) == sorted(table))
 check("clave única .back = Atrás/Back",
       table.get("back") == ("Atrás", "Back"))
@@ -173,9 +167,9 @@ check("mapButton se queda (Mapa/Map) y sin «{0}/10», con «{0}/50»",
       and table.get("shadowsFreedGlobal")
       == ("Sombras liberadas: {0}/50", "Shadows freed: {0}/50"))
 yml = (ROOT / "project.yml").read_text()
-check("project.yml 0.8.3 build 15, bundle intacto",
-      'MARKETING_VERSION: "0.8.3"' in yml
-      and 'CURRENT_PROJECT_VERSION: "15"' in yml
+check("project.yml 0.8.4 build 16, bundle intacto",
+      'MARKETING_VERSION: "0.8.4"' in yml
+      and 'CURRENT_PROJECT_VERSION: "16"' in yml
       and "com.vankonig.proyectogravedad" in yml)
 
 print("3. Escena (cada FALLA = integración exacta, ver INTEGRACION-083)")
@@ -207,21 +201,20 @@ check("mapButton solo en la pareja Mapa/Rejugar de victoria",
       and "tx(.mapButton)" in victoria,
       f"tx(.mapButton) aparece {codigo.count('tx(.mapButton)')} veces")
 mapa = funcion(menus, "func showMap()")
-check("mapa con MapLayout083 aplicado en showMap",
-      "MapLayout083" in mapa
-      and "MapLayout083.titleY" in mapa
-      and "MapLayout083.shadowsY" in mapa
-      and "MapLayout083.backY" in mapa,
-      "showMap sigue con MapLayout082/números 082")
+check("mapa con MapLayout084 aplicado en showMap (0.8.4 supersede)",
+      "MapLayout084" in mapa
+      and "MapLayout084.titleY" in mapa
+      and "MapLayout084.backY" in mapa,
+      "showMap sigue con layout viejo")
 nodo = funcion(menus, "func mapShadowNode(")
 check("tabletas de piedra: sin SKShapeNode(circleOfRadius: 19) "
       "en mapShadowNode, losa 46x40 con hit 46x44",
       "circleOfRadius: 19" not in nodo
       and ("drawnSlab(width: 46, height: 40" in sin_comentarios(nodo)
-           or "MapLayout083.tabletWidth" in sin_comentarios(nodo))
+           or "MapLayout084.tabletWidth" in sin_comentarios(nodo))
       and ("registerHit(node, width: 46, height: 44)"
            in sin_comentarios(nodo)
-           or "MapLayout083.tabletHitWidth" in sin_comentarios(nodo)),
+           or "MapLayout084.tabletHitWidth" in sin_comentarios(nodo)),
       "mapShadowNode sigue con el circulito negro de borde fino")
 splash = funcion(menus, "func showSplash()")
 splash_codigo = sin_comentarios(splash)
@@ -233,18 +226,10 @@ check("splash sin banda/elipse del nombre (sin nombreCentroY/"
       and splash_codigo.count("bandaBrillo(") == 2,
       "showSplash sigue con la banda sobre VANKONIG STUDIOS")
 menu = sin_comentarios(funcion(menus, "func showMenu()"))
-check("iconitos de piedra en los 5 botones de showMenu "
-      "(brújula/pico/huella/sol/engranaje en x=-88, etiqueta +14)",
-      "MainMenuIcon083.iconByButton" in menu
-      and all(glifo in menu for glifo in [
-          '"compass": .brujula', '"pick": .pico',
-          '"paw": .huella', '"sun": .sol',
-          '"gear": .engranaje'])
-      and "makeMenuMedallion(kind)" in menu
-      and "MainMenuIcon083.iconCenterX" in menu
-      and "MainMenuIcon083.labelShiftX" in menu
-      and '"btnInner"' in menu,
-      "showMenu aún no pinta los 5 iconitos de MainMenuIcon083")
+check("showMenu sin iconitos en 0.8.4, Daily bloqueado oscuro",
+      "makeMenuMedallion" not in menu
+      and "MainMenuLayout084.dailyLockedAlpha" in menu,
+      "showMenu sigue con iconitos o sin Daily oscuro")
 handler = sin_comentarios(funcion(menus, "func handleMenuButton("))
 check("sonido bloqueado: locked-stone en nodo/boss/tramo bloqueado "
       "y piedra normal (playStone) en disponible",
@@ -353,8 +338,8 @@ usadas = set(re.findall(r"tx\(\.(\w+)", escena)) | \
 check(f"claves L10n usadas en escena existen ({len(usadas)} usadas)",
       usadas <= set(enum_keys),
       f"faltan (borradas en 0.8.3): {sorted(usadas - set(enum_keys))}")
-check("fallback de versión en intro actualizado a 0.8.3",
-      '?? "0.8.3"' in menus and '?? "0.8.2"' not in menus,
+check("fallback de versión en intro actualizado a 0.8.4",
+      '?? "0.8.4"' in menus and '?? "0.8.3"' not in menus,
       "showTitle sigue con fallback 0.8.2")
 for nombre in ["GameScene.swift", "GameSceneMenus.swift",
                "GameSceneCombat.swift", "MenuLogic.swift",

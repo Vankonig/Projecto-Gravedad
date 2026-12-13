@@ -872,33 +872,10 @@ enum MapLayout083 {
     static let closedBossCheckGap = 3.0
 }
 
-/// Iconitos de piedra del menú principal 083 (sugerencia aprobada
-/// por William): medallita tallada (círculo de piedra marrón, filo
-/// de oro, glifo dorado dibujado en escena, sin emoji ni palabras)
-/// a la izquierda de cada botón, dentro del botón y de su hit box,
-/// hundiéndose con él (hija de `btnInner`). Icono en x=-88 con
-/// radio 16 (conjunto -104..-72, dentro de los ±124 del botón de
-/// 248) y etiqueta desplazada a x=+14 en los 5 botones para
-/// alinear limpio sin descentrar el menú; botones y bloque como
-/// en la 0.8.2 (`MainMenuLayout082`).
-enum MainMenuIcon083 {
-    /// Pares botón -> icono, en el orden del menú: brújula =
-    /// Aventura, pico = Modo Libre, huella = Bestiario, sol =
-    /// Desafío Diario, engranaje = Ajustes.
-    static let iconByButton = [("btnPlay", "compass"),
-                               ("btnFree", "pick"),
-                               ("btnBestiary", "paw"),
-                               ("btnDaily", "sun"),
-                               ("btnSettings", "gear")]
-    static let iconCenterX = -88.0
-    static let iconRadius = 16.0
-    static let labelShiftX = 14.0
-}
-
 /// Botones tocables dentro del juego 083 (§6 del contrato,
 /// pedido de William): `btnCCW`/`btnCW` (↺ ↻) y `btnPause`
 /// (❚❚) como medallón de piedra tallada, la misma estética de
-/// los menús — sombra, disco de piedra marrón, filo de oro
+/// los menús — disco de piedra marrón, filo de oro
 /// GRUESO (3 pt: más que el 2,2 del circulito plano viejo y que
 /// el 2,4 de las flechas del Bestiario), anillo interior tallado
 /// y rombitos de oro arriba/abajo sobre el borde, como las
@@ -935,9 +912,6 @@ enum GameButtonStyle083 {
     /// sobre el borde (21) sin salirse del hit (24).
     static let diamondSize = 6.0
     static let diamondOffsetY = 18.5
-    /// Sombra del medallón, desplazada hacia abajo como en las
-    /// losas de los menús.
-    static let shadowOffsetY = -3.0
     /// `btnLine` (+LÍNEA, solo Mina): losa de piedra dibujada
     /// de siempre, texto dorado a 16 pt.
     static let lineButtonWidth = 92.0
@@ -1032,4 +1006,130 @@ enum CaonaFrame083 {
         return (x: (marco.width - portraitSize) / 2,
                 y: (marco.height - portraitSize) / 2)
     }
+}
+
+// MARK: - 0.8.4: sin sombra negra, menú limpio, mapa centrado
+
+/// 0.8.4 (fotos de William): FUERA toda sombra/placa negra
+/// detrás del panel de menús, de los botones (franjas negras),
+/// de Back, de las flechas, de los medallones del juego y del
+/// marco de Caona. Ningún nodo de sombra/backing se dibuja: se
+/// ve la escena y la piedra limpias. El velo `dim` de pantalla
+/// completa de pausa/victoria no es una placa y se queda.
+enum MenuShadow084 {
+    static let hasBlackBacking = false
+    static let hasPanelShadow = false
+    static let hasButtonShadow = false
+}
+
+/// Menú principal 084: SIN iconitos (los de la 0.8.3 no le
+/// gustaron en pantalla) y SIN candado. Botones de piedra
+/// limpios con el texto centrado (bloque de MainMenuLayout082).
+/// Si el Desafío Diario aún no se desbloqueó, su botón se ve
+/// más oscuro (alfa 0,55) en vez de candado; al desbloquearse,
+/// normal. Tocar el Daily bloqueado: golpe sordo de piedra
+/// (`locked-stone`) sin entrar.
+enum MainMenuLayout084 {
+    static let hasIcons = false
+    static let hasDailyLock = false
+    static let dailyLockedAlpha = 0.55
+    static let labelShiftX = 0.0
+}
+
+/// Mapa Adventure 084: de verdad centrado dentro del recuadro
+/// (panel contenido 510, marco interior ±231 x ±124) y SIN
+/// ningún texto de sombras: fuera el contador amarillo X/50 y
+/// fuera «The boss opens at 10/10 shadows» (la regla 10/10 y el
+/// boss que despierta siguen igual, solo sin esos textos).
+/// Título centrado y=210; filas desde y=184 (expandida 184,
+/// cerradas 40, hueco 3, fondo -172); Back 160x40 en y=-202,
+/// dentro del marco con aire y sin montarse sobre el adorno.
+/// Bloque [224, -222], centrado en y=0 dentro del marco.
+enum MapLayout084 {
+    static let panelContentHeight = 510.0
+    static let titleCenterX = 0.0
+    static let titleY = 210.0
+    static let titleFontSize = 28.0
+    /// Sin contador de sombras y sin texto de boss-opens.
+    static let hasShadowsCounter = false
+    static let hasBossNeedsText = false
+    static let rowsTopY = 184.0
+    static let expandedRowHeight = 184.0
+    static let closedRowHeight = 40.0
+    static let rowGap = 3.0
+    static let rowWidth = 248.0
+    static let rowsTotalHeight = 356.0
+    static let rowsBottomY = -172.0
+    static let backWidth = 160.0
+    static let backHeight = 40.0
+    static let backFontSize = 17.0
+    static let backCenterX = 0.0
+    static let backY = -202.0
+    static let backTexture = "boton-piedra"
+    static let blockTopY = 224.0
+    static let blockBottomY = -222.0
+
+    // Tramo expandido, relativo al centro de la fila (±92). El
+    // grupo de cabecera (marco + nombre/checks) va centrado como
+    // grupo: -111,5..111,5. El marco (61x54, fondo y=35) ya no
+    // se monta sobre la tableta 1 (techo y=26).
+    static let expandedMedallionD = 36.0
+    static let expandedFrameWidth = 61.0
+    static let expandedFrameHeight = 54.0
+    static let expandedMedallionX = -81.0
+    static let expandedMedallionY = 62.0
+    static let expandedLockedAlpha = 0.55
+    static let expandedLockSize = 16.0
+    static let hasCheckBadgeOnFrame = false
+    static let expandedNameCenterX = 36.5
+    static let expandedNameY = 74.0
+    static let expandedNameFontSize = 16.5
+    static let expandedNameMaxWidth = 150.0
+    static let expandedBossChecksCenterX = 36.5
+    static let expandedBossChecksY = 48.0
+    static let expandedBossCheckSize = 18.0
+    static let expandedBossCheckGap = 6.0
+    static let headerGroupLeftX = -111.5
+    static let headerGroupRightX = 111.5
+    /// 10 tabletas de piedra 46x40, rejilla 5x2 centrada
+    /// (-121..121 dentro de ±124), filas y=6 e y=-38.
+    static let tabletWidth = 46.0
+    static let tabletHeight = 40.0
+    static let tabletColumnXs = [-98.0, -49.0, 0.0, 49.0, 98.0]
+    static let tabletRowYs = [6.0, -38.0]
+    static let tabletNumberFontSize = 13.0
+    static let tabletNumberY = 8.0
+    static let tabletLockSize = 15.0
+    static let tabletChecksY = -11.0
+    static let tabletCheckSize = 13.0
+    static let tabletCheckGap = 1.0
+    static let tabletHitWidth = 46.0
+    static let tabletHitHeight = 44.0
+    /// Abajo del expandido: «Jefe liberado/Boss freed» o botón
+    /// RETAR 228x32, centrados en y=-76. Sin texto de espera.
+    static let expandedBottomY = -76.0
+    static let challengeWidth = 228.0
+    static let challengeHeight = 32.0
+    static let challengeFontSize = 16.0
+    static let challengeY = -76.0
+
+    // Tramo cerrado (alto 40): grupo candado+nombre+checks
+    // centrado como grupo (-121,5..121,5), nombre CENTRADO en
+    // su columna x=-5,5 (ancho máximo 130), checks x=94,5.
+    static let closedMedallionD = 24.0
+    static let closedFrameWidth = 41.0
+    static let closedFrameHeight = 36.0
+    static let closedMedallionX = -101.0
+    static let closedMedallionY = 0.0
+    static let closedLockSize = 16.0
+    static let closedNameCenterX = -5.5
+    static let closedNameY = 0.0
+    static let closedNameFontSize = 15.5
+    static let closedNameMaxWidth = 130.0
+    static let closedBossChecksCenterX = 94.5
+    static let closedBossChecksY = 0.0
+    static let closedBossCheckSize = 16.0
+    static let closedBossCheckGap = 3.0
+    static let closedGroupLeftX = -121.5
+    static let closedGroupRightX = 121.5
 }

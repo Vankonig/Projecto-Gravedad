@@ -21,7 +21,7 @@ import UIKit
 //     número.
 //
 // La respuesta es un solo componente con una sola medida: `HUDPill` sabe
-// su ancho y su alto, dibuja sombra, hueco, fantasma, relleno, brillo y
+// su ancho y su alto, dibuja hueco, fantasma, relleno, brillo y
 // marco desde ESE tamaño, y todo lo de dentro vive en un `SKCropNode`
 // cuya máscara es el rectángulo redondeado interior. La fracción además
 // se acota a 0...1 al entrar. O sea que salirse ya no es "algo que hay
@@ -64,21 +64,17 @@ func hudRoundedPath(width: CGFloat, height: CGFloat, radius: CGFloat) -> CGPath 
                   cornerWidth: r, cornerHeight: r, transform: nil)
 }
 
-/// Tarjeta de piedra oscura con filo de oro y sombra. Se remide en cada
+/// Tarjeta de piedra oscura con filo de oro, sin sombra negra (0.8.4). Se remide en cada
 /// layout (cuatro paths, nunca por frame) y no sabe nada de su contenido:
 /// quien la coloca coloca también lo de dentro con las mismas cuentas.
 final class HUDCard: SKNode {
-    private let sombra = SKShapeNode()
+    // 0.8.4: sin sombra negra detras de la tarjeta.
     private let cuerpo = SKShapeNode()
     private let filo = SKShapeNode()
     private(set) var cardSize = CGSize(width: 100, height: 60)
 
     override init() {
         super.init()
-        sombra.fillColor = UIColor.black.withAlphaComponent(0.42)
-        sombra.strokeColor = .clear
-        sombra.position = CGPoint(x: 0, y: -3)
-        sombra.zPosition = -2
         cuerpo.fillColor = HUDPalette.piedra
         cuerpo.strokeColor = HUDPalette.oro.withAlphaComponent(0.85)
         cuerpo.lineWidth = 1.5
@@ -86,7 +82,6 @@ final class HUDCard: SKNode {
         filo.fillColor = .clear
         filo.strokeColor = HUDPalette.oroLuz.withAlphaComponent(0.20)
         filo.lineWidth = 1
-        addChild(sombra)
         addChild(cuerpo)
         addChild(filo)
     }
@@ -96,9 +91,8 @@ final class HUDCard: SKNode {
     func resize(width: CGFloat, height: CGFloat,
                 radius: CGFloat = HUDPalette.radioTarjeta) {
         cardSize = CGSize(width: max(20, width), height: max(16, height))
-        sombra.path = hudRoundedPath(width: cardSize.width, height: cardSize.height,
+        cuerpo.path = hudRoundedPath(width: cardSize.width, height: cardSize.height,
                                      radius: radius)
-        cuerpo.path = sombra.path
         filo.path = hudRoundedPath(width: cardSize.width - 5, height: cardSize.height - 5,
                                    radius: max(4, radius - 3))
     }
@@ -110,7 +104,6 @@ final class HUDCard: SKNode {
         cuerpo.fillColor = HUDPalette.piedraHondo
         cuerpo.strokeColor = HUDPalette.oro.withAlphaComponent(0.38)
         cuerpo.lineWidth = 1.2
-        sombra.alpha = 0.35
     }
 
     func setAccentLit(_ lit: Bool, color: UIColor) {
@@ -124,7 +117,6 @@ final class HUDCard: SKNode {
 /// a 0...1 y máscara redondeada, así que relleno, fantasma y brillo no
 /// pueden salir del marco ni queriendo.
 final class HUDPill: SKNode {
-    private let sombra = SKShapeNode()
     private let hueco = SKShapeNode()
     private let recorte = SKCropNode()
     private let mascara = SKShapeNode()
@@ -150,10 +142,6 @@ final class HUDPill: SKNode {
         relleno = SKSpriteNode(color: fill, size: CGSize(width: 10, height: 10))
         fantasma = SKSpriteNode(color: ghost, size: CGSize(width: 10, height: 10))
         super.init()
-        sombra.fillColor = UIColor.black.withAlphaComponent(0.40)
-        sombra.strokeColor = .clear
-        sombra.position = CGPoint(x: 0, y: -2)
-        sombra.zPosition = -2
         hueco.fillColor = UIColor(red: 12 / 255, green: 10 / 255, blue: 12 / 255, alpha: 0.98)
         hueco.strokeColor = .clear
         hueco.zPosition = -1
@@ -179,7 +167,6 @@ final class HUDPill: SKNode {
         label.verticalAlignmentMode = .center
         label.horizontalAlignmentMode = .center
         label.zPosition = 4
-        addChild(sombra)
         addChild(hueco)
         addChild(recorte)
         addChild(marco)
@@ -197,9 +184,8 @@ final class HUDPill: SKNode {
         pillSize = CGSize(width: max(24, width), height: max(8, height))
         let w = pillSize.width, h = pillSize.height
         let radio = h / 2
-        sombra.path = hudRoundedPath(width: w, height: h, radius: radio)
-        hueco.path = sombra.path
-        marco.path = sombra.path
+        hueco.path = hudRoundedPath(width: w, height: h, radius: radio)
+        marco.path = hueco.path
         // Interior: 2 pt de marco por lado. La máscara ES este rectángulo
         // redondeado, y los sprites miden exactamente eso de ancho.
         let iw = max(4, w - 4), ih = max(4, h - 4)

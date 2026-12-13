@@ -99,8 +99,8 @@ table = {}
 for m in re.finditer(r'\.(\w+): \("((?:[^"\\]|\\.)*)", "((?:[^"\\]|\\.)*)"\)',
                      loc):
     table[m.group(1)] = (m.group(2), m.group(3))
-check("176 claves (0.8.3 supersede), enum = tabla",
-      len(enum_keys) == len(table) == 176
+check("175 claves (0.8.3 supersede), enum = tabla",
+      len(enum_keys) == len(table) == 175
       and sorted(enum_keys) == sorted(table))
 check("fuera deleteProgress*/developerWipeNote de la tabla",
       not any(k in table for k in ["deleteProgress",
@@ -117,9 +117,9 @@ check("borrado corto ES/EN que cabe en 248",
       and table.get("developerWipeConfirm")
       == ("¿Seguro? Toca otra vez", "Sure? Tap again"))
 yml = (ROOT / "project.yml").read_text()
-check("project.yml 0.8.3 build 15, bundle intacto",
-      'MARKETING_VERSION: "0.8.3"' in yml
-      and 'CURRENT_PROJECT_VERSION: "15"' in yml
+check("project.yml 0.8.4 build 16, bundle intacto",
+      'MARKETING_VERSION: "0.8.4"' in yml
+      and 'CURRENT_PROJECT_VERSION: "16"' in yml
       and "com.vankonig.proyectogravedad" in yml)
 check("asset splash-sol instalado (xcassets)",
       (SWIFT / "Assets.xcassets" / "splash-sol.imageset").is_dir())
@@ -157,7 +157,7 @@ for pantalla, firma, layout in [
         ("idioma", "func showLanguage()", "LanguageLayout082"),
         ("dificultad", "func showDifficulty(level: Int)",
          "DifficultyLayout082"),
-        ("mapa", "func showMap()", "MapLayout083"),  # 0.8.3 supersede
+        ("mapa", "func showMap()", "MapLayout084"),  # 0.8.4 supersede
         ("victoria", "func showCombatVictory(", "VictoryLayout082"),
         ("derrota", "func showCombatDefeat(", "DefeatLayout082"),
         ("intro de nivel", "func showLevelIntro(", "LevelIntroLayout082"),
@@ -173,8 +173,8 @@ usadas = set(re.findall(r"tx\(\.(\w+)", escena)) | \
 check(f"claves L10n usadas en escena existen ({len(usadas)} usadas)",
       usadas <= set(enum_keys),
       f"faltan (borradas en 0.8.2): {sorted(usadas - set(enum_keys))}")
-check("fallback de versión en intro actualizado a 0.8.3",
-      '?? "0.8.3"' in menus and '?? "0.8.2"' not in menus,
+check("fallback de versión en intro actualizado a 0.8.4",
+      '?? "0.8.4"' in menus and '?? "0.8.2"' not in menus,
       "showTitle sigue con fallback 0.8.2")
 botones_malos = [(m.group(0), float(m.group(1)))
                  for m in re.finditer(r"fontSize: ([0-9.]+)", menus)

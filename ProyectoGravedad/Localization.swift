@@ -116,7 +116,7 @@ enum L10nKey: String, CaseIterable {
     case shadowsOfQuebrantador, nodeSegment, bossSuffix
     case chaosUnlockNote, hardUnlockNote, chaosBossNote, chaosShadowNote
     case adventureTitle, shadowsFreedGlobal
-    case bossFreed, challengeBoss, bossNeedsShadows
+    case bossFreed, challengeBoss
     case lockedSegmentMessage, completeShadowsFirst, freePreviousNode
     case dailyLockedMessage, completeNormalFirst, completeHardFirst
     case completedNormal, completedHard, completedChaos
@@ -247,7 +247,6 @@ enum L10n {
         .shadowsFreedGlobal: ("Sombras liberadas: {0}/50", "Shadows freed: {0}/50"),
         .bossFreed: ("Jefe liberado", "Boss freed"),
         .challengeBoss: ("RETAR AL JEFE ›", "CHALLENGE THE BOSS ›"),
-        .bossNeedsShadows: ("El jefe se reta con 10/10 sombras", "The boss opens at 10/10 shadows"),
         .lockedSegmentMessage: ("Libera al animal anterior primero", "Free the previous animal first"),
         .completeShadowsFirst: ("Completa las 10 sombras primero", "Complete the 10 shadows first"),
         .freePreviousNode: ("Libera primero el nodo anterior", "Free the previous node first"),

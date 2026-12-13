@@ -841,11 +841,6 @@ final class GameScene: SKScene {
             p.closeSubpath()
             return p
         }
-        let sombra = SKShapeNode(path: arcoPath(semiancho: hw, semialto: hh))
-        sombra.fillColor = piedraSombra
-        sombra.strokeColor = .clear
-        sombra.position = CGPoint(x: 0, y: -2.5)
-        caonaMarcoNode.addChild(sombra)
         let tableta = SKShapeNode(path: arcoPath(semiancho: hw, semialto: hh))
         tableta.fillColor = piedra
         tableta.strokeColor = gold.withAlphaComponent(0.95)
@@ -1073,7 +1068,9 @@ final class GameScene: SKScene {
     // se veía como el botón viejo de las fotos de William.
     let piedra = UIColor(red: 53 / 255, green: 47 / 255,
                          blue: 38 / 255, alpha: 0.98)
-    let piedraSombra = UIColor.black.withAlphaComponent(0.55)
+    // 0.8.4: SIN sombra/placa negra detras de panel ni botones
+    // (foto de William: rectangulo oscuro tras el panel, franjas
+    // tras los botones y rectangulo tras Back). MenuShadow084.
 
     /// Registra el rectángulo táctil ENTERO de un botón (0.8.1).
     /// Mínimo 44 pt de alto de dedo aunque lo dibujado sea menor.
@@ -1089,12 +1086,6 @@ final class GameScene: SKScene {
                    accent: UIColor? = nil) -> SKNode {
         let inner = SKNode()
         inner.name = "btnInner"
-        let sombra = SKShapeNode(rectOf: CGSize(width: width, height: height),
-                                 cornerRadius: min(14, height / 2))
-        sombra.fillColor = piedraSombra
-        sombra.strokeColor = .clear
-        sombra.position = CGPoint(x: 0, y: -3)
-        inner.addChild(sombra)
         let borde = accent ?? gold
         let bg = SKShapeNode(rectOf: CGSize(width: width, height: height),
                              cornerRadius: min(12, height / 2))
@@ -1150,10 +1141,6 @@ final class GameScene: SKScene {
         if usaTextura {
             inner = SKNode()
             inner.name = "btnInner"
-            let sombra = SKSpriteNode(color: piedraSombra,
-                                      size: CGSize(width: width, height: height))
-            sombra.position = CGPoint(x: 0, y: -3)
-            inner.addChild(sombra)
             let bg = safeSprite(active || accent != nil
                                 ? MenuStyle.buttonActiveTexture
                                 : MenuStyle.buttonTexture,
@@ -1191,11 +1178,6 @@ final class GameScene: SKScene {
         registerHit(node, width: 64, height: 64)
         let inner = SKNode()
         inner.name = "btnInner"
-        let sombra = SKShapeNode(circleOfRadius: 28)
-        sombra.fillColor = piedraSombra
-        sombra.strokeColor = .clear
-        sombra.position = CGPoint(x: 0, y: -3)
-        inner.addChild(sombra)
         let textura = left ? MenuStyle.arrowLeftTexture
                            : MenuStyle.arrowRightTexture
         if safeTexture(textura) != nil {
@@ -1265,12 +1247,6 @@ final class GameScene: SKScene {
         let inner = SKNode()
         inner.name = "btnInner"
         let radio = CGFloat(GameButtonStyle083.drawnRadius)
-        let sombra = SKShapeNode(circleOfRadius: radio)
-        sombra.fillColor = piedraSombra
-        sombra.strokeColor = .clear
-        sombra.position = CGPoint(
-            x: 0, y: CGFloat(GameButtonStyle083.shadowOffsetY))
-        inner.addChild(sombra)
         let bg = SKShapeNode(circleOfRadius: radio)
         bg.fillColor = piedra
         bg.strokeColor = gold.withAlphaComponent(0.95)
