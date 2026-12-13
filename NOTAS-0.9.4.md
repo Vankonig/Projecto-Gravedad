@@ -18,3 +18,5 @@ Feedback William 2026-12-13 15:33 CST (foto Diario/Sombras):
   Journal actualizados ES/EN). Sin compensar otra cosa.
 - Fuera línea amarilla de gravedad (gravityEdge), sin reemplazo.
   Mecánicas, barra de LÍNEA y efectos intactos.
+- Shards del Corazón centrados sin salirse; categoría del
+  Diario seleccionada con brillo dorado, demás piedra oscura.

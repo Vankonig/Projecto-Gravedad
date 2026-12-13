@@ -367,7 +367,7 @@ final class HeartChip: SKNode {
         icono.zPosition = 2
         addChild(icono)
         for _ in 0..<coste {
-            let c = SKShapeNode(circleOfRadius: 4.6)
+            let c = SKShapeNode(circleOfRadius: 4.2)
             c.lineWidth = 1.2
             c.zPosition = 2
             cuentas.append(c)

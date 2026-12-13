@@ -45,7 +45,7 @@ check('tabs 4 categorias ES/EN', all(x in journal for x in
       '"Animals"', '"Gemas"', '"Gems"', '"Historia"', '"Story"')))
 check('seleccionada evidente, demas legibles',
       'active: i == seccion' in journal
-      and 'tab.alpha = i == seccion ? 1 : 0.88' in journal)
+      and 'tab.alpha = i == seccion ? 1 : 0.62' in journal)
 check('hit box completo tabs', 'btnJournalSection' in journal
       and 'registerHit(node, width: width, height: height)'
       in src('ProyectoGravedad/GameScene.swift'))
@@ -124,6 +124,11 @@ check('sin linea amarilla gravedad', 'gravityEdge' not in scene_src
       and 'gravityEdge' not in menus_src
       and 'updateGravityEdge' not in scene_src)
 check('barra linea intacta', 'linePill' in scene_src)
+
+check('categoria seleccionada brillo dorado', 'brillo dorado claro' in s090
+      and 'tab.alpha = i == seccion ? 1 : 0.62' in s090)
+check('shards 10 centrados sin salirse',
+      'circleOfRadius: 4.2' in src('ProyectoGravedad/GameSceneHUD.swift'))
 
 if fallos:
     print('FALLA test_094:', fallos); sys.exit(1)

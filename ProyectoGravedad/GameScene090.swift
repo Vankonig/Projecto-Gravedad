@@ -609,7 +609,23 @@ extension GameScene {
             tab.position = CGPoint(
                 x: CGFloat(JournalLayout090.tabX(index: i)),
                 y: CGFloat(JournalLayout090.tabY))
-            tab.alpha = i == seccion ? 1 : 0.88
+            // 0.9.4: seleccionada con brillo dorado claro; las
+            // demás piedra oscura legible.
+            tab.alpha = i == seccion ? 1 : 0.62
+            if i == seccion {
+                let brillo = SKShapeNode(
+                    rectOf: CGSize(
+                        width: CGFloat(JournalLayout090.tabWidth) + 10,
+                        height: CGFloat(JournalLayout090.tabHeight) + 10),
+                    cornerRadius: 12)
+                brillo.fillColor = gold.withAlphaComponent(0.28)
+                brillo.strokeColor = gold
+                brillo.lineWidth = 2
+                brillo.blendMode = .add
+                brillo.position = tab.position
+                brillo.zPosition = -1
+                node.addChild(brillo)
+            }
             node.addChild(tab)
         }
 

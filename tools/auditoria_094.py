@@ -22,8 +22,8 @@ check("categorias piedra monumental",
       "forceTexture: true, smallText: true" in journal
       and "forceDrawnSlab" not in journal
       and "boton-piedra" in leer("MenuStyle.swift"))
-check("seleccionada activa, demas 0.88",
-      "active: i == seccion" in journal and "0.88" in journal)
+check("seleccionada activa, demas 0.62",
+      "active: i == seccion" in journal and "0.62" in journal)
 check("21 paginas", "pageCount = 21" in leer("CombatLogic.swift")
       or "pageCount: Int { 21 }" in leer("CombatLogic.swift")
       or "21" in leer("CombatLogic.swift"))
