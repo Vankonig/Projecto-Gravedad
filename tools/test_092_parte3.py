@@ -209,8 +209,8 @@ check('truco tres tipos', {shadow_trick_for_node(n) for n in (2, 4, 6)}
       == {'stealAbility', 'darkenRow', 'dropRock'})
 check('truco intervalos 18/15/12',
       (shadow_trick_interval('normal'), shadow_trick_interval('hard'),
-       shadow_trick_interval('chaos')) == (18.0, 15.0, 12.0)
-      and 'case .normal: return 18.0' in logic)
+       shadow_trick_interval('chaos')) == (15.0, 12.0, 10.0)
+      and 'case .normal: return 15.0' in logic)
 check('truco cableado con aviso',
       'updateShadowTrick(dt)' in csc
       and 'avisoDelJefe(tx(.shadowTrickWarning), size: 15)' in s090

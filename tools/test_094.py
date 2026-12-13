@@ -130,6 +130,30 @@ check('categoria seleccionada brillo dorado', 'brillo dorado claro' in s090
 check('shards 10 centrados sin salirse',
       'circleOfRadius: 4.2' in src('ProyectoGravedad/GameSceneHUD.swift'))
 
+# Enemigos mas rapidos + aviso sin anillo rojo
+check('ataques boss normal -1s', [C.spec(i).attack_interval for i in range(1,6)] == [9.0,8.0,8.0,7.0,7.0])
+check('ataques hard/caos', [C.hard_spec(i).attack_interval for i in range(1,6)] == [7.5,6.5,6.5,5.5,5.5]
+      and [C.chaos_spec(i).attack_interval for i in range(1,6)] == [6.5,5.5,5.5,4.5,4.5])
+check('habilidades mas rapido', C.spec(4).trick.interval == 20.0 and C.hard_spec(4).trick.interval == 15.0
+      and C.chaos_spec(4).trick.interval == 8.0 and C.spec(5).trick.interval == 16.0
+      and C.hard_spec(5).trick.interval == 11.0 and C.chaos_spec(5).trick.interval == 8.0
+      and C.spec(3).boss_turn_interval == 16.0 and C.hard_spec(3).boss_turn_interval == 12.0
+      and C.chaos_spec(3).boss_turn_interval == 10.0)
+check('trucos sombras mas rapido', C.shadow_trick_interval('normal') == 15.0
+      and C.shadow_trick_interval('hard') == 12.0 and C.shadow_trick_interval('chaos') == 10.0)
+check('sombras atacan mas rapido', C.ShadowFight.for_node_difficulty(2,'normal',2).attack_interval == 9.0
+      and C.ShadowFight.for_node_difficulty(2,'hard',2).attack_interval == 7.5
+      and C.ShadowFight.for_node_difficulty(2,'chaos',2).attack_interval == 6.0)
+check('aviso sin anillo rojo', 'sin anillo rojo tapando' in combat_src
+      and '¡AHÍ VIENE!' in loc and 'HERE IT COMES!' in loc)
+check('hp sin compensar', [C.spec(i).enemy_hp for i in range(1,6)] == [225,300,390,375,300])
+
+# Auditoria final centrado: labels centrados, sin alineaciones laterales
+vivos = scene_src + menus_src + s090 + combat_src
+check('auditoria centrado todo', 'horizontalAlignmentMode = .center' in scene_src
+      and 'horizontalAlignmentMode = .left' not in vivos
+      and 'horizontalAlignmentMode = .right' not in vivos)
+
 if fallos:
     print('FALLA test_094:', fallos); sys.exit(1)
 print('OK test_094')

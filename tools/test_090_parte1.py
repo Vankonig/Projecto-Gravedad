@@ -58,7 +58,7 @@ check('sol cura aplicado, tope 5', st.player_hp == 4)
 
 # 2 Enemigos un poco más rápidos que 0.8.8 + HP de las notas
 check('ataques boss', [l.attack_interval for l in LEVELS]
-      == [10.0, 9.0, 9.0, 8.0, 8.0])
+      == [9.0, 8.0, 8.0, 7.0, 7.0])
 check('hp normal', [l.enemy_hp for l in LEVELS] == [225, 300, 390, 375, 300])
 check('hp hard', [HARD_HP[i] for i in range(1, 6)]
       == [660, 555, 690, 525, 480])

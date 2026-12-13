@@ -241,18 +241,18 @@ class LevelSpec:
 # 0.5.0: líneas 5.5/5.0/4.5 s (eran 7.5/7.0/6.5); una sola línea de
 # misterio por nivel, sin párrafos; el truco se descubre jugando.
 LEVELS = [
-    LevelSpec(1, "La Vereda Mojada", "Juey Enredado", 225, 10.0, 1, 2, 0, 4.0, 0, False,
+    LevelSpec(1, "La Vereda Mojada", "Juey Enredado", 225, 9.0, 1, 2, 0, 4.0, 0, False,
               "normal", LINE_GRACE_SECONDS, ("Algo brilla bajo el agua.",)),
-    LevelSpec(2, "Las Raíces de la Ceiba", "Guabá de las Raíces", 300, 9.0, 1, 0, 4, 3.6, 0, False,
+    LevelSpec(2, "Las Raíces de la Ceiba", "Guabá de las Raíces", 300, 8.0, 1, 0, 4, 3.6, 0, False,
               "normal", LINE_GRACE_SECONDS, ("Las raíces se mueven solas.",)),
-    LevelSpec(3, "La Boca de la Cueva", "El Culebrón", 390, 9.0, 1, 0, 0, 3.2, 20.0, True,
+    LevelSpec(3, "La Boca de la Cueva", "El Culebrón", 390, 8.0, 1, 0, 0, 3.2, 16.0, True,
               "normal", LINE_GRACE_SECONDS, ("Algo respira dentro de la cueva.",)),
-    LevelSpec(4, "El Árbol Hueco", "Múcaro", 375, 8.0, 1, 0, 0, 3.2, 0, False,
+    LevelSpec(4, "El Árbol Hueco", "Múcaro", 375, 7.0, 1, 0, 0, 3.2, 0, False,
               "normal", LINE_GRACE_SECONDS, ("Algo parpadea en la oscuridad.",),
-              BossTrick.darkness(25.0, 4.0)),
-    LevelSpec(5, "La Charca Escondida", "Sapo Concho", 300, 8.0, 1, 0, 0, 3.2, 0, False,
+              BossTrick.darkness(20.0, 4.0)),
+    LevelSpec(5, "La Charca Escondida", "Sapo Concho", 300, 7.0, 1, 0, 0, 3.2, 0, False,
               "normal", LINE_GRACE_SECONDS, ("Algo se mueve bajo el lodo.",),
-              BossTrick.mud(20.0, 3)),
+              BossTrick.mud(16.0, 3)),
 ]
 
 HARD_HP = {1: 660, 2: 555, 3: 690, 4: 525, 5: 480}  # 0.9.3: x3 literal
@@ -273,9 +273,9 @@ def hard_spec(number: int):
     if base is None:
         return None
     if base.trick.kind == "darkness":
-        hard_trick = BossTrick.darkness(18.0, base.trick.duration)
+        hard_trick = BossTrick.darkness(15.0, base.trick.duration)
     elif base.trick.kind == "mud":
-        hard_trick = BossTrick.mud(14.0, base.trick.count)
+        hard_trick = BossTrick.mud(11.0, base.trick.count)
     else:
         hard_trick = BossTrick.none()
     hard_line = {4: 2.7, 5: 2.4}.get(number, base.line_interval - 0.8)
@@ -285,7 +285,7 @@ def hard_spec(number: int):
                    rocks_per_attack=base.rocks_per_attack + 1,
                    roots_per_attack=base.roots_per_attack + 2,
                    line_interval=hard_line,
-                   boss_turn_interval=15.0 if base.boss_turn_interval else 0,
+                   boss_turn_interval=12.0 if base.boss_turn_interval else 0,
                    difficulty="hard", grace_seconds=HARD_LINE_GRACE_SECONDS,
                    trick=hard_trick)
 
@@ -302,9 +302,9 @@ def chaos_spec(number: int):
         return None
     hard = hard_spec(number)
     if base.trick.kind == "darkness":
-        chaos_trick = BossTrick.darkness(10.0, base.trick.duration)
+        chaos_trick = BossTrick.darkness(8.0, base.trick.duration)
     elif base.trick.kind == "mud":
-        chaos_trick = BossTrick.mud(10.0, base.trick.count)
+        chaos_trick = BossTrick.mud(8.0, base.trick.count)
     else:
         chaos_trick = BossTrick.none()
     return replace(base, enemy_hp=CHAOS_HP[number],
@@ -313,7 +313,7 @@ def chaos_spec(number: int):
                    rocks_per_attack=hard.rocks_per_attack,
                    roots_per_attack=hard.roots_per_attack,
                    line_interval=CHAOS_LINES[number],
-                   boss_turn_interval=12.0 if base.boss_turn_interval else 0,
+                   boss_turn_interval=10.0 if base.boss_turn_interval else 0,
                    difficulty="chaos", grace_seconds=CHAOS_LINE_GRACE_SECONDS,
                    trick=chaos_trick)
 
@@ -442,11 +442,11 @@ class ShadowFight:
         max_size = {"chaos": 4, "hard": 3}.get(difficulty, 2)
         size = max(1, min(max_size, group_size))
         if difficulty == "chaos":
-            line, attack = 2.3, 7.0
+            line, attack = 2.3, 6.0
         elif difficulty == "hard":
-            line, attack = ShadowFight.LINE_BY_SEGMENT[seg] - 0.5, 8.5
+            line, attack = ShadowFight.LINE_BY_SEGMENT[seg] - 0.5, 7.5
         else:
-            line, attack = ShadowFight.LINE_BY_SEGMENT[seg], 10.0
+            line, attack = ShadowFight.LINE_BY_SEGMENT[seg], 9.0
         return ShadowFight(node, seg, difficulty == "hard",
                            difficulty == "chaos", size,
                            ShadowFight.split_hp(total, size),
@@ -1527,7 +1527,7 @@ def shadow_trick_for_node(node: int):
 
 
 def shadow_trick_interval(difficulty: str) -> float:
-    return {"normal": 18.0, "hard": 15.0, "chaos": 12.0}[difficulty]
+    return {"normal": 15.0, "hard": 12.0, "chaos": 10.0}[difficulty]
 
 
 MUSIC_TRACKS = ("musica-vereda", "musica-ceiba", "musica-cueva",

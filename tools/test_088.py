@@ -35,18 +35,18 @@ for m in re.finditer(r'\.(\w+): \("((?:[^"\\]|\\.)*)", "((?:[^"\\]|\\.)*)"\)', l
 
 print("\n1. Ataques más seguidos (-1.5 s) y balance")
 check("bosses Normal 10.5/9.5/9.5/8.5/8.5",
-      [C.spec(n).attack_interval for n in range(1,6)] == [10.0,9.0,9.0,8.0,8.0])
+      [C.spec(n).attack_interval for n in range(1,6)] == [9.0,8.0,8.0,7.0,7.0])
 check("bosses Hard 9/8/8/7/7, Caos 8/7/7/6/6",
-      [C.hard_spec(n).attack_interval for n in range(1,6)] == [8.5,7.5,7.5,6.5,6.5]
-      and [C.chaos_spec(n).attack_interval for n in range(1,6)] == [7.5,6.5,6.5,5.5,5.5])
+      [C.hard_spec(n).attack_interval for n in range(1,6)] == [7.5,6.5,6.5,5.5,5.5]
+      and [C.chaos_spec(n).attack_interval for n in range(1,6)] == [6.5,5.5,5.5,4.5,4.5])
 check("Sombras 10.5/9.0/7.5",
       [C.ShadowFight.for_node_difficulty(1,d,1).attack_interval
-       for d in ("normal","hard","chaos")] == [10.0,8.5,7.0])
+       for d in ("normal","hard","chaos")] == [9.0,7.5,6.0])
 check("HP bosses Normal -5%: 228/309/390/375/294",
       [C.spec(n).enemy_hp for n in range(1,6)] == [225,300,390,375,300])
 check("Swift espeja tiempos y HP",
-      all(s in logic for s in ("enemyHP: 225", "attackInterval: 10.0",
-          "chaos ? 7.0 : hard ? 8.5 : 10.0")))
+      all(s in logic for s in ("enemyHP: 225", "attackInterval: 9.0",
+          "chaos ? 6.0 : hard ? 7.5 : 9.0")))
 check("Hard más rápido que Normal y Caos que Hard, todo",
       all(C.spec(n).attack_interval > C.hard_spec(n).attack_interval
           > C.chaos_spec(n).attack_interval for n in range(1,6)))

@@ -1260,11 +1260,11 @@ def test_levels_and_progress() -> None:
     check("juey tira rocas, guabá enreda, culebrón vira y tiene cristal, "
           "múcaro apaga la luz cada 25 s (4 s), sapo embarra 3 cada 20 s",
           C.spec(1).rocks_per_attack == 2 and C.spec(2).roots_per_attack == 4
-          and C.spec(3).boss_turn_interval == 20.0 and C.spec(3).boss_shield
+          and C.spec(3).boss_turn_interval == 16.0 and C.spec(3).boss_shield
           and not C.spec(1).boss_shield and C.spec(2).boss_turn_interval == 0
-          and C.spec(4).trick.kind == "darkness" and C.spec(4).trick.interval == 25.0
+          and C.spec(4).trick.kind == "darkness" and C.spec(4).trick.interval == 20.0
           and C.spec(4).trick.duration == 4.0
-          and C.spec(5).trick.kind == "mud" and C.spec(5).trick.interval == 20.0
+          and C.spec(5).trick.kind == "mud" and C.spec(5).trick.interval == 16.0
           and C.spec(5).trick.count == 3)
     check_eq("líneas 0.6.0: 4.5/4.0/3.5/3.5/3.5 (lateral x1.5), ataques 1 corazón",
              ([s.line_interval for s in C.LEVELS],
@@ -1272,7 +1272,7 @@ def test_levels_and_progress() -> None:
               [s.attack_damage for s in C.LEVELS],
               [s.attack_interval for s in C.LEVELS], C.LINE_GRACE_SECONDS),
              ([4.0, 3.6, 3.2, 3.2, 3.2], [6.0, 5.4, 4.800000000000001, 4.800000000000001, 4.800000000000001],
-              [1, 1, 1, 1, 1], [10.0, 9.0, 9.0, 8.0, 8.0], 3.0))
+              [1, 1, 1, 1, 1], [9.0, 8.0, 8.0, 7.0, 7.0], 3.0))
     check_eq("Mina 0.6.0: 6.0 s al salir, -1 por minuto, suelo 3.0 a los 180 s",
              [C.mina_line_interval(t, True) for t in (0, 60, 120, 180, 240, 600)]
              + [C.mina_line_interval(0, False)],
@@ -1509,15 +1509,15 @@ def test_050() -> None:
     h1, h2, h3, h4, h5 = (C.hard_spec(n) for n in (1, 2, 3, 4, 5))
     check_eq("Hard: HP 600/505/625/480/420 (0.7.2, x1.2), líneas 3.5/3.0/2.5/3.0/2.5, viraje 15 s solo el 3",
              [(h.enemy_hp, h.line_interval, h.boss_turn_interval) for h in (h1, h2, h3, h4, h5)],
-             [(660, 3.2, 0), (555, 2.8, 0), (690, 2.4000000000000004, 15.0), (525, 2.7, 0), (480, 2.4, 0)])
+             [(660, 3.2, 0), (555, 2.8, 0), (690, 2.4000000000000004, 12.0), (525, 2.7, 0), (480, 2.4, 0)])
     check_eq("Hard: ataques 1 corazón pero 1.5 s antes, más rocas/raíces, gracia 2.5",
              [(h.attack_damage, h.attack_interval, h.rocks_per_attack,
                h.roots_per_attack, h.grace_seconds) for h in (h1, h2, h3, h4, h5)],
-             [(1, 8.5, 3, 2, 2.5), (1, 7.5, 1, 6, 2.5), (1, 7.5, 1, 2, 2.5),
-              (1, 6.5, 1, 2, 2.5), (1, 6.5, 1, 2, 2.5)])
+             [(1, 7.5, 3, 2, 2.5), (1, 6.5, 1, 6, 2.5), (1, 6.5, 1, 2, 2.5),
+              (1, 5.5, 1, 2, 2.5), (1, 5.5, 1, 2, 2.5)])
     check_eq("Hard: truco más seguido (oscuridad 18 s, lodo 14 s)",
              [(h4.trick.kind, h4.trick.interval), (h5.trick.kind, h5.trick.interval)],
-             [("darkness", 18.0), ("mud", 14.0)])
+             [("darkness", 15.0), ("mud", 11.0)])
     check_eq("Hard: mismo fragmento, mismo misterio, dificultad marcada",
              [(h.difficulty, h.mystery_line, h.mystery_line == C.spec(h.number).mystery_line)
               for h in (h1, h2, h3, h4, h5)],
@@ -1575,7 +1575,7 @@ def test_050() -> None:
              (3.8 * 0.65, 255))
     check_eq("diario ataques lentos: intervalo x1.5",
              C.DailyChallenge(12, "slow_attacks").spawn_fight().attack_interval,
-             10.0 * 1.5)
+             9.0 * 1.5)
     check_eq("diario Golpes x2: el spec no cambia, el x2 lo pone la escena",
              C.DailyChallenge(12, "double_gravity").spawn_fight(),
              C.ShadowFight.for_node(12, False, 1))
@@ -1775,7 +1775,7 @@ def test_060() -> None:
              (C.ShadowFight.for_node(1, False, 1).attack_damage,
               C.ShadowFight.for_node(1, False, 1).attack_interval,
               C.ShadowFight.for_node(1, True, 1).attack_interval),
-             (1, 10.0, 8.5))
+             (1, 9.0, 7.5))
     check_eq("grupo Normal: pareja el 35% (roll 0.34 -> 2, 0.35 -> 1), nunca trío",
              [C.ShadowFight.group_size_for(5, False, r) for r in (0.0, 0.34, 0.35, 0.99)],
              [2, 2, 1, 1])
@@ -1801,10 +1801,10 @@ def test_060() -> None:
     # --- Múcaro / Sapo Hard ---
     check_eq("Múcaro Hard: HP 480, línea 3.0, oscuridad cada 18 s",
              (C.hard_spec(4).enemy_hp, C.hard_spec(4).line_interval,
-              C.hard_spec(4).trick.interval), (525, 2.7, 18.0))
+              C.hard_spec(4).trick.interval), (525, 2.7, 15.0))
     check_eq("Sapo Hard: HP 420, línea 2.5, lodo cada 14 s",
              (C.hard_spec(5).enemy_hp, C.hard_spec(5).line_interval,
-              C.hard_spec(5).trick.interval), (480, 2.4, 14.0))
+              C.hard_spec(5).trick.interval), (480, 2.4, 11.0))
 
     # --- Bestiario: misterio sin spoiler ---
     pr = C.GameProgress(nodes_liberated={11, 22, 33, 44, 55})
@@ -2076,12 +2076,12 @@ def test_070() -> None:
     check_eq("ataques 0.8.8 (-1.5 s): Juey 10.5/9.0/8.0, Guabá 9.5/8.0/7.0",
              [(C.spec(n).attack_interval, C.hard_spec(n).attack_interval,
                C.chaos_spec(n).attack_interval) for n in (1, 2)],
-             [(10.0, 8.5, 7.5), (9.0, 7.5, 6.5)])
+             [(9.0, 7.5, 6.5), (8.0, 6.5, 5.5)])
     check_eq("sombras: línea Normal 4.5-3.5 > Hard -0.5 > Caos 2.5; ataque 10.5 > 9.0 > 7.5",
              [(C.ShadowFight.for_node_difficulty(1, d, 1).line_interval,
                C.ShadowFight.for_node_difficulty(1, d, 1).attack_interval)
               for d in ("normal", "hard", "chaos")],
-             [(4.0, 10.0), (3.5, 8.5), (2.3, 7.0)])
+             [(4.0, 9.0), (3.5, 7.5), (2.3, 6.0)])
 
     # --- CAOS: desbloqueo, números, grupos ---
     check_eq("Caos jefes: HP 400/375/450/400/325 (0.7.2, modelo), líneas 2.5/2.0/2.0/2.0/2.0",
@@ -2090,7 +2090,7 @@ def test_070() -> None:
     check_eq("Caos: trucos cada 10-12 s (oscuridad 10, lodo 10, viraje 12)",
              [(C.chaos_spec(n).trick.interval if C.chaos_spec(n).trick.interval else
                C.chaos_spec(n).boss_turn_interval) for n in (1, 2, 3, 4, 5)],
-             [0.0, 0.0, 12.0, 10.0, 10.0])
+             [0.0, 0.0, 10.0, 8.0, 8.0])
     check_eq("Caos: mismo fragmento y misterio que Normal, dificultad marcada",
              [(C.chaos_spec(n).difficulty, C.chaos_spec(n).mystery_line == C.spec(n).mystery_line)
               for n in (1, 2, 3, 4, 5)],
@@ -2117,8 +2117,8 @@ def test_070() -> None:
                C.ShadowFight.for_node_difficulty(n, "chaos", 1).line_interval,
                C.ShadowFight.for_node_difficulty(n, "chaos", 1).attack_interval)
               for n in (1, 12, 23, 34, 45)],
-             [(360, 2.3, 7.0), (465, 2.3, 7.0), (555, 2.3, 7.0),
-              (555, 2.3, 7.0), (555, 2.3, 7.0)])
+             [(360, 2.3, 6.0), (465, 2.3, 6.0), (555, 2.3, 6.0),
+              (555, 2.3, 6.0), (555, 2.3, 6.0)])
     check_eq("HP repartido en Caos: 240 en 4 = 60 x4; 360 en 3 = 120 x3",
              (C.ShadowFight.split_hp(240, 4), C.ShadowFight.split_hp(360, 3)),
              ((60, 60, 60, 60), (120, 120, 120)))

@@ -588,22 +588,11 @@ extension GameScene {
             drawAttackRing(CGFloat(1 - bossWindow / CombatBalance.bossTurnWindowSeconds),
                            color: HUDPalette.cristal, key: "jefe")
         } else {
+            // 0.9.4: sin anillo rojo tapando el portrait; el
+            // aviso es temblor + ojos brillando + ¡AHÍ VIENE!
             drawAttackRing(CGFloat(attackTimer / max(0.1, spec.attackInterval)),
-                           color: aviso
-                               ? UIColor(red: 0.95, green: 0.26, blue: 0.20, alpha: 1)
-                               : UIColor(red: 1.0, green: 0.62, blue: 0.20, alpha: 1),
-                           key: aviso ? "aviso" : "reloj")
-        }
-        if aviso {
-            if attackRing.action(forKey: "pulsa") == nil {
-                attackRing.run(SKAction.repeatForever(SKAction.sequence([
-                    SKAction.scale(to: 1.07, duration: 0.20),
-                    SKAction.scale(to: 1.0, duration: 0.20),
-                ])), withKey: "pulsa")
-            }
-        } else if attackRing.action(forKey: "pulsa") != nil {
-            attackRing.removeAction(forKey: "pulsa")
-            attackRing.setScale(1)
+                           color: UIColor(red: 1.0, green: 0.62, blue: 0.20, alpha: 1),
+                           key: "reloj")
         }
         // 0.8.8: telegrafiado sin segundos — en los últimos
         // telegraphSeconds el portrait tiembla un poquito y
@@ -614,7 +603,7 @@ extension GameScene {
             if telegraphGlow.action(forKey: "brilla") == nil {
                 telegraphGlow.run(SKAction.repeatForever(
                     SKAction.sequence([
-                        SKAction.fadeAlpha(to: 0.85, duration: 0.16),
+                        SKAction.fadeAlpha(to: 0.55, duration: 0.16),
                         SKAction.fadeAlpha(to: 0.25, duration: 0.16),
                     ])), withKey: "brilla")
                 enemyPortrait.run(SKAction.repeatForever(

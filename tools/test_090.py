@@ -119,7 +119,7 @@ check('aviso dorado 1s', line_is_warning(0.9) and not line_is_warning(1.1)
 check('5 vidas', PLAYER_MAX_HP == 5)
 check('sin escudos (0.9.3)', 'SHIELD_MAX' not in dir())
 check('ataques rapidos', [l.attack_interval for l in LEVELS]
-      == [10.0, 9.0, 9.0, 8.0, 8.0])
+      == [9.0, 8.0, 8.0, 7.0, 7.0])
 check('hp normal', [l.enemy_hp for l in LEVELS] == [225, 300, 390, 375, 300])
 check('hp hard', [HARD_HP[i] for i in range(1, 6)] == [660, 555, 690, 525, 480])
 check('hp caos', [CHAOS_HP[i] for i in range(1, 6)] == [510, 480, 570, 510, 435])

@@ -433,7 +433,7 @@ struct LevelSpec {
             enemyImage: "enemy1",
             backgroundImage: "bg_n1",
             enemyHP: 225,
-            attackInterval: 10.0,
+            attackInterval: 9.0,
             attackDamage: 1,
             rocksPerAttack: 2,
             rootsPerAttack: 0,
@@ -452,7 +452,7 @@ struct LevelSpec {
             enemyImage: "enemy2",
             backgroundImage: "bg_n2",
             enemyHP: 300,
-            attackInterval: 9.0,
+            attackInterval: 8.0,
             attackDamage: 1,
             rocksPerAttack: 0,
             rootsPerAttack: 4,
@@ -471,12 +471,12 @@ struct LevelSpec {
             enemyImage: "enemy3",
             backgroundImage: "bg_n3",
             enemyHP: 390,
-            attackInterval: 9.0,
+            attackInterval: 8.0,
             attackDamage: 1,
             rocksPerAttack: 0,
             rootsPerAttack: 0,
             lineInterval: 3.2,
-            bossTurnInterval: 20.0,
+            bossTurnInterval: 16.0,
             bossShield: true,
             trick: .none,
             difficulty: .normal,
@@ -490,14 +490,14 @@ struct LevelSpec {
             enemyImage: "enemy4",
             backgroundImage: "bg_n4",
             enemyHP: 375,
-            attackInterval: 8.0,
+            attackInterval: 7.0,
             attackDamage: 1,
             rocksPerAttack: 0,
             rootsPerAttack: 0,
             lineInterval: 3.2,
             bossTurnInterval: 0,
             bossShield: false,
-            trick: .darkness(interval: 25.0, duration: 4.0),
+            trick: .darkness(interval: 20.0, duration: 4.0),
             difficulty: .normal,
             graceSeconds: CombatBalance.lineGraceSeconds,
             tutorial: ["Algo parpadea en la oscuridad."]
@@ -509,14 +509,14 @@ struct LevelSpec {
             enemyImage: "enemy5",
             backgroundImage: "bg_n5",
             enemyHP: 300,
-            attackInterval: 8.0,
+            attackInterval: 7.0,
             attackDamage: 1,
             rocksPerAttack: 0,
             rootsPerAttack: 0,
             lineInterval: 3.2,
             bossTurnInterval: 0,
             bossShield: false,
-            trick: .mud(interval: 20.0, count: 3),
+            trick: .mud(interval: 16.0, count: 3),
             difficulty: .normal,
             graceSeconds: CombatBalance.lineGraceSeconds,
             tutorial: ["Algo se mueve bajo el lodo."]
@@ -546,8 +546,8 @@ struct LevelSpec {
         guard let base = spec(number) else { return nil }
         let hardTrick: BossTrick
         switch base.trick {
-        case .darkness(_, let d): hardTrick = .darkness(interval: 18.0, duration: d)
-        case .mud(_, let c): hardTrick = .mud(interval: 14.0, count: c)
+        case .darkness(_, let d): hardTrick = .darkness(interval: 15.0, duration: d)
+        case .mud(_, let c): hardTrick = .mud(interval: 11.0, count: c)
         case .none: hardTrick = .none
         }
         let hardLine: Double
@@ -565,7 +565,7 @@ struct LevelSpec {
             rocksPerAttack: base.rocksPerAttack + 1,
             rootsPerAttack: base.rootsPerAttack + 2,
             lineInterval: hardLine,
-            bossTurnInterval: base.bossTurnInterval > 0 ? 15.0 : 0,
+            bossTurnInterval: base.bossTurnInterval > 0 ? 12.0 : 0,
             bossShield: base.bossShield,
             trick: hardTrick,
             difficulty: .hard,
@@ -594,8 +594,8 @@ struct LevelSpec {
         guard let base = spec(number) else { return nil }
         let chaosTrick: BossTrick
         switch base.trick {
-        case .darkness(_, let d): chaosTrick = .darkness(interval: 10.0, duration: d)
-        case .mud(_, let c): chaosTrick = .mud(interval: 10.0, count: c)
+        case .darkness(_, let d): chaosTrick = .darkness(interval: 8.0, duration: d)
+        case .mud(_, let c): chaosTrick = .mud(interval: 8.0, count: c)
         case .none: chaosTrick = .none
         }
         let hard = hardSpec(number)
@@ -608,7 +608,7 @@ struct LevelSpec {
             rocksPerAttack: hard?.rocksPerAttack ?? base.rocksPerAttack,
             rootsPerAttack: hard?.rootsPerAttack ?? base.rootsPerAttack,
             lineInterval: [1: 2.3, 2: 1.9, 3: 1.9, 4: 1.9, 5: 1.9][number] ?? base.lineInterval,
-            bossTurnInterval: base.bossTurnInterval > 0 ? 12.0 : 0,
+            bossTurnInterval: base.bossTurnInterval > 0 ? 10.0 : 0,
             bossShield: base.bossShield,
             trick: chaosTrick,
             difficulty: .chaos,
@@ -827,7 +827,7 @@ struct ShadowFight: Equatable {
         return ShadowFight(node: node, segment: seg, hard: hard, chaos: chaos,
             groupSize: size, hpPerShadow: splitHP(total: total, count: size),
             lineInterval: line,
-            attackInterval: chaos ? 7.0 : hard ? 8.5 : 10.0, attackDamage: 1)
+            attackInterval: chaos ? 6.0 : hard ? 7.5 : 9.0, attackDamage: 1)
     }
 
     /// Como `LevelSpec` para la escena (número 100+nodo).
@@ -2406,9 +2406,9 @@ enum ShadowTrick090: String, Equatable {
     static let darkenSeconds = 4.0
     static func interval(difficulty: Difficulty) -> Double {
         switch difficulty {
-        case .normal: return 18.0
-        case .hard: return 15.0
-        case .chaos: return 12.0
+        case .normal: return 15.0
+        case .hard: return 12.0
+        case .chaos: return 10.0
         }
     }
     static func forNode(_ node: Int) -> ShadowTrick090? {
