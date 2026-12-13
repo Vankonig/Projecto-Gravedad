@@ -1275,3 +1275,28 @@ enum CaonaFrame085 {
     static let innerRingWidthRatio = 0.035
     static let discRadiusRatio = 0.07
 }
+
+/// 0.8.5 (refinamiento de William): el borde de la tableta en el
+/// mapa cuenta la MEJOR dificultad ganada de ese nivel, sin
+/// bolitas: Normal ganado = borde verde, Hard ganado = borde
+/// rojo, Caos ganado = borde dorado con filo violeta por dentro
+/// y brillo suave. Disponible sin ganar pulsa con filo de oro;
+/// bloqueada, oro tenue y candado centrado. Aplica también al
+/// resplandor del marco del boss. Detalle de checks solo en
+/// selección de dificultad.
+enum MapBorder085 {
+    static let normalBorder = "verde"
+    static let hardBorder = "rojo"
+    static let chaosBorder = "dorado-violeta"
+    static let chaosInnerViolet = true
+    static let chaosSoftGlow = true
+
+    /// Mejor dificultad ganada: "chaos" > "hard" > "normal" > nil.
+    static func bestDifficulty(normalDone: Bool, hardDone: Bool,
+                               chaosDone: Bool) -> String? {
+        if chaosDone { return "chaos" }
+        if hardDone { return "hard" }
+        if normalDone { return "normal" }
+        return nil
+    }
+}

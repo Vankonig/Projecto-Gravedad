@@ -123,13 +123,21 @@ check("marco Caona con CaonaFrame085",
 
 print("\n6. Sugerencias: filo verde, ayudita de girar, boss liberado")
 check("tableta ganada filo verde sin bolitas",
-      "done ? verde" in nodo)
+      "borde = verde" in nodo)
 check("ayudita primera pelea persistida y se va al girar",
       "showTurnHintIfFirstFight" in scene
       and "dismissTurnHint()" in scene
       and "ayudaGiroVista085" in scene)
 check("boss liberado con resplandor dorado en el mapa",
       mapa.count("st.bossDone") >= 4 and "brillo" in mapa)
+
+print("\n7. Borde por mejor dificultad (verde/rojo/dorado-violeta)")
+check("MapBorder085 en MenuLogic y usado en tableta y boss",
+      "enum MapBorder085" in menu
+      and "MapBorder085.bestDifficulty" in nodo
+      and "bossGlowColor" in mapa)
+check("Caos con filo violeta interior y brillo",
+      "filoVioleta" in nodo and "chaosInnerViolet" in menu)
 
 print(f"\n{pasadas} pasan, {falladas} fallan")
 if fallos:

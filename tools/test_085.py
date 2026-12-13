@@ -192,7 +192,7 @@ check("textos ya dicen vira el teléfono (ES y EN)",
 section("8. Sugerencias aprobadas: filo verde, ayudita, boss liberado")
 nodo_nc = sin_comentarios(funcion(menus_swift, "func mapShadowNode"))
 check("tableta ganada con filo verde dorado, sin bolitas",
-      "done ? verde" in nodo_nc and "checksRow" not in nodo_nc)
+      "case \"normal\": borde = verde" in nodo_nc and "checksRow" not in nodo_nc)
 check("disponible pulsa, bloqueada candado centrado",
       "pulseNode(node)" in nodo_nc and "makeLockIcon" in nodo_nc)
 loc_nc = (SWIFT / "Localization.swift").read_text()
@@ -210,6 +210,23 @@ mapa_nc = sin_comentarios(funcion(menus_swift, "func showMap()"))
 check("boss liberado: resplandor dorado y nombre vivo, sin bolitas",
       mapa_nc.count("st.bossDone") >= 4
       and "brillo" in mapa_nc and "checksRow" not in mapa_nc)
+
+section("9. Borde según mejor dificultad ganada")
+B = M.MapBorder085
+check("mejor dificultad: caos > hard > normal > ninguna",
+      B.best_difficulty(True, True, True) == "chaos"
+      and B.best_difficulty(True, True, False) == "hard"
+      and B.best_difficulty(True, False, False) == "normal"
+      and B.best_difficulty(False, False, False) is None)
+check("bordes: verde / rojo / dorado-violeta con brillo",
+      B.NORMAL_BORDER == "verde" and B.HARD_BORDER == "rojo"
+      and B.CHAOS_BORDER == "dorado-violeta"
+      and B.CHAOS_INNER_VIOLET and B.CHAOS_SOFT_GLOW)
+check("tableta pinta borde por mejor dificultad, filo violeta en Caos",
+      "MapBorder085.bestDifficulty" in nodo_nc
+      and "filoVioleta" in nodo_nc and "checksRow" not in nodo_nc)
+check("boss: resplandor según mejor dificultad",
+      "bossGlowColor(segment: seg)" in mapa_nc)
 
 print(f"\n{_passed} pasan, {_failed} fallan")
 if _failures:

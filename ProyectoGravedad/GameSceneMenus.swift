@@ -968,23 +968,61 @@ extension GameScene {
                     height: CGFloat(MapLayout085.tabletHitHeight))
         let open = progress.canPlayNode(n)
         let done = progress.isNodeLiberated(n)
+        // Mejor dificultad ganada manda en el borde (0.8.5).
+        let mejor = MapBorder085.bestDifficulty(
+            normalDone: done,
+            hardDone: progress.isNodeHardLiberated(n),
+            chaosDone: progress.isNodeChaosLiberated(n))
         let inner = SKNode()
         inner.name = "btnInner"
         node.addChild(inner)
-        // 0.8.5: tableta ya ganada con filo verde dorado (progreso
-        // sin bolitas); disponible pulsa, bloqueada candado.
+        // 0.8.5: borde según mejor dificultad ganada, sin bolitas:
+        // Normal verde, Hard rojo, Caos dorado con filo violeta
+        // por dentro y brillo suave. Disponible pulsa, bloqueada
+        // candado centrado.
         let verde = UIColor(red: 0.38, green: 0.85, blue: 0.36, alpha: 1)
+        let rojo = UIColor(red: 0.92, green: 0.30, blue: 0.24, alpha: 1)
+        let borde: UIColor
+        switch mejor {
+        case "chaos": borde = gold
+        case "hard": borde = rojo
+        case "normal": borde = verde
+        default: borde = open ? gold : UIColor(
+            red: 0.45, green: 0.36, blue: 0.16, alpha: 1)
+        }
         // Oro tenue de la bloqueada: drawnSlab pone el filo a alfa
         // 0,95, así que lo tenue va en el tono, y el alfa menor en
         // la losa entera (el candado queda legible).
-        let oroTenue = UIColor(red: 0.45, green: 0.36, blue: 0.16, alpha: 1)
         let tableta = drawnSlab(
             width: CGFloat(MapLayout085.tabletWidth),
             height: CGFloat(MapLayout085.tabletHeight),
-            accent: done ? verde : (open ? gold : oroTenue))
+            accent: borde)
         tableta.name = nil   // el btnInner es el envoltorio de arriba
         if !open && !done { tableta.alpha = 0.75 }
         inner.addChild(tableta)
+        if mejor == "chaos" {
+            // Filo violeta por dentro + brillo suave dorado.
+            let brillo = SKShapeNode(
+                rectOf: CGSize(
+                    width: CGFloat(MapLayout085.tabletWidth) + 6,
+                    height: CGFloat(MapLayout085.tabletHeight) + 6),
+                cornerRadius: 13)
+            brillo.fillColor = gold.withAlphaComponent(0.22)
+            brillo.strokeColor = .clear
+            brillo.blendMode = .add
+            brillo.zPosition = -1
+            inner.addChild(brillo)
+            let filoVioleta = SKShapeNode(
+                rectOf: CGSize(
+                    width: CGFloat(MapLayout085.tabletWidth) - 7,
+                    height: CGFloat(MapLayout085.tabletHeight) - 7),
+                cornerRadius: 9)
+            filoVioleta.fillColor = .clear
+            filoVioleta.strokeColor = HUDPalette.cristal
+                .withAlphaComponent(0.95)
+            filoVioleta.lineWidth = 1.8
+            inner.addChild(filoVioleta)
+        }
         if open {
             let num = makeLabel(
                 "\(n)",
@@ -1022,6 +1060,25 @@ extension GameScene {
     /// 38, hueco 2, fondo -172) y Back/Atrás 160x40 en y=-202,
     /// dentro del recuadro con aire. Cabecera expandida y filas
     /// cerradas centradas como grupo, sin solapes.
+    /// Color del resplandor del boss según su mejor dificultad
+    /// ganada (0.8.5): Normal verde, Hard rojo, Caos dorado.
+    func bossGlowColor(segment seg: Int) -> UIColor {
+        let boss = AdventureLoop.bossNode(inSegment: seg) ?? 11
+        switch MapBorder085.bestDifficulty(
+            normalDone: progress.isNodeLiberated(boss),
+            hardDone: progress.isNodeHardLiberated(boss),
+            chaosDone: progress.isNodeChaosLiberated(boss)) {
+        case "chaos": return gold.withAlphaComponent(0.34)
+        case "hard":
+            return UIColor(red: 0.92, green: 0.30, blue: 0.24,
+                           alpha: 0.30)
+        case "normal":
+            return UIColor(red: 0.38, green: 0.85, blue: 0.36,
+                           alpha: 0.28)
+        default: return gold.withAlphaComponent(0.28)
+        }
+    }
+
     func showMap() {
         state = .map
         mode = .mina
@@ -1114,7 +1171,7 @@ extension GameScene {
                 // bolitas), distinto del boss en sombra.
                 if st.bossDone {
                     let brillo = SKShapeNode(circleOfRadius: 42)
-                    brillo.fillColor = gold.withAlphaComponent(0.28)
+                    brillo.fillColor = bossGlowColor(segment: seg)
                     brillo.strokeColor = .clear
                     brillo.blendMode = .add
                     brillo.position = CGPoint(
@@ -1193,7 +1250,7 @@ extension GameScene {
                 // medallón si bloqueado.
                 if st.bossDone {
                     let brillo = SKShapeNode(circleOfRadius: 30)
-                    brillo.fillColor = gold.withAlphaComponent(0.28)
+                    brillo.fillColor = bossGlowColor(segment: seg)
                     brillo.strokeColor = .clear
                     brillo.blendMode = .add
                     brillo.position = CGPoint(
@@ -1477,9 +1534,20 @@ extension GameScene {
             panelHeight: CGFloat(VictoryLayout082.panelContentHeight),
             dim: 0.45)
 
-        // 0.8.5: tableta ya ganada con filo verde dorado (progreso
-        // sin bolitas); disponible pulsa, bloqueada candado.
+        // 0.8.5: borde según mejor dificultad ganada, sin bolitas:
+        // Normal verde, Hard rojo, Caos dorado con filo violeta
+        // por dentro y brillo suave. Disponible pulsa, bloqueada
+        // candado centrado.
         let verde = UIColor(red: 0.38, green: 0.85, blue: 0.36, alpha: 1)
+        let rojo = UIColor(red: 0.92, green: 0.30, blue: 0.24, alpha: 1)
+        let borde: UIColor
+        switch mejor {
+        case "chaos": borde = gold
+        case "hard": borde = rojo
+        case "normal": borde = verde
+        default: borde = open ? gold : UIColor(
+            red: 0.45, green: 0.36, blue: 0.16, alpha: 1)
+        }
         let title = makeLabel(
             VictoryText.title(in: language),
             size: CGFloat(VictoryLayout082.titleFontSize),

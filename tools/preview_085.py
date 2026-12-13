@@ -32,7 +32,7 @@ from preview_083 import (tablero, corazones, pildora, escudo_texto,
 from preview_080 import ORO_LUZ
 
 
-def tableta085(lz, x, y, numero=None, disponible=False, liberada=False):
+def tableta085(lz, x, y, numero=None, disponible=False, liberada=False, mejor=None):
     """Tableta 46x40 sin bolitas: solo número 15 pt o candado 17,
     centrados horizontal y vertical."""
     abierta = numero is not None
@@ -43,7 +43,10 @@ def tableta085(lz, x, y, numero=None, disponible=False, liberada=False):
                                 x1 + 2 * S, y1 + 2 * S],
                                radius=13 * S, outline=ORO_LUZ,
                                width=int(2.5 * S))
-    filo = VERDE if liberada else (ORO if abierta else ORO_TENUE)
+    rojo = (235, 76, 61, 255)
+    filo = (ORO if mejor == "chaos" else rojo if mejor == "hard"
+            else VERDE if (liberada or mejor == "normal")
+            else ORO if abierta else ORO_TENUE)
     lz.d.rounded_rectangle(
         [x0, y0, x1, y1], radius=12 * S,
         fill=LOSA if abierta else LOSA_TENUE,
@@ -54,6 +57,13 @@ def tableta085(lz, x, y, numero=None, disponible=False, liberada=False):
         [ix0, iy0, ix1, iy1], radius=9 * S,
         outline=(ORO[0], ORO[1], ORO[2], 97 if abierta else 64),
         width=S)
+    if mejor == "chaos":
+        # Filo violeta por dentro (brillo suave se sugiere con el oro).
+        vx0, vy0 = lz.xy(x - 19.5, y + 16.5)
+        vx1, vy1 = lz.xy(x + 19.5, y - 16.5)
+        lz.d.rounded_rectangle([vx0, vy0, vx1, vy1], radius=9 * S,
+                               outline=(168, 92, 255, 255),
+                               width=int(1.8 * S))
     if abierta:
         lz.texto(str(numero), x, y, 15, color=TINTA,
                  serif=False, bold=False)
@@ -87,7 +97,8 @@ def mapa(idioma="en", boss_despierto=False):
         x = (-98, -49, 0, 49, 98)[col]
         y = cy + (6 if fila == 0 else -36)
         if boss_despierto:
-            tableta085(lz, x, y, numero=i + 1, liberada=True)
+            tableta085(lz, x, y, numero=i + 1, liberada=True,
+                       mejor=(None, 'normal', 'hard', 'chaos')[min(i, 3)] if i else None)
         elif i == 0:
             tableta085(lz, x, y, numero=1, disponible=True)
         else:

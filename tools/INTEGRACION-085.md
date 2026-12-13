@@ -38,8 +38,10 @@ arco 0,06x, anillo 0,035x, disco 0,07x, mismo marco 1,22x1,24.
 
 ## 4. Sugerencias aprobadas
 
-- Tableta ganada: filo verde dorado (`done ? verde`), disponible
-  pulsa, bloqueada candado centrado.
+- Borde según mejor dificultad (`MapBorder085`): Normal
+  verde, Hard rojo, Caos dorado con filo violeta interior y
+  brillo suave; disponible pulsa, bloqueada candado centrado.
+  El resplandor del boss usa el mismo color.
 - Ayudita primera pelea: `showTurnHintIfFirstFight()` en
   `beginCombat`, letrero de piedra/oro con telefonito virando en
   la franja inferior del aparato, sin tapar tablero;

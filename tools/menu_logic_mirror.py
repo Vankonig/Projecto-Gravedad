@@ -870,3 +870,21 @@ class CaonaFrame085:
     GOLD_BORDER_RATIO = 0.06
     INNER_RING_WIDTH_RATIO = 0.035
     DISC_RADIUS_RATIO = 0.07
+
+
+class MapBorder085:
+    NORMAL_BORDER = "verde"
+    HARD_BORDER = "rojo"
+    CHAOS_BORDER = "dorado-violeta"
+    CHAOS_INNER_VIOLET = True
+    CHAOS_SOFT_GLOW = True
+
+    @staticmethod
+    def best_difficulty(normal_done, hard_done, chaos_done):
+        if chaos_done:
+            return "chaos"
+        if hard_done:
+            return "hard"
+        if normal_done:
+            return "normal"
+        return None

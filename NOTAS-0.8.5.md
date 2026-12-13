@@ -34,8 +34,9 @@ William diga «lanza la 0.9.0»: nada de ella va en esta versión.
 6. **Portrait de Caona en piedra evidente** (`CaonaFrame085`):
    filo de oro del arco 0,06x, anillo 0,035x, disco 0,07x;
    reacciones normal/dolor/celebración intactas.
-7. **Sugerencias aprobadas**: tableta de sombra ya ganada con
-   filo verde dorado (progreso sin bolitas); ayudita «Gira el
+7. **Sugerencias aprobadas**: borde de tableta según mejor dificultad ganada
+   (Normal verde, Hard rojo, Caos dorado con filo violeta por
+   dentro y brillo suave; progreso sin bolitas); ayudita «Gira el
    celular» / «Turn your phone» con telefonito virando, solo en
    la primera pelea, desaparece al primer giro efectivo del
    sensor y se persiste (`ayudaGiroVista085`); boss liberado se
