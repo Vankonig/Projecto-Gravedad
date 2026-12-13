@@ -1188,16 +1188,16 @@ def test_combat_state() -> None:
     # Corazón automático: excedente, encadenado y freno al liberar.
     st = C.CombatState(C.spec(1))
     check_eq("sin carga no hay Corazón", st.take_auto_heart(), None)
-    st.heart_charge = 14
+    st.heart_charge = 24
     e1, e2, e3 = st.take_auto_heart(), st.take_auto_heart(), st.take_auto_heart()
-    check_eq("14 cargas = dos Corazones de 38 y 2 de sobra, el tercero no",
+    check_eq("24 cargas = dos Corazones de 38 y 4 de sobra, el tercero no",
              (e1.damage_dealt, e1.charge_remaining, e2.damage_dealt,
-              e2.charge_remaining, e3, st.enemy_hp), (38, 8, 38, 2, None, 149))
+              e2.charge_remaining, e3, st.enemy_hp), (38, 14, 38, 4, None, 149))
     st = C.CombatState(C.spec(3)); st.enemy_hp = 30; st.heart_charge = 12
     e = st.take_auto_heart()
     check_eq("atraviesa el cristal entero y si libera no dispara otro encima",
              (e.damage_dealt, st.enemy_hp, st.take_auto_heart(), st.heart_charge),
-             (30, 0, None, 6))
+             (30, 0, None, 2))
 
     # Multiplicador de amatista.
     check_eq("pasos: 0-2 cargas x1, 3-5 x1.5, 6-8 x2, 9 x2.5",
@@ -1474,13 +1474,13 @@ def test_auto_loop() -> None:
                    (4, 0, 4, 1), (5, 0, 5, 2))
     _rock(b, (5, 1), 90)
     b.root_gems([4], max_rooted=8, min_free=0)
-    st = C.CombatState(C.spec(1)); st.heart_charge = 4
+    st = C.CombatState(C.spec(1)); st.heart_charge = 8
     step = b.find_match_step(DOWN)
     st.apply(C.MatchEffects.compute_step(step, 1, False))
     b.apply_match_step(step); b.settle(DOWN)
-    check_eq("la cascada cobra primero: 15 de guanín y la carga a 7",
+    check_eq("la cascada cobra primero: 15 de guanín y la carga a 11",
              (st.enemy_hp, st.heart_charge, b.find_match_step(DOWN).is_empty),
-             (216, 7, True))
+             (216, 11, True))
     events = []
     while (e := st.take_auto_heart()) is not None:
         events.append(e)

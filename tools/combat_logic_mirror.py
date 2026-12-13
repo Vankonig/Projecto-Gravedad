@@ -45,7 +45,7 @@ GRAVITY_HIT_PER_GEM = 4         # extra por CADA gema en un Golpe
 LANE_CLEAR_DAMAGE = 12          # golpe plano del rayo, además de su lane
 HEART_BLAST_DAMAGE = 36         # golpe plano del corazón de 5+, además del 3x3
 
-HEART_COST = 6                  # cargas de guanín; se dispara SOLO
+HEART_COST = 10                  # cargas de guanín; se dispara SOLO
 HEART_DAMAGE = 38               # atraviesa el cristal; rompe rocas y raíces
 
 # Amatista: 3 cargas = x1.5, 6 = x2, 9 = x2.5 (tope). Se gastan solo las

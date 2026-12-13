@@ -382,7 +382,11 @@ final class HeartChip: SKNode {
     /// arriba, cuentas debajo. Mismas piezas, otro acomodo.
     func layout(width: CGFloat, height: CGFloat, stacked: Bool) {
         fondo.resize(width: width, height: height, radius: HUDPalette.radioChip)
-        let paso: CGFloat = 12.5
+        // 0.9.4: 10 cuentas; el paso se adapta al ancho para que
+        // los puntos no se salgan del chip en lateral.
+        let paso: CGFloat = stacked && coste > 1
+            ? min(12.5, max(7, (width - 16) / CGFloat(coste - 1)))
+            : 12.5
         let fila = paso * CGFloat(coste - 1)
         if stacked {
             icono.size = CGSize(width: 30, height: 30)

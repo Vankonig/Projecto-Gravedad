@@ -14,3 +14,5 @@ Feedback William 2026-12-13 15:33 CST (foto Diario/Sombras):
 - Rayos/luces de match más gruesos y brillantes: orbes con halo
   del color de la gema y núcleo blanco, rayo de lane con halo,
   destello de impacto. Pool con tope, sin tapar tablero.
+- Corazón: 6→10 cargas doradas (HUD 10 puntos, tutorial y
+  Journal actualizados ES/EN). Sin compensar otra cosa.

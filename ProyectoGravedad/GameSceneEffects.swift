@@ -628,7 +628,7 @@ extension GameScene {
 
     // MARK: - El Corazón automático
 
-    /// Seis cargas de guanín y se dispara solo, en serie si la cadena dio
+    /// Diez cargas de guanín y se dispara solo, en serie si la cadena dio
     /// para dos: el corazón sale de su indicador, crece en el centro del
     /// tablero con su nombre, se estrella en el cristal, rompe las rocas,
     /// suelta las raíces y la cascada que deje puede cargar el siguiente.

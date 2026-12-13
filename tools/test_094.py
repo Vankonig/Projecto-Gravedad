@@ -110,6 +110,16 @@ check('impacto claro', 'destello de impacto' in fx
       and 'count: aplicado.packet.source == .gems ? 14 : 24' in fx)
 check('pool con tope performance', 'orbesVivas < 40' in fx)
 
+# Corazón 6 -> 10 cargas
+logic_src = src('ProyectoGravedad/CombatLogic.swift')
+check('corazon coste 10', 'static let heartCost = 10' in logic_src
+      and C.HEART_COST == 10)
+check('textos 10 cargas ES/EN', 'Con 10 cargas se dispara solo' in loc
+      and 'At 10 charges it fires' in loc
+      and '10 cargas doradas' in loc and '10 gold charges' in loc)
+check('hud puntos desde coste', 'cost: CombatBalance.heartCost' in combat_src
+      and '10 cuentas' in src('ProyectoGravedad/GameSceneHUD.swift'))
+
 if fallos:
     print('FALLA test_094:', fallos); sys.exit(1)
 print('OK test_094')

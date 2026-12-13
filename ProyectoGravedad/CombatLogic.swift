@@ -140,13 +140,13 @@ enum CombatBalance {
     static let laneClearDamage = 12
     static let heartBlastDamage = 36
 
-    /// Corazón automático: 6 cargas de guanín (dos matches dorados, o uno
+    /// Corazón automático: 10 cargas de guanín (0.9.4, antes 6;
     /// con cadena/barrido) y se dispara solo al cerrar la cascada. En la
     /// 0.3.0 costaba 9 y esperaba un botón; en el modelo, a 9 el juey se
     /// acababa sin verlo casi nunca (0.2 por partida) y a 6 sale ~0.7 en
     /// el juey y ~2 en el culebrón. Atraviesa el cristal, rompe todas las
     /// rocas y suelta todas las raíces (la limpieza la hace la escena).
-    static let heartCost = 6
+    static let heartCost = 10  // 0.9.4: de 6 a 10 (William)
     static let heartDamage = 38
 
     /// Amatista: 3 cargas = x1.5, 6 = x2, 9 = x2.5, y ahí el tope. Un
@@ -1236,7 +1236,7 @@ struct CombatState {
     ///         resolver la cascada que deje (causa .power, cadena desde 1)
     ///     }
     ///
-    /// Termina siempre, sin tope artificial: cada disparo gasta 6 cargas
+    /// Termina siempre, sin tope artificial: cada disparo gasta 10 cargas
     /// y, con los relojes parados durante la animación, las cargas nuevas
     /// solo pueden salir de las gemas finitas que quedan en el tablero.
     /// El excedente se queda (14 cargas = dos Corazones y 2 de sobra) y
