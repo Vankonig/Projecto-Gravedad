@@ -89,3 +89,5 @@ Build 21.
 CI Parte 1 re-disparo 1.
 
 CI Parte 1 macos-14 re-disparo.
+
+CI Parte 1 macos-26 chunks corregidos.
