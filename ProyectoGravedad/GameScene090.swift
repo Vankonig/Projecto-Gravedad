@@ -336,13 +336,7 @@ extension GameScene {
             chip.alpha = abierto ? 1 : CGFloat(AmuletLayout090.lockedAlpha)
             node.addChild(chip)
         }
-        if progress.liberated.isEmpty {
-            let nota = makeLabel(tx(.amuletLocked), size: 12.5,
-                                 color: ink.withAlphaComponent(0.8),
-                                 heavy: false, wrapWidth: MenuStyle.contentWidth)
-            nota.position = CGPoint(x: 0, y: CGFloat(AmuletLayout090.chipY) - 30)
-            node.addChild(nota)
-        }
+        // 0.9.4: sin texto inferior de amuletos bloqueados.
     }
 
     func handleAmuletButton(_ name: String) -> Bool {
@@ -366,7 +360,6 @@ extension GameScene {
             SoundEngine.shared.play("locked-stone",
                                     volume: Float(LockedStoneSound.volume))
             haptic(.rigid)
-            floatingText(tx(.amuletLocked), at: boardCenter, size: 16, color: ink)
         }
         return true
     }

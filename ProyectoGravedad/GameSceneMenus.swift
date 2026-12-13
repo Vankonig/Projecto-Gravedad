@@ -1250,7 +1250,7 @@ extension GameScene {
         if caos {
             let marca = safeSprite("caos-marca", fallback: HUDPalette.cristal)
             marca.size = CGSize(width: 50, height: 50)
-            marca.position = CGPoint(x: 62, y: 158)
+            marca.position = CGPoint(x: 62, y: 150)
             marca.zPosition = 3
             node.addChild(marca)
         }

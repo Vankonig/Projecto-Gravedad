@@ -7,3 +7,5 @@ Feedback William 2026-12-13 15:33 CST (foto Diario/Sombras):
   ES/EN, hit box completo, seleccionada activa, demás a 0.88.
 - Portrait/gema bajado (portraitY 82→74) para no pisar categorías.
 - Progreso e idioma conservados. Pruebas test_094 + auditoria_094.
+- Previa: nombre dentro/centrado (nameY 198→184, portrait 106→98),
+  fuera texto «Libera animales para desbloquear amuletos» ES/EN.

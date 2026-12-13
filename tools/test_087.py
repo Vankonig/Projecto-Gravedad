@@ -72,7 +72,7 @@ fuera = ["freed1", "freed2", "freed3", "freed4", "freed5",
          "allFragments", "fragmentAlready", "noChains",
          "shadowsFreedGlobal"]
 check("12 claves fuera de enum y tabla (176 -> 164)",
-      len(enum_keys) == len(table) == 215
+      len(enum_keys) == len(table) == 214
       and sorted(enum_keys) == sorted(table)
       and not any(k in table or k in enum_keys for k in fuera),
       f"enum={len(enum_keys)} tabla={len(table)}")

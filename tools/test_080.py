@@ -65,7 +65,7 @@ check("claves del enum = claves de la tabla, sin duplicados",
       f"enum {len(enum_keys)}, tabla {len(table)}, "
       f"solo enum {sorted(set(enum_keys)-set(table))}, "
       f"solo tabla {sorted(set(table)-set(enum_keys))}")
-check("215 claves 0.9.3 (Diario por secciones + Kukú, sin Bestiario)", len(table) == 215,
+check("214 claves 0.9.3 (Diario por secciones + Kukú, sin Bestiario)", len(table) == 214,
       f"hay {len(table)}")
 check("ningún texto vacío en ES ni EN",
       all(es.strip() and en.strip() for es, en in table.values()))

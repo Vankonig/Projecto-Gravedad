@@ -39,7 +39,7 @@ for line in enum.splitlines():
     if m: keys.update(x.strip() for x in m.group(1).split(','))
 pairs = dict((k, (es, en)) for k, es, en in
              re.findall(r'\.(\w+): \("((?:[^"\\]|\\.)*)", "((?:[^"\\]|\\.)*)"\)', loc))
-check("215 claves con ES y EN", keys == set(pairs) and len(keys) == 215
+check("214 claves con ES y EN", keys == set(pairs) and len(keys) == 214
       and all(es and en for es, en in pairs.values()))
 es_words = (' el ', ' la ', ' los ', ' las ', ' una ', ' para ',
             ' con ', ' que ', ' del ')

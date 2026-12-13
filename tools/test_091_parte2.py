@@ -134,9 +134,9 @@ check('amuleto lineas x1.12', AMULET_LINE_FACTOR == 1.12
 check('amuletos en previa centrados piedra+oro',
       'addAmuletRow(to: node)' in menus
       and 'forceDrawnSlab: true' in s090
-      and AmuletLayout090.chip_x(0) == -86
+      and AmuletLayout090.chip_x(0) == -83
       and AmuletLayout090.chip_x(1) == 0
-      and AmuletLayout090.chip_x(2) == 86)
+      and AmuletLayout090.chip_x(2) == 83)
 check('bloqueado oscuro sin candado', AmuletLayout090.LOCKED_ALPHA < 1
       and not AmuletLayout090.HAS_LOCK
       and 'chip.alpha = abierto ? 1' in s090)
@@ -154,7 +154,7 @@ check('default ninguno y persistencia al escoger',
       and 'handleAmuletButton(name)' in menus)
 check('amuleto bloqueado no se escoge',
       'amulet.unlocked(animalsFreed: progress.liberated.count)' in s090
-      and 'tx(.amuletLocked)' in s090)
+      and 'amuletLocked' not in s090)
 
 # 4 Parte 3 viva junto a Parte 2
 check('menu 5 botones con Diario, sin Bestiary',

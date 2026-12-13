@@ -121,7 +121,7 @@ for line in enum.splitlines():
     m = re.match(r'\s*case (.+)', line)
     if m: keys.update(x.strip() for x in m.group(1).split(','))
 table = set(re.findall(r'\n        \.(\w+): \(', loc))
-check('claves ES/EN completas', keys == table and len(keys) == 215)
+check('claves ES/EN completas', keys == table and len(keys) == 214)
 
 # 8. Sin Bestiary en menú; Diario 4 secciones / 21 páginas
 check('menu 5 sin bestiary', MainMenuLayout090.BUTTON_NAMES

@@ -436,7 +436,7 @@ check("showMap con MapLayout085 (0.8.5 supersede) y sin shadowsFreedText ni "
       and "bossNeedsShadows" not in mapa
       and "MapLayout083" not in mapa)
 check("158 claves enum = tabla, sin duplicados (0.8.7: 176-12)",
-      len(enum_keys) == len(table) == 215
+      len(enum_keys) == len(table) == 214
       and sorted(enum_keys) == sorted(table),
       f"enum={len(enum_keys)} tabla={len(table)}")
 check("bossNeedsShadows eliminada de enum, tabla y escena",

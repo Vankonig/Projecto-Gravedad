@@ -217,7 +217,7 @@ for m in re.finditer(r'\.(\w+): \("((?:[^"\\]|\\.)*)", "((?:[^"\\]|\\.)*)"\)',
                      loc_swift):
     table[m.group(1)] = (m.group(2), m.group(3))
 check("158 claves enum = tabla, sin duplicados (0.8.7 supersede)",
-      len(enum_keys) == len(table) == 215
+      len(enum_keys) == len(table) == 214
       and sorted(enum_keys) == sorted(table))
 fuera = ["kukuCall", "dailyCard", "dailyLockedSuffix", "dailyRuleRapid",
          "dailyRuleDoubleGravity", "dailyRuleSlowAttacks", "caonaRole",

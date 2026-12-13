@@ -80,7 +80,7 @@ check("estado solo avisos, sin segundos",
 
 print("\n4. «Sombras» a secas, animales intactos y centrados")
 check("158 claves, fuera las 6 de velocidad/nombre largo",
-      len(table) == 215 and not any(k in table for k in
+      len(table) == 214 and not any(k in table for k in
           ("shadowsOfQuebrantador","shadowStats","bossStats",
            "attacksIn","rocksSuffix","rootsSuffix")))
 check("Sombras/Shadows en todas partes",

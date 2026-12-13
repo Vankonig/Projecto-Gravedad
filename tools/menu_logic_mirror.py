@@ -998,10 +998,10 @@ class LevelIntroLayout088:
     INNER_HALF_HEIGHT = 231.0
     INNER_HALF_WIDTH = 124.0
     NAME_CENTER_X = 0.0
-    NAME_Y = 198.0
+    NAME_Y = 184.0
     NAME_FONT_SIZE = 26.0
     PORTRAIT_CENTER_X = 0.0
-    PORTRAIT_Y = 106.0
+    PORTRAIT_Y = 98.0
     PORTRAIT_D = 92.0
     SEAL_Y = 20.0
     MYSTERY_Y = -16.0
@@ -1130,9 +1130,9 @@ class JournalLayout090:
 class AmuletLayout090:
     TITLE_Y = -52.0
     CHIP_Y = -88.0
-    CHIP_WIDTH = 80.0
+    CHIP_WIDTH = 78.0
     CHIP_HEIGHT = 44.0
-    CHIP_GAP = 6.0
+    CHIP_GAP = 5.0
     LOCKED_ALPHA = 0.45
     HAS_LOCK = False
 

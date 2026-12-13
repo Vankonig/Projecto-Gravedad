@@ -247,7 +247,7 @@ for nombre in ["PauseLayout082", "LanguageLayout082", "DifficultyLayout082",
 # --- 6. Localización 0.8.2 ----------------------------------------------------
 section("6. Localización: 158 claves (0.8.7 supersede), volver Back/Atrás, un borrado")
 check("158 claves enum = tabla, sin duplicados (0.8.7 supersede)",
-      len(enum_keys) == len(table) == 215
+      len(enum_keys) == len(table) == 214
       and sorted(enum_keys) == sorted(table))
 fuera = ["deleteProgress", "deleteProgressConfirm", "deleteProgressNote",
          "developerWipeNote"]

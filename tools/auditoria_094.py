@@ -34,7 +34,7 @@ for line in enum.splitlines():
     if m: keys.update(x.strip() for x in m.group(1).split(','))
 pairs = dict((k, (es, en)) for k, es, en in
              re.findall(r'\.(\w+): \("((?:[^"\\]|\\.)*)", "((?:[^"\\]|\\.)*)"\)', loc))
-check("215 claves ES/EN completas", keys == set(pairs) and len(keys) == 215)
+check("214 claves ES/EN completas", keys == set(pairs) and len(keys) == 214)
 check("labels centrados", "horizontalAlignmentMode = .center" in escena)
 check("sin escudos/Bestiary UI", "btnBestiary" not in s090 + menus
       and "shieldPill" not in s090 + menus)

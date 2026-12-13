@@ -5,7 +5,7 @@ monumental. Auditoría geométrica de las 21 páginas ES/EN."""
 import pathlib, sys
 sys.path.insert(0, str(pathlib.Path(__file__).parent))
 import combat_logic_mirror as C
-from menu_logic_mirror import JournalLayout090 as J
+from menu_logic_mirror import JournalLayout090 as J, LevelIntroLayout088 as L, AmuletLayout090 as A
 
 ROOT = pathlib.Path(__file__).parent.parent
 def src(p): return (ROOT / p).read_text()
@@ -65,6 +65,22 @@ check('nav dentro marco', J.NAV_ROW_Y - 32 >= -231
       and J.ARROW_CENTER_X + 28 <= 124)
 check('textos centrados x=0', 'l.position = CGPoint(x: 0' in journal
       and 'wrapWidth: MenuStyle.contentWidth' in journal)
+
+# Previa enemigo/animales (foto William 15:34): nombre dentro y
+# centrado, sin texto inferior de amuletos, amuletos sin solape
+menus_src = src('ProyectoGravedad/GameSceneMenus.swift')
+check('previa nombre dentro', L.NAME_Y + 13 <= 205 and L.NAME_Y == 184.0
+      and L.NAME_CENTER_X == 0.0)
+check('previa nombre no pisa portrait', L.NAME_Y - 13 > L.PORTRAIT_Y + 69)
+check('sin texto amuletos bloqueados', 'amuletLocked' not in s090
+      and 'amuletLocked' not in loc
+      and 'Libera animales para desbloquear' not in loc
+      and 'Free animals to unlock' not in loc)
+check('amuletos sin solape botones', A.CHIP_Y - A.CHIP_HEIGHT / 2 > -152 + 27)
+check('amuletos dentro marco', abs(A.chip_x(0)) + A.CHIP_WIDTH / 2 <= 124
+      and abs(A.chip_x(2)) + A.CHIP_WIDTH / 2 <= 124)
+check('previa todo x=0', 'name.position' in menus_src
+      and 'LevelIntroLayout088.nameCenterX' in menus_src)
 
 if fallos:
     print('FALLA test_094:', fallos); sys.exit(1)

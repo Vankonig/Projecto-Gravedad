@@ -178,7 +178,7 @@ enum L10nKey: String, CaseIterable {
     case journalSombras, journalSombrasInfo
     case superFreeze, superFourSkies, superHoldHint
     case amuletTitle, amuletHeart, amuletAbility, amuletSlow
-    case amuletLocked, amuletNone
+    case amuletNone
     case cemiScreenLine, cemiScreenLineFull
     case shadowSteal, shadowDarken, shadowRock, shadowTrickWarning
     case gemRedInfo, gemBlueInfo, gemGreenInfo, gemGoldInfo, gemVioletInfo
@@ -407,7 +407,6 @@ enum L10n {
         .amuletHeart: ("+1 corazón", "+1 heart"),
         .amuletAbility: ("Barra +25%", "Bar +25%"),
         .amuletSlow: ("Líneas ×1.12", "Lines ×1.12"),
-        .amuletLocked: ("Libera animales para desbloquear amuletos.", "Free animals to unlock amulets."),
         .amuletNone: ("Sin amuleto", "No amulet"),
         .cemiScreenLine: ("Un fragmento vuelve a la luz.", "A fragment returns to the light."),
         .cemiScreenLineFull: ("El corazón late entero. Borikén respira.", "The heart beats whole. Borikén breathes."),

@@ -1474,10 +1474,10 @@ enum LevelIntroLayout088 {
     static let innerHalfHeight = 231.0
     static let innerHalfWidth = 124.0
     static let nameCenterX = 0.0
-    static let nameY = 198.0
+    static let nameY = 184.0
     static let nameFontSize = 26.0
     static let portraitCenterX = 0.0
-    static let portraitY = 106.0
+    static let portraitY = 98.0
     static let portraitD = 92.0
     static let sealY = 20.0
     static let mysteryY = -16.0
@@ -1632,9 +1632,9 @@ enum JournalLayout090 {
 enum AmuletLayout090 {
     static let titleY = -52.0
     static let chipY = -88.0
-    static let chipWidth = 80.0
+    static let chipWidth = 78.0
     static let chipHeight = 44.0
-    static let chipGap = 6.0
+    static let chipGap = 5.0
     static let lockedAlpha = 0.45
     static let hasLockOnLockedOption = false
     static func chipX(index: Int) -> Double {

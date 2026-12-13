@@ -235,7 +235,7 @@ check("solo «Guabá de las Raíces» ES pasa de 137 y encoge; el resto cabe",
 # --- 5. Localización 0.8.3 ---------------------------------------------------
 section("5. Localización: clave única .back, 180 -> 176, sin «0/10»")
 check("158 claves enum = tabla, sin duplicados (0.8.7 supersede)",
-      len(enum_keys) == len(table) == 215
+      len(enum_keys) == len(table) == 214
       and sorted(enum_keys) == sorted(table))
 check(".back existe ES/EN: Atrás/Back",
       table.get("back") == ("Atrás", "Back"))
