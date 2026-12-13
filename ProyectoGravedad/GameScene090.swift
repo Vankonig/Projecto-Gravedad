@@ -714,7 +714,7 @@ extension GameScene {
            intervalo - shadowTrickTimer <= ShadowTrick090.warningSeconds {
             shadowTrickWarned = true
             SoundEngine.shared.play("warning", volume: 0.55)
-            if hardDuoActive { pulseNode(violetReactNode) }
+            if hardDuoActive { pulseReactNode(violetReactNode) }
             else { pulsePortrait() }
             avisoDelJefe(tx(.shadowTrickWarning), size: 15)
         }

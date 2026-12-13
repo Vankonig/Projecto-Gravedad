@@ -1086,9 +1086,9 @@ extension GameScene {
                      color: HUDPalette.cristal)
     }
 
-    func pulsePortrait() { pulseNode(enemyReactNode) }
+    func pulsePortrait() { pulseReactNode(enemyReactNode) }
 
-    func pulseNode(_ react: SKNode) {
+    func pulseReactNode(_ react: SKNode) {
         // Aviso pulsante que se acelera: se ve venir sin leer el anillo.
         react.removeAction(forKey: "aviso")
         react.setScale(1)
@@ -1230,7 +1230,7 @@ extension GameScene {
                    <= CombatBalance.telegraphSeconds {
                 shadowTelegraphed[i] = true
                 SoundEngine.shared.play("warning", volume: 0.65)
-                pulseNode(i == 0 ? enemyReactNode : violetReactNode)
+                pulseReactNode(i == 0 ? enemyReactNode : violetReactNode)
                 avisoDelJefe(i == 0 ? tx(.shadowBlack) : tx(.shadowViolet),
                              size: 15)
             }
