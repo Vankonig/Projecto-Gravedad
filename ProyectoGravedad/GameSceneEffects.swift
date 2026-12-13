@@ -59,6 +59,20 @@ extension GameScene {
             completion(matched)
             return
         }
+        // Tutorial (Parte 3): cada ayudita se va al hacer su acción.
+        tutorialEvent("matchDamage")
+        for run in step.runs {
+            switch run.type {
+            case 0: tutorialEvent("gemRed")
+            case 1: tutorialEvent("gemBlue")
+            case 2: tutorialEvent("gemGreen")
+            case 3: tutorialEvent("gemGold")
+            case 4: tutorialEvent("gemViolet")
+            default: break
+            }
+        }
+        if fx.gravityCharge > 0 { tutorialEvent("multiplier") }
+        if done.shieldGained > 0 { tutorialEvent("livesShield") }
         SoundEngine.shared.play("match\(min(chain, 5))")
         haptic(chain >= 2 ? .heavy : .medium)
 
@@ -574,6 +588,7 @@ extension GameScene {
             completion()
             return
         }
+        tutorialEvent("heartAuto")
         let partida = partidaID
         shownHeartCharge = evento.chargeRemaining
         updateCombatHUD()

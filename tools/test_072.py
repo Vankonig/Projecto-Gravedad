@@ -84,8 +84,8 @@ def main() -> int:
 
     # --- Versión ---
     check("versión 0.8.8 build 20 en project.yml",
-          'MARKETING_VERSION: "0.9.0"' in PROJECT_YML
-          and 'CURRENT_PROJECT_VERSION: "21"' in PROJECT_YML)
+          'MARKETING_VERSION: "0.9.2"' in PROJECT_YML
+          and 'CURRENT_PROJECT_VERSION: "23"' in PROJECT_YML)
     check("bundle intacto com.vankonig.proyectogravedad",
           "PRODUCT_BUNDLE_IDENTIFIER: com.vankonig.proyectogravedad"
           in PROJECT_YML)

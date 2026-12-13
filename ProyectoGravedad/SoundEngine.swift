@@ -60,8 +60,9 @@ final class SoundEngine {
         ambience = nil
     }
 
-    /// 0.9.0 Parte 3: música original por tramo, en bucle discreto.
-    /// Parte 3 dormida: no suena; manda el ambiente (startAmbience).
+    /// 0.9.2 Parte 3: música original por tramo, en bucle discreto.
+    /// Respeta el sonido apagado (guard enabled; al apagar en
+    /// Ajustes/pausa la escena llama stopMusic).
     func startMusic(_ name: String) {
         guard Parte090.musicEnabled, enabled else { return }
         if musicName == name, music?.isPlaying == true { return }

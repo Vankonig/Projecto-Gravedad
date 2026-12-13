@@ -264,10 +264,10 @@ check("btnPause usa la tableta 087",
       and "PauseTablet087" in pausa and "PauseTablet086" not in pausa)
 
 print("\n6. Versión y reglas")
-check("0.8.8 build 20", 'MARKETING_VERSION: "0.9.0"' in yml
-      and 'CURRENT_PROJECT_VERSION: "21"' in yml
+check("0.8.8 build 20", 'MARKETING_VERSION: "0.9.2"' in yml
+      and 'CURRENT_PROJECT_VERSION: "23"' in yml
       and "PRODUCT_BUNDLE_IDENTIFIER: com.vankonig.proyectogravedad" in yml)
-check("fallback de versión en intro 0.8.7", '?? "0.9.0"' in menus)
+check("fallback de versión en intro 0.8.7", '?? "0.9.2"' in menus)
 check("sin reseteo nuevo (progreso e idioma se conservan)",
       "borikenReseteo087" not in menus and "borikenReseteo087" not in escena)
 

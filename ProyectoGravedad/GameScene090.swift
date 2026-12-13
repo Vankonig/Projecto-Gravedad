@@ -1,12 +1,11 @@
 import SpriteKit
 import UIKit
 
-// Borikén «Caona despierta»: Parte 2 VIVA en 0.9.1 (supers desde el
-// portrait y amuletos; ver Parte090 en CombatLogic.swift) y Parte 3
-// DORMIDA (Diario/Journal, pantalla del cemí, tutorial en los
-// primeros 3 nodos Normal y trucos de Sombras): ninguna entrada
-// visible llama a la Parte 3 y cada función se niega a arrancar con
-// su bandera apagada. La lógica pura vive en CombatLogic.swift.
+// Borikén «Caona despierta» 0.9.2: Parte 2 (supers desde el
+// portrait y amuletos) y Parte 3 (Diario/Journal, pantalla del
+// cemí, tutorial en los primeros 3 nodos Normal y trucos de
+// Sombras) VIVAS; ver Parte090 en CombatLogic.swift. La lógica
+// pura vive en CombatLogic.swift.
 
 extension GameScene {
 
@@ -54,8 +53,12 @@ extension GameScene {
             superGlow.removeAction(forKey: "superPulsa")
             superGlow.alpha = 0
         }
-        if c.abilityCharge >= SuperBalance.halfCharge {
-            tutorialEvent(c.canFourSkies ? "superFull" : "superHalf")
+        // Tutorial: la ayudita del super desaparece al GASTARLO
+        // (activateFreeze/startFourSkies), no al llenarse la barra.
+        // Si la barra se llenó sin tocar a mitad, esa ventana pasó:
+        // se avanza a la ayudita de Cuatro Cielos.
+        if c.canFourSkies, tutorialCurrent == "superHalf" {
+            completeTutorialStep()
         }
     }
 
@@ -361,7 +364,8 @@ extension GameScene {
     // MARK: - Pantalla del cemí
 
     func showCemiScreen(spec: LevelSpec, newFragment: Bool) {
-        // Parte 3 dormida: sin pantalla del cemí; victoria directa.
+        // Parte 3: pantalla del cemí al liberar un animal nuevo;
+        // con la bandera apagada, victoria directa.
         guard Parte090.cemiScreenEnabled else {
             state = .combatEnd
             showCombatVictory(spec, newFragment: newFragment)
@@ -591,7 +595,15 @@ extension GameScene {
         tutorialNode?.removeFromParent()
         tutorialNode = nil
         tutorialCurrent = tutorialQueue.first
-        guard let step = tutorialCurrent else { return }
+        guard let step = tutorialCurrent else {
+            // Repetición completada en el nodo 3: la bandera se
+            // apaga para no repetir el tutorial en cada visita.
+            if currentNode() == 3 {
+                UserDefaults.standard.removeObject(
+                    forKey: GameKeys.tutorialReplay)
+            }
+            return
+        }
         tutorialShownAt = ProcessInfo.processInfo.systemUptime
         let chip = SKNode()
         chip.name = "btnTutorialSkip"

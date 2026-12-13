@@ -1,4 +1,8 @@
-"""Borikén 0.9.0 build 21 «Caona despierta»: paquete completo."""
+"""Borikén «Caona despierta»: paquete COMPLETO (Parte 1+2+3).
+
+Las tres partes encendidas en 0.9.2 build 23 (Parte 1 en 0.9.0
+b21, Parte 2 en 0.9.1 b22, Parte 3 en 0.9.2 b23): este test del
+paquete completo vuelve a aplicar, junto a test_092_parte3.py."""
 import pathlib, struct, sys
 sys.path.insert(0, str(pathlib.Path(__file__).parent))
 from combat_logic_mirror import *
@@ -185,8 +189,8 @@ check('boton diario menu', 'btnJournal' in menus
       and len(MainMenuLayout090.BUTTON_NAMES) == 6)
 check('journal flechas/back', 'btnJournalPrev' in s090 and 'btnMenu' in s090)
 
-check('version 0.9.0 (21)', '"0.9.0"' in src('project.yml')
-      and '"21"' in src('project.yml'))
+check('version 0.9.2 (23)', '"0.9.2"' in src('project.yml')
+      and '"23"' in src('project.yml'))
 
 if fallos:
     print('FALLOS 090:', fallos); sys.exit(1)

@@ -1,13 +1,11 @@
-# Borikén «Caona despierta», en 3 partes (0.9.0 b21 + 0.9.1 b22)
+# Borikén «Caona despierta», en 3 partes (0.9.0 b21 + 0.9.1 b22 + 0.9.2 b23)
 
 La 0.9.0 completa no compiló en CI tras muchos intentos; William la
 dividió en 3 updates. La copia completa preservada vive en
 `proyecto-gravedad-completo-090/` (no tocar). Parte 1 salió en
-0.9.0 build 21 (run 45 verde, macos-26) y Parte 2 en 0.9.1 build 22
-(local, sin push ni IPA todavía). Lo de Parte 3 sigue **dormido e
-inalcanzable** tras las banderas `Parte090` (CombatLogic.swift):
-nada visible, nada a medias. Encender una bandera es el primer paso
-de su parte.
+0.9.0 build 21 (run 45 verde, macos-26), Parte 2 en 0.9.1 build 22
+y Parte 3 en 0.9.2 build 23 (local, sin push ni IPA todavía). Las
+siete banderas `Parte090` (CombatLogic.swift) están encendidas.
 
 ## Parte 1 (hecha, 0.9.0 build 21): balance y limpieza
 
@@ -102,24 +100,64 @@ sin caso greenHeal: añadido. Run 45 verde.
   (`buttonFontMin/fontSize`) pasaba de 1 con fuentes <15 y agrandaba
   las etiquetas de chip; ahora `min(1.0, ...)`.
 
-## Parte 3 (plan): Journal + tutorial + música + trucos + cemí
+## Parte 3 (hecha, 0.9.2 build 23, local): Journal + tutorial + música + trucos + cemí
 
-- Diario/Journal con Caona, Kukú, El Quebrantador, Sombras e
-  Historia desbloqueada al liberar animales. Botón en el menú
-  principal (vuelve a 6 botones, re-centrar).
-- Tutorial dentro de los primeros 3 nodos Normal, todos los
-  mecanismos, saltable, persistente por paso, repetir en Ajustes
-  (vuelve a 7 botones, re-centrar).
+- Banderas `Parte090.journal/tutorial/music/shadowTricks/cemiScreen`
+  en `true` (Swift y espejo Python); las 7 encendidas.
+- Diario/Journal piedra+oro centrado, Back/Atrás, ES/EN, botón en
+  el menú principal sin iconos (6 botones re-centrados
+  145/87/29/-29/-87/-145, récord en -196): Caona, Kukú («co-quí»,
+  nunca croa; arte marrón sin collar), El Quebrantador y Sombras
+  con portrait+info+habilidades+motivos solo establecidos, sin
+  historia/nombres inventados. Historia (5 páginas) desbloqueada
+  al liberar animales reutilizando línea de misterio + pista
+  siguiente; bloqueada oscura (alfa 0.30) sin candado. Espacio
+  para la historia de 1.0.0 sin construirla.
+- Tutorial en los primeros 3 nodos Normal, solo jugador nuevo
+  (0 animales, nodos ⊆ {1,2}) o repetición: todos los mecanismos
+  (mover perpendicular, girar, matches/cadenas, gemas por color,
+  Corazón, multiplicador, Sol/Cemí, supers toque/mantener,
+  amuletos, escudo/vidas, línea, pausa), ayuditas de piedra
+  saltables que desaparecen al hacer la acción (super al gastarlo,
+  no al llenarse la barra; si se llena sin tocar a mitad se pasa a
+  Cuatro Cielos), persistente por paso (`tutorialSeen`), avance
+  solo a los 9 s si la acción no llega. Repetir en Ajustes
+  (7 botones re-centrados 128/76/24/-28/-80/-132/-184, título
+  28 pt en 196, `SettingsLayout090`); la bandera de repetición se
+  apaga al completar los pasos del nodo 3. ES/EN.
 - Música original sintetizada por tramo
-  (vereda/ceiba/cueva/múcaro/sapo), aprieta con boss <1/4 de vida.
-- Sombras con truco en nodos pares: robar escudo, oscurecer fila,
-  roca.
-- Pantalla del cemí al liberar animal: 2.8 s, saltable, línea
-  dorada por animal, luego victoria y Bestiario.
-- Al cerrar: correr `tools/test_090.py` y `tools/auditoria_090.py`
-  del paquete completo.
+  (vereda/ceiba/cueva/múcaro/sapo) al empezar el combate, aprieta
+  (volumen+rate) con boss <1/4 de vida, respeta el sonido apagado
+  (guard `enabled` + `stopMusic` al apagar en Ajustes/pausa;
+  reanuda por tramo al encender en combate). Ambiente sigue.
+- Sombras con truco en nodos pares no-boss (18/15/12 s
+  Normal/Hard/Caos, aviso 2.5 s, no en Tiempo Quieto): robar
+  escudo, oscurecer fila 4 s, roca. Balance pareado 80/celda
+  semilla 20261212 (detalle en
+  `tools/balance_092_parte3_resultados.txt`, modelo en
+  `tools/balance_092_parte3.py`): modelo general idéntico a
+  Parte 2; nodos pares 2/4/6/8/10 trucos off→on Normal medio
+  85%→86%, bueno 94%→94%; Hard medio 51%→50%, bueno 79%→79%;
+  Caos medio 23%→23%, bueno 53%→54%. Normal no se rompe:
+  **HP e intervalos sin ajuste**.
+- Pantalla del cemí solo al liberar un animal nuevo (boss nuevo):
+  2.8 s, saltable al tocar, línea dorada por animal (5 = completo
+  pulsante), luego victoria → Bestiario. Sin animal nuevo,
+  victoria directa.
+- Versión 0.9.2 build 23 (project.yml + fallback de intro).
+  Progreso e idioma conservados, sin reseteo.
+- Pruebas: `tools/test_092_parte3.py` y
+  `tools/auditoria_092_parte3.py` (assets-b64 chunk-000 solo ruta
+  en una línea y decode SHA-256 137/137 contra AssetsBase64;
+  ningún asset cambió), paquete completo `test_090.py` (OK) y
+  `auditoria_090.py` (17/17), Parte 1/2 actualizadas, suite
+  histórica `test_*.py` verde con pins 0.9.2/23. Auditorías
+  viejas 060-088 siguen rojas como antes (superseded, no Parte 3).
+  Sin compilador Swift local: compilación pendiente de CI
+  macos-26 al hacer push (no hecho; sin IPA).
 
-Build 21 (Parte 1). Build 22 (Parte 2, 0.9.1, local sin push).
+Build 21 (Parte 1). Build 22 (Parte 2, 0.9.1). Build 23 (Parte 3,
+0.9.2, local sin push ni IPA).
 
 CI Parte 1 re-disparo 1.
 

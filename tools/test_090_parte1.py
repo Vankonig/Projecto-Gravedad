@@ -1,10 +1,9 @@
-"""Borikén 0.9.0 Parte 1: balance/gemas/líneas/HP/icono/Caos dorado.
+"""Borikén Parte 1 (0.9.0) actualizada a Parte 3 (0.9.2 b23).
 
-Parte 2 (supers + amuletos) y Parte 3 (Diario/Journal, tutorial,
-música por tramo, sombras con truco, pantalla del cemí) quedan
-DORMIDAS tras Parte090: nada visible, nada a medias. Este test es el
-que manda en Parte 1; test_090.py es el del paquete completo y solo
-vuelve a aplicar cuando las tres partes estén encendidas.
+Lo de Parte 1 (balance/gemas/líneas/HP/icono/Caos dorado) sigue
+mandando; supers + amuletos (Parte 2) y Diario/tutorial/música/
+trucos/cemí (Parte 3) están ENCENDIDOS. Detalle en
+test_091_parte2.py, test_092_parte3.py y test_090.py (completo).
 """
 import pathlib, re, struct, sys
 sys.path.insert(0, str(pathlib.Path(__file__).parent))
@@ -32,13 +31,13 @@ fallos = []
 def check(nombre, cond):
     if not cond: fallos.append(nombre)
 
-# 0 Banderas Parte 1: todo Parte 2/3 apagado, en Swift y espejo
+# 0 Banderas: las tres partes encendidas, en Swift y espejo
 for flag in ('supersEnabled', 'amuletsEnabled', 'journalEnabled',
              'tutorialEnabled', 'musicEnabled', 'shadowTricksEnabled',
              'cemiScreenEnabled'):
-    check(f'Parte090.{flag} false',
-          f'static var {flag}: Bool {{ false }}' in logic)
-check('espejo flags false', not any([
+    check(f'Parte090.{flag} true',
+          f'static var {flag}: Bool {{ true }}' in logic)
+check('espejo flags todo on', all([
     C.PARTE090_SUPERS, C.PARTE090_AMULETS, C.PARTE090_JOURNAL,
     C.PARTE090_TUTORIAL, C.PARTE090_MUSIC, C.PARTE090_SHADOW_TRICKS,
     C.PARTE090_CEMI_SCREEN]))
@@ -70,15 +69,17 @@ check('hp hard', [HARD_HP[i] for i in range(1, 6)]
 check('hp caos', [CHAOS_HP[i] for i in range(1, 6)]
       == [170, 160, 190, 170, 145])
 
-# 3 Gemas exactas Parte 1 (azul SIN barra)
+# 3 Gemas exactas (azul pega 3 Y llena la barra, Parte 2)
 check('dano exacto', DAMAGE_PER_GEM == {0: 5, 1: 3, 2: 3, 3: 3, 4: 3}
       and 'damagePerGem = [5, 3, 3, 3, 3]' in logic)
 azul = MatchEffects.compute([1, 1, 1], 0, 0, 1, False)
-check('azul pega 9 sin barra fantasma',
-      azul.raw_damage == 9 and azul.ability_charge == 0)
-check('ningun match carga barra',
+check('azul pega 9 y carga barra (extra azul)',
+      azul.raw_damage == 9 and azul.ability_charge == 12
+      and azul.ability_charge > MatchEffects.compute(
+          [0, 0, 0], 0, 0, 1, False).ability_charge)
+check('match carga barra con cadena/gravedad',
       MatchEffects.compute([0, 0, 0, 1, 1, 1, 3, 3, 3], 1, 1, 2,
-                           True).ability_charge == 0)
+                           True).ability_charge > 0)
 check('fx ability gated en Swift',
       'fx.abilityCharge = Parte090.supersEnabled' in logic)
 st = CombatState(LEVELS[0]); st.player_hp = 3
@@ -95,9 +96,9 @@ check('verde 3 pega 9 sin corazon',
 fx5 = MatchEffects.compute([3, 3, 3, 4, 4, 4], 0, 0, 1, False)
 check('dorada corazon violeta mult',
       fx5.heart_charge > 0 and fx5.gravity_charge > 0)
-check('textos azul ES/EN sin barra',
-      'Azul: pega 3.' in loc and 'Blue: hits for 3.' in loc
-      and 'llena la barra' not in loc and 'fills the ability bar' not in loc)
+check('textos azul ES/EN con barra',
+      'Azul: pega 3 y llena la barra de habilidades.' in loc
+      and 'Blue: hits for 3 and fills the ability bar.' in loc)
 check('textos gemas ES/EN',
       'Roja: pega 5.' in loc and 'Red: hits for 5.' in loc
       and 'match de 4+ da 1 corazón' in loc
@@ -153,81 +154,86 @@ check('sin checks esquina', not ChaosGold090.CORNER_CHECKS
 check('sin sombra verde', not ChaosGold090.LIBERATED_GREEN_SHADOW
       and 'bossGlowColor' not in menus)
 
-# 8 FUERA Parte 1: nada visible ni a medias
-# Menú principal 5 botones centrados, sin Journal
-check('menu 5 botones', MainMenuLayout090.BUTTON_NAMES ==
-      ('btnPlay', 'btnFree', 'btnBestiary', 'btnDaily', 'btnSettings'))
-check('menu centros 116..-116',
-      [MainMenuLayout090.button_y(i) for i in range(5)]
-      == [116.0, 58.0, 0.0, -58.0, -116.0])
-check('record en su hueco', MainMenuLayout090.RECORD_Y == -178.0)
-check('previa sin hueco de amuletos',
-      'LevelIntroLayout088.startY' in menus
-      and 'LevelIntroLayout088.mapY' in menus)
-check('sin boton Journal vivo', 'btnJournal' not in menus
-      and 'btnJournal' not in menulogic and 'showJournal()' not in vivos)
-check('journal dormido gated',
+# 8 Parte 3 viva sobre Parte 1
+# Menú principal 6 botones centrados, con Journal
+check('menu 6 botones', MainMenuLayout090.BUTTON_NAMES ==
+      ('btnPlay', 'btnFree', 'btnBestiary', 'btnJournal',
+       'btnDaily', 'btnSettings'))
+check('menu centros 145..-145',
+      [MainMenuLayout090.button_y(i) for i in range(6)]
+      == [145.0, 87.0, 29.0, -29.0, -87.0, -145.0])
+check('record en su hueco', MainMenuLayout090.RECORD_Y == -196.0)
+check('previa con fila de amuletos (Parte 2)',
+      'addAmuletRow(to: node)' in menus
+      and 'start.position = CGPoint(x: 0, y: -152)' in menus
+      and 'map.position = CGPoint(x: 0, y: -204)' in menus)
+check('boton Journal vivo', 'btnJournal' in menus
+      and 'btnJournal' in menulogic and 'showJournal()' in vivos)
+check('journal gated por bandera',
       'guard Parte090.journalEnabled else { return }' in s090)
-# Ajustes sin Tutorial:repetir, 6 botones layout 0.8.2
-check('sin Tutorial repetir', 'btnTutorialReplay' not in vivos)
-check('ajustes 6 centros 0.8.2',
-      [SettingsLayout082.FIRST_BUTTON_Y - i * SettingsLayout082.BUTTON_STEP
-       for i in range(6)] == [112.0, 56.0, 0.0, -56.0, -112.0, -168.0]
-      and 'SettingsLayout082.buttonY(index: i)' in menus
-      and 'SettingsLayout082.buttonHeight' in menus)
-# Tutorial no arranca ni escucha eventos
-check('tutorial no vivo', 'startTutorialIfEligible' not in vivos
-      and 'tutorialEvent' not in vivos and 'updateTutorial' not in vivos
-      and 'btnTutorialSkip' not in vivos)
-check('tutorial dormido gated',
+# Ajustes con Tutorial:repetir, 7 botones re-centrados
+check('Tutorial repetir vivo', 'btnTutorialReplay' in vivos)
+check('ajustes 7 centros Parte 3',
+      [SettingsLayout090.button_y(i) for i in range(7)]
+      == [128.0, 76.0, 24.0, -28.0, -80.0, -132.0, -184.0]
+      and 'SettingsLayout090.buttonY(index: i)' in menus
+      and 'SettingsLayout090.buttonHeight' in menus)
+# Tutorial arranca y escucha eventos
+check('tutorial vivo', 'startTutorialIfEligible' in vivos
+      and 'tutorialEvent' in vivos and 'updateTutorial' in vivos
+      and 'btnTutorialSkip' in vivos)
+check('tutorial gated por bandera',
       'guard Parte090.tutorialEnabled else' in s090)
-# Supers: sin barra, sin gasto por portrait
-check('sin barra super viva', 'buildSuperBar' not in vivos
-      and 'refreshSuperBar' not in vivos and 'superBar' not in csc)
-check('sin gasto portrait vivo', 'portraitTouchBegan' not in scene
-      and 'portraitTouchEnded' not in scene
-      and 'caonaPortraitHit' not in scene
-      and 'checkPortraitHold' not in scene
-      and 'afterFinishAction090' not in scene)
-check('supers dormidos gated',
+# Supers VIVOS (Parte 2): barra HUD + gasto por portrait
+check('barra super viva', 'buildSuperBar()' in csc
+      and 'refreshSuperBar()' in csc and 'superBar.resize' in csc)
+check('gasto portrait vivo', 'portraitTouchBegan()' in scene
+      and 'portraitTouchEnded()' in scene
+      and 'caonaPortraitHit(point)' in scene
+      and 'checkPortraitHold()' in scene
+      and 'afterFinishAction090()' in scene)
+check('supers gated por bandera',
       'guard Parte090.supersEnabled else' in s090
       and 'Parte090.supersEnabled' in logic)
-# Amuletos: no se escogen ni aplican, sin UI en previa, default ninguno
-check('amuletos no vivos', 'addAmuletRow' not in vivos
-      and 'handleAmuletButton' not in vivos
-      and 'applyAmuletAtFightStart' not in vivos
-      and 'loadAmulet()' not in vivos and 'btnAmulet' not in vivos)
-check('amuleto default ninguno', 'selectedAmulet = nil' in csc
-      and 'selectedAmulet = nil' in menus)
-check('linea sin factor amuleto', 'Amulet.lineIntervalFactor' not in scene)
-check('amuletos dormidos gated',
+# Amuletos VIVOS (Parte 2): se escogen en previa y se aplican;
+# default ninguno (sin guardado, loadAmulet deja nil)
+check('amuletos vivos', 'addAmuletRow(to: node)' in menus
+      and 'handleAmuletButton(name)' in menus
+      and 'applyAmuletAtFightStart()' in csc
+      and 'loadAmulet()' in csc and 'loadAmulet()' in menus)
+check('amuleto default ninguno',
+      'selectedAmulet = raw.flatMap' in s090
+      and 'removeObject(forKey: GameKeys.amulet)' in s090)
+check('linea con factor amuleto', 'Amulet.lineIntervalFactor' in scene)
+check('amuletos gated por bandera',
       'guard Parte090.amuletsEnabled else' in s090)
-# Música por tramo no suena; ambiente anterior sí
-check('musica tramo no viva', 'startMusic' not in vivos
-      and 'setMusicIntense' not in vivos and 'Music090' not in vivos)
+# Música por tramo viva + ambiente
+check('musica tramo viva', 'startMusic' in vivos
+      and 'setMusicIntense' in vivos and 'Music090' in vivos)
 check('ambiente anterior', 'SoundEngine.shared.startAmbience()' in csc)
-check('musica dormida gated',
+check('musica gated por bandera y sonido',
       'guard Parte090.musicEnabled, enabled else { return }' in sound)
-# Sombras sin truco
-check('sombras sin truco vivo', 'updateShadowTrick' not in vivos)
-check('truco dormido gated',
+# Sombras con truco
+check('sombras con truco vivo', 'updateShadowTrick' in vivos)
+check('truco gated por bandera',
       'guard Parte090.shadowTricksEnabled,' in s090)
-# Liberar animal sin pantalla cemí: victoria -> Bestiario (0.8.8)
-check('sin pantalla cemi viva', 'showCemiScreen' not in vivos
-      and 'showCombatVictory(spec, newFragment: isNew)' in csc)
-check('cemi dormida con salida a victoria',
+# Liberar animal nuevo: cemí -> victoria -> Bestiario
+check('pantalla cemi viva', 'showCemiScreen' in vivos
+      and 'if isBoss && isNew {' in csc)
+check('cemi gated con salida a victoria',
       'guard Parte090.cemiScreenEnabled else' in s090)
-# Modelo de balance en modo Parte 1
-check('balance sin supers ni trucos',
+# Modelo de balance en modo Parte 3: con supers y trucos
+check('balance con supers y trucos',
       'C.PARTE090_SUPERS and' in balance
-      and 'C.PARTE090_SHADOW_TRICKS and' in balance)
+      and 'C.PARTE090_SHADOW_TRICKS and' in balance
+      and C.PARTE090_SUPERS and C.PARTE090_SHADOW_TRICKS)
 
 # 9 Progreso conservado, versión
 check('sin reseteo 090', 'Reset090' not in logic + scene
       and 'reset090' not in logic + scene)
-check('version 0.9.0 (21)', '"0.9.0"' in src('project.yml')
-      and '"21"' in src('project.yml'))
+check('version 0.9.2 (23)', '"0.9.2"' in src('project.yml')
+      and '"23"' in src('project.yml'))
 
 if fallos:
     print('FALLOS 090 PARTE1:', fallos); sys.exit(1)
-print('test_090_parte1 OK')
+print('test_090_parte1 (actualizado Parte 3) OK')

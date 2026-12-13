@@ -545,7 +545,11 @@ extension GameScene {
         let violeta = shownGravityCharge ?? c.gravityCharge
         gravityChip?.setCharge(violeta, tenths: gravityMultiplierTenths(charge: violeta))
         refreshCrystal(celebrate: false)
-        refreshSuperBar()   // Parte 2 (música por tramo: Parte 3)
+        refreshSuperBar()   // Parte 2
+        // Parte 3: la música aprieta con el boss bajo 1/4 de vida.
+        SoundEngine.shared.setMusicIntense(Music090.isIntense(
+            enemyHP: c.enemyHP, maxHP: c.enemyMaxHP,
+            isBoss: spec.number <= 100))
         refreshCombatTimerBars()
     }
 
@@ -801,9 +805,15 @@ extension GameScene {
         applyAmuletAtFightStart()   // Parte 2: +1 escudo / barra +25%
         // 0.8.5: se arranca con la gravedad que diga el sensor.
         syncGravityWithSensor(atStart: true)
-        showTurnHintIfFirstFight()   // tutorial: Parte 3, no arranca
-        // Ambiente anterior; la música por tramo es Parte 3.
+        // Parte 3: tutorial en los primeros 3 nodos Normal (solo
+        // jugador nuevo o repetición desde Ajustes); sin tutorial,
+        // la ayudita de girar de siempre.
+        startTutorialIfEligible(node: currentNode())
+        if tutorialCurrent == nil { showTurnHintIfFirstFight() }
         SoundEngine.shared.startAmbience()
+        // Parte 3: música por tramo (vereda/ceiba/cueva/múcaro/sapo).
+        SoundEngine.shared.startMusic(Music090.track(
+            segment: AdventureLoop.segmentOf(node: currentNode())))
         dropInBoard()
     }
 
@@ -813,7 +823,8 @@ extension GameScene {
         guard let spec = levelSpec else { return }
         // El Tiempo Quieto (Parte 2): timers enemigos detenidos.
         if freezeTimer > 0 { return }
-        // Sombras sin truco (Parte 3 dormida).
+        // Parte 3: truco de la Sombra en nodos pares, con aviso.
+        updateShadowTrick(dt)
         if bossWindow > 0 {
             // Durante el viraje el culebrón no ataca además: ya te viró el
             // mundo, con eso basta. Las líneas sí siguen (con su gracia).
@@ -1095,6 +1106,9 @@ extension GameScene {
 
     func showPlayerDamage(_ hit: (absorbed: Int, hpLost: Int)?, at point: CGPoint) {
         guard let hit = hit else { return }
+        if hit.hpLost > 0 || hit.absorbed > 0 {
+            tutorialEvent("livesShield")
+        }
         if hit.hpLost > 0 {
             // Dolor SOLO si perdió corazón de verdad; si el escudo
             // absorbió todo (hpLost == 0), Caona no reacciona.
@@ -1182,12 +1196,18 @@ extension GameScene {
             crystalShards(at: scenePosition(of: enemyPortrait), count: 20, fuerza: 1.7)
             sparks(at: scenePosition(of: enemyPortrait), count: 22)
             sparks(at: boardCenter, count: 16)
-            // Flujo 0.8.8 victoria -> Bestiario, sin
-            // pantalla del cemí al liberar (Parte 3).
+            // Parte 3: al liberar un animal NUEVO, pantalla del
+            // cemí (2.8 s, saltable, línea dorada por animal) y
+            // luego victoria -> Bestiario. Sin animal nuevo,
+            // victoria directa como en 0.8.8.
             run(SKAction.sequence([SKAction.wait(forDuration: 0.85), SKAction.run { [weak self] in
                 guard let self = self, self.state == .combatEnd else { return }
-                SoundEngine.shared.stopMusic()
-                self.showCombatVictory(spec, newFragment: isNew)
+                if isBoss && isNew {
+                    self.showCemiScreen(spec: spec, newFragment: isNew)
+                } else {
+                    SoundEngine.shared.stopMusic()
+                    self.showCombatVictory(spec, newFragment: isNew)
+                }
             }]))
             return true
         }

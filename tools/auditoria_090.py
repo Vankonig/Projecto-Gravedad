@@ -1,5 +1,8 @@
 #!/usr/bin/env python3
-"""Auditoría 0.9.0 «Caona despierta»: paquete completo de William."""
+"""Auditoría «Caona despierta»: paquete COMPLETO (Parte 1+2+3).
+
+Las tres partes encendidas en 0.9.2 build 23: vuelve a aplicar,
+junto a auditoria_092_parte3.py."""
 import pathlib, sys
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 SW = ROOT / "ProyectoGravedad"
@@ -30,7 +33,7 @@ check("fuera checks esquina", "check.position = CGPoint(x: 96" not in menus)
 check("fuera sombra verde", "bossGlowColor" not in menus)
 check("tutorial 3 niveles", "Tutorial090" in s090 and "tutSuperFull" in loc)
 check("diario historia", "showJournal" in s090 and "DIARIO" in loc)
-check("version 0.9.0 (21)", '"0.9.0"' in (ROOT / "project.yml").read_text()
-      and '"21"' in (ROOT / "project.yml").read_text())
+check("version 0.9.2 (23)", '"0.9.2"' in (ROOT / "project.yml").read_text()
+      and '"23"' in (ROOT / "project.yml").read_text())
 print(f"\n{17 - len(fallos)}/17 auditoria 090")
 sys.exit(1 if fallos else 0)

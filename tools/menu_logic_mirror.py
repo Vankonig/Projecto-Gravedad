@@ -1083,15 +1083,15 @@ class EnemyHPBarGeometry090:
 
 
 class MainMenuLayout090:
-    # Parte 1: 5 botones, sin Diario/Journal (Parte 3).
+    # Parte 3: 6 botones con Diario/Journal, sin iconos.
     BUTTON_NAMES = ("btnPlay", "btnFree", "btnBestiary",
-                    "btnDaily", "btnSettings")
+                    "btnJournal", "btnDaily", "btnSettings")
     BUTTON_WIDTH = 248.0
     BUTTON_HEIGHT = 50.0
     BUTTON_STEP = 58.0
     BUTTON_FONT_SIZE = 20.0
     PANEL_CONTENT_HEIGHT = 510.0
-    RECORD_Y = -178.0
+    RECORD_Y = -196.0
 
     @staticmethod
     def button_y(index):
@@ -1132,8 +1132,29 @@ class SuperBarLayout090:
     HALF_MARK_FRACTION = 0.5
 
 
+class SettingsLayout090:
+    # Parte 3: 7 botones con Tutorial:repetir, bloque re-centrado.
+    PANEL_CONTENT_HEIGHT = 510.0
+    TITLE_Y = 196.0
+    TITLE_FONT_SIZE = 28.0
+    BUTTON_SLOTS = ["btnSound", "btnHaptics", "btnSens",
+                    "btnLanguage", "btnDeveloper",
+                    "btnTutorialReplay", "btnMenu"]
+    BUTTON_WIDTH = 248.0
+    BUTTON_HEIGHT = 46.0
+    BUTTON_STEP = 52.0
+    BUTTON_FONT_SIZE = 17.0
+    WIPE_CONFIRM_FONT_SIZE = 16.0
+    FIRST_BUTTON_Y = 128.0
+
+    @staticmethod
+    def button_y(index):
+        return (SettingsLayout090.FIRST_BUTTON_Y
+                - index * SettingsLayout090.BUTTON_STEP)
+
+
 class TutorialLayout090:
     CHIP_WIDTH = 300.0
     CHIP_HEIGHT = 54.0
     FONT_SIZE = 15.0
-    AUTO_ADVANCE_SECONDS = 14.0
+    AUTO_ADVANCE_SECONDS = 9.0

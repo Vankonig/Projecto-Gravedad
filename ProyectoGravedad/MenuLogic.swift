@@ -1572,18 +1572,18 @@ enum EnemyHPBarGeometry090 {
     }
 }
 
-/// Menú principal (Parte 2): 5 botones piedra centrados, sin iconos
-/// y sin Diario (Journal llega en la Parte 3). Centros con paso 58:
-/// 116/58/0/-58/-116, bloque centrado en y=0 como el de 0.8.4.
+/// Menú principal (Parte 3): 6 botones piedra centrados, sin iconos,
+/// con Diario/Journal. Centros con paso 58: 145/87/29/-29/-87/-145,
+/// bloque centrado en y=0 como el de 0.8.4.
 enum MainMenuLayout090 {
     static let buttonNames = ["btnPlay", "btnFree", "btnBestiary",
-                              "btnDaily", "btnSettings"]
+                              "btnJournal", "btnDaily", "btnSettings"]
     static let buttonWidth = 248.0
     static let buttonHeight = 50.0
     static let buttonStep = 58.0
     static let buttonFontSize = 20.0
     static let panelContentHeight = 510.0
-    static let recordY = -178.0  // hueco reservado bajo el bloque de 5
+    static let recordY = -196.0  // hueco reservado bajo el bloque de 6
     static let recordFontSize = 14.5
     static func buttonY(index: Int) -> Double {
         MenuCentering082.rowCenters(count: buttonNames.count,
@@ -1631,10 +1631,35 @@ enum SuperBarLayout090 {
     static let halfMarkFraction = 0.5
 }
 
+/// Ajustes (Parte 3): 7 botones con «Tutorial: repetir», bloque
+/// re-centrado en el panel contenido 510 (interior ±231): título
+/// 28 pt en y=196 (borde 213) y botones 248x46 paso 52 en
+/// 128/76/24/-28/-80/-132/-184 (borde inferior -207); bloque
+/// [213, -207] centrado en y≈0, sin solapar título ni marco.
+enum SettingsLayout090 {
+    static let panelContentHeight = 510.0
+    static let titleY = 196.0
+    static let titleFontSize = 28.0
+    static let buttonSlots = ["btnSound", "btnHaptics", "btnSens",
+                              "btnLanguage", "btnDeveloper",
+                              "btnTutorialReplay", "btnMenu"]
+    static let buttonWidth = 248.0
+    static let buttonHeight = 46.0
+    static let buttonStep = 52.0
+    static let buttonFontSize = 17.0
+    static let wipeConfirmFontSize = 16.0
+    static let firstButtonY = 128.0
+    static func buttonY(index: Int) -> Double {
+        firstButtonY - Double(index) * buttonStep
+    }
+}
+
 /// Ayudita de tutorial: losa piedra centrada, corta, saltable.
+/// Desaparece al hacer la acción; si no llega, avanza sola a los
+/// 9 s para que los pasos de un nodo quepan en la pelea.
 enum TutorialLayout090 {
     static let chipWidth = 300.0
     static let chipHeight = 54.0
     static let fontSize = 15.0
-    static let autoAdvanceSeconds = 14.0
+    static let autoAdvanceSeconds = 9.0
 }

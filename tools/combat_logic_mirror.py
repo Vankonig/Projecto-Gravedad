@@ -1433,14 +1433,14 @@ class LockedStoneSound:
     VOLUME = 0.6
 
 # --- 0.9.0 «Caona despierta» (espejo de CombatLogic.swift) ---
-# Parte 1: Parte 2/3 dormido tras banderas, igual que Parte090.
-PARTE090_SUPERS = False        # Parte 2
-PARTE090_AMULETS = False       # Parte 2
-PARTE090_JOURNAL = False       # Parte 3
-PARTE090_TUTORIAL = False      # Parte 3
-PARTE090_MUSIC = False         # Parte 3
-PARTE090_SHADOW_TRICKS = False # Parte 3
-PARTE090_CEMI_SCREEN = False   # Parte 3
+# Partes 1+2+3 encendidas (0.9.2), igual que Parte090.
+PARTE090_SUPERS = True         # Parte 2 (0.9.1)
+PARTE090_AMULETS = True        # Parte 2 (0.9.1)
+PARTE090_JOURNAL = True        # Parte 3 (0.9.2)
+PARTE090_TUTORIAL = True       # Parte 3 (0.9.2)
+PARTE090_MUSIC = True          # Parte 3 (0.9.2)
+PARTE090_SHADOW_TRICKS = True  # Parte 3 (0.9.2)
+PARTE090_CEMI_SCREEN = True    # Parte 3 (0.9.2)
 SUPER_MAX_CHARGE = 90
 SUPER_HALF_CHARGE = 45
 SUPER_CHARGE_PER_GEM = 2

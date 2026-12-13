@@ -2145,6 +2145,7 @@ final class GameScene: SKScene {
         let danger = state == .playing && board.maxHeight(gravity) >= board.depth(gravity)
         let lineWarning = state == .playing && freezeTimer <= 0
             && LinePacing090.isWarning(remaining: lineInterval - lineTimer)
+        if lineWarning { tutorialEvent("lineWarning") }
         if danger && !wasDanger {
             SoundEngine.shared.play("warning")
             haptic(.rigid)
@@ -2182,6 +2183,7 @@ final class GameScene: SKScene {
         busy = true
         clearHint()
         gravity = newGravity
+        tutorialEvent("rotate")
         // Gracia tras el giro: la próxima línea no cae antes de 3.5 s, para
         // que dé tiempo a arreglar lanes o virar de vuelta. Una vez por
         // ciclo de línea, para que girar sin parar no congele el reloj.
@@ -2440,6 +2442,7 @@ final class GameScene: SKScene {
                 let spawn = CGPoint(x: target.x + CGFloat(gravity.dx) * cell * 1.25,
                                     y: target.y + CGFloat(gravity.dy) * cell * 1.25)
                 _ = ensureNode(for: placed.gem, spawn: spawn)
+                tutorialEvent("cemiSun")
             }
         }
         if manual {
@@ -2552,8 +2555,10 @@ final class GameScene: SKScene {
 
         pollSensor(now: currentTime)   // también durante animaciones: se encola
         // Parte 2: mantener el portrait con barra llena = Cuatro
-        // Cielos. (Tutorial Parte 3: sigue sin escucharse.)
+        // Cielos. Parte 3: la ayudita del tutorial avanza sola si
+        // la acción no llega (saltable con su botón).
         checkPortraitHold()
+        updateTutorial()
         if freezeTimer > 0 { freezeTimer = max(0, freezeTimer - dt) }
 
         if !busy {
@@ -2781,6 +2786,7 @@ final class GameScene: SKScene {
         var arcos: [Int: CGFloat] = [:]
         if let a = board.gem(at: from) { arcos[a.id] = cell * 0.30 }
         if let b = board.gem(at: to) { arcos[b.id] = -cell * 0.16 }
+        tutorialEvent("swap")
         board.swap(from, to)
         SoundEngine.shared.play("swap")
         haptic(.light)
@@ -2811,6 +2817,10 @@ final class GameScene: SKScene {
 
     func handleHUDButton(_ name: String) -> Bool {
         switch name {
+        case "btnTutorialSkip":
+            playStone()
+            completeTutorialStep()
+            return true
         case "btnLine":
             if !inCombat {
                 playStone()
@@ -2823,6 +2833,7 @@ final class GameScene: SKScene {
         case "btnPause":
             if !busy {
                 playStone()
+                tutorialEvent("pause")
                 showPause()
             }
             return true

@@ -436,9 +436,10 @@ class Game:
     def act(self) -> None:
         p = self.profile
         self.r.actions += 1
-        # 0.9.0 Parte 2 (dormido en Parte 1): supers. Sin ellos el
-        # modelo mide la Parte 1 real: ni Quieto ni Cuatro Cielos, y
-        # la azul no carga barra fantasma (ability_charge queda a 0).
+        # 0.9.1 Parte 2: supers vivos en el modelo (Quieto a mitad
+        # si aprieta, Cuatro Cielos con barra llena; la azul carga).
+        # Amuletos fuera del modelo (default ninguno) y trucos de
+        # sombra dormidos (Parte 3), como en el juego.
         if C.PARTE090_SUPERS and self.state.ability_charge >= C.SUPER_MAX_CHARGE:
             self.state.ability_charge -= C.SUPER_MAX_CHARGE
             self.r.turns += 4

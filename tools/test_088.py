@@ -129,7 +129,7 @@ check("asiento más rápido: espera 0.02, sync 0.24, rodada tope 0.30",
       and "syncGemNodes(duration: 0.24" in escena
       and "min(0.30, 0.14 + 0.08" in escena)
 check("versión 0.8.8 build 20",
-      'MARKETING_VERSION: "0.9.0"' in yml
-      and 'CURRENT_PROJECT_VERSION: "21"' in yml)
+      'MARKETING_VERSION: "0.9.2"' in yml
+      and 'CURRENT_PROJECT_VERSION: "23"' in yml)
 print(f"\n{_p} pasan, {_f} fallan")
 sys.exit(1 if _f else 0)

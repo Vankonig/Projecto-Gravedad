@@ -2264,20 +2264,18 @@ enum LockedStoneSound {
 
 /// 0.9.0 dividida en 3 updates (decisión de William tras el CI):
 /// Parte 1 = balance/gemas/líneas/HP/icono/Caos dorado (0.9.0 b21).
-/// Parte 2 = supers + amuletos (0.9.1 b22): ENCENDIDOS abajo, con su
-/// cableado vivo (HUD, portrait, previa). Parte 3 (Diario, tutorial,
-/// música por tramo, sombras con truco, pantalla del cemí) sigue
-/// DORMIDA e inalcanzable tras estas banderas: nada visible, nada a
-/// medias. Encender una bandera es el primer paso de su parte, nunca
-/// un atajo suelto. `var` calculado: sin avisos de inalcanzable.
+/// Parte 2 = supers + amuletos (0.9.1 b22). Parte 3 = Diario,
+/// tutorial, música por tramo, sombras con truco y pantalla del
+/// cemí (0.9.2 b23): las tres partes ENCENDIDAS abajo, con su
+/// cableado vivo. `var` calculado: sin avisos de inalcanzable.
 enum Parte090 {
     static var supersEnabled: Bool { true }         // Parte 2 (0.9.1)
     static var amuletsEnabled: Bool { true }        // Parte 2 (0.9.1)
-    static var journalEnabled: Bool { false }       // Parte 3
-    static var tutorialEnabled: Bool { false }      // Parte 3
-    static var musicEnabled: Bool { false }         // Parte 3
-    static var shadowTricksEnabled: Bool { false }  // Parte 3
-    static var cemiScreenEnabled: Bool { false }    // Parte 3
+    static var journalEnabled: Bool { true }        // Parte 3 (0.9.2)
+    static var tutorialEnabled: Bool { true }       // Parte 3 (0.9.2)
+    static var musicEnabled: Bool { true }          // Parte 3 (0.9.2)
+    static var shadowTricksEnabled: Bool { true }   // Parte 3 (0.9.2)
+    static var cemiScreenEnabled: Bool { true }     // Parte 3 (0.9.2)
 }
 
 // Supers desde el portrait de Caona: UNA barra, dos gastos. Se llena

@@ -556,7 +556,7 @@ extension GameScene {
         node.addChild(press)
 
         let versionText = Bundle.main.object(
-            forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0.9.1"
+            forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0.9.2"
         let version = makeLabel(versionText, size: 12,
                                 color: MenuStyle.titleColor, heavy: false)
         version.alpha = 0.8
@@ -564,7 +564,7 @@ extension GameScene {
         node.addChild(version)
     }
 
-    // MARK: - Menú principal (0.8.4): 5 botones limpios, sin iconos
+    // MARK: - Menú principal: 6 botones limpios, sin iconos (Parte 3)
 
     /// Reto de hoy (el botón del menú no lleva descripción, 0.8.1).
     func dailyChallengeToday() -> DailyChallenge {
@@ -588,8 +588,8 @@ extension GameScene {
         setBackground("fondo-menu-noche")
         // 0.8.4 (fotos de William): SIN título, SIN iconitos y SIN
         // candado en el menú principal — los iconitos de la 0.8.3
-        // no le gustaron en pantalla. Cinco botones de piedra
-        // limpios, texto centrado (116/58/0/-58/-116 en Parte 1), sin
+        // no le gustaron en pantalla. Seis botones de piedra
+        // limpios, texto centrado (145/87/29/-29/-87/-145, Parte 3), sin
         // descripción y sin fragmentos/piedritas. Si el Desafío
         // Diario aún no se desbloqueó, su botón se ve MÁS OSCURO
         // (alfa MainMenuLayout084.dailyLockedAlpha) en vez de
@@ -600,11 +600,14 @@ extension GameScene {
             dim: 0.0)
         node.zRotation = 0
         let reto = dailyChallengeToday()
-        // 5 botones, sin Diario/Journal (Parte 3 dormida).
+        // 6 botones con Diario/Journal (Parte 3), sin iconos:
+        // piedra limpia, texto centrado, bloque re-centrado
+        // (145/87/29/-29/-87/-145, MainMenuLayout090).
         let items: [(String, L10nKey, Bool)] = [
             ("btnPlay", .adventure, true),
             ("btnFree", .freeMode, false),
             ("btnBestiary", .bestiary, false),
+            ("btnJournal", .journal, false),
             ("btnDaily", .dailyChallenge, false),
             ("btnSettings", .settings, false),
         ]
@@ -645,10 +648,11 @@ extension GameScene {
         state = .settings
         // 0.8.2 (fotos de William): título DENTRO del marco interior,
         // bloque centralizado, SIN nota inferior y UN solo borrado
-        // (el de Desarrollador). Panel contenido 510 (visual 590,
-        // techo del 70%, marco interior ±231), SettingsLayout082.
+        // (el de Desarrollador). Parte 3: 7 botones con «Tutorial:
+        // repetir», bloque re-centrado (SettingsLayout090, panel
+        // contenido 510, visual 590, marco interior ±231).
         let node = makeContainedMenu(
-            panelHeight: CGFloat(SettingsLayout082.panelContentHeight))
+            panelHeight: CGFloat(SettingsLayout090.panelContentHeight))
         if devCodeMode {
             // TECLADO DE DESARROLLADOR, centralizado como bloque
             // dentro del marco (título y=160, nota y=-150, todo en
@@ -695,18 +699,18 @@ extension GameScene {
         }
         let title = makeLabel(
             tx(.settingsTitle),
-            size: CGFloat(SettingsLayout082.titleFontSize),
+            size: CGFloat(SettingsLayout090.titleFontSize),
             color: gold, display: true)
-        title.position = CGPoint(x: 0, y: CGFloat(SettingsLayout082.titleY))
+        title.position = CGPoint(x: 0, y: CGFloat(SettingsLayout090.titleY))
         node.addChild(title)
         let desbloqueado = devLock.unlocked
         let siNo = { (v: Bool) in self.tx(v ? .yes : .no) }
-        // 6 botones: Sonido, Vibración, Sensibilidad, Idioma,
+        // 7 botones: Sonido, Vibración, Sensibilidad, Idioma,
         // Desarrollador (candado / Borrar todo / confirmación corta
-        // armada a 16 pt DENTRO del botón) y Back/Atrás (0.8.3,
-        // tx(.back); el nombre interno btnMenu no cambia). Nada
-        // abajo.
-        let fuente = CGFloat(SettingsLayout082.buttonFontSize)
+        // armada a 16 pt DENTRO del botón), Tutorial: repetir
+        // (Parte 3) y Back/Atrás (0.8.3, tx(.back); el nombre
+        // interno btnMenu no cambia). Nada abajo.
+        let fuente = CGFloat(SettingsLayout090.buttonFontSize)
         let items: [(String, String, CGFloat)] = [
             ("btnSound", tx(.soundSetting, [siNo(SoundEngine.shared.enabled)]), fuente),
             ("btnHaptics", tx(.vibrationSetting, [siNo(vibracion)]), fuente),
@@ -718,19 +722,19 @@ extension GameScene {
                 ? (devWipeArmed ? tx(.developerWipeConfirm) : tx(.developerWipe))
                 : tx(.developerLocked),
              desbloqueado && devWipeArmed
-                ? CGFloat(SettingsLayout082.wipeConfirmFontSize) : fuente),
+                ? CGFloat(SettingsLayout090.wipeConfirmFontSize) : fuente),
+            ("btnTutorialReplay", tx(.tutorialReplay), fuente),
             ("btnMenu", tx(.back), fuente),
         ]
-        // 6 botones sin «Tutorial: repetir» (Parte 3 dormida);
-        // layout 0.8.2 de vuelta (centros 112/56/0/-56/-112/-168).
+        // 7 botones re-centrados (128/76/24/-28/-80/-132/-184).
         for (i, item) in items.enumerated() {
             let b = makeButton(
                 name: item.0, text: item.1,
-                width: CGFloat(SettingsLayout082.buttonWidth),
-                height: CGFloat(SettingsLayout082.buttonHeight),
+                width: CGFloat(SettingsLayout090.buttonWidth),
+                height: CGFloat(SettingsLayout090.buttonHeight),
                 fontSize: item.2)
             b.position = CGPoint(
-                x: 0, y: CGFloat(SettingsLayout082.buttonY(index: i)))
+                x: 0, y: CGFloat(SettingsLayout090.buttonY(index: i)))
             node.addChild(b)
             if item.0 == "btnDevLock" {
                 // Candado piedra+oro dibujado, sin emoji (0.8.1).
@@ -1835,7 +1839,27 @@ extension GameScene {
         case "btnBestiary":
             playStone()
             showBestiary()
-        // Sin Diario ni «Tutorial: repetir» (Parte 3 dormida).
+        case "btnJournal":
+            playStone()
+            journalPage = 0
+            showJournal()
+        case "btnJournalPrev":
+            journalPage = journalPage <= 0
+                ? Journal090.pageCount - 1 : journalPage - 1
+            playStone()
+            showJournal()
+        case "btnJournalNext":
+            journalPage = journalPage >= Journal090.pageCount - 1
+                ? 0 : journalPage + 1
+            playStone()
+            showJournal()
+        case "btnTutorialReplay":
+            // Repetir el tutorial: pasos a cero y bandera de
+            // repetición; arranca en el próximo nodo 1-3 Normal.
+            defaults.removeObject(forKey: GameKeys.tutorialSeen)
+            defaults.set(true, forKey: GameKeys.tutorialReplay)
+            playStone()
+            showSettings()
         case "btnDaily":
             let reto = dailyChallengeToday()
             // 0.7.0: el reto de hoy es un SPAWN (nodo), no un jefe. Si
@@ -2021,9 +2045,15 @@ extension GameScene {
             defaults.set(SoundEngine.shared.enabled, forKey: "sonido")
             if SoundEngine.shared.enabled {
                 SoundEngine.shared.startAmbience()
+                if inCombat {
+                    SoundEngine.shared.startMusic(Music090.track(
+                        segment: AdventureLoop.segmentOf(
+                            node: currentNode())))
+                }
                 playStone()
             } else {
                 SoundEngine.shared.stopAmbience()
+                SoundEngine.shared.stopMusic()
             }
             if state == .settings { showSettings() } else { showPause() }
         case "btnHaptics":

@@ -389,7 +389,7 @@ enum L10n {
         .journalQuebrantador: ("El Quebrantador", "El Quebrantador"),
         .journalQuebrantadorInfo: ("Partió el corazón de la isla para beberse su luz. Sus cristales violetas y sus garras tienen a los animales poseídos; las Sombras son suyas.", "He broke the island's heart to drink its light. His violet crystals and claws hold the animals possessed; the Shadows are his."),
         .journalSombras: ("Sombras", "Shadows"),
-        .journalSombrasInfo: ("Animales poseídos por fragmentos del corazón roto. No se les mata: se les libera.", "Animals possessed by fragments of the broken heart. They are not killed: they are freed."),
+        .journalSombrasInfo: ("Animales poseídos por fragmentos del corazón roto. No se les mata: se les libera. En nodos pares preparan un truco: roban un escudo, oscurecen una fila o dejan una roca.", "Animals possessed by fragments of the broken heart. They are not killed: they are freed. On even nodes they prepare a trick: they steal a shield, darken a row, or drop a rock."),
         .superFreeze: ("¡EL TIEMPO QUIETO!", "THE STILL TIME!"),
         .superFourSkies: ("¡CUATRO CIELOS!", "FOUR SKIES!"),
         .superHoldHint: ("Mantén apretado el retrato: Cuatro Cielos", "Hold the portrait: Four Skies"),
