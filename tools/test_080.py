@@ -341,9 +341,9 @@ check("constantes del sonido sincronizadas",
 
 section("8. Versión 0.8.3/15, bundle y balance 0.7.2 intacto")
 yml = (ROOT / "project.yml").read_text()
-check("project.yml: 0.8.4 / build 16, bundle intacto",
-      'MARKETING_VERSION: "0.8.4"' in yml
-      and 'CURRENT_PROJECT_VERSION: "16"' in yml
+check("project.yml: 0.8.5 / build 17, bundle intacto",
+      'MARKETING_VERSION: "0.8.5"' in yml
+      and 'CURRENT_PROJECT_VERSION: "17"' in yml
       and "PRODUCT_BUNDLE_IDENTIFIER: com.vankonig.proyectogravedad" in yml)
 check("HP de jefes 0.7.2 intactos (Normal/Hard/Caos)",
       [C.spec(i).enemy_hp for i in range(1, 6)] == [240, 325, 410, 395, 310]

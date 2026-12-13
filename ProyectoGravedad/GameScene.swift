@@ -33,10 +33,11 @@ import CoreMotion
 //    aterrizan con rebote corto y se resuelven los matches/cadenas que el
 //    giro haya creado. Girar PARA provocar matches es la jugada estrella.
 //  · Teléfono plano (gravedad en z) = no pasa nada.
-//  · Los botones ↺ ↻ no apagan el sensor: suman un offset manual de
-//    cuartos de vuelta a la orientación física. Predecible siempre:
-//    gravedad del juego = gravedad física + offset. En pausa hay
-//    "Centrar sensor" para volver el offset a cero.
+//  · 0.8.5 (William): NO hay botones de virar. La gravedad vira
+//    SOLO girando el celular (sensor), más el viraje forzado del
+//    culebrón. Sin offset manual. En pausa queda "Centrar sensor"
+//    como calibración: al volver, la gravedad se pone como diga
+//    el sensor en ese momento.
 //  · Si giras a mitad de una animación, el giro se encola y se aplica en
 //    cuanto el tablero queda quieto. Nunca se corrompe ni se pierde.
 
@@ -74,7 +75,6 @@ final class GameScene: SKScene {
     var board = Board()
     var gravity: Gravity = .down          // gravedad del juego
     var physicalGravity: Gravity = .down  // lo que dice el sensor
-    var manualOffset = 0                  // cuartos de vuelta de ↺ ↻
     var bossOffset = 0                    // viraje forzado del culebrón (temporal)
     var mode: Mode = .mina
     var combat: CombatState?
@@ -189,8 +189,6 @@ final class GameScene: SKScene {
     let linePill = HUDPill(fill: UIColor(red: 1.0, green: 0.78, blue: 0.25, alpha: 1),
                            ghost: UIColor(red: 1.0, green: 0.78, blue: 0.25, alpha: 1))
     let lineLabel = SKLabelNode(fontNamed: "AvenirNext-Heavy")
-    var btnCCW = SKNode()
-    var btnCW = SKNode()
     var btnLine = SKNode()
     var btnPause = SKNode()
 
@@ -284,6 +282,11 @@ final class GameScene: SKScene {
     var hintResuelta = false
     var hintNodes: [SKNode] = []
     var hintGemID: Int?
+    /// 0.8.5: ayudita de girar en la primera pelea (letrero
+    /// discreto con telefonito virando). Se persiste que ya se
+    /// vio al primer giro efectivo del sensor.
+    var turnHintNode: SKNode?
+    static let turnHintSeenKey = "ayudaGiroVista085"
 
     let gold = UIColor(red: 1.0, green: 0.82, blue: 0.35, alpha: 1.0)
     let ink = UIColor(red: 0.96, green: 0.93, blue: 0.86, alpha: 1.0)
@@ -320,12 +323,13 @@ final class GameScene: SKScene {
                                         vertical: gravity.isVertical)
     }
 
-    /// Gravedad del juego = física (sensor) + manual (↺ ↻) + jefe.
+    /// Gravedad del juego = física (sensor) + jefe. Sin offset
+    /// manual (0.8.5: fuera los botones de virar).
     /// El offset del culebrón es SEPARADO y temporal (6 s y vuelve solo):
     /// si se quedara, el HUD nunca volvería a leerse derecho por mucho
     /// que viraras el teléfono, y eso sería pelear con el sensor.
     var effectiveGravity: Gravity {
-        physicalGravity.rotated(by: manualOffset + bossOffset)
+        physicalGravity.rotated(by: bossOffset)
     }
 
     // MARK: - Arranque
@@ -645,7 +649,7 @@ final class GameScene: SKScene {
     /// además lee estos valores de ESTE archivo para que código y prueba
     /// no se separen. Vale para gemas, rocas y raíces (las raíces son
     /// hijas del sprite: heredan el giro), y como se usa la gravedad
-    /// EFECTIVA, los botones ↺ ↻ y el viraje del culebrón reorientan el
+    /// EFECTIVA, el sensor y el viraje del culebrón reorientan el
     /// mundo igual que el sensor — durante los 6 s del jefe el mundo está
     /// virado a propósito, gemas incluidas, y vuelve solo.
     func uprightAngle(_ g: Gravity) -> CGFloat { hudAngle(g) }
@@ -693,11 +697,11 @@ final class GameScene: SKScene {
         lineLabel.zPosition = 3
         hudNode.addChild(lineLabel)
 
-        btnCCW = makeCircleButton(name: "btnCCW", text: "↺")
-        btnCW = makeCircleButton(name: "btnCW", text: "↻")
+        // 0.8.5: sin botones de virar; solo pausa (medallón de
+        // piedra evidente, PauseStone085) y +LÍNEA en la Mina.
         btnLine = makeButton(name: "btnLine", text: tx(.addLineButton), width: 92, height: 44, fontSize: 16)
         btnPause = makeCircleButton(name: "btnPause", text: "❚❚")
-        [btnCCW, btnCW, btnLine, btnPause].forEach { hudNode.addChild($0) }
+        [btnLine, btnPause].forEach { hudNode.addChild($0) }
 
         // 0.6.0, OSCURIDAD DEL MÚCARO: velo negro sobre el tablero (z 15:
         // por encima del tablero y los efectos, por debajo del HUD —que
@@ -844,7 +848,7 @@ final class GameScene: SKScene {
         let tableta = SKShapeNode(path: arcoPath(semiancho: hw, semialto: hh))
         tableta.fillColor = piedra
         tableta.strokeColor = gold.withAlphaComponent(0.95)
-        tableta.lineWidth = CGFloat(CaonaFrame083.goldBorderRatio) * lado
+        tableta.lineWidth = CGFloat(CaonaFrame085.goldBorderRatio) * lado
         caonaMarcoNode.addChild(tableta)
         // Hueco tallado tras el arte circular y su anillo de filo
         // tenue: el portrait (radio 0,50x) respira dentro del anillo
@@ -857,7 +861,7 @@ final class GameScene: SKScene {
         let anillo = SKShapeNode(circleOfRadius: radioAnillo)
         anillo.fillColor = .clear
         anillo.strokeColor = gold.withAlphaComponent(0.45)
-        anillo.lineWidth = CGFloat(CaonaFrame083.innerRingWidthRatio) * lado
+        anillo.lineWidth = CGFloat(CaonaFrame085.innerRingWidthRatio) * lado
         caonaMarcoNode.addChild(anillo)
         // Plinto: losa oscura con filo de oro bajo el portrait; su
         // techo (-0,50x) toca el borde inferior del arte y su fondo
@@ -878,7 +882,7 @@ final class GameScene: SKScene {
         // Disco dorado en lo alto del arco, con el borde sombreado:
         // remache de oro sobre la banda de piedra, sin cara ni rayos.
         let disco = SKShapeNode(
-            circleOfRadius: CGFloat(CaonaFrame083.discRadiusRatio) * lado)
+            circleOfRadius: CGFloat(CaonaFrame085.discRadiusRatio) * lado)
         disco.fillColor = gold
         disco.strokeColor = HUDPalette.oroSombra
         disco.lineWidth = max(0.8, lado * 0.018)
@@ -943,16 +947,12 @@ final class GameScene: SKScene {
                     animated: animated)
             moveHUD(linePill, to: CGPoint(x: (ancho + 52) / 2 - ancho / 2,
                                           y: zonaArriba - 15), animated: animated)
-            let borde = min(playerW / 2 - 34, 158)
-            moveHUD(btnCCW, to: CGPoint(x: -borde, y: zonaAbajo), animated: animated)
-            moveHUD(btnLine, to: CGPoint(x: -52, y: zonaAbajo), animated: animated)
-            moveHUD(btnPause, to: CGPoint(x: 34, y: zonaAbajo), animated: animated)
-            moveHUD(btnCW, to: CGPoint(x: borde, y: zonaAbajo), animated: animated)
-            // Caona entre pausa y ↻, sin tapar tablero ni botones
-            // (0.8.3: con su marco de piedra, que crece ~6 pt por lado
-            // y sigue sin tocar pausa ni ↻).
+            // 0.8.5: sin botones de virar; grupo +LÍNEA + pausa +
+            // Caona centrado como grupo (-113..113), sin huecos.
+            moveHUD(btnLine, to: CGPoint(x: -67, y: zonaAbajo), animated: animated)
+            moveHUD(btnPause, to: CGPoint(x: 14, y: zonaAbajo), animated: animated)
             setCaonaPortraitSize(52)
-            moveHUD(caonaWrap, to: CGPoint(x: 96, y: zonaAbajo), animated: animated)
+            moveHUD(caonaWrap, to: CGPoint(x: 81, y: zonaAbajo), animated: animated)
         } else {
             let izq = -playerW / 2 + margenSeguro(ins.left)
             let izqPanel = -panelW / 2 - 7
@@ -967,10 +967,10 @@ final class GameScene: SKScene {
             moveHUD(lineLabel, to: CGPoint(x: xIzq, y: -6), animated: animated)
             linePill.resize(width: max(60, anchoIzq - 16), height: 12)
             moveHUD(linePill, to: CGPoint(x: xIzq, y: -28), animated: animated)
-            moveHUD(btnPause, to: CGPoint(x: xDer, y: 112), animated: animated)
-            moveHUD(btnLine, to: CGPoint(x: xDer, y: 46), animated: animated)
-            moveHUD(btnCCW, to: CGPoint(x: xDer - 25, y: -32), animated: animated)
-            moveHUD(btnCW, to: CGPoint(x: xDer + 25, y: -32), animated: animated)
+            // 0.8.5: sin fila de virar; pausa y +LÍNEA bajan un
+            // pelo para balancear la franja.
+            moveHUD(btnPause, to: CGPoint(x: xDer, y: 84), animated: animated)
+            moveHUD(btnLine, to: CGPoint(x: xDer, y: 18), animated: animated)
             // De lado, Caona baja a la franja del marcador, bajo la línea.
             setCaonaPortraitSize(56)
             moveHUD(caonaWrap, to: CGPoint(x: xIzq, y: -84), animated: animated)
@@ -978,8 +978,8 @@ final class GameScene: SKScene {
     }
 
     /// Qué HUD se ve: puntos y +LÍNEA son de la Mina; tarjetas y
-    /// automáticos, del combate. La barra de la próxima línea y los botones
-    /// de giro/pausa se comparten.
+    /// automáticos, del combate. La barra de la próxima línea y el
+    /// botón de pausa se comparten.
     func refreshHUDMode() {
         scoreLabel.isHidden = inCombat
         btnLine.isHidden = inCombat
@@ -1226,36 +1226,32 @@ final class GameScene: SKScene {
         return node
     }
 
-    /// Botón redondo del juego (↺ ↻ ❚❚). 0.8.3 (§6, pedido de
-    /// William): medallón de piedra tallada con la estética de los
-    /// menús, medidas de `GameButtonStyle083` — sombra, disco de
-    /// piedra marrón, filo de oro GRUESO (3 pt; el circulito plano
-    /// viejo llevaba 2,2), hueco interior hundido con su anillo
-    /// tallado, rombitos de oro arriba y abajo sobre el borde (como
-    /// las flechas del Bestiario) y glifo dorado grande (21 pt) y
-    /// legible dentro del anillo. Mismo tamaño dibujado de siempre
-    /// (radio 21) y mismo hit 48x48 registrado: las posiciones del
-    /// HUD no se mueven en ninguna gravedad. Lo visual vive en
-    /// `btnInner` para hundirse al tocar, con su sonidito de piedra
-    /// de siempre (lo pone quien actúa). `btnLine` (+LÍNEA) ya es
-    /// losa de piedra dibujada por `makeButton` y no pasa por aquí.
+    /// Botón de pausa del juego (❚❚), único botón redondo desde
+    /// la 0.8.5 (fuera los de virar). Medallón de piedra tallada
+    /// EVIDENTE con la estética de los menús, medidas de
+    /// `PauseStone085`: disco de piedra marrón radio 23, filo de
+    /// oro grueso 3,5, hueco interior hundido con anillo tallado,
+    /// rombitos de oro arriba y abajo y glifo dorado de 22 pt.
+    /// Hit 52x52 registrado. Lo visual vive en `btnInner` para
+    /// hundirse al tocar, con su sonidito de piedra. `btnLine`
+    /// (+LÍNEA) ya es losa de piedra y no pasa por aquí.
     func makeCircleButton(name: String, text: String) -> SKNode {
         let node = SKNode()
         node.name = name
-        registerHit(node, width: CGFloat(GameButtonStyle083.hitWidth),
-                    height: CGFloat(GameButtonStyle083.hitHeight))
+        registerHit(node, width: CGFloat(PauseStone085.hitWidth),
+                    height: CGFloat(PauseStone085.hitHeight))
         let inner = SKNode()
         inner.name = "btnInner"
-        let radio = CGFloat(GameButtonStyle083.drawnRadius)
+        let radio = CGFloat(PauseStone085.drawnRadius)
         let bg = SKShapeNode(circleOfRadius: radio)
         bg.fillColor = piedra
         bg.strokeColor = gold.withAlphaComponent(0.95)
-        bg.lineWidth = CGFloat(GameButtonStyle083.goldBorderWidth)
+        bg.lineWidth = CGFloat(PauseStone085.goldBorderWidth)
         inner.addChild(bg)
         // Hueco hundido dentro del anillo: un punto más hondo que el
         // disco, para que el glifo parezca grabado en la piedra y no
         // pegado encima.
-        let radioAnillo = CGFloat(GameButtonStyle083.innerRingRadius)
+        let radioAnillo = CGFloat(PauseStone085.innerRingRadius)
         let hueco = SKShapeNode(circleOfRadius: radioAnillo)
         hueco.fillColor = HUDPalette.piedraHondo.withAlphaComponent(0.55)
         hueco.strokeColor = .clear
@@ -1263,12 +1259,12 @@ final class GameScene: SKScene {
         let anillo = SKShapeNode(circleOfRadius: radioAnillo)
         anillo.fillColor = .clear
         anillo.strokeColor = gold.withAlphaComponent(0.45)
-        anillo.lineWidth = CGFloat(GameButtonStyle083.innerRingWidth)
+        anillo.lineWidth = CGFloat(PauseStone085.innerRingWidth)
         inner.addChild(anillo)
         // Rombitos de oro arriba/abajo, remachando el filo grueso:
         // la punta asoma sobre el borde (22,7) sin salirse del hit
         // (24) y la de dentro no toca el glifo.
-        let romboLado = CGFloat(GameButtonStyle083.diamondSize)
+        let romboLado = CGFloat(PauseStone085.diamondSize)
         for signo in [-1, 1] {
             let rombo = SKShapeNode(
                 rectOf: CGSize(width: romboLado, height: romboLado))
@@ -1279,11 +1275,11 @@ final class GameScene: SKScene {
             rombo.position = CGPoint(
                 x: 0,
                 y: CGFloat(signo)
-                    * CGFloat(GameButtonStyle083.diamondOffsetY))
+                    * CGFloat(PauseStone085.diamondOffsetY))
             inner.addChild(rombo)
         }
         inner.addChild(makeLabel(
-            text, size: CGFloat(GameButtonStyle083.glyphSize),
+            text, size: CGFloat(PauseStone085.glyphSize),
             color: MenuStyle.titleColor))
         node.addChild(inner)
         return node
@@ -1464,7 +1460,6 @@ final class GameScene: SKScene {
     func resetOrientation() {
         pendingGravity = nil
         candidate = nil
-        manualOffset = 0
         bossOffset = 0
         bossWindow = 0
         bossTimer = 0
@@ -1477,6 +1472,10 @@ final class GameScene: SKScene {
         darknessNode?.alpha = 0
         chaosTintNode?.isHidden = true   // 0.7.0: el tinte Caos muere con la pelea
         centerRequestedInPause = false
+        // La ayudita no viaja fuera de la pelea (sin persistir:
+        // si no giró, vuelve en la próxima primera pelea).
+        turnHintNode?.removeFromParent()
+        turnHintNode = nil
         physicalGravity = .down
         gravity = .down
         hudNode.removeAllActions()
@@ -1544,7 +1543,7 @@ final class GameScene: SKScene {
         placeHUD(animated: false)
         setCaonaHUDVisible(true)
         state = .playing
-        recalibrateSensorKeepingBoard()
+        syncGravityWithSensor(atStart: true)
         dropInBoard()
     }
 
@@ -2133,8 +2132,7 @@ final class GameScene: SKScene {
         updateGravityEdge()
 
         // Cambiar la gravedad suelta las raíces de la guabá y el lodo
-        // del sapo, venga el giro del sensor, de los botones o del
-        // culebrón.
+        // del sapo, venga el giro del sensor o del culebrón.
         let habiaLodo = !board.muddyIDs.isEmpty
         let freed = board.onGravityChanged()
         if !freed.isEmpty || habiaLodo {
@@ -2148,7 +2146,7 @@ final class GameScene: SKScene {
         // El multiplicador de amatista se aparta ANTES de asentar: la
         // amatista que caiga durante este Golpe carga el siguiente, no
         // este, y si el giro no cobra nada se devuelve entero al cerrar.
-        // Vale para el sensor, ↺ ↻, el viraje del culebrón y su vuelta:
+        // Vale para el sensor, el viraje del culebrón y su vuelta:
         // el jefe te puede disparar tu propio x2, a propósito.
         let cascada = inCombat ? combat?.beginGravityCascade() : nil
         let moved = board.settle(gravity)
@@ -2226,22 +2224,93 @@ final class GameScene: SKScene {
         if now - candidateSince >= confirm {
             physicalGravity = sensed
             candidate = nil
+            dismissTurnHint()   // primer giro efectivo del sensor
             applyGravity(effectiveGravity)
         }
     }
 
-    /// Al empezar una partida o volver de pausa: el tablero se queda EXACTO
-    /// como estaba y el sensor se re-sincroniza por debajo (se adopta la
-    /// orientación física actual y el offset manual se recalcula para que
-    /// la gravedad efectiva siga siendo la de pantalla). Sin esto, virar
-    /// el teléfono en pausa encolaría un giro sorpresa al volver. Si en
-    /// pausa pediste "Centrar sensor", eso manda y no se llama a esto.
-    func recalibrateSensorKeepingBoard() {
+    /// 0.8.5: ayudita de girar, solo en la primera pelea y solo
+    /// si nunca se ha visto. Letrero discreto de piedra/oro sobre
+    /// el tablero (sin taparlo: vive en la franja de arriba del
+    /// aparato) con un telefonito que vira de un lado a otro.
+    /// Desaparece al primer giro efectivo del sensor y se
+    /// persiste que ya se vio.
+    func showTurnHintIfFirstFight() {
+        guard turnHintNode == nil,
+              !UserDefaults.standard.bool(forKey: Self.turnHintSeenKey)
+        else { return }
+        let node = SKNode()
+        node.name = "turnHint"
+        node.zPosition = 30
+        node.position = CGPoint(x: 0, y: -size.height / 2 + 44)
+        let losa = drawnSlab(width: 196, height: 36, accent: gold)
+        node.addChild(losa)
+        // Telefonito de piedra/oro virando: rectángulo redondeado
+        // con pantalla hundida, balanceándose ±0,45 rad.
+        let phone = SKNode()
+        phone.position = CGPoint(x: -68, y: 0)
+        let cuerpo = SKShapeNode(rectOf: CGSize(width: 17, height: 28),
+                                 cornerRadius: 5)
+        cuerpo.fillColor = piedra
+        cuerpo.strokeColor = gold.withAlphaComponent(0.95)
+        cuerpo.lineWidth = 2
+        phone.addChild(cuerpo)
+        let pantalla = SKShapeNode(rectOf: CGSize(width: 11, height: 20),
+                                   cornerRadius: 3)
+        pantalla.fillColor = HUDPalette.piedraHondo.withAlphaComponent(0.7)
+        pantalla.strokeColor = gold.withAlphaComponent(0.45)
+        pantalla.lineWidth = 1
+        pantalla.position = CGPoint(x: 0, y: 2)
+        phone.addChild(pantalla)
+        let balanceo = SKAction.sequence([
+            SKAction.rotate(toAngle: 0.45, duration: 0.55),
+            SKAction.rotate(toAngle: -0.45, duration: 1.1),
+            SKAction.rotate(toAngle: 0, duration: 0.55),
+        ])
+        balanceo.timingMode = .easeInEaseOut
+        phone.run(SKAction.repeatForever(balanceo))
+        node.addChild(phone)
+        let texto = makeLabel(tx(.turnPhoneHint), size: 15, color: gold)
+        texto.position = CGPoint(x: 18, y: 0)
+        node.addChild(texto)
+        node.alpha = 0
+        addChild(node)
+        node.run(SKAction.fadeIn(withDuration: 0.4))
+        turnHintNode = node
+    }
+
+    /// Primer giro efectivo del sensor: la ayudita se va y no
+    /// vuelve (persistido).
+    func dismissTurnHint() {
+        guard let node = turnHintNode else { return }
+        turnHintNode = nil
+        UserDefaults.standard.set(true, forKey: Self.turnHintSeenKey)
+        node.run(SKAction.sequence([
+            SKAction.fadeOut(withDuration: 0.3),
+            SKAction.removeFromParent(),
+        ]))
+    }
+
+    /// 0.8.5: sin botones de virar ni offset manual, la gravedad
+    /// es la del sensor (+ jefe). Al empezar (`atStart`), se adopta
+    /// la orientación física actual y el tablero sembrado se
+    /// asienta a esa gravedad con el HUD derecho, sin cascada
+    /// inicial. Al volver de pausa, si viraste el celular, el
+    /// mundo vira como un giro normal del sensor.
+    func syncGravityWithSensor(atStart: Bool) {
         if let sensed = sensedGravity() { physicalGravity = sensed }
-        let want = gravity.rawValue - physicalGravity.rawValue - bossOffset
-        manualOffset = ((want % 4) + 4) % 4
         candidate = nil
         pendingGravity = nil
+        if atStart {
+            gravity = effectiveGravity
+            hudNode.removeAllActions()
+            hudNode.zRotation = hudAngle(gravity)
+            _ = board.settle(gravity)
+            placeHUD(animated: false)
+            updateGravityEdge()
+        } else {
+            applyGravity(effectiveGravity)
+        }
     }
 
     // MARK: - Líneas nuevas
@@ -2631,16 +2700,6 @@ final class GameScene: SKScene {
 
     func handleHUDButton(_ name: String) -> Bool {
         switch name {
-        case "btnCCW":
-            playStone()
-            manualOffset -= 1
-            applyGravity(effectiveGravity)
-            return true
-        case "btnCW":
-            playStone()
-            manualOffset += 1
-            applyGravity(effectiveGravity)
-            return true
         case "btnLine":
             if !inCombat {
                 playStone()

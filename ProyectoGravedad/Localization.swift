@@ -128,7 +128,7 @@ enum L10nKey: String, CaseIterable {
     case shadowStats, bossStats, startLevel, mapButton
     // Pausa
     case pauseTitle, resume, restartLevel, restart, exitToMap, exitToTitle
-    case turnSetting, sensorCentered, centerSensor
+    case turnSetting, centerSensor
     // Fin de la Mina Libre
     case minaFell, points, maxChain, noChains, newRecord, recordLine
     case playAgain
@@ -147,7 +147,7 @@ enum L10nKey: String, CaseIterable {
     case crystalShattering, crystalFree
     case crystalCracksPhrase, crystalBreakingPhrase
     case crystalAlmostPhrase, crystalFreePhrase
-    case hintTurn, rockHint, tangledHint, muddyHint
+    case hintTurn, rockHint, tangledHint, muddyHint, turnPhoneHint
     case rootsAndMudFree, rootsFree, mudFree, rockOut
     case mudWarning, rootsWarning, rootsShort
     case culebronCoils, mucaroDark, gravityTurnCW, gravityTurnCCW
@@ -287,7 +287,6 @@ enum L10n {
         .exitToMap: ("Salir al mapa", "Exit to the map"),
         .exitToTitle: ("Salir al título", "Exit to the title"),
         .turnSetting: ("Giro: {0}", "Turn: {0}"),
-        .sensorCentered: ("Sensor centrado", "Sensor centered"),
         .centerSensor: ("Centrar sensor", "Center sensor"),
         .minaFell: ("LA MINA NO AGUANTÓ", "THE MINE GAVE WAY"),
         .points: ("{0} pts", "{0} pts"),
@@ -337,6 +336,7 @@ enum L10n {
         .crystalAlmostPhrase: ("¡Ya casi se suelta!", "Almost free!"),
         .crystalFreePhrase: ("¡LIBRE!", "FREE!"),
         .hintTurn: ("Vira el teléfono: ahí está la jugada", "Turn the phone: that's the move"),
+        .turnPhoneHint: ("Gira el celular", "Turn your phone"),
         .rockHint: ("Roca: rómpela con un match pegado", "Rock: break it with a match beside it"),
         .tangledHint: ("Enredada: vira el teléfono", "Tangled: turn the phone"),
         .muddyHint: ("Embarrada: haz match al lado o vira", "Muddy: match beside it or turn"),

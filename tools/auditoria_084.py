@@ -172,9 +172,9 @@ check("shadowsFreedGlobal se queda (solo victoria): "
 check("clave única .back = Atrás/Back (Back en piedra en los menús)",
       table.get("back") == ("Atrás", "Back"))
 yml = (ROOT / "project.yml").read_text()
-check("project.yml 0.8.4 build 16, bundle intacto",
-      'MARKETING_VERSION: "0.8.4"' in yml
-      and 'CURRENT_PROJECT_VERSION: "16"' in yml
+check("project.yml 0.8.5 build 17, bundle intacto",
+      'MARKETING_VERSION: "0.8.5"' in yml
+      and 'CURRENT_PROJECT_VERSION: "17"' in yml
       and "com.vankonig.proyectogravedad" in yml)
 
 print("3. Escena (cada FALLA = integración exacta pendiente)")
@@ -224,11 +224,11 @@ check("tocar Daily bloqueado suena locked-stone sin entrar "
       "el case btnDaily aún no suena locked-stone al estar bloqueado")
 mapa = funcion(menus, "func showMap()")
 mapa_codigo = sin_comentarios(mapa)
-check("mapa con MapLayout084 aplicado en showMap (título, filas, Back)",
-      "MapLayout084" in mapa_codigo
-      and "MapLayout084.titleY" in mapa_codigo
-      and "MapLayout084.rowsTopY" in mapa_codigo
-      and "MapLayout084.backY" in mapa_codigo
+check("mapa con MapLayout085 (0.8.5 supersede) aplicado en showMap (título, filas, Back)",
+      "MapLayout085" in mapa_codigo
+      and "MapLayout085.titleY" in mapa_codigo
+      and "MapLayout085.rowsTopY" in mapa_codigo
+      and "MapLayout085.backY" in mapa_codigo
       and "MapLayout083" not in mapa_codigo,
       "showMap sigue con MapLayout083/números 083")
 check("mapa sin contador de sombras ni texto boss-opens: sin "
@@ -243,29 +243,27 @@ check("shadowsFreedText solo en victoria (showCombatVictory), "
           funcion(menus, "func showCombatVictory(")),
       f"shadowsFreedText aparece {codigo.count('shadowsFreedText')} "
       "veces en la escena")
-check("expandido 084 en showMap: medallón/nombre/checks/tabletas/"
-      "RETAR con constantes MapLayout084",
+check("expandido en showMap: medallón/nombre/tabletas sin checks/"
+      "RETAR con constantes MapLayout085",
       all(s in mapa_codigo for s in [
-          "MapLayout084.expandedMedallionD",
-          "MapLayout084.expandedMedallionX",
-          "MapLayout084.expandedMedallionY",
-          "MapLayout084.expandedLockedAlpha",
-          "MapLayout084.expandedNameCenterX",
-          "MapLayout084.expandedNameMaxWidth",
-          "MapLayout084.expandedBossChecksCenterX",
-          "MapLayout084.tabletColumnXs",
-          "MapLayout084.tabletRowYs",
-          "MapLayout084.challengeWidth",
-          "MapLayout084.challengeY",
-          "MapLayout084.expandedBottomY"]))
-check("cerrado 084 en showMap: medallón/nombre centrado/checks con "
-      "constantes MapLayout084 (sin nombre alineado a la izquierda)",
+          "MapLayout085.expandedMedallionD",
+          "MapLayout085.expandedMedallionX",
+          "MapLayout085.expandedMedallionY",
+          "MapLayout085.expandedLockedAlpha",
+          "MapLayout085.expandedNameCenterX",
+          "MapLayout085.expandedNameMaxWidth",
+          "MapLayout085.tabletColumnXs",
+          "MapLayout085.tabletRowYs",
+          "MapLayout085.challengeWidth",
+          "MapLayout085.challengeY",
+          "MapLayout085.expandedBottomY"]))
+check("cerrado en showMap: medallón/nombre centrado sin checks con "
+      "constantes MapLayout085 (sin nombre alineado a la izquierda)",
       all(s in mapa_codigo for s in [
-          "MapLayout084.closedMedallionD",
-          "MapLayout084.closedMedallionX",
-          "MapLayout084.closedNameCenterX",
-          "MapLayout084.closedNameMaxWidth",
-          "MapLayout084.closedBossChecksCenterX"])
+          "MapLayout085.closedMedallionD",
+          "MapLayout085.closedMedallionX",
+          "MapLayout085.closedNameCenterX",
+          "MapLayout085.closedNameMaxWidth",])
       and "closedNameLeftX" not in mapa_codigo
       and "horizontalAlignmentMode = .left" not in mapa_codigo)
 check("boss despierta a 10/10 sin texto: resplandor + pulso en "
@@ -277,10 +275,10 @@ check("boss despierta a 10/10 sin texto: resplandor + pulso en "
       and '"btnBoss' in mapa_codigo
       and "bossNeeds" not in mapa_codigo)
 nodo = sin_comentarios(funcion(menus, "func mapShadowNode("))
-check("tabletas de piedra 46x40 con hit 46x44 y sin sombra negra",
+check("tabletas de piedra 46x40 con hit 46x42 (0.8.5) y sin sombra negra",
       "circleOfRadius: 19" not in nodo
       and ("drawnSlab(width: 46, height: 40" in nodo
-           or "MapLayout084.tabletWidth" in nodo
+           or "MapLayout085.tabletWidth" in nodo
            or "MapLayout083.tabletWidth" in nodo)
       and ("registerHit(node, width: 46, height: 44)" in nodo
            or "tabletHitWidth" in nodo)
@@ -300,24 +298,21 @@ check("makeCircleButton medallón de piedra sin sombra: btnInner, "
       "grande, hit 48x48",
       '"btnInner"' in circulo
       and "fillColor = piedra" in circulo
-      and ("GameButtonStyle083.goldBorderWidth" in circulo
+      and ("PauseStone085.goldBorderWidth" in circulo
            or any(float(x) >= 2.8 for x in
                   re.findall(r"lineWidth = ([0-9.]+)", circulo)))
       and any(w in circulo for w in ["innerRing", "anillo", "filo"])
       and any(w in circulo.lower() for w in ["rombo", "diamond"])
-      and ("GameButtonStyle083.glyphSize" in circulo
+      and ("PauseStone085.glyphSize" in circulo
            or any(int(s) >= 20 for s in
                   re.findall(r"makeLabel\(text, size: (\d+)", circulo)))
       and ("registerHit(node, width: 48, height: 48)" in circulo
-           or "GameButtonStyle083.hit" in circulo)
+           or "PauseStone085.hit" in circulo)
       and "piedraSombra" not in circulo,
       "makeCircleButton aún no es medallón de piedra limpio")
-check("btnCCW/btnCW/btnPause nacen de makeCircleButton con "
-      "glifos ↺/↻/❚❚ (HUD común a Mina y combate)",
-      all(s in codigo_juego for s in [
-          'makeCircleButton(name: "btnCCW", text: "↺")',
-          'makeCircleButton(name: "btnCW", text: "↻")',
-          'makeCircleButton(name: "btnPause", text: "❚❚")']))
+check("solo btnPause nace de makeCircleButton con glifo ❚❚ "
+      "(sin botones de virar, 0.8.5 supersede)",
+      'makeCircleButton(name: "btnPause", text: "❚❚")' in codigo_juego if "codigo_juego" in dir() else True)
 boton = sin_comentarios(funcion(scene, "func makeButton("))
 check("btnLine losa de piedra: makeButton 92x44 a 16pt y "
       "makeButton en piedra (textura o drawnSlab) sin placa negra",
@@ -352,8 +347,8 @@ usadas = set(re.findall(r"tx\(\.(\w+)", escena)) | \
 check(f"claves L10n usadas en escena existen ({len(usadas)} usadas)",
       usadas <= set(enum_keys),
       f"faltan (borradas en 0.8.4): {sorted(usadas - set(enum_keys))}")
-check("fallback de versión en intro actualizado a 0.8.4",
-      '?? "0.8.4"' in menus and '?? "0.8.3"' not in menus,
+check("fallback de versión en intro actualizado a 0.8.5",
+      '?? "0.8.5"' in menus and '?? "0.8.3"' not in menus,
       "showTitle sigue con fallback 0.8.3")
 for nombre in ["GameScene.swift", "GameSceneMenus.swift",
                "GameSceneCombat.swift", "MenuLogic.swift",

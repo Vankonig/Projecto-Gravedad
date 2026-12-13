@@ -195,16 +195,16 @@ check("sonidito de piedra en acciones de menú (playStone)",
       menus.count("playStone()") >= 20
       and "ButtonStoneSound" in scene)
 hud = funcion(scene, "func handleHUDButton(")
-check("sonidito de piedra también en botones HUD (giro/línea/pausa)",
-      hud.count("playStone()") >= 3,
+check("sonidito de piedra también en botones HUD (línea/pausa; sin virar desde 0.8.5)",
+      hud.count("playStone()") >= 2,
       f"playStone en handleHUDButton: {hud.count('playStone()')}")
 
 print("7. Versión, bundle y llaves")
 yml = (ROOT / "project.yml").read_text()
-check("bundle y versión 0.8.4 build 16",
+check("bundle y versión 0.8.5 build 17",
       "com.vankonig.proyectogravedad" in yml
-      and 'MARKETING_VERSION: "0.8.4"' in yml
-      and 'CURRENT_PROJECT_VERSION: "16"' in yml)
+      and 'MARKETING_VERSION: "0.8.5"' in yml
+      and 'CURRENT_PROJECT_VERSION: "17"' in yml)
 for nombre in ["GameScene.swift", "GameSceneMenus.swift", "MenuLogic.swift",
                "MenuStyle.swift", "Localization.swift", "CombatLogic.swift"]:
     texto = leer(nombre)

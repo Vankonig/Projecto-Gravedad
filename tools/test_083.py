@@ -293,9 +293,9 @@ check("390x844: la banda cruza el disco (centro ~1,59 r=69) como antes",
 # --- 7. Versión, progreso, primer nodo ---------------------------------------
 section("7. Versión 0.8.3/15, sin reseteo, primer nodo jugable")
 yml = (ROOT / "project.yml").read_text()
-check("project.yml: 0.8.4 / build 16, bundle intacto",
-      'MARKETING_VERSION: "0.8.4"' in yml
-      and 'CURRENT_PROJECT_VERSION: "16"' in yml
+check("project.yml: 0.8.5 / build 17, bundle intacto",
+      'MARKETING_VERSION: "0.8.5"' in yml
+      and 'CURRENT_PROJECT_VERSION: "17"' in yml
       and "PRODUCT_BUNDLE_IDENTIFIER: com.vankonig.proyectogravedad" in yml)
 store = {C.GameKeys.RESET_080: True, C.GameKeys.LANGUAGE: "en",
          C.GameKeys.NODES: [1, 2, 3], "record": 777}

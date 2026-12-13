@@ -4,14 +4,15 @@ import UIKit
 // Borikén — pantallas: splash, título, mapa de 5 nodos grandes, intro de
 // nivel, pausa, fin de la Mina, animal liberado y derrota.
 //
-// 0.8.4 (build 16), feedback de William tras la 0.8.3 (fotos del
-// menú principal y del mapa Adventure): FUERA toda sombra/placa
-// negra detrás de panel y botones (MenuShadow084); menú principal
-// SIN iconitos y SIN candado, Daily bloqueado más oscuro
-// (MainMenuLayout084); mapa de verdad centrado dentro del
-// recuadro (MapLayout084) y sin ningún texto de sombras ni de
-// boss-opens. La 0.9.0 grande queda guardada hasta que William
-// la lance: nada de ella va aquí.
+// 0.8.5 (build 17), feedback de William tras la 0.8.4 (foto del
+// mapa Adventure): título ADVENTURE/AVENTURA más abajo y centrado
+// dentro del recuadro (MapLayout085, y=192), FUERA las bolitas/
+// checks del mapa (se ven solo al escoger el nivel, en la
+// pantalla de dificultad) y número/candado de cada tableta
+// centrado. Se conserva todo lo de la 0.8.4: sin sombra negra,
+// menú principal sin iconitos ni candado, Daily bloqueado más
+// oscuro, mapa sin textos de sombras. La 0.9.0 grande queda
+// guardada hasta que William la lance: nada de ella va aquí.
 //
 // 0.8.3 (build 15), feedback de William tras la 0.8.2 (foto del
 // mapa Adventure): mapa re-maquetado (MapLayout083) con el título
@@ -545,7 +546,7 @@ extension GameScene {
         node.addChild(press)
 
         let versionText = Bundle.main.object(
-            forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0.8.4"
+            forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0.8.5"
         let version = makeLabel(versionText, size: 12,
                                 color: MenuStyle.titleColor, heavy: false)
         version.alpha = 0.8
@@ -950,33 +951,36 @@ extension GameScene {
     /// interior, esquinas redondeadas); fuera el circulito negro
     /// de borde fino de la 0.8.2. Filo verde si está liberada,
     /// oro si está abierta y oro tenue con alfa menor si está
-    /// bloqueada. Dentro: número (13 pt) o candado (15) centrado
-    /// en y=8 y sus 3 checks de dificultad (medallones de 13 pt,
-    /// hueco 1; verde / verde / verde con filo violeta, vacío =
-    /// surco) en y=-11. Todo lo visual vive en `btnInner` para
-    /// que el hundimiento al tocar baje la tableta entera; hit
-    /// registrado completo 46x44 y pulso si es el nodo
+    /// bloqueada. Dentro: SOLO el número (15 pt) o el candado
+    /// (17), centrados horizontal y vertical (0.8.5: fuera las
+    /// bolitas de Normal/Hard/Caos de la tableta; los checks se
+    /// ven solo al escoger el nivel). Todo lo visual vive en
+    /// `btnInner` para que el hundimiento al tocar baje la
+    /// tableta entera; hit registrado completo 46x42 y pulso si
+    /// es el nodo
     /// disponible. Revelar NO es desbloquear: el candado se
     /// enseña.
     func mapShadowNode(_ n: Int, available: Bool) -> SKNode {
         let node = SKNode()
         node.name = "btnNode\(n)"
         registerHit(node,
-                    width: CGFloat(MapLayout084.tabletHitWidth),
-                    height: CGFloat(MapLayout084.tabletHitHeight))
+                    width: CGFloat(MapLayout085.tabletHitWidth),
+                    height: CGFloat(MapLayout085.tabletHitHeight))
         let open = progress.canPlayNode(n)
         let done = progress.isNodeLiberated(n)
         let inner = SKNode()
         inner.name = "btnInner"
         node.addChild(inner)
-        let verde = UIColor(red: 0.22, green: 0.78, blue: 0.38, alpha: 1)
+        // 0.8.5: tableta ya ganada con filo verde dorado (progreso
+        // sin bolitas); disponible pulsa, bloqueada candado.
+        let verde = UIColor(red: 0.38, green: 0.85, blue: 0.36, alpha: 1)
         // Oro tenue de la bloqueada: drawnSlab pone el filo a alfa
         // 0,95, así que lo tenue va en el tono, y el alfa menor en
-        // la losa entera (el candado y los checks quedan legibles).
+        // la losa entera (el candado queda legible).
         let oroTenue = UIColor(red: 0.45, green: 0.36, blue: 0.16, alpha: 1)
         let tableta = drawnSlab(
-            width: CGFloat(MapLayout084.tabletWidth),
-            height: CGFloat(MapLayout084.tabletHeight),
+            width: CGFloat(MapLayout085.tabletWidth),
+            height: CGFloat(MapLayout085.tabletHeight),
             accent: done ? verde : (open ? gold : oroTenue))
         tableta.name = nil   // el btnInner es el envoltorio de arriba
         if !open && !done { tableta.alpha = 0.75 }
@@ -984,25 +988,22 @@ extension GameScene {
         if open {
             let num = makeLabel(
                 "\(n)",
-                size: CGFloat(MapLayout084.tabletNumberFontSize),
+                size: CGFloat(MapLayout085.tabletNumberFontSize),
                 color: ink.withAlphaComponent(0.9), heavy: false)
             num.position = CGPoint(
-                x: 0, y: CGFloat(MapLayout084.tabletNumberY))
+                x: CGFloat(MapLayout085.tabletNumberX),
+                y: CGFloat(MapLayout085.tabletNumberY))
             inner.addChild(num)
         } else {
             let lock = makeLockIcon(
-                size: CGFloat(MapLayout084.tabletLockSize))
+                size: CGFloat(MapLayout085.tabletLockSize))
             lock.position = CGPoint(
-                x: 0, y: CGFloat(MapLayout084.tabletNumberY))
+                x: CGFloat(MapLayout085.tabletNumberX),
+                y: CGFloat(MapLayout085.tabletNumberY))
             inner.addChild(lock)
         }
-        let checks = checksRow(
-            node: n,
-            size: CGFloat(MapLayout084.tabletCheckSize),
-            gap: CGFloat(MapLayout084.tabletCheckGap))
-        checks.position = CGPoint(
-            x: 0, y: CGFloat(MapLayout084.tabletChecksY))
-        inner.addChild(checks)
+        // 0.8.5: sin bolitas en la tableta; los checks se ven
+        // solo al escoger el nivel (pantalla de dificultad).
         if available { pulseNode(node) }
         return node
     }
@@ -1011,12 +1012,14 @@ extension GameScene {
     /// grande revela sus 10 sombras dentro del tramo; el boss se
     /// reta solo con 10/10; los tramos van en orden.
     ///
-    /// 0.8.4 (foto de William: «todavía no se ve centralizado»):
-    /// re-maquetado con MapLayout084 (panel 510, interior
-    /// ±231 x ±124). Título centrado en x=0, y=210, dentro del
-    /// marco; SIN ningún contador de sombras y sin texto de
-    /// boss-opens; filas desde y=184 (expandida 184, cerradas
-    /// 40, hueco 3, fondo -172) y Back/Atrás 160x40 en y=-202,
+    /// 0.8.5 (foto de William: «todavía la palabra adventure
+    /// está fuera del cuadro»): re-maquetado con MapLayout085
+    /// (panel 510, interior ±231 x ±124). Título 26 pt centrado
+    /// en x=0, y=192, completo dentro del marco con aire y sin
+    /// pisar el adorno; SIN bolitas/checks en el mapa (solo en
+    /// dificultad), sin contador de sombras ni texto de
+    /// boss-opens; filas desde y=168 (expandida 180, cerradas
+    /// 38, hueco 2, fondo -172) y Back/Atrás 160x40 en y=-202,
     /// dentro del recuadro con aire. Cabecera expandida y filas
     /// cerradas centradas como grupo, sin solapes.
     func showMap() {
@@ -1031,7 +1034,7 @@ extension GameScene {
         setBoardVisible(false)
         setBackground("fondo-menu-noche")
         let node = makeContainedMenu(
-            panelHeight: CGFloat(MapLayout084.panelContentHeight), dim: 0.0)
+            panelHeight: CGFloat(MapLayout085.panelContentHeight), dim: 0.0)
         node.zRotation = 0
         if expandedSegment == nil {
             expandedSegment = AdventureLoop.segmentOf(node: progress.firstIncompleteNode())
@@ -1039,36 +1042,38 @@ extension GameScene {
 
         let title = makeLabel(
             tx(.adventureTitle),
-            size: CGFloat(MapLayout084.titleFontSize),
+            size: CGFloat(MapLayout085.titleFontSize),
             color: gold, display: true)
         title.position = CGPoint(
-            x: CGFloat(MapLayout084.titleCenterX),
-            y: CGFloat(MapLayout084.titleY))
+            x: CGFloat(MapLayout085.titleCenterX),
+            y: CGFloat(MapLayout085.titleY))
         node.addChild(title)
         // 0.8.4: sin ningún contador de sombras en el mapa.
 
-        // 5 filas dentro del marco: la expandida (184) enseña sus
-        // 10 tabletas y las cerradas miden 40; total
-        // 184 + 4*40 + 4*3 de huecos = 356, de 184 a -172.
-        var y: CGFloat = CGFloat(MapLayout084.rowsTopY)
+        // 5 filas dentro del marco: la expandida (180) enseña sus
+        // 10 tabletas y las cerradas miden 38; total
+        // 180 + 4*38 + 4*2 de huecos = 340, de 168 a -172.
+        var y: CGFloat = CGFloat(MapLayout085.rowsTopY)
         for seg in 0..<5 {
             let st = progress.segmentState(seg)
             let level = seg + 1
             let expandido = expandedSegment == seg
             let h: CGFloat = expandido
-                ? CGFloat(MapLayout084.expandedRowHeight)
-                : CGFloat(MapLayout084.closedRowHeight)
+                ? CGFloat(MapLayout085.expandedRowHeight)
+                : CGFloat(MapLayout085.closedRowHeight)
             let cy = y - h / 2
             let fila = SKNode()
             fila.name = "btnBigSeg\(seg)"
-            registerHit(fila, width: CGFloat(MapLayout084.rowWidth),
+            registerHit(fila, width: CGFloat(MapLayout085.rowWidth),
                         height: h)
             fila.position = CGPoint(x: 0, y: cy)
             node.addChild(fila)
             if expandido {
                 // Medallón con marco elemental (D=36 -> marco
-                // 61x54) en x=-81, y=62, grupo de cabecera
+                // 61x54) en x=-81, y=58, grupo de cabecera
                 // centrado -111,5..111,5 sin montar la tableta 1.
+                // Sin checks bajo el nombre (0.8.5): el nombre se
+                // centra verticalmente con el medallón.
                 // Bloqueado: alfa 0,55 y
                 // candado de 16 sobre el medallón, nunca sobre el
                 // nombre. Sin badge de check sobre el marco.
@@ -1087,8 +1092,8 @@ extension GameScene {
                     resplandor.strokeColor = .clear
                     resplandor.blendMode = .add
                     resplandor.position = CGPoint(
-                        x: CGFloat(MapLayout084.expandedMedallionX),
-                        y: CGFloat(MapLayout084.expandedMedallionY))
+                        x: CGFloat(MapLayout085.expandedMedallionX),
+                        y: CGFloat(MapLayout085.expandedMedallionY))
                     resplandor.zPosition = -1
                     fila.addChild(resplandor)
                     let late = SKAction.sequence([
@@ -1104,123 +1109,139 @@ extension GameScene {
                     late.timingMode = .easeInEaseOut
                     resplandor.run(SKAction.repeatForever(late))
                 }
+                // 0.8.5: boss liberado se nota — marco elemental
+                // encendido con resplandor dorado detrás (sin
+                // bolitas), distinto del boss en sombra.
+                if st.bossDone {
+                    let brillo = SKShapeNode(circleOfRadius: 42)
+                    brillo.fillColor = gold.withAlphaComponent(0.28)
+                    brillo.strokeColor = .clear
+                    brillo.blendMode = .add
+                    brillo.position = CGPoint(
+                        x: CGFloat(MapLayout085.expandedMedallionX),
+                        y: CGFloat(MapLayout085.expandedMedallionY))
+                    brillo.zPosition = -1
+                    fila.addChild(brillo)
+                }
                 let med = framedPortrait(
                     image: bigNodeImageName(level: level),
                     level: level,
-                    portraitD: CGFloat(MapLayout084.expandedMedallionD),
+                    portraitD: CGFloat(MapLayout085.expandedMedallionD),
                     alpha: st.locked
-                        ? CGFloat(MapLayout084.expandedLockedAlpha) : 1)
+                        ? CGFloat(MapLayout085.expandedLockedAlpha) : 1)
                 med.position = CGPoint(
-                    x: CGFloat(MapLayout084.expandedMedallionX),
-                    y: CGFloat(MapLayout084.expandedMedallionY))
+                    x: CGFloat(MapLayout085.expandedMedallionX),
+                    y: CGFloat(MapLayout085.expandedMedallionY))
                 fila.addChild(med)
                 if st.locked {
                     let lock = makeLockIcon(
-                        size: CGFloat(MapLayout084.expandedLockSize))
+                        size: CGFloat(MapLayout085.expandedLockSize))
                     lock.position = med.position
                     lock.zPosition = 3
                     fila.addChild(lock)
                 }
                 let nombre = makeLabel(
                     bossName(level: level),
-                    size: CGFloat(MapLayout084.expandedNameFontSize),
-                    color: gold, display: true)
-                let anchoNombre = CGFloat(MapLayout084.expandedNameMaxWidth)
+                    size: CGFloat(MapLayout085.expandedNameFontSize),
+                    color: st.bossDone
+                        ? UIColor(red: 1.0, green: 0.90, blue: 0.45, alpha: 1)
+                        : gold, display: true)
+                let anchoNombre = CGFloat(MapLayout085.expandedNameMaxWidth)
                 if nombre.frame.width > anchoNombre {
                     nombre.xScale = anchoNombre / nombre.frame.width
                 }
                 nombre.position = CGPoint(
-                    x: CGFloat(MapLayout084.expandedNameCenterX),
-                    y: CGFloat(MapLayout084.expandedNameY))
+                    x: CGFloat(MapLayout085.expandedNameCenterX),
+                    y: CGFloat(MapLayout085.expandedNameY))
                 fila.addChild(nombre)
-                let checks = checksRow(
-                    node: AdventureLoop.bossNode(inSegment: seg) ?? 11,
-                    size: CGFloat(MapLayout084.expandedBossCheckSize),
-                    gap: CGFloat(MapLayout084.expandedBossCheckGap))
-                checks.position = CGPoint(
-                    x: CGFloat(MapLayout084.expandedBossChecksCenterX),
-                    y: CGFloat(MapLayout084.expandedBossChecksY))
-                fila.addChild(checks)
+                // 0.8.5: sin bolitas junto al nombre del boss.
                 // 10 tabletas 46x40: columnas -98/-49/0/49/98,
-                // filas y=6 e y=-38, rejilla centrada.
+                // filas y=6 e y=-36, rejilla centrada, número o
+                // candado centrado y sin bolitas.
                 for (i, n) in AdventureLoop.spawnNodes(inSegment: seg).enumerated() {
                     let row = i / 5, col = i % 5
                     let sn = mapShadowNode(n, available: st.availableNode == n)
                     sn.position = CGPoint(
-                        x: CGFloat(MapLayout084.tabletColumnXs[col]),
-                        y: CGFloat(MapLayout084.tabletRowYs[row]))
+                        x: CGFloat(MapLayout085.tabletColumnXs[col]),
+                        y: CGFloat(MapLayout085.tabletRowYs[row]))
                     fila.addChild(sn)
                 }
                 if st.bossDone {
                     let done = makeLabel(tx(.bossFreed), size: 15, color: gold)
                     done.position = CGPoint(
-                        x: 0, y: CGFloat(MapLayout084.expandedBottomY))
+                        x: 0, y: CGFloat(MapLayout085.expandedBottomY))
                     fila.addChild(done)
                 } else if st.bossReady {
                     let retar = makeButton(
                         name: "btnBoss\(seg)", text: tx(.challengeBoss),
-                        width: CGFloat(MapLayout084.challengeWidth),
-                        height: CGFloat(MapLayout084.challengeHeight),
-                        fontSize: CGFloat(MapLayout084.challengeFontSize),
+                        width: CGFloat(MapLayout085.challengeWidth),
+                        height: CGFloat(MapLayout085.challengeHeight),
+                        fontSize: CGFloat(MapLayout085.challengeFontSize),
                         accent: HUDPalette.cristal,
                         textColor: HUDPalette.cristal)
                     retar.position = CGPoint(
-                        x: 0, y: CGFloat(MapLayout084.challengeY))
+                        x: 0, y: CGFloat(MapLayout085.challengeY))
                     fila.addChild(retar)
                     pulseNode(med)
                 }
                 // 0.8.4: sin texto «boss opens at 10/10»: el boss
                 // despierta a 10/10 con resplandor y RETAR, y ya.
             } else {
-                // Cerrado (40 de alto): medallón D=24 (marco
-                // 41x36) en x=-101, grupo centrado como grupo,
-                // candado de 16 sobre el medallón si bloqueado.
+                // Cerrado (38 de alto): medallón D=24 (marco
+                // 41x36) en x=-91, grupo medallón+nombre centrado
+                // como grupo sin checks, candado de 16 sobre el
+                // medallón si bloqueado.
+                if st.bossDone {
+                    let brillo = SKShapeNode(circleOfRadius: 30)
+                    brillo.fillColor = gold.withAlphaComponent(0.28)
+                    brillo.strokeColor = .clear
+                    brillo.blendMode = .add
+                    brillo.position = CGPoint(
+                        x: CGFloat(MapLayout085.closedMedallionX),
+                        y: CGFloat(MapLayout085.closedMedallionY))
+                    brillo.zPosition = -1
+                    fila.addChild(brillo)
+                }
                 let med = framedPortrait(
                     image: bigNodeImageName(level: level),
                     level: level,
-                    portraitD: CGFloat(MapLayout084.closedMedallionD),
+                    portraitD: CGFloat(MapLayout085.closedMedallionD),
                     alpha: st.locked
-                        ? CGFloat(MapLayout084.expandedLockedAlpha) : 1)
+                        ? CGFloat(MapLayout085.expandedLockedAlpha) : 1)
                 med.position = CGPoint(
-                    x: CGFloat(MapLayout084.closedMedallionX),
-                    y: CGFloat(MapLayout084.closedMedallionY))
+                    x: CGFloat(MapLayout085.closedMedallionX),
+                    y: CGFloat(MapLayout085.closedMedallionY))
                 fila.addChild(med)
                 if st.locked {
                     let lock = makeLockIcon(
-                        size: CGFloat(MapLayout084.closedLockSize))
+                        size: CGFloat(MapLayout085.closedLockSize))
                     lock.position = med.position
                     lock.zPosition = 3
                     fila.addChild(lock)
                 }
-                // 0.8.4: nombre CENTRADO en su columna (x=-5,5,
-                // ancho máximo 130: encoge en horizontal solo si
-                // se pasa, para no tocar medallón ni checks). El
-                // grupo candado+nombre+checks queda centrado
-                // como grupo (-121,5..121,5).
+                // 0.8.5: nombre CENTRADO en su columna (x=26,5,
+                // ancho máximo 170: encoge en horizontal solo si
+                // se pasa, para no tocar el medallón). Sin checks,
+                // el grupo medallón+nombre queda centrado como
+                // grupo (-111,5..111,5).
                 let nombre = makeLabel(
                     bossName(level: level),
-                    size: CGFloat(MapLayout084.closedNameFontSize),
-                    color: gold, display: true)
-                let anchoMax = CGFloat(MapLayout084.closedNameMaxWidth)
+                    size: CGFloat(MapLayout085.closedNameFontSize),
+                    color: st.bossDone
+                        ? UIColor(red: 1.0, green: 0.90, blue: 0.45, alpha: 1)
+                        : gold, display: true)
+                let anchoMax = CGFloat(MapLayout085.closedNameMaxWidth)
                 if nombre.frame.width > anchoMax {
                     nombre.xScale = anchoMax / nombre.frame.width
                 }
                 nombre.position = CGPoint(
-                    x: CGFloat(MapLayout084.closedNameCenterX),
-                    y: CGFloat(MapLayout084.closedNameY))
+                    x: CGFloat(MapLayout085.closedNameCenterX),
+                    y: CGFloat(MapLayout085.closedNameY))
                 fila.addChild(nombre)
-                // Checks del boss en x=94,5 (16 pt, hueco 3:
-                // conjunto 67,5..121,5, sin tocar el nombre).
-                let checks = checksRow(
-                    node: AdventureLoop.bossNode(inSegment: seg) ?? 11,
-                    size: CGFloat(MapLayout084.closedBossCheckSize),
-                    gap: CGFloat(MapLayout084.closedBossCheckGap))
-                checks.position = CGPoint(
-                    x: CGFloat(MapLayout084.closedBossChecksCenterX),
-                    y: CGFloat(MapLayout084.closedBossChecksY))
-                fila.addChild(checks)
+                // 0.8.5: sin bolitas junto al nombre del boss;
+                // checks solo al escoger el nivel.
             }
-            y -= h + CGFloat(MapLayout084.rowGap)
+            y -= h + CGFloat(MapLayout085.rowGap)
         }
 
         // Back/Atrás 160x40 a 17 pt en y=-202 (fondo -222, dentro
@@ -1228,12 +1249,12 @@ extension GameScene {
         // interno btnHome y handler, sin cambios.
         let home = makeButton(
             name: "btnHome", text: tx(.back),
-            width: CGFloat(MapLayout084.backWidth),
-            height: CGFloat(MapLayout084.backHeight),
-            fontSize: CGFloat(MapLayout084.backFontSize))
+            width: CGFloat(MapLayout085.backWidth),
+            height: CGFloat(MapLayout085.backHeight),
+            fontSize: CGFloat(MapLayout085.backFontSize))
         home.position = CGPoint(
-            x: CGFloat(MapLayout084.backCenterX),
-            y: CGFloat(MapLayout084.backY))
+            x: CGFloat(MapLayout085.backCenterX),
+            y: CGFloat(MapLayout085.backY))
         node.addChild(home)
     }
 
@@ -1371,7 +1392,7 @@ extension GameScene {
                            [tx(sensibilidadAlta ? .sensitivityHigh : .sensitivityNormal)])),
             ("btnSound", tx(.soundSetting, [siNo(SoundEngine.shared.enabled)])),
             ("btnHaptics", tx(.vibrationSetting, [siNo(vibracion)])),
-            ("btnCenter", tx(manualOffset == 0 ? .sensorCentered : .centerSensor)),
+            ("btnCenter", tx(.centerSensor)),
         ]
         for (i, item) in primarios.enumerated() {
             let b = makeButton(name: item.0, text: item.1,
@@ -1456,7 +1477,9 @@ extension GameScene {
             panelHeight: CGFloat(VictoryLayout082.panelContentHeight),
             dim: 0.45)
 
-        let verde = UIColor(red: 0.22, green: 0.78, blue: 0.38, alpha: 1)
+        // 0.8.5: tableta ya ganada con filo verde dorado (progreso
+        // sin bolitas); disponible pulsa, bloqueada candado.
+        let verde = UIColor(red: 0.38, green: 0.85, blue: 0.36, alpha: 1)
         let title = makeLabel(
             VictoryText.title(in: language),
             size: CGFloat(VictoryLayout082.titleFontSize),
@@ -1892,14 +1915,11 @@ extension GameScene {
             setCaonaHUDVisible(true)
             state = .playing
             candidate = nil
-            if centerRequestedInPause {
-                centerRequestedInPause = false
-                applyGravity(effectiveGravity)   // pediste centrar: se aplica
-            } else {
-                // Viraste el teléfono en pausa: el tablero se queda como
-                // estaba y el sensor se re-sincroniza por debajo.
-                recalibrateSensorKeepingBoard()
-            }
+            // 0.8.5: sin offset manual; al volver, la gravedad es
+            // la del sensor. Si viraste el celular en pausa (o
+            // pediste centrar), el mundo vira como giro del sensor.
+            centerRequestedInPause = false
+            syncGravityWithSensor(atStart: false)
         case "btnRestart":
             playStone()
             if inCombat {
@@ -1944,7 +1964,6 @@ extension GameScene {
             haptic(.medium)
             if state == .settings { showSettings() } else { showPause() }
         case "btnCenter":
-            manualOffset = 0
             if let sensed = sensedGravity() { physicalGravity = sensed }
             centerRequestedInPause = true
             playStone()

@@ -1133,3 +1133,145 @@ enum MapLayout084 {
     static let closedGroupLeftX = -121.5
     static let closedGroupRightX = 121.5
 }
+
+// MARK: - 0.8.5: título dentro del cuadro, mapa sin bolitas
+
+/// 0.8.5 (foto de William tras la 0.8.4: «todavía la palabra
+/// adventure está fuera del cuadro, bájala más para que quede
+/// centralizada, y quítale los marcadores a cada nivel, que se
+/// vea solo al escoger el nivel, y centraliza el número»).
+/// Panel contenido 510, marco interior ±231 x ±124.
+/// Título 26 pt centrado en y=192: techo ~210, con ~21 pt de
+/// aire hasta el filo interior (231) y sin pisar el adorno
+/// superior; fondo del título ~174. Filas desde y=168
+/// (expandida 180, cerradas 38, hueco 2; total 340, fondo
+/// -172) y Back 160x40 en y=-202, dentro con aire.
+/// SIN bolitas/checks en el mapa: ni en las tabletas de sombra
+/// ni junto a los nombres de bosses. Los checks de
+/// Normal/Hard/Caos se ven solo al escoger el nivel, en la
+/// pantalla de dificultad (fila de checks centrada + check en
+/// cada botón). El número (o candado) de cada tableta va
+/// centrado horizontal y vertical (y=0).
+enum MapLayout085 {
+    static let panelContentHeight = 510.0
+    static let innerTopY = 231.0
+    static let innerHalfWidth = 124.0
+    static let titleCenterX = 0.0
+    static let titleY = 192.0
+    static let titleFontSize = 26.0
+    /// Techo/fondo estimados del título (26 pt, display).
+    static let titleTopY = 210.0
+    static let titleBottomY = 174.0
+    static let hasShadowsCounter = false
+    static let hasBossNeedsText = false
+    /// Sin marcadores en el mapa; solo en dificultad.
+    static let hasChecksOnMap = false
+    static let hasTabletChecks = false
+    static let hasBossChecksOnMap = false
+    static let checksOnlyInDifficulty = true
+    static let rowsTopY = 168.0
+    static let expandedRowHeight = 180.0
+    static let closedRowHeight = 38.0
+    static let rowGap = 2.0
+    static let rowWidth = 248.0
+    static let rowsTotalHeight = 340.0
+    static let rowsBottomY = -172.0
+    static let backWidth = 160.0
+    static let backHeight = 40.0
+    static let backFontSize = 17.0
+    static let backCenterX = 0.0
+    static let backY = -202.0
+    static let backTexture = "boton-piedra"
+    static let blockTopY = 210.0
+    static let blockBottomY = -222.0
+
+    // Tramo expandido, relativo al centro de la fila (±90). Sin
+    // checks bajo el nombre: el nombre se centra verticalmente
+    // con el medallón (y=58) y el grupo marco+nombre sigue
+    // centrado como grupo (-111,5..111,5). Marco 61x54, fondo
+    // y=31; techo de tabletas y=26, sin montarse.
+    static let expandedMedallionD = 36.0
+    static let expandedFrameWidth = 61.0
+    static let expandedFrameHeight = 54.0
+    static let expandedMedallionX = -81.0
+    static let expandedMedallionY = 58.0
+    static let expandedLockedAlpha = 0.55
+    static let expandedLockSize = 16.0
+    static let hasCheckBadgeOnFrame = false
+    static let expandedNameCenterX = 36.5
+    static let expandedNameY = 58.0
+    static let expandedNameFontSize = 16.5
+    static let expandedNameMaxWidth = 150.0
+    static let headerGroupLeftX = -111.5
+    static let headerGroupRightX = 111.5
+    /// 10 tabletas de piedra 46x40, rejilla 5x2 centrada
+    /// (-121..121 dentro de ±124), filas y=6 e y=-36. Número o
+    /// candado CENTRADO en la tableta (x=0, y=0), sin bolitas.
+    static let tabletWidth = 46.0
+    static let tabletHeight = 40.0
+    static let tabletColumnXs = [-98.0, -49.0, 0.0, 49.0, 98.0]
+    static let tabletRowYs = [6.0, -36.0]
+    static let tabletNumberFontSize = 15.0
+    static let tabletNumberX = 0.0
+    static let tabletNumberY = 0.0
+    static let tabletLockSize = 17.0
+    static let tabletHitWidth = 46.0
+    static let tabletHitHeight = 42.0
+    /// Abajo del expandido: «Jefe liberado/Boss freed» o botón
+    /// RETAR 228x28, centrados en y=-74 (fondo -88, dentro de
+    /// la fila ±90). Sin texto de espera.
+    static let expandedBottomY = -74.0
+    static let challengeWidth = 228.0
+    static let challengeHeight = 28.0
+    static let challengeFontSize = 16.0
+    static let challengeY = -74.0
+
+    // Tramo cerrado (alto 38): sin checks, el grupo
+    // medallón+nombre se recentra como grupo (-111,5..111,5):
+    // marco 41x36 en x=-91, nombre centrado en su columna
+    // x=26,5 (ancho máximo 170).
+    static let closedMedallionD = 24.0
+    static let closedFrameWidth = 41.0
+    static let closedFrameHeight = 36.0
+    static let closedMedallionX = -91.0
+    static let closedMedallionY = 0.0
+    static let closedLockSize = 16.0
+    static let closedNameCenterX = 26.5
+    static let closedNameY = 0.0
+    static let closedNameFontSize = 15.5
+    static let closedNameMaxWidth = 170.0
+    static let closedGroupLeftX = -111.5
+    static let closedGroupRightX = 111.5
+}
+
+/// 0.8.5 (pedido de William): FUERA los botones de virar ↺ ↻ en
+/// todos los modos; la gravedad vira solo girando el celular
+/// (sensor) más el viraje forzado del culebrón. El único botón
+/// redondo del juego es la pausa, y se hace más evidente como
+/// medallón de piedra monumental: radio dibujado 23 (antes 21),
+/// filo de oro 3,5, anillo interior 19, glifo ❚❚ dorado de 22 y
+/// hit 52x52. Se hunde con sonidito de piedra como siempre.
+enum PauseStone085 {
+    static let buttonNames = ["btnPause"]
+    static let hasTurnButtons = false
+    static let gravityFromSensorOnly = true
+    static let drawnRadius = 23.0
+    static let hitWidth = 52.0
+    static let hitHeight = 52.0
+    static let goldBorderWidth = 3.5
+    static let innerRingRadius = 19.0
+    static let innerRingWidth = 1.4
+    static let glyphSize = 22.0
+    static let diamondSize = 6.5
+    static let diamondOffsetY = 20.0
+}
+
+/// 0.8.5: marco de Caona más evidente en piedra: filo de oro del
+/// arco 0,06x (antes 0,045x), anillo interior 0,035x y disco
+/// dorado 0,07x. Mismo tamaño de marco (1,22x1,24), mismas
+/// reacciones, sin tapar tablero.
+enum CaonaFrame085 {
+    static let goldBorderRatio = 0.06
+    static let innerRingWidthRatio = 0.035
+    static let discRadiusRatio = 0.07
+}

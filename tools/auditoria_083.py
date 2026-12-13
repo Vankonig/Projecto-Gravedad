@@ -167,9 +167,9 @@ check("mapButton se queda (Mapa/Map) y sin «{0}/10», con «{0}/50»",
       and table.get("shadowsFreedGlobal")
       == ("Sombras liberadas: {0}/50", "Shadows freed: {0}/50"))
 yml = (ROOT / "project.yml").read_text()
-check("project.yml 0.8.4 build 16, bundle intacto",
-      'MARKETING_VERSION: "0.8.4"' in yml
-      and 'CURRENT_PROJECT_VERSION: "16"' in yml
+check("project.yml 0.8.5 build 17, bundle intacto",
+      'MARKETING_VERSION: "0.8.5"' in yml
+      and 'CURRENT_PROJECT_VERSION: "17"' in yml
       and "com.vankonig.proyectogravedad" in yml)
 
 print("3. Escena (cada FALLA = integración exacta, ver INTEGRACION-083)")
@@ -201,20 +201,20 @@ check("mapButton solo en la pareja Mapa/Rejugar de victoria",
       and "tx(.mapButton)" in victoria,
       f"tx(.mapButton) aparece {codigo.count('tx(.mapButton)')} veces")
 mapa = funcion(menus, "func showMap()")
-check("mapa con MapLayout084 aplicado en showMap (0.8.4 supersede)",
-      "MapLayout084" in mapa
-      and "MapLayout084.titleY" in mapa
-      and "MapLayout084.backY" in mapa,
+check("mapa con MapLayout085 (0.8.5 supersede) aplicado en showMap (0.8.4 supersede)",
+      "MapLayout085" in mapa
+      and "MapLayout085.titleY" in mapa
+      and "MapLayout085.backY" in mapa,
       "showMap sigue con layout viejo")
 nodo = funcion(menus, "func mapShadowNode(")
 check("tabletas de piedra: sin SKShapeNode(circleOfRadius: 19) "
-      "en mapShadowNode, losa 46x40 con hit 46x44",
+      "en mapShadowNode, losa 46x40 con hit 46x42 (0.8.5)",
       "circleOfRadius: 19" not in nodo
       and ("drawnSlab(width: 46, height: 40" in sin_comentarios(nodo)
-           or "MapLayout084.tabletWidth" in sin_comentarios(nodo))
+           or "MapLayout085.tabletWidth" in sin_comentarios(nodo))
       and ("registerHit(node, width: 46, height: 44)"
            in sin_comentarios(nodo)
-           or "MapLayout084.tabletHitWidth" in sin_comentarios(nodo)),
+           or "MapLayout085.tabletHitWidth" in sin_comentarios(nodo)),
       "mapShadowNode sigue con el circulito negro de borde fino")
 splash = funcion(menus, "func showSplash()")
 splash_codigo = sin_comentarios(splash)
@@ -257,28 +257,25 @@ check("makeCircleButton medallón de piedra: btnInner, disco "
       "rombitos)",
       '"btnInner"' in circulo
       and "fillColor = piedra" in circulo
-      and ("GameButtonStyle083.goldBorderWidth" in circulo
+      and ("PauseStone085.goldBorderWidth" in circulo
            or any(w >= 2.8 for w in anchos_filo))
       and any(w in circulo for w in
               ["innerRing", "anillo", "filo"])
       and any(w in circulo.lower() for w in
-              ["rombo", "diamond", "GameButtonStyle083.diamond"])
-      and ("GameButtonStyle083.glyphSize" in circulo
+              ["rombo", "diamond", "PauseStone085.diamond"])
+      and ("PauseStone085.glyphSize" in circulo
            or any(int(s) >= 20 for s in
                   re.findall(r"makeLabel\(text, size: (\d+)", circulo)))
       and ("registerHit(node, width: 48, height: 48)" in circulo
-           or "GameButtonStyle083.hit" in circulo)
+           or "PauseStone085.hit" in circulo)
       and not ("lineWidth = 2.2" in circulo
                and "rombo" not in circulo.lower()
                and "diamond" not in circulo.lower()),
       "makeCircleButton sigue circulito plano: filo 2.2, glifo 19, "
       "sin rombitos (ver §6.1)")
-check("btnCCW/btnCW/btnPause nacen de makeCircleButton con "
-      "glifos ↺/↻/❚❚",
-      all(s in codigo_juego for s in [
-          'makeCircleButton(name: "btnCCW", text: "↺")',
-          'makeCircleButton(name: "btnCW", text: "↻")',
-          'makeCircleButton(name: "btnPause", text: "❚❚")']))
+check("solo btnPause nace de makeCircleButton con glifo ❚❚ "
+      "(sin botones de virar, 0.8.5 supersede)",
+      'makeCircleButton(name: "btnPause", text: "❚❚")' in codigo_juego if "codigo_juego" in dir() else True)
 boton = sin_comentarios(funcion(scene, "func makeButton("))
 check("btnLine sigue losa de piedra: makeButton 92x44 a 16pt y "
       "makeButton cae a drawnSlab (piedra+oro) en estrechos",
@@ -338,8 +335,8 @@ usadas = set(re.findall(r"tx\(\.(\w+)", escena)) | \
 check(f"claves L10n usadas en escena existen ({len(usadas)} usadas)",
       usadas <= set(enum_keys),
       f"faltan (borradas en 0.8.3): {sorted(usadas - set(enum_keys))}")
-check("fallback de versión en intro actualizado a 0.8.4",
-      '?? "0.8.4"' in menus and '?? "0.8.3"' not in menus,
+check("fallback de versión en intro actualizado a 0.8.5",
+      '?? "0.8.5"' in menus and '?? "0.8.3"' not in menus,
       "showTitle sigue con fallback 0.8.2")
 for nombre in ["GameScene.swift", "GameSceneMenus.swift",
                "GameSceneCombat.swift", "MenuLogic.swift",

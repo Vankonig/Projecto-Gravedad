@@ -357,9 +357,9 @@ extension GameScene {
         moveHUD(linePill, to: CGPoint(x: colX0 + 50 + lineaW / 2, y: lineaY),
                 animated: animated)
 
-        // Tú abajo: vida y escudo arriba, y una sola fila de manos con los
-        // dos automáticos en el medio. ↺ ↻ conservan sus 42 pt de dedo y
-        // no roban tablero: viven dentro de la tarjeta.
+        // Tú abajo: vida y escudo arriba, y una sola fila de manos con
+        // los dos automáticos a todo ancho (0.8.5: sin botones de
+        // virar, los chips crecen y no queda hueco).
         let pArriba = -panelD / 2 - 7
         let pAbajo = -playerH / 2 + margenSeguro(ins.bottom)
         let propiaH = min(104, pArriba - pAbajo)
@@ -377,26 +377,24 @@ extension GameScene {
         setCaonaPortraitSize(44)
         moveHUD(caonaWrap, to: CGPoint(x: x0 + 22, y: fila1), animated: animated)
         let vidaX0 = x0 + 50
-        let vidaW = cardW - 24 - 50 - 78 - 42 - 16
+        let vidaW = cardW - 24 - 50 - 78 - 52 - 16
         layoutHeartsRow(centerX: vidaX0 + vidaW / 2, y: fila1, ancho: vidaW,
                         size: min(16, vidaW / 10), porFila: 10, animated: animated)
         shieldPill.resize(width: 78, height: 24)
         shieldPill.label.fontSize = 13
         moveHUD(shieldPill, to: CGPoint(x: vidaX0 + vidaW + 8 + 39, y: fila1), animated: animated)
-        moveHUD(btnPause, to: CGPoint(x: cardW / 2 - 12 - 21, y: fila1), animated: animated)
+        moveHUD(btnPause, to: CGPoint(x: cardW / 2 - 12 - 26, y: fila1), animated: animated)
 
-        let chipW = (cardW - 24 - 84 - 18) / 2
-        moveHUD(btnCCW, to: CGPoint(x: x0 + 21, y: fila2), animated: animated)
+        let chipW = (cardW - 24 - 6) / 2
         heartChip?.layout(width: chipW, height: 44, stacked: false)
         if let chip = heartChip {
-            moveHUD(chip, to: CGPoint(x: x0 + 42 + 6 + chipW / 2, y: fila2), animated: animated)
+            moveHUD(chip, to: CGPoint(x: x0 + chipW / 2, y: fila2), animated: animated)
         }
         gravityChip?.layout(width: chipW, height: 44, stacked: false)
         if let chip = gravityChip {
-            moveHUD(chip, to: CGPoint(x: x0 + 42 + 6 + chipW + 6 + chipW / 2, y: fila2),
+            moveHUD(chip, to: CGPoint(x: x0 + chipW + 6 + chipW / 2, y: fila2),
                     animated: animated)
         }
-        moveHUD(btnCW, to: CGPoint(x: cardW / 2 - 12 - 21, y: fila2), animated: animated)
     }
 
     func placeCombatLateral(playerW: CGFloat, playerH: CGFloat, panelW: CGFloat,
@@ -463,8 +461,7 @@ extension GameScene {
         if let chip = gravityChip {
             moveHUD(chip, to: CGPoint(x: propiaX, y: cardH / 2 - 278), animated: animated)
         }
-        moveHUD(btnCCW, to: CGPoint(x: propiaX - 25, y: -cardH / 2 + 34), animated: animated)
-        moveHUD(btnCW, to: CGPoint(x: propiaX + 25, y: -cardH / 2 + 34), animated: animated)
+        // 0.8.5: sin botones de virar al fondo de la tarjeta.
     }
 
     // MARK: - Refresco del HUD
@@ -739,9 +736,9 @@ extension GameScene {
         attackTimer = 0
         bossTimer = 0
         bossWindow = 0
-        // Como al volver de pausa: se arranca con el tablero que se ve,
-        // tengas el teléfono como lo tengas, sin giro sorpresa.
-        recalibrateSensorKeepingBoard()
+        // 0.8.5: se arranca con la gravedad que diga el sensor.
+        syncGravityWithSensor(atStart: true)
+        showTurnHintIfFirstFight()
         SoundEngine.shared.startAmbience()
         dropInBoard()
     }

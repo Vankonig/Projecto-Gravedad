@@ -214,7 +214,7 @@ check("tabletas 46x40, columnas -98/-49/0/49/98, filas y=6/-38: "
       - L.TABLET_WIDTH == 3
       and L.TABLET_ROW_YS[0] - L.TABLET_ROW_YS[1] - L.TABLET_HEIGHT == 4)
 check("dentro de la tableta: número 13pt/candado 15 en y=8, checks "
-      "13pt hueco 1 en y=-11 (fila de 41 < 46), hit 46x44",
+      "13pt hueco 1 en y=-11 (fila de 41 < 46), hit 46x42 (0.8.5)",
       (L.TABLET_NUMBER_FONT_SIZE, L.TABLET_NUMBER_Y, L.TABLET_LOCK_SIZE,
        L.TABLET_CHECKS_Y, L.TABLET_CHECK_SIZE, L.TABLET_CHECK_GAP,
        L.TABLET_HIT_WIDTH, L.TABLET_HIT_HEIGHT)
@@ -391,16 +391,14 @@ check("makeCircleButton medallón de piedra sin sombra: btnInner, "
       "disco piedra, filo de oro grueso, rombitos, hit 48x48",
       '"btnInner"' in circulo
       and "fillColor = piedra" in circulo
-      and "GameButtonStyle083.goldBorderWidth" in circulo
-      and "GameButtonStyle083.diamond" in circulo
-      and "GameButtonStyle083.hit" in circulo
+      and "PauseStone085.goldBorderWidth" in circulo
+      and "PauseStone085.diamond" in circulo
+      and "PauseStone085.hit" in circulo
       and "piedraSombra" not in circulo)
 juego = sin_comentarios(scene_swift + combate_swift)
-check("btnCCW/btnCW/btnPause nacen de makeCircleButton (↺/↻/❚❚) y "
+check("solo btnPause nace de makeCircleButton (❚❚, sin virar) y "
       "btnLine es losa makeButton 92x44 a 16pt",
       all(s in juego for s in [
-          'makeCircleButton(name: "btnCCW", text: "↺")',
-          'makeCircleButton(name: "btnCW", text: "↻")',
           'makeCircleButton(name: "btnPause", text: "❚❚")',
           'makeButton(name: "btnLine"',
           "width: 92, height: 44, fontSize: 16"]))
@@ -415,11 +413,11 @@ check("pausa en piedra: primarios y secundarios con makeButton",
       pausa.count("makeButton(") >= 2 and "piedraSombra" not in pausa)
 mapa = sin_comentarios(funcion(menus_swift, "func showMap()"))
 check("Back del mapa en piedra: makeButton btnHome con tx(.back) y "
-      "medidas MapLayout084",
+      "medidas MapLayout085 (0.8.5 supersede)",
       'makeButton(' in mapa and 'name: "btnHome"' in mapa
       and "tx(.back)" in mapa
-      and "MapLayout084.backWidth" in mapa
-      and "MapLayout084.backY" in mapa)
+      and "MapLayout085.backWidth" in mapa
+      and "MapLayout085.backY" in mapa)
 check("tres modos comparten los botones piedra: Mina (Free Mode) y "
       "combate Adventure/Daily usan el mismo HUD btnCCW/btnCW/"
       "btnPause/btnLine (daily entra por startCombat con daily:)",
@@ -431,9 +429,9 @@ check("tres modos comparten los botones piedra: Mina (Free Mode) y "
 
 # --- 7. Mapa sin textos de sombras; localización 175 --------------------------
 section("7. Mapa sin sombras/boss-opens; bossNeedsShadows fuera (175 claves)")
-check("showMap con MapLayout084 y sin shadowsFreedText ni "
+check("showMap con MapLayout085 (0.8.5 supersede) y sin shadowsFreedText ni "
       "bossNeedsShadows ni MapLayout083",
-      "MapLayout084" in mapa
+      "MapLayout085" in mapa
       and "shadowsFreedText" not in mapa
       and "bossNeedsShadows" not in mapa
       and "MapLayout083" not in mapa)
@@ -461,7 +459,7 @@ check("ningún texto «10/10» en la tabla y ningún texto vacío; "
                != sorted(re.findall(r"\{\d+\}", en))])
 
 # --- 8. Splash, versión, progreso, primer nodo --------------------------------
-section("8. Splash brillo solo sol, versión 0.8.4/16, primer nodo jugable")
+section("8. Splash brillo solo sol, versión 0.8.5/16, primer nodo jugable")
 check("SplashSol.shineOnName = false en Swift y espejo SHINE_ON_NAME",
       C.SplashSol.SHINE_ON_NAME is False
       and "shineOnName = false" in combat_swift)
@@ -477,12 +475,12 @@ check("tiempos del disco intactos: brillo 0.45-1.55, total 2.70, saltable",
       and C.SplashSol.TOTAL_SECONDS == 2.70
       and C.SplashSol.SKIPPABLE_BY_TAP is True)
 yml = (ROOT / "project.yml").read_text()
-check("project.yml: 0.8.4 / build 16, bundle intacto",
-      'MARKETING_VERSION: "0.8.4"' in yml
-      and 'CURRENT_PROJECT_VERSION: "16"' in yml
+check("project.yml: 0.8.5 / build 17, bundle intacto",
+      'MARKETING_VERSION: "0.8.5"' in yml
+      and 'CURRENT_PROJECT_VERSION: "17"' in yml
       and "PRODUCT_BUNDLE_IDENTIFIER: com.vankonig.proyectogravedad" in yml)
-check("fallback de versión en intro actualizado a 0.8.4",
-      '?? "0.8.4"' in menus_swift and '?? "0.8.3"' not in menus_swift)
+check("fallback de versión en intro actualizado a 0.8.5",
+      '?? "0.8.5"' in menus_swift and '?? "0.8.3"' not in menus_swift)
 store = {C.GameKeys.RESET_080: True, C.GameKeys.LANGUAGE: "en",
          C.GameKeys.NODES: [1, 2, 3], "record": 777}
 antes = dict(store)
