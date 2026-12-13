@@ -249,8 +249,8 @@ check(f"claves sin uso en escena solo documentadas: {sin_uso}",
 section("7. Versión 0.8.3/15, sin reseteo nuevo, HP 0.7.2 intactos")
 yml = (ROOT / "project.yml").read_text()
 check("project.yml: 0.8.8 / build 20, bundle intacto",
-      'MARKETING_VERSION: "0.9.3"' in yml
-      and 'CURRENT_PROJECT_VERSION: "24"' in yml
+      'MARKETING_VERSION: "0.9.4"' in yml
+      and 'CURRENT_PROJECT_VERSION: "25"' in yml
       and "PRODUCT_BUNDLE_IDENTIFIER: com.vankonig.proyectogravedad" in yml)
 store = {C.GameKeys.RESET_080: True, C.GameKeys.LANGUAGE: "en",
          C.GameKeys.NODES: [1, 2, 3], "record": 777}

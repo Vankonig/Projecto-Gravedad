@@ -41,9 +41,9 @@ check('espejo flags', all([
 check('abilityCharge una vez por struct',
       len(re.findall(r'var abilityCharge =', logic)) == 2
       and 'var abilityGainPercent = 100' in logic)
-check('version 0.9.3 (24)', '"0.9.3"' in src('project.yml')
-      and '"24"' in src('project.yml')
-      and '?? "0.9.3"' in menus)
+check('version 0.9.3 (24)', '"0.9.4"' in src('project.yml')
+      and '"25"' in src('project.yml')
+      and '?? "0.9.4"' in menus)
 
 # 1 Supers: barra 90, mitad 45, gastos exactos
 check('barra 90 mitad 45', SUPER_MAX_CHARGE == 90

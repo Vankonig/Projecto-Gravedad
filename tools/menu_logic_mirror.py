@@ -1101,13 +1101,12 @@ class MainMenuLayout090:
 
 class JournalLayout090:
     PANEL_CONTENT_HEIGHT = 510.0
-    TITLE_Y = 202.0
-    TAB_Y = 168.0
+    TITLE_Y = 186.0
+    TAB_Y = 146.0
     TAB_WIDTH = 58.0
-    TAB_HEIGHT = 34.0
+    TAB_HEIGHT = 38.0
     TAB_GAP = 4.0
-    PAGE_Y = 140.0
-    PORTRAIT_Y = 82.0
+    PORTRAIT_Y = 74.0
     PORTRAIT_D = 84.0
     ANIMAL_PORTRAIT_D = 64.0
     ANIMAL_PORTRAIT_CENTER_X = 60.0

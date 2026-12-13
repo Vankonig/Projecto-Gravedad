@@ -91,8 +91,8 @@ for caso in ("btnDiffHard", "btnDiffChaos"):
           "canPlayNode(pendingLevel" in bloque)
 
 print("\n4. Versión y reglas")
-check("0.8.8 build 20", 'MARKETING_VERSION: "0.9.3"' in yml
-      and 'CURRENT_PROJECT_VERSION: "24"' in yml)
+check("0.8.8 build 20", 'MARKETING_VERSION: "0.9.4"' in yml
+      and 'CURRENT_PROJECT_VERSION: "25"' in yml)
 check("sin reseteo nuevo", "borikenReseteo086" not in menus)
 
 print("\n5. Pausa tableta de piedra sin círculo ni anillo")

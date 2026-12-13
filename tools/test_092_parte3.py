@@ -42,8 +42,8 @@ check('espejo flags todo on', all([
     C.PARTE090_SUPERS, C.PARTE090_AMULETS, C.PARTE090_JOURNAL,
     C.PARTE090_TUTORIAL, C.PARTE090_MUSIC, C.PARTE090_SHADOW_TRICKS,
     C.PARTE090_CEMI_SCREEN]))
-check('version 0.9.3 (24)', '"0.9.3"' in src('project.yml')
-      and '"24"' in src('project.yml') and '?? "0.9.3"' in menus)
+check('version 0.9.3 (24)', '"0.9.4"' in src('project.yml')
+      and '"25"' in src('project.yml') and '?? "0.9.4"' in menus)
 check('abilityCharge una vez por struct',
       len(re.findall(r'var abilityCharge =', logic)) == 2)
 

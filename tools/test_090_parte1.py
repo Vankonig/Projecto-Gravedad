@@ -226,8 +226,8 @@ check('balance con supers y trucos',
 # 9 Progreso conservado, versión
 check('sin reseteo 090', 'Reset090' not in logic + scene
       and 'reset090' not in logic + scene)
-check('version 0.9.3 (24)', '"0.9.3"' in src('project.yml')
-      and '"24"' in src('project.yml'))
+check('version 0.9.3 (24)', '"0.9.4"' in src('project.yml')
+      and '"25"' in src('project.yml'))
 
 if fallos:
     print('FALLOS 090 PARTE1:', fallos); sys.exit(1)

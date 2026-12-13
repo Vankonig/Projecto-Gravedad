@@ -24,8 +24,8 @@ def check(nombre, cond):
     if not cond: fallos.append(nombre)
 
 # Versión y progreso/idioma conservados (sin reseteo nuevo)
-check('version 0.9.3/24', '"0.9.3"' in src('project.yml')
-      and '"24"' in src('project.yml') and '?? "0.9.3"' in menus)
+check('version 0.9.3/24', '"0.9.4"' in src('project.yml')
+      and '"25"' in src('project.yml') and '?? "0.9.4"' in menus)
 check('sin reseteo nuevo', 'Reset093' not in logic and 'borikenReseteo093' not in vivos)
 
 # 1. Sin círculo de color en la previa

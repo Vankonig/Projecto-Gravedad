@@ -88,8 +88,8 @@ def main() -> int:
           "if self.nodesLiberated.contains(boss) { self.liberated.insert(level) }"
           in COMBAT_SWIFT)
     check("versión 0.8.8 build 20 en project.yml (subida en la 0.8.0)",
-          'MARKETING_VERSION: "0.9.3"' in PROJECT_YML
-          and 'CURRENT_PROJECT_VERSION: "24"' in PROJECT_YML)
+          'MARKETING_VERSION: "0.9.4"' in PROJECT_YML
+          and 'CURRENT_PROJECT_VERSION: "25"' in PROJECT_YML)
     check("bundle intacto com.vankonig.proyectogravedad",
           "PRODUCT_BUNDLE_IDENTIFIER: com.vankonig.proyectogravedad"
           in PROJECT_YML)

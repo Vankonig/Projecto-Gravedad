@@ -90,9 +90,9 @@ check("abilityCharge una vez por struct",
 check("progreso conservado, sin reseteo",
       "Reset090" not in logic + escena)
 check("version 0.9.3 (24)",
-      '"0.9.3"' in (ROOT / "project.yml").read_text()
-      and '"24"' in (ROOT / "project.yml").read_text()
-      and '?? "0.9.3"' in menus)
+      '"0.9.4"' in (ROOT / "project.yml").read_text()
+      and '"25"' in (ROOT / "project.yml").read_text()
+      and '?? "0.9.4"' in menus)
 
 # Assets: chunk-000 solo ruta, una línea; decode == AssetsBase64.
 chunk000 = sorted((ROOT / "assets-b64").rglob("chunk-000"))

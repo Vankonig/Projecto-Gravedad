@@ -475,11 +475,11 @@ check("tiempos del disco intactos: brillo 0.45-1.55, total 2.70, saltable",
       and C.SplashSol.SKIPPABLE_BY_TAP is True)
 yml = (ROOT / "project.yml").read_text()
 check("project.yml: 0.8.8 / build 20, bundle intacto",
-      'MARKETING_VERSION: "0.9.3"' in yml
-      and 'CURRENT_PROJECT_VERSION: "24"' in yml
+      'MARKETING_VERSION: "0.9.4"' in yml
+      and 'CURRENT_PROJECT_VERSION: "25"' in yml
       and "PRODUCT_BUNDLE_IDENTIFIER: com.vankonig.proyectogravedad" in yml)
 check("fallback de versión en intro actualizado a 0.8.7",
-      '?? "0.9.3"' in menus_swift and '?? "0.8.3"' not in menus_swift)
+      '?? "0.9.4"' in menus_swift and '?? "0.8.3"' not in menus_swift)
 store = {C.GameKeys.RESET_080: True, C.GameKeys.LANGUAGE: "en",
          C.GameKeys.NODES: [1, 2, 3], "record": 777}
 antes = dict(store)

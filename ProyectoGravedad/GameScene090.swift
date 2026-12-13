@@ -563,7 +563,10 @@ extension GameScene {
                               color: gold, display: true)
         title.position = CGPoint(x: 0, y: CGFloat(JournalLayout090.titleY))
         node.addChild(title)
-        // Secciones centradas: Héroes / Animales / Gemas / Historia.
+        // 0.9.4: categorías como botones de piedra monumental
+        // (textura forzada, activa = seleccionada evidente; las
+        // demás legibles a 0.88), texto centrado ES/EN, hit box
+        // completo. SIN contador #/# (William: innecesario).
         let secciones: [L10nKey] = [.journalHeroes, .journalAnimals,
                                     .journalGems, .journalStory]
         for (i, clave) in secciones.enumerated() {
@@ -572,20 +575,13 @@ extension GameScene {
                 width: CGFloat(JournalLayout090.tabWidth),
                 height: CGFloat(JournalLayout090.tabHeight),
                 fontSize: 12, active: i == seccion,
-                forceDrawnSlab: true, smallText: true)
+                forceTexture: true, smallText: true)
             tab.position = CGPoint(
                 x: CGFloat(JournalLayout090.tabX(index: i)),
                 y: CGFloat(JournalLayout090.tabY))
-            tab.alpha = i == seccion ? 1 : 0.72
+            tab.alpha = i == seccion ? 1 : 0.88
             node.addChild(tab)
         }
-        let enSeccion = journalPage - Journal090.sectionStarts[seccion] + 1
-        let totalSeccion = [4, 5, 7, 5][seccion]
-        let pagina = makeLabel("\(enSeccion) / \(totalSeccion)",
-                               size: 14, color: ink.withAlphaComponent(0.8),
-                               heavy: false)
-        pagina.position = CGPoint(x: 0, y: CGFloat(JournalLayout090.pageY))
-        node.addChild(pagina)
 
         func centrado(_ texto: String, _ y: Double, size: CGFloat = 15,
                       color: UIColor? = nil, display: Bool = false) {

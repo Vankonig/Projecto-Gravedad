@@ -1591,23 +1591,26 @@ enum MainMenuLayout090 {
     }
 }
 
-/// Diario/Journal (0.9.3): secciones Héroes/Animales/Gemas/Historia
-/// en chips centrados bajo el título; todo centrado en x=0 y dentro
+/// Diario/Journal (0.9.4): título DIARIO/JOURNAL DENTRO del
+/// recuadro y centrado (titleY 186, borde superior ~200, lejos del
+/// marco interior que pisaba en la foto de William), SIN contador
+/// #/#, y categorías Héroes/Animales/Gemas/Historia como botones
+/// de piedra monumental (textura boton-piedra/-activa forzada),
+/// texto centrado ES/EN y hit box completo. Todo en x=0 dentro
 /// del marco interior (±124 x, ±231 y). Animales: corrupta/sana a
 /// ±60 con D=64 (marco ~108, conjunto ±114).
 enum JournalLayout090 {
     static let panelContentHeight = 510.0
-    static let titleY = 202.0
+    static let titleY = 186.0
     static let titleFontSize = 28.0
-    static let tabY = 168.0
+    static let tabY = 146.0
     static let tabWidth = 58.0
-    static let tabHeight = 34.0
+    static let tabHeight = 38.0
     static let tabGap = 4.0
     static func tabX(index: Int) -> Double {
         (Double(index) - 1.5) * (tabWidth + tabGap)
     }
-    static let pageY = 140.0
-    static let portraitY = 82.0
+    static let portraitY = 74.0
     static let portraitD = 84.0
     static let animalPortraitD = 64.0
     static let animalPortraitCenterX = 60.0

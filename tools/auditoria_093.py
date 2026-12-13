@@ -14,8 +14,8 @@ def check(n, c):
     print(("  PASA  " if c else "  FALLA ") + n)
     if not c: fallos.append(n)
 
-check("version 0.9.3/24", '"0.9.3"' in (ROOT / "project.yml").read_text()
-      and '"24"' in (ROOT / "project.yml").read_text())
+check("version 0.9.3/24", '"0.9.4"' in (ROOT / "project.yml").read_text()
+      and '"25"' in (ROOT / "project.yml").read_text())
 check("previa sin circulo verde/color", "filoR" not in menus)
 check("sin escudos UI/textos", "shieldPill" not in vivos and "🛡" not in vivos
       and "shieldPlus" not in vivos and "+1 escudo" not in loc

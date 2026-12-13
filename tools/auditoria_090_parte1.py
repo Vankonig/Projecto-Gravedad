@@ -76,7 +76,7 @@ check("abilityCharge una vez por struct (MatchEffects+CombatState)",
 check("progreso conservado, sin reseteo 090",
       "Reset090" not in logic + escena)
 check("versión 0.9.3 (24)",
-      '"0.9.3"' in (ROOT / "project.yml").read_text()
-      and '"24"' in (ROOT / "project.yml").read_text())
+      '"0.9.4"' in (ROOT / "project.yml").read_text()
+      and '"25"' in (ROOT / "project.yml").read_text())
 print(f"\n{21 - len(fallos)}/21 auditoria 090 parte1 (actualizada Parte 3)")
 sys.exit(1 if fallos else 0)

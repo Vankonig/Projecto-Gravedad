@@ -189,8 +189,8 @@ check('boton diario menu', 'btnJournal' in menus
       and len(MainMenuLayout090.BUTTON_NAMES) == 5)
 check('journal flechas/back', 'btnJournalPrev' in s090 and 'btnMenu' in s090)
 
-check('version 0.9.3 (24)', '"0.9.3"' in src('project.yml')
-      and '"24"' in src('project.yml'))
+check('version 0.9.3 (24)', '"0.9.4"' in src('project.yml')
+      and '"25"' in src('project.yml'))
 
 if fallos:
     print('FALLOS 090:', fallos); sys.exit(1)
