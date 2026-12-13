@@ -28,7 +28,7 @@ concurrency:
 
 jobs:
   build-ipa:
-    runs-on: macos-15
+    runs-on: macos-14
     timeout-minutes: 40
     env:
       # Valores que leen los pasos de publicación al final del job.
