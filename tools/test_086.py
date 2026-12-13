@@ -90,8 +90,8 @@ for caso in ("btnDiffHard", "btnDiffChaos"):
           "canPlayNode(pendingLevel" in bloque)
 
 print("\n4. Versión y reglas")
-check("0.8.6 build 18", 'MARKETING_VERSION: "0.8.6"' in yml
-      and 'CURRENT_PROJECT_VERSION: "18"' in yml)
+check("0.8.7 build 19", 'MARKETING_VERSION: "0.8.7"' in yml
+      and 'CURRENT_PROJECT_VERSION: "19"' in yml)
 check("sin reseteo nuevo", "borikenReseteo086" not in menus)
 
 print("\n5. Pausa tableta de piedra sin círculo ni anillo")
@@ -105,10 +105,11 @@ check("pausa no dibuja círculos", "circleOfRadius" not in pausa)
 check("tableta rectangular 52x44 esquinas talladas",
       P.WIDTH == 52.0 and P.HEIGHT == 44.0 and P.CORNER_RADIUS == 8.0
       and "rectOf:" in pausa)
-check("hit completo de la tableta",
-      "registerHit(node, width: CGFloat(PauseTablet086.width)" in pausa)
-check("glifo dorado centrado", "PauseTablet086.glyphSize" in pausa
-      and "MenuStyle.titleColor" in pausa)
+check("hit completo de la tableta (0.8.7 supersede 086)",
+      "registerHit(node, width: CGFloat(PauseTablet087.width)" in pausa)
+check("glifo dorado centrado (0.8.7: barras sólidas, sin fuente)",
+      "PauseTablet087.barCenterX" in pausa
+      and "PauseTablet087.glyphRed" in pausa)
 check("btnPause usa la tableta",
       'btnPause = makePauseButton(name: "btnPause"' in escena)
 

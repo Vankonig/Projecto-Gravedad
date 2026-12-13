@@ -1518,7 +1518,7 @@ def test_050() -> None:
              [(h4.trick.kind, h4.trick.interval), (h5.trick.kind, h5.trick.interval)],
              [("darkness", 18.0), ("mud", 14.0)])
     check_eq("Hard: mismo fragmento, mismo misterio, dificultad marcada",
-             [(h.difficulty, h.mystery_line, h.freed_line == C.spec(h.number).freed_line)
+             [(h.difficulty, h.mystery_line, h.mystery_line == C.spec(h.number).mystery_line)
               for h in (h1, h2, h3, h4, h5)],
              [("hard", "Algo brilla bajo el agua.", True),
               ("hard", "Las raíces se mueven solas.", True),
@@ -1805,8 +1805,8 @@ def test_060() -> None:
     pr = C.GameProgress()
     check_eq("sombras liberadas: pareja suma 2, trío suma 3, tope 50",
              (pr.add_shadows_liberated(2), pr.add_shadows_liberated(3),
-              pr.add_shadows_liberated(99), pr.shadows_freed_text),
-             (2, 5, 50, "Sombras liberadas: 50/50"))
+              pr.add_shadows_liberated(99), pr.shadows_liberated),
+             (2, 5, 50, 50))
 
     # --- Múcaro / Sapo Hard ---
     check_eq("Múcaro Hard: HP 480, línea 3.0, oscuridad cada 18 s",
@@ -2102,7 +2102,7 @@ def test_070() -> None:
                C.chaos_spec(n).boss_turn_interval) for n in (1, 2, 3, 4, 5)],
              [0.0, 0.0, 12.0, 10.0, 10.0])
     check_eq("Caos: mismo fragmento y misterio que Normal, dificultad marcada",
-             [(C.chaos_spec(n).difficulty, C.chaos_spec(n).freed_line == C.spec(n).freed_line)
+             [(C.chaos_spec(n).difficulty, C.chaos_spec(n).mystery_line == C.spec(n).mystery_line)
               for n in (1, 2, 3, 4, 5)],
              [("chaos", True)] * 5)
     check("Caos de nivel que no existe: None",
@@ -2268,9 +2268,9 @@ def test_070() -> None:
 
     # --- Versión 0.7.0 y puerta de calidad de los menús ---
     yml = (root / "project.yml").read_text()
-    check_eq("project.yml: 0.8.6 / build 18",
-             ('MARKETING_VERSION: "0.8.6"' in yml,
-              'CURRENT_PROJECT_VERSION: "18"' in yml), (True, True))
+    check_eq("project.yml: 0.8.7 / build 19",
+             ('MARKETING_VERSION: "0.8.7"' in yml,
+              'CURRENT_PROJECT_VERSION: "19"' in yml), (True, True))
     integ = (root / "tools" / "INTEGRACION-070.md").read_text()
     check("INTEGRACION-070: puerta de calidad de menús (no se sube si un menú se ve viejo)",
           "no se sube" in integ and "se corrige primero" in integ)

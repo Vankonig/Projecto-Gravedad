@@ -189,7 +189,7 @@ try:
           and all(p.segment_spawn_count(t, "normal") == 10 for t in range(5))
           and all(p.segment_state(t).boss_done for t in range(5)))
     check("las sombras suman con tope 50", p.shadows_liberated == 50
-          and p.shadows_freed_text == "Sombras liberadas: 50/50")
+          and p.shadows_liberated == 50)
     check("los 5 jefes se liberan con sus nodos (11/22/33/44/55)",
           p.all_liberated and p.liberated == {1, 2, 3, 4, 5})
     check("Hard por nodo solo tras su Normal",
@@ -318,9 +318,9 @@ try:
           and "DESBLOQUEO-070" in (ROOT / "tools" / "INTEGRACION-070.md").read_text())
     check("el contrato de integración exige la puerta de menús (no se sube si se ven viejos)",
           "no se sube" in (ROOT / "tools" / "INTEGRACION-070.md").read_text())
-    check("project.yml: 0.8.6 / build 18",
-          'MARKETING_VERSION: "0.8.6"' in (ROOT / "project.yml").read_text()
-          and 'CURRENT_PROJECT_VERSION: "18"' in (ROOT / "project.yml").read_text())
+    check("project.yml: 0.8.7 / build 19",
+          'MARKETING_VERSION: "0.8.7"' in (ROOT / "project.yml").read_text()
+          and 'CURRENT_PROJECT_VERSION: "19"' in (ROOT / "project.yml").read_text())
     check("el Bestiario tiene 5 páginas con sana bloqueada",
           "bestiaryPage" in menus and "bestiario-mucaro" in menus
           or "images(for:" in menus)

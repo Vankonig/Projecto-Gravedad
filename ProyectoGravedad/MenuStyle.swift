@@ -70,9 +70,12 @@ enum MenuStyle {
     /// veía como la losa azul del menú viejo): un botón estrecho
     /// con texto corto también usa la textura si mide al menos
     /// esto y el texto medido cabe en ancho - 70. Por debajo (o
-    /// con texto largo: pareja de victoria, Título 104 del mapa,
-    /// teclas) va la losa dibujada de piedra marrón monumental
-    /// con filo de oro de `drawnSlab`, nunca azul.
+    /// con texto largo: Título 104 del mapa, teclas) va la losa
+    /// dibujada de piedra marrón monumental con filo de oro de
+    /// `drawnSlab`, nunca azul. Excepción 0.8.7: la pareja
+    /// Mapa/Rejugar de victoria (120x52) fuerza la textura
+    /// monumental como «Siguiente nodo» (`forceTexture` en
+    /// makeButton), con el texto auto-ajustado a 72 pt útiles.
     static let buttonTextureShortTextMinWidth: CGFloat = 110
     /// Flechas del Bestiario (0.8.1): chevrón de piedra tallada con
     /// filo de oro (`flecha-piedra-*`, arte concepts/0.8.1) sobre la

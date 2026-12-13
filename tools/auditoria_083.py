@@ -106,10 +106,11 @@ check("CaonaFrame083: marco 1.22x1.24 (crece ~5-6pt/lado, techo "
           "diamondCenterXRatio = 0.55", "plinthWidthRatio = 0.92",
           "plinthHeightRatio = 0.12", "plinthCenterYRatio = -0.56",
           "static func frameSize(portraitSize: Double)"]))
-check("sin segmentShadowsText en la lógica; conteo por tramo sigue",
+check("sin segmentShadowsText ni shadowsFreedText en la lógica; "
+      "conteo por tramo sigue",
       "segmentShadowsText" not in logic
       and "func segmentSpawnCount" in logic
-      and "func shadowsFreedText" in logic)
+      and "func shadowsFreedText" not in logic)
 check("splash: shineOnName=false y brillo del disco intacto",
       "shineOnName = false" in logic
       and "shineStartSeconds = 0.45" in logic
@@ -151,8 +152,8 @@ table = {}
 for m in re.finditer(r'\.(\w+): \("((?:[^"\\]|\\.)*)", "((?:[^"\\]|\\.)*)"\)',
                      loc):
     table[m.group(1)] = (m.group(2), m.group(3))
-check("176 claves (180-5+1), enum = tabla",
-      len(enum_keys) == len(table) == 176
+check("164 claves (0.8.7 supersede: 176-12), enum = tabla",
+      len(enum_keys) == len(table) == 164
       and sorted(enum_keys) == sorted(table))
 check("clave única .back = Atrás/Back",
       table.get("back") == ("Atrás", "Back"))
@@ -161,15 +162,15 @@ check("fuera backToMenu/backToMap/backToTitle/titleButton/"
       not any(k in table for k in ["backToMenu", "backToMap",
                                    "backToTitle", "titleButton",
                                    "shadowsFreedSegment"]))
-check("mapButton se queda (Mapa/Map) y sin «{0}/10», con «{0}/50»",
+check("mapButton se queda (Mapa/Map) y sin «{0}/10» ni «{0}/50»",
       table.get("mapButton") == ("Mapa", "Map")
-      and not any("{0}/10" in es + en for es, en in table.values())
-      and table.get("shadowsFreedGlobal")
-      == ("Sombras liberadas: {0}/50", "Shadows freed: {0}/50"))
+      and not any("{0}/10" in es + en or "{0}/50" in es + en
+                  for es, en in table.values())
+      and "shadowsFreedGlobal" not in table)
 yml = (ROOT / "project.yml").read_text()
-check("project.yml 0.8.6 build 18, bundle intacto",
-      'MARKETING_VERSION: "0.8.6"' in yml
-      and 'CURRENT_PROJECT_VERSION: "18"' in yml
+check("project.yml 0.8.7 build 19, bundle intacto",
+      'MARKETING_VERSION: "0.8.7"' in yml
+      and 'CURRENT_PROJECT_VERSION: "19"' in yml
       and "com.vankonig.proyectogravedad" in yml)
 
 print("3. Escena (cada FALLA = integración exacta, ver INTEGRACION-083)")
@@ -256,18 +257,18 @@ check("makePauseButton medallón de piedra: btnInner, disco "
       "hit 48x48, sin el circulito plano viejo (filo 2.2 sin "
       "rombitos)",
       '"btnInner"' in circulo
-      and "fillColor = piedra" in circulo
-      and ("PauseTablet086.goldBorderWidth" in circulo
+      and "PauseTablet087.fillRed" in circulo
+      and ("PauseTablet087.goldBorderWidth" in circulo
            or any(w >= 2.8 for w in anchos_filo))
       and any(w in circulo for w in
               ["innerRing", "anillo", "filo"])
       and any(w in circulo.lower() for w in
               ["rombo", "diamond", "cornerradius"])
-      and ("PauseTablet086.glyphSize" in circulo
+      and ("PauseTablet087.barCenterX" in circulo
            or any(int(s) >= 20 for s in
                   re.findall(r"makeLabel\(text, size: (\d+)", circulo)))
       and ("registerHit(node, width: 48, height: 48)" in circulo
-           or "PauseTablet086.width" in circulo)
+           or "PauseTablet087.width" in circulo)
       and not ("lineWidth = 2.2" in circulo
                and "rombo" not in circulo.lower()
                and "diamond" not in circulo.lower()),
@@ -335,8 +336,8 @@ usadas = set(re.findall(r"tx\(\.(\w+)", escena)) | \
 check(f"claves L10n usadas en escena existen ({len(usadas)} usadas)",
       usadas <= set(enum_keys),
       f"faltan (borradas en 0.8.3): {sorted(usadas - set(enum_keys))}")
-check("fallback de versión en intro actualizado a 0.8.6",
-      '?? "0.8.6"' in menus and '?? "0.8.3"' not in menus,
+check("fallback de versión en intro actualizado a 0.8.7",
+      '?? "0.8.7"' in menus and '?? "0.8.3"' not in menus,
       "showTitle sigue con fallback 0.8.2")
 for nombre in ["GameScene.swift", "GameSceneMenus.swift",
                "GameSceneCombat.swift", "MenuLogic.swift",

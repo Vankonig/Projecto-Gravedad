@@ -140,10 +140,10 @@ check("victoria conserva su check grande",
       if "func showVictory" in menus_swift else "checkSprite" in menus_swift)
 
 section("6. Versión y primer nodo jugable")
-check("project.yml 0.8.6 (18)",
-      'MARKETING_VERSION: "0.8.6"' in project_yml
-      and 'CURRENT_PROJECT_VERSION: "18"' in project_yml)
-check("fallback de versión en intro 0.8.5", '?? "0.8.6"' in menus_swift)
+check("project.yml 0.8.7 (19)",
+      'MARKETING_VERSION: "0.8.7"' in project_yml
+      and 'CURRENT_PROJECT_VERSION: "19"' in project_yml)
+check("fallback de versión en intro 0.8.5", '?? "0.8.7"' in menus_swift)
 try:
     prog = C.GameProgress()
     check("primer nodo jugable en progreso nuevo",
@@ -177,10 +177,10 @@ check("pausa tableta 086 sin círculo: 52x44, filo 2,6, glifo 20",
       and M.PauseTablet086.HEIGHT == 44.0
       and M.PauseTablet086.GOLD_BORDER_WIDTH == 2.6
       and M.PauseTablet086.GLYPH_SIZE == 20.0)
-check("escena crea solo btnPause tableta con PauseTablet086",
+check("escena crea solo btnPause tableta con PauseTablet087 (0.8.7 supersede 086)",
       'makePauseButton(name: "btnPause"' in scene
       and scene.count("makePauseButton(name: \"") == 1
-      and "PauseTablet086.width" in scene)
+      and "PauseTablet087.width" in scene)
 F = M.CaonaFrame085
 check("marco de Caona más evidente: filo 0,06, anillo 0,035, disco 0,07",
       F.GOLD_BORDER_RATIO == 0.06 and F.INNER_RING_WIDTH_RATIO == 0.035

@@ -429,7 +429,8 @@ struct LevelSpec {
     /// sola línea para no romper la intro.
     let tutorial: [String]
     var mysteryLine: String { tutorial.first ?? "" }
-    let freedLine: String      // al liberarlo: una línea, sin novela
+    // 0.8.7: sin línea de liberación (victoria limpia de William);
+    // el dato del animal vive en el Bestiario, no en la victoria.
 
     static let all: [LevelSpec] = [
         LevelSpec(
@@ -449,8 +450,7 @@ struct LevelSpec {
             trick: .none,
             difficulty: .normal,
             graceSeconds: CombatBalance.lineGraceSeconds,
-            tutorial: ["Algo brilla bajo el agua."],
-            freedLine: "El juey se sacude el cristal y se va de lado, libre."
+            tutorial: ["Algo brilla bajo el agua."]
         ),
         LevelSpec(
             number: 2,
@@ -469,8 +469,7 @@ struct LevelSpec {
             trick: .none,
             difficulty: .normal,
             graceSeconds: CombatBalance.lineGraceSeconds,
-            tutorial: ["Las raíces se mueven solas."],
-            freedLine: "La guabá se pierde entre las raíces de la ceiba, libre."
+            tutorial: ["Las raíces se mueven solas."]
         ),
         LevelSpec(
             number: 3,
@@ -489,8 +488,7 @@ struct LevelSpec {
             trick: .none,
             difficulty: .normal,
             graceSeconds: CombatBalance.lineGraceSeconds,
-            tutorial: ["Algo respira dentro de la cueva."],
-            freedLine: "El culebrón suelta el fragmento y duerme en la cueva, libre."
+            tutorial: ["Algo respira dentro de la cueva."]
         ),
         LevelSpec(
             number: 4,
@@ -509,8 +507,7 @@ struct LevelSpec {
             trick: .darkness(interval: 25.0, duration: 4.0),
             difficulty: .normal,
             graceSeconds: CombatBalance.lineGraceSeconds,
-            tutorial: ["Algo parpadea en la oscuridad."],
-            freedLine: "El múcaro abre los ojos, libre, y la noche se aclara."
+            tutorial: ["Algo parpadea en la oscuridad."]
         ),
         LevelSpec(
             number: 5,
@@ -529,8 +526,7 @@ struct LevelSpec {
             trick: .mud(interval: 20.0, count: 3),
             difficulty: .normal,
             graceSeconds: CombatBalance.lineGraceSeconds,
-            tutorial: ["Algo se mueve bajo el lodo."],
-            freedLine: "El sapo concho se hunde en la charca, libre, sin dejar rastro."
+            tutorial: ["Algo se mueve bajo el lodo."]
         ),
     ]
 
@@ -577,7 +573,7 @@ struct LevelSpec {
             trick: hardTrick,
             difficulty: .hard,
             graceSeconds: CombatBalance.hardLineGraceSeconds,
-            tutorial: base.tutorial, freedLine: base.freedLine)
+            tutorial: base.tutorial)
     }
 
     /// CAOS (0.7.0): tercera dificultad por jefe, por encima de Hard.
@@ -620,7 +616,7 @@ struct LevelSpec {
             trick: chaosTrick,
             difficulty: .chaos,
             graceSeconds: CombatBalance.chaosLineGraceSeconds,
-            tutorial: base.tutorial, freedLine: base.freedLine)
+            tutorial: base.tutorial)
     }
 }
 
@@ -852,10 +848,7 @@ struct ShadowFight: Equatable {
             trick: .none,
             difficulty: difficulty,
             graceSeconds: chaos ? CombatBalance.chaosLineGraceSeconds : hard ? CombatBalance.hardLineGraceSeconds : CombatBalance.lineGraceSeconds,
-            tutorial: ["Sombras en la oscuridad."],
-            freedLine: groupSize > 1
-                ? "Las sombras se deshacen en luz, libres."
-                : "La sombra se deshace en luz, libre.")
+            tutorial: ["Sombras en la oscuridad."])
     }
 }
 
@@ -1591,9 +1584,8 @@ struct GameProgress: Equatable {
     /// 0...10 (X = nodos, no sombras individuales: 10 enemigos = 10
     /// nodos). 0.8.3: el conteo por tramo sigue en la lógica (manda
     /// en `canChallengeBoss` y `segmentState`), pero ya NO se pinta:
-    /// William pidió fuera los contadores blancos por animal del
-    /// mapa; queda solo el amarillo global «X/50»
-    /// (`shadowsFreedText`).
+    /// William pidió fuera los contadores del mapa y, en la
+    /// 0.8.7, también el contador de la victoria limpia.
     func segmentSpawnCount(_ segment: Int, difficulty: Difficulty) -> Int {
         guard segment >= 0, segment <= 4 else { return 0 }
         let set: Set<Int>
@@ -1711,12 +1703,8 @@ struct GameProgress: Equatable {
         shadowsLiberated = max(0, min(50, shadowsLiberated + max(0, count)))
         return shadowsLiberated
     }
-    /// Contador del mapa: "Sombras liberadas: X/50".
-    var shadowsFreedText: String { shadowsFreedText(in: .es) }
-    /// 0.8.0: el contador global en el idioma elegido.
-    func shadowsFreedText(in language: GameLanguage) -> String {
-        L10n.t(.shadowsFreedGlobal, language, ["\(shadowsLiberated)"])
-    }
+    // 0.8.7: sin texto contador X/50 (victoria limpia); el
+    // conteo `shadowsLiberated` se sigue guardando como siempre.
     var allNodesLiberated: Bool { nodesLiberated.count >= GameProgress.nodeCount }
 }
 
@@ -1959,7 +1947,7 @@ enum DeveloperWipe {
 
 // MARK: - Textos de nivel localizados (0.8.0)
 //
-// Los campos `place`/`enemy`/`tutorial`/`freedLine` de `LevelSpec`
+// Los campos `place`/`enemy`/`tutorial` de `LevelSpec`
 // quedan como el español de siempre (la escena vieja sigue
 // compilando); estos accesores dan el mismo texto en el idioma
 // elegido. Los spawns (número 100+nodo) no tienen lugar ni animal
@@ -1986,12 +1974,6 @@ extension LevelSpec {
     func mysteryLine(in language: GameLanguage) -> String {
         guard let k = levelKey([.mystery1, .mystery2, .mystery3, .mystery4, .mystery5])
         else { return mysteryLine }
-        return L10n.t(k, language)
-    }
-    /// La línea de liberación, en el idioma elegido.
-    func freedLine(in language: GameLanguage) -> String {
-        guard let k = levelKey([.freed1, .freed2, .freed3, .freed4, .freed5])
-        else { return freedLine }
         return L10n.t(k, language)
     }
     /// Nombre del animal de un tramo (mapa), en el idioma elegido.

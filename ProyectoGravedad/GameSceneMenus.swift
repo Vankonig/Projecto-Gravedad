@@ -4,13 +4,15 @@ import UIKit
 // Borikén — pantallas: splash, título, mapa de 5 nodos grandes, intro de
 // nivel, pausa, fin de la Mina, animal liberado y derrota.
 //
-// 0.8.6 (build 18), feedback de William sobre la pantalla de
-// dificultad de la 0.8.5: título solo «Sombras»/«Shadows»
-// centrado dentro del recuadro (DifficultyLayout086) y opciones
-// no disponibles sin candado, más oscuras hasta ser accesibles.
-// Se conserva todo lo de la 0.8.5: mapa sin bolitas, checks solo
-// en dificultad, borde según mejor victoria, sin botones de
-// virar. La 0.9.0 sigue guardada: nada de ella va aquí.
+// 0.8.7 (build 19), feedback de William: victoria limpia (solo
+// lo esencial centrado dentro del recuadro; fuera línea de
+// liberación, contador de nodo/sombras y amenaza violeta, y el
+// relleno «Sin cadenas» del fin de la Mina), pareja Mapa/Rejugar
+// en piedra monumental como «Siguiente nodo» y pausa iluminada
+// y centrada en su espacio HUD. Se conserva todo lo de la
+// 0.8.6: título «Sombras»/«Shadows», opciones oscuras sin
+// candado con filo en su color y pausa sin círculo. La 0.9.0
+// sigue guardada: nada de ella va aquí.
 //
 // 0.8.5 (build 17), feedback de William tras la 0.8.4 (foto del
 // mapa Adventure): título ADVENTURE/AVENTURA más abajo y centrado
@@ -554,7 +556,7 @@ extension GameScene {
         node.addChild(press)
 
         let versionText = Bundle.main.object(
-            forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0.8.6"
+            forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0.8.7"
         let version = makeLabel(versionText, size: 12,
                                 color: MenuStyle.titleColor, heavy: false)
         version.alpha = 0.8
@@ -1536,8 +1538,12 @@ extension GameScene {
                               wrapWidth: MenuStyle.contentWidth, display: true)
         let pts = scoreFormatter.string(from: NSNumber(value: score)) ?? "\(score)"
         let big = makeLabel(tx(.points, [pts]), size: 38, color: gold, display: true)
-        let chain = makeLabel(maxChain > 1 ? tx(.maxChain, ["\(maxChain)"]) : tx(.noChains),
-                              size: 17, heavy: false)
+        // 0.8.7: sin cadena no hay línea de relleno; la cadena
+        // solo se enseña si la hubo (dato esencial del resultado).
+        let chain = maxChain > 1
+            ? makeLabel(tx(.maxChain, ["\(maxChain)"]),
+                        size: 17, heavy: false)
+            : nil
         let record = UserDefaults.standard.integer(forKey: "record")
         let r = makeLabel(newRecord ? tx(.newRecord)
             : tx(.recordLine, [scoreFormatter.string(from: NSNumber(value: record)) ?? "\(record)"]),
@@ -1556,8 +1562,10 @@ extension GameScene {
         node.addChild(title)
         big.position = CGPoint(x: 0, y: CGFloat(GameOverLayout082.pointsY))
         node.addChild(big)
-        chain.position = CGPoint(x: 0, y: CGFloat(GameOverLayout082.chainY))
-        node.addChild(chain)
+        if let chain = chain {
+            chain.position = CGPoint(x: 0, y: CGFloat(GameOverLayout082.chainY))
+            node.addChild(chain)
+        }
         r.position = CGPoint(x: 0, y: CGFloat(GameOverLayout082.recordY))
         node.addChild(r)
         again.position = CGPoint(x: 0, y: CGFloat(GameOverLayout082.againY))
@@ -1569,10 +1577,20 @@ extension GameScene {
     // MARK: - Liberado / derrota (0.7.0: "¡Completado!", checks, reintento rápido)
 
     func showCombatVictory(_ spec: LevelSpec, newFragment: Bool) {
-        // Título localizado + check GRANDE verde (Caos: verde con
-        // filo violeta) y animal con su marco elemental. CERO
-        // estrellas y sin Caona en el menú (0.8.1: Caona celebra en
-        // el HUD de combate, no en pantallas de menú).
+        // 0.8.7, VICTORIA LIMPIA (feedback de William): solo lo
+        // esencial, centrado dentro del recuadro
+        // (VictoryLayout087, panel 510, interior ±231 x ±124):
+        // título «¡Completado!»/«Completed!», check verde grande
+        // (Caos: verde con filo violeta, como siempre), retrato
+        // con marco elemental + corazón como conjunto centrado,
+        // en boss la línea esencial del fragmento y los botones.
+        // FUERA la línea de liberación, el contador
+        // «Nodo X liberado · Sombras liberadas: X/50» y la amenaza
+        // violeta del Quebrantador. El dato del animal y la línea
+        // de misterio se quedan en el Bestiario/intro, no aquí;
+        // el boss sigue yendo a su entrada del Bestiario. Sin
+        // brillo nuevo en el check, sin retrato deshaciéndose y
+        // sin pulso en «Siguiente nodo».
         let nodo = currentNode()
         let isBoss = AdventureLoop.isBossNode(nodo)
         let seg = AdventureLoop.segmentOf(node: nodo)
@@ -1580,20 +1598,18 @@ extension GameScene {
         victoryNextNode = nil
         victoryBestiaryLevel = nil
         let caos = combatDifficulty == .chaos
-        // 0.8.2: bloque centralizado dentro del marco interior
-        // (VictoryLayout082, panel 510, interior ±231).
         let node = makeContainedMenu(
-            panelHeight: CGFloat(VictoryLayout082.panelContentHeight),
+            panelHeight: CGFloat(VictoryLayout087.panelContentHeight),
             dim: 0.45)
 
         let verde = UIColor(red: 0.38, green: 0.85, blue: 0.36, alpha: 1)
         let title = makeLabel(
             VictoryText.title(in: language),
-            size: CGFloat(VictoryLayout082.titleFontSize),
+            size: CGFloat(VictoryLayout087.titleFontSize),
             color: verde, display: true)
         let check = checkSprite(
             done: true, chaos: caos,
-            size: CGFloat(VictoryLayout082.checkSize))
+            size: CGFloat(VictoryLayout087.checkSize))
         let portraitImage: String
         if isBoss {
             let level = AdventureLoop.bossLevel(forNode: nodo)
@@ -1605,44 +1621,41 @@ extension GameScene {
         // Animal liberado con marco elemental (D=84 -> 142x127).
         let portrait = framedPortrait(
             image: portraitImage, level: seg + 1,
-            portraitD: CGFloat(VictoryLayout082.portraitD))
+            portraitD: CGFloat(VictoryLayout087.portraitD))
         let heart = safeSprite("heart", fallback: gemColor(0))
-        heart.size = CGSize(width: 72, height: 72)
+        heart.size = CGSize(width: CGFloat(VictoryLayout087.heartSize),
+                            height: CGFloat(VictoryLayout087.heartSize))
         heart.run(SKAction.repeatForever(SKAction.sequence([
             SKAction.scale(to: 1.10, duration: 0.55),
             SKAction.scale(to: 1.0, duration: 0.55),
         ])))
-        let freed = makeLabel(spec.freedLine(in: language), size: 16,
-                              heavy: false, wrapWidth: MenuStyle.contentWidth)
-        let frag = makeLabel(
-            isBoss
-                ? (progress.allLiberated
-                    ? tx(.allFragments)
-                    : (newFragment ? tx(.fragmentOf, ["\(progress.liberated.count)"])
-                                   : tx(.fragmentAlready, ["\(progress.liberated.count)"])))
-                : tx(.nodeFreedLine, ["\(nodo)", progress.shadowsFreedText(in: language)]),
-            size: 16, color: gold, wrapWidth: MenuStyle.contentWidth)
-        let amenaza = makeLabel(tx(isBoss ? .threatBoss : .threatShadow),
-                                size: 13.5, color: HUDPalette.cristal,
-                                heavy: false, wrapWidth: MenuStyle.contentWidth)
 
-        title.position = CGPoint(x: 0, y: CGFloat(VictoryLayout082.titleY))
+        title.position = CGPoint(x: 0, y: CGFloat(VictoryLayout087.titleY))
         node.addChild(title)
-        check.position = CGPoint(x: 0, y: CGFloat(VictoryLayout082.checkY))
+        check.position = CGPoint(x: 0, y: CGFloat(VictoryLayout087.checkY))
         node.addChild(check)
-        // Retrato + corazón como conjunto centrado (±117 aprox.).
+        // Retrato + corazón como conjunto centrado exacto
+        // (-116...116 dentro del marco ±124).
         portrait.position = CGPoint(
-            x: -46, y: CGFloat(VictoryLayout082.portraitY))
+            x: CGFloat(VictoryLayout087.portraitCenterX),
+            y: CGFloat(VictoryLayout087.portraitY))
         node.addChild(portrait)
         heart.position = CGPoint(
-            x: 80, y: CGFloat(VictoryLayout082.portraitY))
+            x: CGFloat(VictoryLayout087.heartCenterX),
+            y: CGFloat(VictoryLayout087.portraitY))
         node.addChild(heart)
-        freed.position = CGPoint(x: 0, y: CGFloat(VictoryLayout082.freedY))
-        node.addChild(freed)
-        frag.position = CGPoint(x: 0, y: CGFloat(VictoryLayout082.fragmentY))
-        node.addChild(frag)
-        amenaza.position = CGPoint(x: 0, y: CGFloat(VictoryLayout082.threatY))
-        node.addChild(amenaza)
+        // Solo boss: el dato esencial del fragmento, sin novela.
+        // En sombra ese hueco queda como aire y los botones no
+        // se mueven entre pantallas.
+        if isBoss {
+            let frag = makeLabel(
+                tx(.fragmentOf, ["\(progress.liberated.count)"]),
+                size: CGFloat(VictoryLayout087.fragmentFontSize),
+                color: gold, wrapWidth: MenuStyle.contentWidth)
+            frag.position = CGPoint(
+                x: 0, y: CGFloat(VictoryLayout087.fragmentY))
+            node.addChild(frag)
+        }
         if newFragment && isBoss {
             let f = safeSprite("fragmento-corazon", fallback: gemColor(3))
             f.size = CGSize(width: 40, height: 45)
@@ -1665,46 +1678,50 @@ extension GameScene {
             victoryBestiaryLevel = level
             primary = makeButton(
                 name: "btnVictoryBestiary", text: tx(.viewInBestiary),
-                width: CGFloat(VictoryLayout082.primaryWidth),
-                height: CGFloat(VictoryLayout082.primaryHeight),
-                fontSize: 18, active: true)
+                width: CGFloat(VictoryLayout087.primaryWidth),
+                height: CGFloat(VictoryLayout087.primaryHeight),
+                fontSize: CGFloat(VictoryLayout087.primaryFontSize),
+                active: true)
         case .nextNode(let n):
             victoryNextNode = n
             primary = makeButton(
                 name: "btnNext", text: tx(.nextNode),
-                width: CGFloat(VictoryLayout082.primaryWidth),
-                height: CGFloat(VictoryLayout082.primaryHeight),
-                fontSize: 18, active: true)
+                width: CGFloat(VictoryLayout087.primaryWidth),
+                height: CGFloat(VictoryLayout087.primaryHeight),
+                fontSize: CGFloat(VictoryLayout087.primaryFontSize),
+                active: true)
         case .map:
             primary = nil
         }
         if let p = primary {
-            p.position = CGPoint(x: 0, y: CGFloat(VictoryLayout082.primaryY))
+            p.position = CGPoint(x: 0, y: CGFloat(VictoryLayout087.primaryY))
             node.addChild(p)
         }
-        // Pareja Mapa/Rejugar 120x48 como conjunto ±124 exacto, en
-        // la MISMA losa de piedra marrón dibujada: «Rejugar» no cabe
-        // con los rombos de la textura a 120 pt, así que ninguno de
-        // los dos lleva textura y la pareja se lee igual (0.8.2).
+        // Pareja Mapa/Rejugar 120x52 en piedra monumental como
+        // «Siguiente nodo» (0.8.7): textura `boton-piedra`
+        // forzada, texto centrado, hit completo; se hunde, se
+        // enciende en oro y suena a piedra como el principal.
+        // FUERA los rectángulos oscuros con rombos de la losa
+        // dibujada. Conjunto ±124 exacto dentro del marco.
         let mapBtn = makeButton(
             name: "btnMap", text: tx(.mapButton),
-            width: CGFloat(VictoryLayout082.pairWidth),
-            height: CGFloat(VictoryLayout082.pairHeight),
-            fontSize: CGFloat(VictoryLayout082.pairFontSize),
-            forceDrawnSlab: true)
+            width: CGFloat(VictoryLayout087.pairWidth),
+            height: CGFloat(VictoryLayout087.pairHeight),
+            fontSize: CGFloat(VictoryLayout087.pairFontSize),
+            forceTexture: true)
         mapBtn.position = CGPoint(
-            x: -CGFloat(VictoryLayout082.pairCenterX),
-            y: CGFloat(VictoryLayout082.pairY))
+            x: -CGFloat(VictoryLayout087.pairCenterX),
+            y: CGFloat(VictoryLayout087.pairY))
         node.addChild(mapBtn)
         let again = makeButton(
             name: "btnRetry", text: tx(.replayNode),
-            width: CGFloat(VictoryLayout082.pairWidth),
-            height: CGFloat(VictoryLayout082.pairHeight),
-            fontSize: CGFloat(VictoryLayout082.pairFontSize),
-            forceDrawnSlab: true)
+            width: CGFloat(VictoryLayout087.pairWidth),
+            height: CGFloat(VictoryLayout087.pairHeight),
+            fontSize: CGFloat(VictoryLayout087.pairFontSize),
+            forceTexture: true)
         again.position = CGPoint(
-            x: CGFloat(VictoryLayout082.pairCenterX),
-            y: CGFloat(VictoryLayout082.pairY))
+            x: CGFloat(VictoryLayout087.pairCenterX),
+            y: CGFloat(VictoryLayout087.pairY))
         node.addChild(again)
     }
 

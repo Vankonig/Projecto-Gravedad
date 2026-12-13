@@ -72,6 +72,18 @@ import Foundation
 // renombran: Rejugar/Replay, Siguiente nodo, OTRA VEZ, Seguir
 // jugando y salir al mapa/título de pausa quedan como están.
 
+// 0.8.7 (feedback de William: victoria limpia). Salen 12 claves
+// (176 -> 164): `freed1...5` (línea de liberación del animal),
+// `nodeFreedLine` (contador nodo/sombras), `threatBoss` y
+// `threatShadow` (amenaza violeta), `allFragments` y
+// `fragmentAlready` (la victoria de boss dice solo el dato
+// esencial «Fragmento X de 5», clave `fragmentOf`), `noChains`
+// (relleno del fin de la Mina: sin cadena no se enseña línea)
+// y `shadowsFreedGlobal` (contador X/50: fuera del mapa en la
+// 0.8.4 y fuera de la victoria en la 0.8.7, ya no se pinta).
+// El dato del animal (`bestiaryInfo*`), su truco y la línea de
+// misterio (`mystery*`, intro y pista del Bestiario) se quedan.
+//
 /// Idioma del juego. El valor guardado es el rawValue («es»/«en»).
 enum GameLanguage: String, CaseIterable, Equatable {
     case es
@@ -115,7 +127,7 @@ enum L10nKey: String, CaseIterable {
     case difficultyNormal, difficultyHard, difficultyChaos
     case shadowsOfQuebrantador, shadowsTitle, nodeSegment, bossSuffix
     case chaosUnlockNote, hardUnlockNote, chaosBossNote, chaosShadowNote
-    case adventureTitle, shadowsFreedGlobal
+    case adventureTitle
     case bossFreed, challengeBoss
     case lockedSegmentMessage, completeShadowsFirst, freePreviousNode
     case dailyLockedMessage, completeNormalFirst, completeHardFirst
@@ -124,18 +136,15 @@ enum L10nKey: String, CaseIterable {
     case place1, place2, place3, place4, place5
     case enemy1, enemy2, enemy3, enemy4, enemy5
     case mystery1, mystery2, mystery3, mystery4, mystery5
-    case freed1, freed2, freed3, freed4, freed5
     case shadowStats, bossStats, startLevel, mapButton
     // Pausa
     case pauseTitle, resume, restartLevel, restart, exitToMap, exitToTitle
     case turnSetting, centerSensor
     // Fin de la Mina Libre
-    case minaFell, points, maxChain, noChains, newRecord, recordLine
+    case minaFell, points, maxChain, newRecord, recordLine
     case playAgain
     // Victoria y derrota
     case victoryTitle, viewInBestiary, nextNode, replayNode
-    case allFragments, fragmentAlready, nodeFreedLine
-    case threatBoss, threatShadow
     case defeatBossTitle, defeatShadowTitle, defeatBossLine, defeatShadowLine
     case retryNow, caonaNoGiveUp
     // HUD y combate
@@ -248,7 +257,6 @@ enum L10n {
         .chaosBossNote: ("Caos: más vida, líneas rapidísimas, trucos cada 10–12 s.", "Chaos: more health, super-fast lines, tricks every 10–12 s."),
         .chaosShadowNote: ("Caos: más vida, líneas rapidísimas, en grupos de 3 o 4 sombras.", "Chaos: more health, super-fast lines, in groups of 3 or 4 shadows."),
         .adventureTitle: ("AVENTURA", "ADVENTURE"),
-        .shadowsFreedGlobal: ("Sombras liberadas: {0}/50", "Shadows freed: {0}/50"),
         .bossFreed: ("Jefe liberado", "Boss freed"),
         .challengeBoss: ("RETAR AL JEFE ›", "CHALLENGE THE BOSS ›"),
         .lockedSegmentMessage: ("Libera al animal anterior primero", "Free the previous animal first"),
@@ -275,11 +283,6 @@ enum L10n {
         .mystery3: ("Algo respira dentro de la cueva.", "Something breathes inside the cave."),
         .mystery4: ("Algo parpadea en la oscuridad.", "Something blinks in the darkness."),
         .mystery5: ("Algo se mueve bajo el lodo.", "Something moves under the mud."),
-        .freed1: ("El juey se sacude el cristal y se va de lado, libre.", "The juey shakes off the crystal and sidesteps away, free."),
-        .freed2: ("La guabá se pierde entre las raíces de la ceiba, libre.", "The guabá slips away among the ceiba roots, free."),
-        .freed3: ("El culebrón suelta el fragmento y duerme en la cueva, libre.", "The culebrón lets go of the fragment and sleeps in the cave, free."),
-        .freed4: ("El múcaro abre los ojos, libre, y la noche se aclara.", "The múcaro opens its eyes, free, and the night clears."),
-        .freed5: ("El sapo concho se hunde en la charca, libre, sin dejar rastro.", "The sapo concho sinks into the pond, free, leaving no trace."),
         .shadowStats: ("Sombras ×{0} · HP {1} · ataca cada {2} s · línea cada {3} s", "Shadows ×{0} · HP {1} · attacks every {2} s · line every {3} s"),
         .bossStats: ("HP {0} · ataca cada {1} s · línea cada {2} s", "HP {0} · attacks every {1} s · line every {2} s"),
         .startLevel: ("A LIBERARLO", "SET IT FREE"),
@@ -295,7 +298,6 @@ enum L10n {
         .minaFell: ("LA MINA NO AGUANTÓ", "THE MINE GAVE WAY"),
         .points: ("{0} pts", "{0} pts"),
         .maxChain: ("Cadena máxima: x{0}", "Best chain: x{0}"),
-        .noChains: ("Sin cadenas esta vez", "No chains this time"),
         .newRecord: ("¡NUEVO RÉCORD!", "NEW RECORD!"),
         .recordLine: ("Récord: {0} pts", "Record: {0} pts"),
         .playAgain: ("Otra vez", "Play again"),
@@ -303,11 +305,6 @@ enum L10n {
         .viewInBestiary: ("Ver en el Bestiario ›", "See it in the Bestiary ›"),
         .nextNode: ("Siguiente nodo ›", "Next node ›"),
         .replayNode: ("Rejugar", "Replay"),
-        .allFragments: ("Los cinco fragmentos laten juntos. Borikén respira.", "The five fragments beat together. Borikén breathes."),
-        .fragmentAlready: ("Ya tenías este fragmento · {0} de 5", "You already had this fragment · {0} of 5"),
-        .nodeFreedLine: ("Nodo {0} liberado · {1}", "Node {0} freed · {1}"),
-        .threatBoss: ("En la oscuridad, El Quebrantador ríe. Esto no ha terminado.", "In the darkness, El Quebrantador laughs. This is not over."),
-        .threatShadow: ("El Quebrantador pierde otra sombra. Sigue.", "El Quebrantador loses another shadow. Keep going."),
         .defeatBossTitle: ("EL CRISTAL AGUANTÓ", "THE CRYSTAL HELD"),
         .defeatShadowTitle: ("LA SOMBRA AGUANTÓ", "THE SHADOW HELD"),
         .defeatBossLine: ("El fragmento sigue en {0}. Respira, acomoda las gemas y vira con intención.", "The fragment is still in {0}. Breathe, settle the gems and turn with intent."),

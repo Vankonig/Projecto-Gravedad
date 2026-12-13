@@ -697,8 +697,8 @@ final class GameScene: SKScene {
         lineLabel.zPosition = 3
         hudNode.addChild(lineLabel)
 
-        // 0.8.5: sin botones de virar; solo pausa (medallón de
-        // piedra evidente, PauseStone085) y +LÍNEA en la Mina.
+        // 0.8.5: sin botones de virar; solo pausa (tableta
+        // iluminada 0.8.7, PauseTablet087) y +LÍNEA en la Mina.
         btnLine = makeButton(name: "btnLine", text: tx(.addLineButton), width: 92, height: 44, fontSize: 16)
         btnPause = makePauseButton(name: "btnPause", text: "❚❚")
         [btnLine, btnPause].forEach { hudNode.addChild($0) }
@@ -949,6 +949,9 @@ final class GameScene: SKScene {
                                           y: zonaArriba - 15), animated: animated)
             // 0.8.5: sin botones de virar; grupo +LÍNEA + pausa +
             // Caona centrado como grupo (-113..113), sin huecos.
+            // 0.8.7: la pausa va centrada en su hueco del grupo
+            // (x=14, entre +LÍNEA y Caona) y en el centro de la
+            // franja de abajo (zonaAbajo), igual que el grupo.
             moveHUD(btnLine, to: CGPoint(x: -67, y: zonaAbajo), animated: animated)
             moveHUD(btnPause, to: CGPoint(x: 14, y: zonaAbajo), animated: animated)
             setCaonaPortraitSize(52)
@@ -968,7 +971,9 @@ final class GameScene: SKScene {
             linePill.resize(width: max(60, anchoIzq - 16), height: 12)
             moveHUD(linePill, to: CGPoint(x: xIzq, y: -28), animated: animated)
             // 0.8.5: sin fila de virar; pausa y +LÍNEA bajan un
-            // pelo para balancear la franja.
+            // pelo para balancear la franja. 0.8.7: pausa
+            // centrada en el ancho de su franja (xDer) y en su
+            // hueco sobre +LÍNEA (y=84).
             moveHUD(btnPause, to: CGPoint(x: xDer, y: 84), animated: animated)
             moveHUD(btnLine, to: CGPoint(x: xDer, y: 18), animated: animated)
             // De lado, Caona baja a la franja del marcador, bajo la línea.
@@ -1045,9 +1050,21 @@ final class GameScene: SKScene {
     // dibujada donde el texto no cabe con rombos (pareja de
     // victoria 120, Título 104 del mapa, teclas, +LÍNEA del HUD) y
     // esa losa es piedra marrón monumental con filo de oro, nunca
-    // azul. `forceDrawnSlab` iguala una pareja (Mapa/Rejugar de
-    // victoria: «Rejugar» no cabe con rombos, así que los dos van
-    // en la misma losa dibujada y no uno de cada).
+    // azul. `forceDrawnSlab` iguala una pareja en losa dibujada
+    // (opciones de dificultad con filo de color, 0.8.6).
+    //
+    // 0.8.7 (feedback de William): la pareja Mapa/Rejugar de la
+    // victoria ya NO va en losa dibujada oscura con rombos; va en
+    // piedra monumental como «Siguiente nodo», con la textura
+    // `boton-piedra` forzada (`forceTexture`) a 120x52. A ese
+    // ancho la textura se comprime entera (el centerRect mapea
+    // fracciones: los extremos tallados quedan en ~20 pt por
+    // lado y el marco interior útil mide ~79 pt), así que el
+    // texto se auto-ajusta a 72 pt útiles y «Rejugar»/«Replay»
+    // caben centrados sin pisar el tallado. Hit completo 120x52,
+    // se hunde en `btnInner`, se enciende en oro al tocar
+    // (`pressFeedback` cambia a la textura activa) y suena a
+    // piedra en su handler, como el botón principal.
     //
     // 0.8.1, HIT BOX COMPLETO (feedback de William: los botones solo
     // respondían en el centro). Causa raíz: `buttonHit` dependía de
@@ -1083,7 +1100,8 @@ final class GameScene: SKScene {
     /// Losa dibujada piedra+oro para botones estrechos: mismo
     /// lenguaje que la textura (filo de oro, rombitos laterales).
     func drawnSlab(width: CGFloat, height: CGFloat,
-                   accent: UIColor? = nil) -> SKNode {
+                   accent: UIColor? = nil,
+                   sinRombos: Bool = false) -> SKNode {
         let inner = SKNode()
         inner.name = "btnInner"
         let borde = accent ?? gold
@@ -1100,7 +1118,7 @@ final class GameScene: SKScene {
         filo.strokeColor = gold.withAlphaComponent(0.38)
         filo.lineWidth = 1
         inner.addChild(filo)
-        if width >= 70 {
+        if width >= 70 && !sinRombos {
             for lado in [-1, 1] {
                 let rombo = SKShapeNode(rectOf: CGSize(width: 7, height: 7))
                 // Rombo un punto más hondo que la losa, filo de oro:
@@ -1120,7 +1138,8 @@ final class GameScene: SKScene {
                             height: CGFloat = 46, fontSize: CGFloat = 18,
                             accent: UIColor? = nil, textColor: UIColor? = nil,
                             active: Bool = false,
-                            forceDrawnSlab: Bool = false) -> SKNode {
+                            forceDrawnSlab: Bool = false,
+                            forceTexture: Bool = false) -> SKNode {
         let node = SKNode()
         node.name = name
         registerHit(node, width: width, height: height)
@@ -1134,7 +1153,8 @@ final class GameScene: SKScene {
         let anchoTexto = label.frame.width
         let usaTextura = !forceDrawnSlab
             && safeTexture(MenuStyle.buttonTexture) != nil
-            && (width >= MenuStyle.buttonTextureMinWidth
+            && (forceTexture
+                || width >= MenuStyle.buttonTextureMinWidth
                 || (width >= MenuStyle.buttonTextureShortTextMinWidth
                     && anchoTexto <= width - 70))
         let inner: SKNode
@@ -1150,14 +1170,20 @@ final class GameScene: SKScene {
             bg.centerRect = MenuStyle.buttonCenterRect
             inner.addChild(bg)
         } else {
-            inner = drawnSlab(width: width, height: height, accent: accent)
+            // Sin textura (bundle viejo), la pareja monumental cae
+            // a losa dibujada SIN rombos, nunca a la oscura de antes.
+            inner = drawnSlab(width: width, height: height,
+                              accent: accent, sinRombos: forceTexture)
         }
         // Auto-ajuste con suelo (0.8.1): un texto largo se encoge en
         // horizontal antes que salirse de la losa, pero nunca por
         // debajo de MenuStyle.buttonFontMin reales — si no cabe a ese
         // tamaño, el texto de esa pantalla se acorta, no se encoge
         // hasta ilegible (así se rompió la pausa de la 0.8.0).
-        let disponible = max(30, width - (usaTextura ? 70 : 30))
+        // Con textura forzada a 120 pt el marco interior útil es
+        // ~79 pt (ancho - 48 con respiro = 72, VictoryLayout087).
+        let disponible = max(30, width - (forceTexture && usaTextura
+                                          ? 48 : (usaTextura ? 70 : 30)))
         if anchoTexto > disponible {
             label.xScale = max(disponible / anchoTexto,
                                MenuStyle.buttonFontMin / fontSize)
@@ -1226,44 +1252,75 @@ final class GameScene: SKScene {
         return node
     }
 
-    /// Botón de pausa del juego (❚❚), 0.8.6: SIN círculo ni
-    /// anillo (pedido de William). Tableta de piedra monumental
-    /// rectangular con esquinas talladas y filo de oro, como los
-    /// botones de menú en miniatura (`PauseTablet086`): losa
-    /// 52x44, filo interior dorado y glifo ❚❚ dorado centrado.
-    /// Hit completo 52x44 registrado. Lo visual vive en
-    /// `btnInner` para hundirse al tocar, con su sonidito de
-    /// piedra. `btnLine` (+LÍNEA) ya es losa de piedra.
+    /// Botón de pausa del juego (❚❚), 0.8.7: SIN círculo ni
+    /// anillo (0.8.6) e ILUMINADO y centrado (feedback de
+    /// William: se veía apagado, «greyed out», abajo a la
+    /// derecha del HUD). Tableta rectangular 52x44 de piedra
+    /// CLARA legible (`PauseTablet087`: 96,80,58 contra la
+    /// tarjeta 38,32,28), filo de oro vivo a alfa 1, filo
+    /// interior a 0,75 y glifo ❚❚ dibujado como dos barras
+    /// sólidas de oro brillante centradas exactas (centros
+    /// x=±6, y=0), no con la fuente: el ❚ de Avenir caía fino
+    /// y gris. Alfa 1 y z 6 sobre las tarjetas, para que nada
+    /// lo apague ni lo tape. Hit completo 52x44 registrado; lo
+    /// visual vive en `btnInner` para hundirse al tocar, con su
+    /// sonidito de piedra. El sitio centrado en su espacio HUD
+    /// lo dan `placeCombatHUD`/`placeHUD` en cada modo y
+    /// gravedad. `text` se conserva en la firma por los
+    /// llamadores; el glifo ya no es texto.
     func makePauseButton(name: String, text: String) -> SKNode {
         let node = SKNode()
         node.name = name
-        registerHit(node, width: CGFloat(PauseTablet086.width),
-                    height: CGFloat(PauseTablet086.height))
+        node.alpha = CGFloat(PauseTablet087.alpha)
+        node.zPosition = CGFloat(PauseTablet087.zPosition)
+        registerHit(node, width: CGFloat(PauseTablet087.width),
+                    height: CGFloat(PauseTablet087.height))
         let inner = SKNode()
         inner.name = "btnInner"
         let bg = SKShapeNode(
-            rectOf: CGSize(width: CGFloat(PauseTablet086.width),
-                           height: CGFloat(PauseTablet086.height)),
-            cornerRadius: CGFloat(PauseTablet086.cornerRadius))
-        bg.fillColor = piedra
-        bg.strokeColor = gold.withAlphaComponent(0.95)
-        bg.lineWidth = CGFloat(PauseTablet086.goldBorderWidth)
+            rectOf: CGSize(width: CGFloat(PauseTablet087.width),
+                           height: CGFloat(PauseTablet087.height)),
+            cornerRadius: CGFloat(PauseTablet087.cornerRadius))
+        bg.fillColor = UIColor(
+            red: CGFloat(PauseTablet087.fillRed) / 255,
+            green: CGFloat(PauseTablet087.fillGreen) / 255,
+            blue: CGFloat(PauseTablet087.fillBlue) / 255, alpha: 1)
+        bg.strokeColor = gold.withAlphaComponent(
+            CGFloat(PauseTablet087.goldBorderAlpha))
+        bg.lineWidth = CGFloat(PauseTablet087.goldBorderWidth)
         inner.addChild(bg)
         // Filo interior tallado, rectangular como la tableta.
         let filo = SKShapeNode(
             rectOf: CGSize(
-                width: CGFloat(PauseTablet086.width
-                               - PauseTablet086.innerInset * 2),
-                height: CGFloat(PauseTablet086.height
-                                - PauseTablet086.innerInset * 2)),
-            cornerRadius: CGFloat(PauseTablet086.innerCornerRadius))
+                width: CGFloat(PauseTablet087.width
+                               - PauseTablet087.innerInset * 2),
+                height: CGFloat(PauseTablet087.height
+                                - PauseTablet087.innerInset * 2)),
+            cornerRadius: CGFloat(PauseTablet087.innerCornerRadius))
         filo.fillColor = .clear
-        filo.strokeColor = gold.withAlphaComponent(0.38)
-        filo.lineWidth = 1
+        filo.strokeColor = gold.withAlphaComponent(
+            CGFloat(PauseTablet087.innerBorderAlpha))
+        filo.lineWidth = CGFloat(PauseTablet087.innerBorderWidth)
         inner.addChild(filo)
-        inner.addChild(makeLabel(
-            text, size: CGFloat(PauseTablet086.glyphSize),
-            color: MenuStyle.titleColor))
+        // ❚❚ como dos barras sólidas de oro brillante, centradas
+        // exactas en la tableta (sin fuente que lo apague).
+        let oroBrillante = UIColor(
+            red: CGFloat(PauseTablet087.glyphRed) / 255,
+            green: CGFloat(PauseTablet087.glyphGreen) / 255,
+            blue: CGFloat(PauseTablet087.glyphBlue) / 255, alpha: 1)
+        for signo in [-1, 1] {
+            let barra = SKShapeNode(
+                rectOf: CGSize(width: CGFloat(PauseTablet087.barWidth),
+                               height: CGFloat(PauseTablet087.barHeight)),
+                cornerRadius: CGFloat(PauseTablet087.barCornerRadius))
+            barra.fillColor = oroBrillante
+            barra.strokeColor = HUDPalette.oroSombra
+            barra.lineWidth = 0.8
+            barra.position = CGPoint(
+                x: CGFloat(signo) * CGFloat(PauseTablet087.barCenterX),
+                y: 0)
+            inner.addChild(barra)
+        }
         node.addChild(inner)
         return node
     }

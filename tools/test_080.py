@@ -65,7 +65,7 @@ check("claves del enum = claves de la tabla, sin duplicados",
       f"enum {len(enum_keys)}, tabla {len(table)}, "
       f"solo enum {sorted(set(enum_keys)-set(table))}, "
       f"solo tabla {sorted(set(table)-set(enum_keys))}")
-check("0.8.3: 176 claves (180 - 5 de volver/contador + 1 .back)", len(table) == 176,
+check("164 claves (176 de la 0.8.6 - 12 de victoria limpia 0.8.7)", len(table) == 164,
       f"hay {len(table)}")
 check("ningún texto vacío en ES ni EN",
       all(es.strip() and en.strip() for es, en in table.values()))
@@ -150,7 +150,7 @@ check("la lista blanca de nombres propios está en el Swift",
 check("nombres propios sin traducir donde aparecen",
       "Borikén" in table["gameTitle"][1]
       and "Caona" in table["caonaNoGiveUp"][1]
-      and "El Quebrantador" in table["threatBoss"][1]
+      and "El Quebrantador" in table["shadowsOfQuebrantador"][1]
       and table["enemy4"] == ("Múcaro", "Múcaro")
       and table["enemy5"] == ("Sapo Concho", "Sapo Concho"))
 check("Bestiario localizado entero: 5 datos, 5 trucos, 5 pistas",
@@ -172,7 +172,6 @@ section("2. Accesores localizados en la lógica (CombatLogic.swift)")
 for token in ["func placeName(in language: GameLanguage)",
               "func enemyName(in language: GameLanguage)",
               "func mysteryLine(in language: GameLanguage)",
-              "func freedLine(in language: GameLanguage)",
               "static func bossName(level: Int, in language: GameLanguage)",
               "static func difficultyName(",
               "static func title(in language: GameLanguage)",
@@ -181,7 +180,6 @@ for token in ["func placeName(in language: GameLanguage)",
               "static func trickLine(for level: Int, in language: GameLanguage)",
               "static func nextHint(after level: Int, in language: GameLanguage)",
               "static func sunLine(in language: GameLanguage)",
-              "func shadowsFreedText(in language: GameLanguage)",
               "static func confirmationText(in language: GameLanguage)"]:
     check(f"existe {token.split('(')[0]}", token in combat)
 
@@ -341,9 +339,9 @@ check("constantes del sonido sincronizadas",
 
 section("8. Versión 0.8.3/15, bundle y balance 0.7.2 intacto")
 yml = (ROOT / "project.yml").read_text()
-check("project.yml: 0.8.6 / build 18, bundle intacto",
-      'MARKETING_VERSION: "0.8.6"' in yml
-      and 'CURRENT_PROJECT_VERSION: "18"' in yml
+check("project.yml: 0.8.7 / build 19, bundle intacto",
+      'MARKETING_VERSION: "0.8.7"' in yml
+      and 'CURRENT_PROJECT_VERSION: "19"' in yml
       and "PRODUCT_BUNDLE_IDENTIFIER: com.vankonig.proyectogravedad" in yml)
 check("HP de jefes 0.7.2 intactos (Normal/Hard/Caos)",
       [C.spec(i).enemy_hp for i in range(1, 6)] == [240, 325, 410, 395, 310]

@@ -201,10 +201,10 @@ check("sonidito de piedra también en botones HUD (línea/pausa; sin virar desde
 
 print("7. Versión, bundle y llaves")
 yml = (ROOT / "project.yml").read_text()
-check("bundle y versión 0.8.6 build 18",
+check("bundle y versión 0.8.7 build 19",
       "com.vankonig.proyectogravedad" in yml
-      and 'MARKETING_VERSION: "0.8.6"' in yml
-      and 'CURRENT_PROJECT_VERSION: "18"' in yml)
+      and 'MARKETING_VERSION: "0.8.7"' in yml
+      and 'CURRENT_PROJECT_VERSION: "19"' in yml)
 for nombre in ["GameScene.swift", "GameSceneMenus.swift", "MenuLogic.swift",
                "MenuStyle.swift", "Localization.swift", "CombatLogic.swift"]:
     texto = leer(nombre)

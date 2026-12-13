@@ -87,9 +87,8 @@ check("contador amarillo x=0, y=178, 15.5pt, bajo el título sin tocarlo",
       and L.SHADOWS_Y + L.SHADOWS_FONT_SIZE / 2
       < L.TITLE_Y - L.TITLE_FONT_SIZE / 2
       and frame.contains(0, L.SHADOWS_Y, 248, L.SHADOWS_FONT_SIZE))
-check("«Sombras liberadas: 50/50»/«Shadows freed: 50/50» caben en ±124",
-      all(W(table["shadowsFreedGlobal"][i].replace("{0}", "50"), 15.5) <= 248
-          for i in (0, 1)))
+check("contador global fuera de la tabla (0.8.7 victoria limpia)",
+      "shadowsFreedGlobal" not in table)
 check("sin contadores por animal en el layout (solo el global)",
       L.HAS_SEGMENT_COUNTERS is False
       and "hasSegmentCounters = false" in menu_swift)
@@ -235,8 +234,8 @@ check("solo «Guabá de las Raíces» ES pasa de 137 y encoge; el resto cabe",
 
 # --- 5. Localización 0.8.3 ---------------------------------------------------
 section("5. Localización: clave única .back, 180 -> 176, sin «0/10»")
-check("176 claves enum = tabla, sin duplicados",
-      len(enum_keys) == len(table) == 176
+check("164 claves enum = tabla, sin duplicados (0.8.7 supersede)",
+      len(enum_keys) == len(table) == 164
       and sorted(enum_keys) == sorted(table))
 check(".back existe ES/EN: Atrás/Back",
       table.get("back") == ("Atrás", "Back"))
@@ -246,11 +245,10 @@ check(f"5 claves fuera: {', '.join(fuera)}",
       not any(k in table or k in enum_keys for k in fuera))
 check("mapButton se queda solo para victoria: Mapa/Map",
       table.get("mapButton") == ("Mapa", "Map"))
-check("sin texto «{0}/10» en la tabla y con el global «{0}/50» "
-      "solo para victoria (0.8.4: aviso boss-opens fuera)",
-      not any("{0}/10" in es + en for es, en in table.values())
-      and table["shadowsFreedGlobal"]
-      == ("Sombras liberadas: {0}/50", "Shadows freed: {0}/50")
+check("sin texto «{0}/10» ni «{0}/50» en la tabla "
+      "(0.8.7: contador fuera también de la victoria)",
+      not any("{0}/10" in es + en or "{0}/50" in es + en
+              for es, en in table.values())
       and "bossNeedsShadows" not in table)
 check("ningún texto vacío y los {n} coinciden entre ES y EN",
       all(es.strip() and en.strip() for es, en in table.values())
@@ -261,12 +259,12 @@ check("EN de .back sin español y sin emoji candado ni «croa» en la tabla",
       not re.search(r"[áéíóúñ¡¿]", table["back"][1])
       and not any("🔒" in es + en or "croa" in (es + en).lower()
                   for es, en in table.values()))
-check("segmentShadowsText fuera de la lógica; el conteo por tramo "
-      "sigue (segmentSpawnCount) y el global shadowsFreedText también",
+check("segmentShadowsText y shadowsFreedText fuera de la lógica; "
+      "el conteo por tramo sigue (segmentSpawnCount)",
       "segmentShadowsText" not in combat_swift
       and "shadowsFreedSegment" not in combat_swift
       and "func segmentSpawnCount" in combat_swift
-      and "func shadowsFreedText" in combat_swift)
+      and "func shadowsFreedText" not in combat_swift)
 
 # --- 6. Splash: brillo solo sobre el sol -------------------------------------
 section("6. Splash: shineOnName=false, brillo del disco intacto")
@@ -293,9 +291,9 @@ check("390x844: la banda cruza el disco (centro ~1,59 r=69) como antes",
 # --- 7. Versión, progreso, primer nodo ---------------------------------------
 section("7. Versión 0.8.3/15, sin reseteo, primer nodo jugable")
 yml = (ROOT / "project.yml").read_text()
-check("project.yml: 0.8.6 / build 18, bundle intacto",
-      'MARKETING_VERSION: "0.8.6"' in yml
-      and 'CURRENT_PROJECT_VERSION: "18"' in yml
+check("project.yml: 0.8.7 / build 19, bundle intacto",
+      'MARKETING_VERSION: "0.8.7"' in yml
+      and 'CURRENT_PROJECT_VERSION: "19"' in yml
       and "PRODUCT_BUNDLE_IDENTIFIER: com.vankonig.proyectogravedad" in yml)
 store = {C.GameKeys.RESET_080: True, C.GameKeys.LANGUAGE: "en",
          C.GameKeys.NODES: [1, 2, 3], "record": 777}
@@ -310,7 +308,7 @@ check("de cero: primer nodo jugable (solo el 1), tramo Juey abierto",
       and not p.segment_state(0).locked
       and p.segment_state(0).available_node == 1
       and p.segment_spawn_count(0, "normal") == 0
-      and p.shadows_freed_text == "Sombras liberadas: 0/50")
+      and p.shadows_liberated == 0)
 check("HP jefes/sombras 0.7.2 e icono intactos",
       [C.spec(i).enemy_hp for i in range(1, 6)] == [240, 325, 410, 395, 310]
       and list(C.ShadowFight.HP_BY_SEGMENT) == [180, 240, 300, 300, 300]

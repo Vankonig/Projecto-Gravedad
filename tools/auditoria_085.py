@@ -95,8 +95,8 @@ check("checkSprite sigue existiendo (victoria/dificultad)",
 print("\n4. Versión y reglas que no se tocan")
 yml = (ROOT / "project.yml").read_text()
 check("project.yml 0.8.5 (17)",
-      'MARKETING_VERSION: "0.8.6"' in yml
-      and 'CURRENT_PROJECT_VERSION: "18"' in yml)
+      'MARKETING_VERSION: "0.8.7"' in yml
+      and 'CURRENT_PROJECT_VERSION: "19"' in yml)
 check("sin nada de la 0.9.0 en menús",
       all(x not in menus for x in
           ["TiempoQuieto", "CuatroCielos", "amulet", "Amulet"]))
@@ -115,9 +115,9 @@ check("gravedad = sensor + jefe",
 check("PauseTablet086 y CaonaFrame085 en MenuLogic",
       "enum PauseTablet086" in menu and "enum CaonaFrame085" in menu
       and "hasTurnButtons = false" in menu)
-check("pausa creada con PauseTablet086, único redondo",
+check("pausa creada con PauseTablet087 (0.8.7 supersede), sin círculo",
       scene.count("makePauseButton(name: \"") == 1
-      and "PauseTablet086.goldBorderWidth" in scene)
+      and "PauseTablet087.goldBorderWidth" in scene)
 check("marco Caona con CaonaFrame085",
       "CaonaFrame085.goldBorderRatio" in scene)
 

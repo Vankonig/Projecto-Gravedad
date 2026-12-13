@@ -924,3 +924,68 @@ class DifficultyBorder086:
     INNER_INSET = 4.0
     INNER_CORNER_RADIUS = 9.0
     INNER_LINE_WIDTH = 1.8
+
+
+class VictoryLayout087:
+    """0.8.7: victoria limpia, solo lo esencial centrado dentro
+    del marco (±231 x ±124); Map/Replay en textura monumental."""
+    PANEL_CONTENT_HEIGHT = 510.0
+    INNER_HALF_HEIGHT = 231.0
+    INNER_HALF_WIDTH = 124.0
+    TITLE_Y = 192.0
+    TITLE_FONT_SIZE = 32.0
+    CHECK_Y = 128.0
+    CHECK_SIZE = 80.0
+    PORTRAIT_Y = 12.0
+    PORTRAIT_D = 84.0
+    PORTRAIT_FRAME_WIDTH = 142.296
+    PORTRAIT_FRAME_HEIGHT = 126.504
+    PORTRAIT_CENTER_X = -45.0
+    HEART_CENTER_X = 80.0
+    HEART_SIZE = 72.0
+    FRAGMENT_Y = -78.0
+    FRAGMENT_FONT_SIZE = 16.0
+    HAS_FREED_LINE = False
+    HAS_NODE_COUNTER_LINE = False
+    HAS_THREAT_LINE = False
+    PRIMARY_Y = -134.0
+    PRIMARY_WIDTH = 248.0
+    PRIMARY_HEIGHT = 52.0
+    PRIMARY_FONT_SIZE = 18.0
+    PAIR_Y = -196.0
+    PAIR_WIDTH = 120.0
+    PAIR_HEIGHT = 52.0
+    PAIR_CENTER_X = 64.0
+    PAIR_FONT_SIZE = 17.0
+    PAIR_USES_STONE_TEXTURE = True
+    PAIR_HAS_DRAWN_DIAMONDS = False
+    PAIR_TEXT_MAX_WIDTH = 72.0
+
+
+class PauseTablet087:
+    """0.8.7: pausa iluminada y centrada, sin círculo ni anillo;
+    piedra clara, filo de oro vivo y barras ❚❚ sólidas."""
+    HAS_CIRCLE = False
+    HAS_RING = False
+    WIDTH = 52.0
+    HEIGHT = 44.0
+    CORNER_RADIUS = 8.0
+    FILL_RED = 96.0
+    FILL_GREEN = 80.0
+    FILL_BLUE = 58.0
+    GOLD_BORDER_WIDTH = 3.2
+    GOLD_BORDER_ALPHA = 1.0
+    INNER_INSET = 4.0
+    INNER_CORNER_RADIUS = 5.0
+    INNER_BORDER_ALPHA = 0.75
+    INNER_BORDER_WIDTH = 1.4
+    BAR_WIDTH = 6.0
+    BAR_HEIGHT = 20.0
+    BAR_GAP = 6.0
+    BAR_CENTER_X = 6.0
+    BAR_CORNER_RADIUS = 2.0
+    GLYPH_RED = 255.0
+    GLYPH_GREEN = 214.0
+    GLYPH_BLUE = 92.0
+    ALPHA = 1.0
+    Z_POSITION = 6.0

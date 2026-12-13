@@ -1358,3 +1358,104 @@ enum DifficultyBorder086 {
     static let innerCornerRadius = 9.0
     static let innerLineWidth = 1.8
 }
+
+/// 0.8.7 (feedback de William: victoria limpia). La victoria de
+/// sombra y de boss enseña SOLO lo esencial, centrado dentro del
+/// marco interior (panel contenido 510, interior ±231 x ±124):
+/// título «¡Completado!»/«Completed!», check verde grande,
+/// retrato con marco elemental + corazón como conjunto centrado
+/// (marco 142,3x126,5 en x=-45 y corazón 72 en x=80: conjunto
+/// -116...116 exacto), en boss la línea esencial del fragmento
+/// («Fragmento X de 5») y los botones. FUERA la línea de
+/// liberación, el contador de nodo/sombras y la amenaza violeta
+/// del Quebrantador; el dato del animal y la línea de misterio
+/// se quedan donde viven (Bestiario e intro), no en la victoria.
+/// El boss sigue yendo a su entrada del Bestiario. Sin brillo
+/// nuevo en el check, sin retrato deshaciéndose y sin pulso en
+/// «Siguiente nodo»: nada de eso se pidió.
+/// Bloque [209, -222] dentro del marco, con aire entre piezas;
+/// en sombra el hueco del fragmento queda como aire y los
+/// botones no se mueven entre pantallas.
+enum VictoryLayout087 {
+    static let panelContentHeight = 510.0
+    static let innerHalfHeight = 231.0
+    static let innerHalfWidth = 124.0
+    static let titleY = 192.0
+    static let titleFontSize = 32.0
+    static let checkY = 128.0
+    static let checkSize = 80.0
+    static let portraitY = 12.0
+    static let portraitD = 84.0
+    static let portraitFrameWidth = 142.296   // 84 x 1,694
+    static let portraitFrameHeight = 126.504  // 84 x 1,506
+    static let portraitCenterX = -45.0
+    static let heartCenterX = 80.0
+    static let heartSize = 72.0
+    /// Solo boss: «Fragmento X de 5» / «Fragment X of 5».
+    static let fragmentY = -78.0
+    static let fragmentFontSize = 16.0
+    static let hasFreedLine = false
+    static let hasNodeCounterLine = false
+    static let hasThreatLine = false
+    static let primaryY = -134.0
+    static let primaryWidth = 248.0
+    static let primaryHeight = 52.0
+    static let primaryFontSize = 18.0
+    /// Pareja Mapa/Rejugar en piedra monumental como el botón
+    /// principal (textura `boton-piedra` forzada a 120x52, filo
+    /// dorado de la propia textura, texto centrado, hit completo
+    /// 120x52; se hunde y suena como los demás). FUERA la losa
+    /// dibujada oscura con rombos de la 0.8.2. Conjunto ±124.
+    static let pairY = -196.0
+    static let pairWidth = 120.0
+    static let pairHeight = 52.0
+    static let pairCenterX = 64.0
+    static let pairFontSize = 17.0
+    static let pairUsesStoneTexture = true
+    static let pairHasDrawnDiamonds = false
+    /// Ancho útil del texto dentro de la textura a 120 pt: el
+    /// marco interior de la textura mide ~79 pt; con respiro, 72.
+    static let pairTextMaxWidth = 72.0
+}
+
+/// 0.8.7 (feedback de William: la pausa se veía apagada, «greyed
+/// out», abajo a la derecha del HUD). Misma tableta rectangular
+/// 52x44 sin círculo ni anillo, pero ILUMINADA y centrada en su
+/// espacio: piedra clara legible (96,80,58, contra el 53,47,38
+/// de antes y la tarjeta 38,32,28), filo de oro vivo a alfa 1
+/// y 3,2 de grueso, filo interior a 0,75 y glifo ❚❚ dibujado
+/// como dos barras sólidas de oro brillante centradas exactas
+/// (6x20, hueco 6, centros x=±6, y=0) en vez de la fuente, cuyo
+/// ❚ caía fino y gris. Alfa 1 y z 6 sobre las tarjetas. Hit
+/// completo 52x44, se hunde con sonidito de piedra. Vale en
+/// Aventura, Modo Libre (Mina) y Desafío Diario, en las 4
+/// gravedades, sin tapar tablero ni Dynamic Island: el sitio
+/// lo sigue dando el layout de cada modo (ver GameSceneCombat
+/// y placeHUD), centrado en la mitad superior de la tarjeta del
+/// jugador en vertical y en su hueco lateral de lado.
+enum PauseTablet087 {
+    static let hasCircle = false
+    static let hasRing = false
+    static let width = 52.0
+    static let height = 44.0
+    static let cornerRadius = 8.0
+    static let fillRed = 96.0
+    static let fillGreen = 80.0
+    static let fillBlue = 58.0
+    static let goldBorderWidth = 3.2
+    static let goldBorderAlpha = 1.0
+    static let innerInset = 4.0
+    static let innerCornerRadius = 5.0
+    static let innerBorderAlpha = 0.75
+    static let innerBorderWidth = 1.4
+    static let barWidth = 6.0
+    static let barHeight = 20.0
+    static let barGap = 6.0
+    static let barCenterX = 6.0   // (6 + 6) / 2
+    static let barCornerRadius = 2.0
+    static let glyphRed = 255.0
+    static let glyphGreen = 214.0
+    static let glyphBlue = 92.0
+    static let alpha = 1.0
+    static let zPosition = 6.0
+}

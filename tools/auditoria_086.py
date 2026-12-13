@@ -31,9 +31,9 @@ check("filos verde/rojo/dorado-violeta", "DifficultyBorder086" in menu
       and "forceDrawnSlab: true" in dif and "accent: filoColor" in dif)
 check("pausa sin círculo ni anillo", "circleOfRadius" not in pausa
       and "hasCircle = false" in menu and "hasRing = false" in menu)
-check("pausa tableta rectOf 52x44", "rectOf:" in pausa
-      and "PauseTablet086.width" in pausa)
-check("versión 0.8.6 build 18", 'MARKETING_VERSION: "0.8.6"' in (ROOT/"project.yml").read_text())
+check("pausa tableta rectOf 52x44 (0.8.7 supersede 086)", "rectOf:" in pausa
+      and "PauseTablet087.width" in pausa)
+check("versión 0.8.7 build 19", 'MARKETING_VERSION: "0.8.7"' in (ROOT/"project.yml").read_text())
 check("llaves balanceadas Menus", menus.count("{") == menus.count("}"))
 check("llaves balanceadas Scene", scene.count("{") == scene.count("}"))
 print(f"\n{pasadas} pasan, {falladas} fallan")

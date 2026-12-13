@@ -383,7 +383,14 @@ extension GameScene {
         shieldPill.resize(width: 78, height: 24)
         shieldPill.label.fontSize = 13
         moveHUD(shieldPill, to: CGPoint(x: vidaX0 + vidaW + 8 + 39, y: fila1), animated: animated)
-        moveHUD(btnPause, to: CGPoint(x: cardW / 2 - 12 - 26, y: fila1), animated: animated)
+        // 0.8.7: pausa centrada en SU espacio: a la derecha con
+        // 12 pt de margen (como el resto de la fila) y en el
+        // centro de la mitad superior de la tarjeta
+        // (propiaY + propiaH/4), no pegada al borde de arriba
+        // como antes (fila1 dejaba 2 pt sobre la tableta).
+        moveHUD(btnPause, to: CGPoint(x: cardW / 2 - 12 - 26,
+                                      y: propiaY + propiaH / 4),
+                animated: animated)
 
         let chipW = (cardW - 24 - 6) / 2
         heartChip?.layout(width: chipW, height: 44, stacked: false)
@@ -442,7 +449,10 @@ extension GameScene {
 
         playerCard.resize(width: propiaW, height: cardH)
         moveHUD(playerCard, to: CGPoint(x: propiaX, y: 0), animated: animated)
-        moveHUD(btnPause, to: CGPoint(x: propiaX, y: cardH / 2 - 32), animated: animated)
+        // 0.8.7: pausa centrada en su hueco lateral: x en el
+        // centro de la tarjeta y y en el centro entre el borde
+        // de arriba y la fila de corazones (cardH/2 - 34).
+        moveHUD(btnPause, to: CGPoint(x: propiaX, y: cardH / 2 - 34), animated: animated)
         // De lado: corazones en dos filas de 5, escudo, Caona (56) y
         // los chips apilados un pelo más bajos, sin pisarse ni tapar
         // el tablero (todo dentro de la tarjeta lateral).

@@ -216,7 +216,7 @@ class LevelSpec:
     difficulty: str = "normal"
     grace_seconds: float = LINE_GRACE_SECONDS
     tutorial: tuple = ()
-    freed_line: str = ""
+    # 0.8.7: sin freed_line (victoria limpia).
     trick: object = None  # BossTrick; None = .none (los 3 primeros jefes)
 
     def __post_init__(self):
@@ -241,21 +241,16 @@ class LevelSpec:
 # misterio por nivel, sin párrafos; el truco se descubre jugando.
 LEVELS = [
     LevelSpec(1, "La Vereda Mojada", "Juey Enredado", 240, 12.0, 1, 2, 0, 4.5, 0, False,
-              "normal", LINE_GRACE_SECONDS, ("Algo brilla bajo el agua.",),
-              "El juey se sacude el cristal y se va de lado, libre."),
+              "normal", LINE_GRACE_SECONDS, ("Algo brilla bajo el agua.",)),
     LevelSpec(2, "Las Raíces de la Ceiba", "Guabá de las Raíces", 325, 11.0, 1, 0, 4, 4.0, 0, False,
-              "normal", LINE_GRACE_SECONDS, ("Las raíces se mueven solas.",),
-              "La guabá se pierde entre las raíces de la ceiba, libre."),
+              "normal", LINE_GRACE_SECONDS, ("Las raíces se mueven solas.",)),
     LevelSpec(3, "La Boca de la Cueva", "El Culebrón", 410, 11.0, 1, 0, 0, 3.5, 20.0, True,
-              "normal", LINE_GRACE_SECONDS, ("Algo respira dentro de la cueva.",),
-              "El culebrón suelta el fragmento y duerme en la cueva, libre."),
+              "normal", LINE_GRACE_SECONDS, ("Algo respira dentro de la cueva.",)),
     LevelSpec(4, "El Árbol Hueco", "Múcaro", 395, 10.0, 1, 0, 0, 3.5, 0, False,
               "normal", LINE_GRACE_SECONDS, ("Algo parpadea en la oscuridad.",),
-              "El múcaro abre los ojos, libre, y la noche se aclara.",
               BossTrick.darkness(25.0, 4.0)),
     LevelSpec(5, "La Charca Escondida", "Sapo Concho", 310, 10.0, 1, 0, 0, 3.5, 0, False,
               "normal", LINE_GRACE_SECONDS, ("Algo se mueve bajo el lodo.",),
-              "El sapo concho se hunde en la charca, libre, sin dejar rastro.",
               BossTrick.mud(20.0, 3)),
 ]
 
@@ -465,9 +460,7 @@ class ShadowFight:
                          self.total_hp, self.attack_interval, self.attack_damage,
                          0, 0, self.line_interval, 0, False,
                          self.difficulty, grace,
-                         ("Sombras en la oscuridad.",),
-                         "Las sombras se deshacen en luz, libres." if self.group_size > 1
-                         else "La sombra se deshace en luz, libre.")
+                         ("Sombras en la oscuridad.",))
 
 
 @dataclass(frozen=True)
@@ -1175,9 +1168,7 @@ class GameProgress:
         self.shadows_liberated = max(0, min(50, self.shadows_liberated + max(0, count)))
         return self.shadows_liberated
 
-    @property
-    def shadows_freed_text(self) -> str:
-        return f"Sombras liberadas: {self.shadows_liberated}/50"
+    # 0.8.7: sin shadows_freed_text (victoria limpia).
 
     @property
     def all_nodes_liberated(self) -> bool:
