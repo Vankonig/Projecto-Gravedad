@@ -87,3 +87,5 @@ declaración, siempre a 0 en Parte 1.
 Build 21.
 
 CI Parte 1 re-disparo 1.
+
+CI Parte 1 macos-14 re-disparo.
