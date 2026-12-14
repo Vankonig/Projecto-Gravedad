@@ -502,9 +502,9 @@ final class GameScene: SKScene {
         buildCombatHUD()
 
         if motion.isDeviceMotionAvailable {
-            // 0.9.6: sensor a 60 Hz (antes 30): la muestra nueva
-            // llega cada 16,7 ms en vez de cada 33,3 ms.
-            motion.deviceMotionUpdateInterval = 1.0 / 60.0
+            // 1.0.1: sensor a 100 Hz: muestra cada 10 ms, el
+            // volteo se nota al instante sin gastar de más.
+            motion.deviceMotionUpdateInterval = 1.0 / 100.0
             motion.startDeviceMotionUpdates()
         }
 
@@ -1863,7 +1863,7 @@ final class GameScene: SKScene {
     func sensedGravity() -> Gravity? {
         guard let data = motion.deviceMotion else { return nil }
         let g = data.gravity   // x: derecha del aparato, y: arriba, z: hacia ti
-        if abs(g.z) > 0.78 { return nil }   // plano: no hay "abajo" que valga
+        if abs(g.z) > 0.82 { return nil }   // plano: no hay "abajo" que valga
         let ax = abs(g.x)
         let ay = abs(g.y)
         let dominant = max(ax, ay)
@@ -1871,8 +1871,10 @@ final class GameScene: SKScene {
         // Umbral + histéresis: el eje nuevo tiene que ganar por margen,
         // no por un pelo en la diagonal. Eso mata los giros accidentales
         // y el rebote entre dos direcciones.
-        let threshold = sensibilidadAlta ? 0.60 : 0.74
-        let ratio = sensibilidadAlta ? 1.18 : 1.40
+        // 1.0.1: responde mejor siempre (umbral/ratio más
+        // bajos con la misma histéresis anti-rebote).
+        let threshold = sensibilidadAlta ? 0.55 : 0.68
+        let ratio = sensibilidadAlta ? 1.12 : 1.30
         guard dominant > threshold, dominant > other * ratio else { return nil }
         return ax > ay
             ? (g.x > 0 ? .right : .left)
@@ -1906,7 +1908,7 @@ final class GameScene: SKScene {
         // 0.8.8: confirmación más corta (0.16/0.10 -> 0.11/0.07)
         // con la misma histéresis de umbral: responde antes sin
         // giros accidentales.
-        let confirm: TimeInterval = sensibilidadAlta ? 0.07 : 0.11
+        let confirm: TimeInterval = sensibilidadAlta ? 0.05 : 0.08
         if now - candidateSince >= confirm {
             physicalGravity = sensed
             candidate = nil
