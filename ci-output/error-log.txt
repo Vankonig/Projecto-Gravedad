@@ -37,31 +37,31 @@ ExecuteExternalTool /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/X
 
 ExecuteExternalTool /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/ld -version_details
 
-Build description signature: 82a1ab79ba000c72fb2e8d1b5d1b0a8e
-Build description path: /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/build/Build/Intermediates.noindex/XCBuildData/82a1ab79ba000c72fb2e8d1b5d1b0a8e.xcbuilddata
+Build description signature: 9115bb369ff787f56dc6bb40afc17259
+Build description path: /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/build/Build/Intermediates.noindex/XCBuildData/9115bb369ff787f56dc6bb40afc17259.xcbuilddata
 CreateBuildDirectory /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/build/Build/Products
     cd /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/ProyectoGravedad.xcodeproj
     builtin-create-build-directory /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/build/Build/Products
-
-CreateBuildDirectory /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/build/Build/Intermediates.noindex
-    cd /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/ProyectoGravedad.xcodeproj
-    builtin-create-build-directory /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/build/Build/Intermediates.noindex
 
 ClangStatCache /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang-stat-cache /Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS26.5.sdk /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/build/SDKStatCaches.noindex/iphoneos26.5-23F81a-688ef53f1462e2c8f657fdc38a81448fee66e23052a0157c865c76b268046726.sdkstatcache
     cd /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/ProyectoGravedad.xcodeproj
     /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang-stat-cache /Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS26.5.sdk -o /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/build/SDKStatCaches.noindex/iphoneos26.5-23F81a-688ef53f1462e2c8f657fdc38a81448fee66e23052a0157c865c76b268046726.sdkstatcache
 
+CreateBuildDirectory /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/build/Build/Intermediates.noindex
+    cd /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/ProyectoGravedad.xcodeproj
+    builtin-create-build-directory /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/build/Build/Intermediates.noindex
+
 WriteAuxiliaryFile /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/build/Build/Intermediates.noindex/ProyectoGravedad.build/Release-iphoneos/ProyectoGravedad-fa83a4e320790701aed6ee4b47c3f900-VFS-iphoneos/all-product-headers.yaml
     cd /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/ProyectoGravedad.xcodeproj
     write-file /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/build/Build/Intermediates.noindex/ProyectoGravedad.build/Release-iphoneos/ProyectoGravedad-fa83a4e320790701aed6ee4b47c3f900-VFS-iphoneos/all-product-headers.yaml
 
-CreateBuildDirectory /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/build/Build/Products/Release-iphoneos
-    cd /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/ProyectoGravedad.xcodeproj
-    builtin-create-build-directory /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/build/Build/Products/Release-iphoneos
-
 CreateBuildDirectory /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/build/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules
     cd /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/ProyectoGravedad.xcodeproj
     builtin-create-build-directory /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/build/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules
+
+CreateBuildDirectory /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/build/Build/Products/Release-iphoneos
+    cd /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/ProyectoGravedad.xcodeproj
+    builtin-create-build-directory /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/build/Build/Products/Release-iphoneos
 
 CreateBuildDirectory /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/build/Build/Intermediates.noindex/ExplicitPrecompiledModules
     cd /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/ProyectoGravedad.xcodeproj
@@ -71,13 +71,13 @@ CreateBuildDirectory /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/buil
     cd /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/ProyectoGravedad.xcodeproj
     builtin-create-build-directory /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/build/Build/Intermediates.noindex/EagerLinkingTBDs/Release-iphoneos
 
-WriteAuxiliaryFile /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/build/Build/Intermediates.noindex/ProyectoGravedad.build/Release-iphoneos/ProyectoGravedad.build/ProyectoGravedad.DependencyStaticMetadataFileList (in target 'ProyectoGravedad' from project 'ProyectoGravedad')
-    cd /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad
-    write-file /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/build/Build/Intermediates.noindex/ProyectoGravedad.build/Release-iphoneos/ProyectoGravedad.build/ProyectoGravedad.DependencyStaticMetadataFileList
-
 WriteAuxiliaryFile /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/build/Build/Intermediates.noindex/ProyectoGravedad.build/Release-iphoneos/ProyectoGravedad.build/ProyectoGravedad.hmap (in target 'ProyectoGravedad' from project 'ProyectoGravedad')
     cd /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad
     write-file /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/build/Build/Intermediates.noindex/ProyectoGravedad.build/Release-iphoneos/ProyectoGravedad.build/ProyectoGravedad.hmap
+
+WriteAuxiliaryFile /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/build/Build/Intermediates.noindex/ProyectoGravedad.build/Release-iphoneos/ProyectoGravedad.build/ProyectoGravedad.DependencyStaticMetadataFileList (in target 'ProyectoGravedad' from project 'ProyectoGravedad')
+    cd /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad
+    write-file /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/build/Build/Intermediates.noindex/ProyectoGravedad.build/Release-iphoneos/ProyectoGravedad.build/ProyectoGravedad.DependencyStaticMetadataFileList
 
 WriteAuxiliaryFile /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/build/Build/Intermediates.noindex/ProyectoGravedad.build/Release-iphoneos/ProyectoGravedad.build/ProyectoGravedad.DependencyMetadataFileList (in target 'ProyectoGravedad' from project 'ProyectoGravedad')
     cd /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad
@@ -127,6 +127,10 @@ MkDir /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/build/Build/Product
     cd /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad
     /bin/mkdir -p /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/build/Build/Products/Release-iphoneos/ProyectoGravedad.app
 
+MkDir /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/build/Build/Intermediates.noindex/ProyectoGravedad.build/Release-iphoneos/ProyectoGravedad.build/assetcatalog_output/thinned (in target 'ProyectoGravedad' from project 'ProyectoGravedad')
+    cd /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad
+    /bin/mkdir -p /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/build/Build/Intermediates.noindex/ProyectoGravedad.build/Release-iphoneos/ProyectoGravedad.build/assetcatalog_output/thinned
+
 MkDir /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/build/Build/Intermediates.noindex/ProyectoGravedad.build/Release-iphoneos/ProyectoGravedad.build/assetcatalog_output/unthinned (in target 'ProyectoGravedad' from project 'ProyectoGravedad')
     cd /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad
     /bin/mkdir -p /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/build/Build/Intermediates.noindex/ProyectoGravedad.build/Release-iphoneos/ProyectoGravedad.build/assetcatalog_output/unthinned
@@ -139,10 +143,6 @@ GenerateAssetSymbols /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/Proy
 /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/build/Build/Intermediates.noindex/ProyectoGravedad.build/Release-iphoneos/ProyectoGravedad.build/DerivedSources/GeneratedAssetSymbols.h
 /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/build/Build/Intermediates.noindex/ProyectoGravedad.build/Release-iphoneos/ProyectoGravedad.build/DerivedSources/GeneratedAssetSymbols.swift
 
-
-MkDir /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/build/Build/Intermediates.noindex/ProyectoGravedad.build/Release-iphoneos/ProyectoGravedad.build/assetcatalog_output/thinned (in target 'ProyectoGravedad' from project 'ProyectoGravedad')
-    cd /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad
-    /bin/mkdir -p /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/build/Build/Intermediates.noindex/ProyectoGravedad.build/Release-iphoneos/ProyectoGravedad.build/assetcatalog_output/thinned
 
 CpResource /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/build/Build/Products/Release-iphoneos/ProyectoGravedad.app/warning.wav /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/ProyectoGravedad/Sounds/warning.wav (in target 'ProyectoGravedad' from project 'ProyectoGravedad')
     cd /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad
@@ -267,22 +267,14 @@ CpResource /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/build/Build/Pr
 CompileAssetCatalogVariant thinned /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/build/Build/Products/Release-iphoneos/ProyectoGravedad.app /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/ProyectoGravedad/Assets.xcassets (in target 'ProyectoGravedad' from project 'ProyectoGravedad')
     cd /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad
     /Applications/Xcode_26.6.app/Contents/Developer/usr/bin/actool /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/ProyectoGravedad/Assets.xcassets --compile /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/build/Build/Intermediates.noindex/ProyectoGravedad.build/Release-iphoneos/ProyectoGravedad.build/assetcatalog_output/thinned --output-format human-readable-text --notices --warnings --export-dependency-info /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/build/Build/Intermediates.noindex/ProyectoGravedad.build/Release-iphoneos/ProyectoGravedad.build/assetcatalog_dependencies_thinned --output-partial-info-plist /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/build/Build/Intermediates.noindex/ProyectoGravedad.build/Release-iphoneos/ProyectoGravedad.build/assetcatalog_generated_info.plist_thinned --app-icon AppIcon --compress-pngs --enable-on-demand-resources YES --development-region en --target-device iphone --minimum-deployment-target 16.0 --platform iphoneos
-/Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/ProyectoGravedad/GameScene090.swift:1202:1: error: expected '}' at end of extension
-
-^
-/Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/ProyectoGravedad/GameScene090.swift:10:21: note: to match this opening '{'
-extension GameScene {
-                    ^
+/Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/ProyectoGravedad/Localization.swift:433:189: error: expected ',' separator
+        .journalKukuInfo: ("Guía espiritual enviado por la gran Ceiba. Acompaña a Caona y canta «co-quí».", "A spirit guide sent by the great Ceiba. He keeps Caona company and sings "co-quí"."),
 
 SwiftDriver ProyectoGravedad normal arm64 com.apple.xcode.tools.swift.compiler (in target 'ProyectoGravedad' from project 'ProyectoGravedad')
     cd /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad
     builtin-SwiftDriver -- /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc -module-name ProyectoGravedad -O -whole-module-optimization @/Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/build/Build/Intermediates.noindex/ProyectoGravedad.build/Release-iphoneos/ProyectoGravedad.build/Objects-normal/arm64/ProyectoGravedad.SwiftFileList -enable-bare-slash-regex -enable-experimental-feature DebugDescriptionMacro -sdk /Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS26.5.sdk -target arm64-apple-ios16.0 -g -module-cache-path /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/build/ModuleCache.noindex -Xfrontend -serialize-debugging-options -swift-version 5 -I /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/build/Build/Products/Release-iphoneos -F /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/build/Build/Products/Release-iphoneos -c -num-threads 5 -Xcc -ivfsstatcache -Xcc /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/build/SDKStatCaches.noindex/iphoneos26.5-23F81a-688ef53f1462e2c8f657fdc38a81448fee66e23052a0157c865c76b268046726.sdkstatcache -output-file-map /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/build/Build/Intermediates.noindex/ProyectoGravedad.build/Release-iphoneos/ProyectoGravedad.build/Objects-normal/arm64/ProyectoGravedad-OutputFileMap.json -use-frontend-parseable-output -save-temps -no-color-diagnostics -explicit-module-build -module-cache-path /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/build/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules -clang-scanner-module-cache-path /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/build/ModuleCache.noindex -sdk-module-cache-path /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/build/ModuleCache.noindex -serialize-diagnostics -emit-dependencies -emit-module -emit-module-path /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/build/Build/Intermediates.noindex/ProyectoGravedad.build/Release-iphoneos/ProyectoGravedad.build/Objects-normal/arm64/ProyectoGravedad.swiftmodule -validate-clang-modules-once -clang-build-session-file /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/build/ModuleCache.noindex/Session.modulevalidation -Xcc -I/Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/build/Build/Intermediates.noindex/ProyectoGravedad.build/Release-iphoneos/ProyectoGravedad.build/swift-overrides.hmap -emit-const-values -Xfrontend -const-gather-protocols-file -Xfrontend /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/build/Build/Intermediates.noindex/ProyectoGravedad.build/Release-iphoneos/ProyectoGravedad.build/Objects-normal/arm64/ProyectoGravedad_const_extract_protocols.json -Xcc -iquote -Xcc /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/build/Build/Intermediates.noindex/ProyectoGravedad.build/Release-iphoneos/ProyectoGravedad.build/ProyectoGravedad-generated-files.hmap -Xcc -I/Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/build/Build/Intermediates.noindex/ProyectoGravedad.build/Release-iphoneos/ProyectoGravedad.build/ProyectoGravedad-own-target-headers.hmap -Xcc -I/Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/build/Build/Intermediates.noindex/ProyectoGravedad.build/Release-iphoneos/ProyectoGravedad.build/ProyectoGravedad-all-target-headers.hmap -Xcc -iquote -Xcc /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/build/Build/Intermediates.noindex/ProyectoGravedad.build/Release-iphoneos/ProyectoGravedad.build/ProyectoGravedad-project-headers.hmap -Xcc -I/Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/build/Build/Products/Release-iphoneos/include -Xcc -I/Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/build/Build/Intermediates.noindex/ProyectoGravedad.build/Release-iphoneos/ProyectoGravedad.build/DerivedSources-normal/arm64 -Xcc -I/Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/build/Build/Intermediates.noindex/ProyectoGravedad.build/Release-iphoneos/ProyectoGravedad.build/DerivedSources/arm64 -Xcc -I/Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/build/Build/Intermediates.noindex/ProyectoGravedad.build/Release-iphoneos/ProyectoGravedad.build/DerivedSources -emit-objc-header -emit-objc-header-path /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/build/Build/Intermediates.noindex/ProyectoGravedad.build/Release-iphoneos/ProyectoGravedad.build/Objects-normal/arm64/ProyectoGravedad-Swift.h -working-directory /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad -no-emit-module-separately-wmo
-/Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/ProyectoGravedad/GameScene090.swift:1202:1: error: Expected '}' at end of extension
-
-^ (in target 'ProyectoGravedad' from project 'ProyectoGravedad')
-/Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/ProyectoGravedad/GameScene090.swift:10:21: note: To match this opening '{'
-extension GameScene {
-                    ^ (in target 'ProyectoGravedad' from project 'ProyectoGravedad')
+/Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/ProyectoGravedad/Localization.swift:433:189: error: Expected ',' separator
+        .journalKukuInfo: ("Guía espiritual enviado por la gran Ceiba. Acompaña a Caona y canta «co-quí».", "A spirit guide sent by the great Ceiba. He keeps Caona company and sings "co-quí"."), (in target 'ProyectoGravedad' from project 'ProyectoGravedad')
 
 ** BUILD FAILED **
 
