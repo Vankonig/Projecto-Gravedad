@@ -293,7 +293,7 @@ extension GameScene {
                 mpNodes[p][i] = nil
             }
         }
-        run(SKAction.wait(forDuration: 0.18)) { [weak self] in
+        run(SKAction.sequence([SKAction.wait(forDuration: 0.18), SKAction.run { [weak self] in
             guard let self, mpActive, !mpOver else { mpBusy[p] = false; return }
             // Caen hacia su jugador y entra relleno por el borde contrario.
             var moved: [Int] = []
@@ -321,7 +321,7 @@ extension GameScene {
             self.mpAnimate(p, moved, 0.20) { [weak self] in
                 self?.mpResolve(p, chain: chain + 1)
             }
-        }
+        }]))
     }
 
     func mpDamage(from p: Int, amount: Int, greens: Int, chain: Int) {
