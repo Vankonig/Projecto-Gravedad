@@ -1487,14 +1487,16 @@ enum LevelIntroLayout088 {
     static let portraitY = 98.0
     static let portraitD = 92.0
     static let sealY = 4.0  // 0.9.5: HARD/CAOS bajo la imagen, sin tapar
-    static let mysteryY = -26.0  // 0.9.5: bajo el sello
+    static let mysteryY = -24.0  // bajo el sello, sin pisar amuletos
     static let sunRowY = -60.0
-    static let startY = -128.0
+    // 1.0.0 b30: Empezar/Atrás bajan y se achican un poco para
+    // dar sitio al grid de 5 amuletos (2 filas) sin solapar.
+    static let startY = -160.0
     static let startWidth = 248.0
-    static let startHeight = 54.0
-    static let mapY = -190.0
+    static let startHeight = 46.0
+    static let mapY = -206.0
     static let mapWidth = 150.0
-    static let mapHeight = 48.0
+    static let mapHeight = 42.0
     static let hasPlaceHeader = false
     static let hasSpeedInfo = false
 }
@@ -1733,18 +1735,40 @@ enum AnimalPowerFrame096 {
     static let badgeCenterYRatio = 0.58
 }
 
-/// Previa con amuletos: fila de 3 chips piedra centrada bajo el
-/// misterio; opción bloqueada oscura, sin candado.
+/// Previa con amuletos (1.0.0 b30): GRID centrado de los 5
+/// amuletos en 2 filas (3 arriba, 2 abajo centrados), chips
+/// piedra 78x40 con hueco real de 5 entre ellos — nada se
+/// monta, todo se lee y se puede escoger. Antes el layout era
+/// de 3 chips con paso 52 y los 5 nuevos salían uno encima
+/// del otro (foto de William). Solo el seleccionado alumbra
+/// (alpha 1); abierto sin escoger 0.65 legible, bloqueado
+/// 0.40 oscuro sin candado.
 enum AmuletLayout090 {
-    static let titleY = -52.0
-    static let chipY = -88.0
+    static let titleY = -44.0
     static let chipWidth = 78.0
-    static let chipHeight = 44.0
+    static let chipHeight = 40.0
     static let chipGap = 5.0
-    static let lockedAlpha = 0.45
+    static let rowGap = 4.0
+    static let firstRowY = -70.0
+    static let count = 5
+    static let firstRowCount = 3
+    static let unselectedAlpha = 0.65
+    static let lockedAlpha = 0.40
     static let hasLockOnLockedOption = false
+    static func chipPosition(index: Int) -> (x: Double, y: Double) {
+        let row = index < firstRowCount ? 0 : 1
+        let col = index - row * firstRowCount
+        let inRow = row == 0 ? firstRowCount : count - firstRowCount
+        let x = (Double(col) - Double(inRow - 1) / 2)
+            * (chipWidth + chipGap)
+        let y = firstRowY - Double(row) * (chipHeight + rowGap)
+        return (x, y)
+    }
     static func chipX(index: Int) -> Double {
-        Double(index - 2) * 52
+        chipPosition(index: index).x
+    }
+    static func chipY(index: Int) -> Double {
+        chipPosition(index: index).y
     }
 }
 

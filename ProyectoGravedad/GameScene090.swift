@@ -707,21 +707,21 @@ extension GameScene {
                let inner = chip.childNode(withName: "btnInner") {
                 // Icono corazón centrado sobre el texto centrado.
                 if let label = inner.childNode(withName: "btnLabel") {
-                    label.position = CGPoint(x: 0, y: -11)
+                    label.position = CGPoint(x: 0, y: -10)
                 }
                 let icono = safeSprite("corazon-rojo", fallback: gemColor(0))
-                icono.size = CGSize(width: 17, height: 17)
-                icono.position = CGPoint(x: 0, y: 11)
+                icono.size = CGSize(width: 15, height: 15)
+                icono.position = CGPoint(x: 0, y: 10)
                 icono.zPosition = 2
                 inner.addChild(icono)
             }
-            chip.position = CGPoint(
-                x: CGFloat(AmuletLayout090.chipX(index: i)),
-                y: CGFloat(AmuletLayout090.chipY))
-            // 0.9.7: solo 1 amuleto; todos oscuros y solo
-            // alumbra el seleccionado.
+            let pos = AmuletLayout090.chipPosition(index: i)
+            chip.position = CGPoint(x: CGFloat(pos.x), y: CGFloat(pos.y))
+            // Solo 1 amuleto y solo alumbra el seleccionado;
+            // el resto legible pero apagado, bloqueado oscuro.
             chip.alpha = escogido ? 1
-                : (abierto ? 0.45 : CGFloat(AmuletLayout090.lockedAlpha))
+                : CGFloat(abierto ? AmuletLayout090.unselectedAlpha
+                                  : AmuletLayout090.lockedAlpha)
             node.addChild(chip)
         }
         // 0.9.4: sin texto inferior de amuletos bloqueados.

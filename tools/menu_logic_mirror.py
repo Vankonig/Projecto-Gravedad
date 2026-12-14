@@ -1212,17 +1212,36 @@ class AnimalPowerFrame096:
 
 
 class AmuletLayout090:
-    TITLE_Y = -52.0
-    CHIP_Y = -88.0
+    # 1.0.0 b30: grid 3+2 centrado de los 5 amuletos.
+    TITLE_Y = -44.0
     CHIP_WIDTH = 78.0
-    CHIP_HEIGHT = 44.0
+    CHIP_HEIGHT = 40.0
     CHIP_GAP = 5.0
-    LOCKED_ALPHA = 0.45
+    ROW_GAP = 4.0
+    FIRST_ROW_Y = -70.0
+    COUNT = 5
+    FIRST_ROW_COUNT = 3
+    UNSELECTED_ALPHA = 0.65
+    LOCKED_ALPHA = 0.40
     HAS_LOCK = False
 
     @staticmethod
+    def chip_position(index):
+        row = 0 if index < AmuletLayout090.FIRST_ROW_COUNT else 1
+        col = index - row * AmuletLayout090.FIRST_ROW_COUNT
+        in_row = (AmuletLayout090.FIRST_ROW_COUNT if row == 0
+                  else AmuletLayout090.COUNT - AmuletLayout090.FIRST_ROW_COUNT)
+        x = (col - (in_row - 1) / 2) * (AmuletLayout090.CHIP_WIDTH + AmuletLayout090.CHIP_GAP)
+        y = AmuletLayout090.FIRST_ROW_Y - row * (AmuletLayout090.CHIP_HEIGHT + AmuletLayout090.ROW_GAP)
+        return (x, y)
+
+    @staticmethod
     def chip_x(index):
-        return (index - 1) * (AmuletLayout090.CHIP_WIDTH + AmuletLayout090.CHIP_GAP)
+        return AmuletLayout090.chip_position(index)[0]
+
+    @staticmethod
+    def chip_y(index):
+        return AmuletLayout090.chip_position(index)[1]
 
 
 class SuperBarLayout090:

@@ -259,7 +259,7 @@ enum L10n {
         .shadowFusionName: ("Fusión de Sombras", "Shadow Fusion"),
         .shadowBlack: ("Negra", "Black"),
         .shadowViolet: ("Violeta", "Violet"),
-        .hardDuoInfo: ("Hard: dúo negra y violeta en un solo retrato, cada una con su vida y su ataque. El daño va primero a la negra; la violeta prepara el truco.", "Hard: a black and violet duo in a single portrait, each with its own health and attack. Damage hits the black one first; the violet one prepares the trick."),
+        .hardDuoInfo: ("Dúo negra y violeta: el daño va primero a la negra.", "Black and violet duo: damage hits the black one first."),
         .shadowFusion: ("Fusión", "Fusion"),
         .chaosFusionInfo: ("Negra: {0} · Violeta: {1}", "Black: {0} · Violet: {1}"),
         .atkRocks: ("rocas", "rocks"),

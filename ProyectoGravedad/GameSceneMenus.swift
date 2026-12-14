@@ -1415,9 +1415,9 @@ extension GameScene {
         // hacerle sitio dentro del marco interior (±231).
         loadAmulet()
         addAmuletRow(to: node)
-        start.position = CGPoint(x: 0, y: -152)
+        start.position = CGPoint(x: 0, y: CGFloat(LevelIntroLayout088.startY))
         node.addChild(start)
-        map.position = CGPoint(x: 0, y: -204)
+        map.position = CGPoint(x: 0, y: CGFloat(LevelIntroLayout088.mapY))
         node.addChild(map)
     }
 
