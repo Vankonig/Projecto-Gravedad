@@ -938,16 +938,18 @@ final class GameScene: SKScene {
             let zonaArriba = (arriba + panelD / 2 + 7) / 2
             let abajo = -playerH / 2 + margenSeguro(ins.bottom)
             let zonaAbajo = (abajo - panelD / 2 - 7) / 2
-            scoreLabel.fontSize = 20
+            let esReloj = v100Mode == "reloj"
+            scoreLabel.fontSize = esReloj ? 15 : 20
             scoreLabel.preferredMaxLayoutWidth = playerW - 32
-            moveHUD(scoreLabel, to: CGPoint(x: 0, y: zonaArriba + 17), animated: animated)
+            moveHUD(scoreLabel, to: CGPoint(x: 0, y: zonaArriba + (esReloj ? -14 : 17)), animated: animated)
+            v100PlaceTimer(x: 0, y: zonaArriba + 22, size: 40)
             let ancho = min(240, panelW - 110)
             linePill.resize(width: ancho, height: 12)
             // Etiqueta + píldora como un solo bloque centrado.
-            moveHUD(lineLabel, to: CGPoint(x: -(ancho + 52) / 2 + 22, y: zonaArriba - 15),
+            moveHUD(lineLabel, to: CGPoint(x: -(ancho + 52) / 2 + 22, y: zonaArriba + (esReloj ? -36 : -15)),
                     animated: animated)
             moveHUD(linePill, to: CGPoint(x: (ancho + 52) / 2 - ancho / 2,
-                                          y: zonaArriba - 15), animated: animated)
+                                          y: zonaArriba + (esReloj ? -36 : -15)), animated: animated)
             // 0.8.5: sin botones de virar; grupo +LÍNEA + pausa +
             // Caona centrado como grupo (-113..113), sin huecos.
             // 0.8.7: la pausa va centrada en su hueco del grupo
@@ -955,13 +957,25 @@ final class GameScene: SKScene {
             // franja de abajo (zonaAbajo), igual que el grupo.
             // 0.9.7 grupo centrado: Línea piedra + pausa +
             // Caona + Kukú, todo en su hueco sin taparse.
-            moveHUD(btnLine, to: CGPoint(x: -110, y: zonaAbajo), animated: animated)
-            moveHUD(btnPause, to: CGPoint(x: -38, y: zonaAbajo), animated: animated)
-            setCaonaPortraitSize(34)
-            layoutCaonaRing(portraitSide: 34)
-            moveHUD(caonaWrap, to: CGPoint(x: 12, y: zonaAbajo), animated: animated)
-            setKukuPortraitSize(27)
-            moveHUD(kukuWrap, to: CGPoint(x: 92, y: zonaAbajo), animated: animated)
+            if v100Mode == "reloj" {
+                // Abajo acomodado y centrado: +LÍNEA izquierda,
+                // Caona/Kukú pareja centrada, pausa derecha.
+                moveHUD(btnLine, to: CGPoint(x: -128, y: zonaAbajo), animated: animated)
+                moveHUD(btnPause, to: CGPoint(x: 128, y: zonaAbajo), animated: animated)
+                setCaonaPortraitSize(34)
+                layoutCaonaRing(portraitSide: 34)
+                moveHUD(caonaWrap, to: CGPoint(x: -42, y: zonaAbajo), animated: animated)
+                setKukuPortraitSize(27)
+                moveHUD(kukuWrap, to: CGPoint(x: 42, y: zonaAbajo), animated: animated)
+            } else {
+                moveHUD(btnLine, to: CGPoint(x: -110, y: zonaAbajo), animated: animated)
+                moveHUD(btnPause, to: CGPoint(x: -38, y: zonaAbajo), animated: animated)
+                setCaonaPortraitSize(34)
+                layoutCaonaRing(portraitSide: 34)
+                moveHUD(caonaWrap, to: CGPoint(x: 12, y: zonaAbajo), animated: animated)
+                setKukuPortraitSize(27)
+                moveHUD(kukuWrap, to: CGPoint(x: 92, y: zonaAbajo), animated: animated)
+            }
         } else {
             let izq = -playerW / 2 + margenSeguro(ins.left)
             let izqPanel = -panelW / 2 - 7
@@ -973,6 +987,7 @@ final class GameScene: SKScene {
             scoreLabel.fontSize = 17
             scoreLabel.preferredMaxLayoutWidth = max(70, anchoIzq - 10)
             moveHUD(scoreLabel, to: CGPoint(x: xIzq, y: 58), animated: animated)
+            v100PlaceTimer(x: xIzq, y: 118, size: 34)
             moveHUD(lineLabel, to: CGPoint(x: xIzq, y: -6), animated: animated)
             linePill.resize(width: max(60, anchoIzq - 16), height: 12)
             moveHUD(linePill, to: CGPoint(x: xIzq, y: -28), animated: animated)
@@ -1190,7 +1205,8 @@ final class GameScene: SKScene {
         let node = gem.isRock
             ? safeSprite("rock", fallback: UIColor(red: 0.42, green: 0.38, blue: 0.36, alpha: 1))
             : safeSprite(gem.type == Board.cemiType ? "gema-cemi"
-                         : gem.type == Board.sunType ? "gema-sol" : "gem\(gem.type)",
+                         : gem.type == Board.sunType ? "gema-sol"
+                         : gem.type == Board.clockType ? "reloj-piedra-gema" : "gem\(gem.type)",
                          fallback: gemColor(gem.type))
         node.size = CGSize(width: max(10, cell * 0.96), height: max(10, cell * 0.96))
         node.position = spawn
@@ -1201,7 +1217,7 @@ final class GameScene: SKScene {
         // pulsante de la 0.9.5 y fuera del destello de aterrizaje
         // de `glow`): se leen por su arte, como las demás gemas.
         // El nombre marca la especial para que `glow` la salte.
-        if gem.type == Board.cemiType || gem.type == Board.sunType {
+        if gem.type == Board.cemiType || gem.type == Board.sunType || gem.type == Board.clockType {
             node.name = "especialSinBrillo"
         }
         gemLayer.addChild(node)
@@ -2007,6 +2023,20 @@ final class GameScene: SKScene {
             }
             if tiradas.cemi { sembrar(true) }
             if tiradas.sun { sembrar(false) }
+        }
+        // 1.0.0 b30: reloj de piedra EXCLUSIVO de Contra el
+        // Reloj, aparición mediana (35% por línea desde la 2ª,
+        // máx. 1 en tablero; persiste hasta romperse/salir).
+        if v100Mode == "reloj", fightLines >= 2,
+           Double.random(in: 0...1) < Board.clockSpawnChance,
+           let lane = (0..<count).randomElement(),
+           let placed = board.spawnClock(gravity: gravity, laneIndex: lane,
+                                         firstLine: false) {
+            let target = cellCenter(placed.pos)
+            let spawn = CGPoint(
+                x: target.x + CGFloat(gravity.dx) * cell * 1.25,
+                y: target.y + CGFloat(gravity.dy) * cell * 1.25)
+            _ = ensureNode(for: placed.gem, spawn: spawn)
         }
         if manual {
             score += 75

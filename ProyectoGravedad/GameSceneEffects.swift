@@ -120,6 +120,14 @@ extension GameScene {
             darknessNode?.alpha = 0
             refreshMudOverlays()
         }
+        if step.clockCleared > 0, v100Mode == "reloj" {
+            // Reloj de piedra roto: +tiempo, dicho en grande.
+            v100TimeLeft += Board.clockBonusSeconds * Double(step.clockCleared)
+            SoundEngine.shared.play("reloj", volume: 0.8)
+            floatingText("+\(Int(Board.clockBonusSeconds * Double(step.clockCleared)))s",
+                         at: centro, size: 30, color: gold)
+            sparks(at: centro, count: 16, color: gold)
+        }
         mostrarEspeciales(step)
         // Las gemas cobradas: las del match estallan ya, las que barrió el
         // rayo o explotó el corazón un pelo después, para que se lea qué

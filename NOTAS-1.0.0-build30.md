@@ -13,3 +13,9 @@ Añadido (William): Los 100 y Boss Rush, próximo enemigo corrido:
 no se resetean corazones ni barras de Kukú/Caona (ni carga de
 Corazón/multiplicador ni supers usados); todo queda como estaba.
 Los 100 ya no pone las barras a cero. Corrida nueva arranca fresca.
+Añadido Contra el Reloj: tiempo restante grande (40pt) centrado
+arriba, rojo bajo 10s; abajo +LÍNEA/Caona/Kukú/pausa centrados
+(pareja Caona-Kukú en el centro). Gema reloj de piedra exclusiva
+del modo (arte reloj-piedra-gema, piedra/oro/violeta), aparición
+mediana 35% por línea desde la 2ª, máx 1, comodín; al romperla
++5s con texto grande y sonido reloj.

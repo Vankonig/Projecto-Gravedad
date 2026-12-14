@@ -130,6 +130,9 @@ struct MatchStep {
     /// TODA la oscuridad (la escena resetea el truco al ver `sunCleared`
     /// en el `MatchEffects`); no rompe rocas ni suelta raíces.
     let sunCleared: Int
+    /// 1.0.0 b30: relojes de piedra cobrados (solo Contra el
+    /// Reloj; cada uno añade tiempo en la escena).
+    var clockCleared: Int = 0
 
     var isEmpty: Bool { matched.isEmpty }
     var clearedPositions: Set<Pos> { Set(cleared.map { $0.pos }) }
@@ -198,6 +201,14 @@ final class Board {
     /// con la Cemí (máx. 1 de cada una) y persiste entre líneas.
     static let sunType = 6
     static let maxSunOnBoard = 1
+    /// 1.0.0 b30, RELOJ DE PIEDRA: tipo 7, EXCLUSIVO de Contra
+    /// el Reloj. Comodín como Cemí/Sol; al romperlo añade
+    /// tiempo. Aparición mediana (la escena tira 35% por línea
+    /// desde la 2ª), máx. 1 en tablero, persiste entre líneas.
+    static let clockType = 7
+    static let maxClockOnBoard = 1
+    static let clockSpawnChance = 0.35
+    static let clockBonusSeconds = 5.0
     static let maxMuddied = 8
     static let minFreeGemsMud = 8
 
@@ -271,6 +282,8 @@ final class Board {
     /// Cuántos soles hay en el tablero (0 o 1; 0.9.5: con Cemí o sin ella).
     var sunCount: Int { cells.compactMap { $0 }.filter { $0.type == Board.sunType }.count }
 
+    var clockCount: Int { cells.compactMap { $0 }.filter { $0.type == Board.clockType }.count }
+
     /// Hay alguna especial en el tablero (0.9.5: pueden coexistir).
     var specialOnBoard: Bool { cemiCount > 0 || sunCount > 0 }
 
@@ -339,6 +352,21 @@ final class Board {
     }
 
     func makeSun() -> Gem { makeGem(type: Board.sunType) }
+
+    /// Siembra UN reloj de piedra (solo lo llama la escena en
+    /// Contra el Reloj): nunca en la primera línea ni si ya
+    /// hay uno; sin cupo por pelea, la mediana aparición la
+    /// manda la tirada de la escena.
+    func spawnClock(gravity: Gravity, laneIndex: Int, firstLine: Bool) -> (pos: Pos, gem: Gem)? {
+        guard !firstLine, clockCount < Board.maxClockOnBoard else { return nil }
+        settle(gravity)
+        let allLanes = lanes(gravity)
+        guard laneIndex >= 0, laneIndex < allLanes.count else { return nil }
+        guard let spot = allLanes[laneIndex].first(where: { gem(at: $0) == nil }) else { return nil }
+        let clock = makeGem(type: Board.clockType)
+        set(clock, at: spot)
+        return (pos: spot, gem: clock)
+    }
 
     /// Gemas de verdad (sin rocas): lo que el jugador puede cobrar.
     var playableGemCount: Int { gemCount - rockCount }
@@ -436,7 +464,7 @@ final class Board {
                 // Una roca rompe la racha igual que un hueco: nunca hace
                 // match, ni siquiera con otras dos rocas.
                 if let g = gem(at: p), !g.isRock {
-                    if g.type == Board.cemiType || g.type == Board.sunType {
+                    if g.type == Board.cemiType || g.type == Board.sunType || g.type == Board.clockType {
                         run.append(p)
                     } else if runType == nil || g.type == runType {
                         runType = g.type
@@ -511,7 +539,7 @@ final class Board {
             }
             for p in line {
                 if let g = gem(at: p), !g.isRock {
-                    if g.type == Board.cemiType || g.type == Board.sunType {
+                    if g.type == Board.cemiType || g.type == Board.sunType || g.type == Board.clockType {
                         run.append(p)
                     } else if runType == nil || g.type == runType {
                         runType = g.type
@@ -694,12 +722,14 @@ final class Board {
                              cleared: cleared, rocksBroken: allRocks,
                              cemiCleared: cemiPositions.count,
                              cemiLaneRoots: cemiLaneRoots, cemiLaneMud: cemiLaneMud,
-                             sunCleared: sunCleared)
+                             sunCleared: sunCleared,
+                             clockCleared: cleared.filter { $0.gem.type == Board.clockType }.count)
         }
         return MatchStep(runs: runs, matched: matched, specials: specials,
                          cleared: cleared, rocksBroken: rocks,
                          cemiCleared: 0, cemiLaneRoots: [], cemiLaneMud: [],
-                         sunCleared: sunCleared)
+                         sunCleared: sunCleared,
+                         clockCleared: cleared.filter { $0.gem.type == Board.clockType }.count)
     }
 
     /// Limpia lo que el escalón ya cobró en papel: gemas (con sus raíces)
@@ -741,7 +771,8 @@ final class Board {
                     } else {
                         gems += 1
                         if g.type == Board.cemiType
-                            || g.type == Board.sunType {
+                            || g.type == Board.sunType
+                            || g.type == Board.clockType {
                             especiales += 1
                         }
                     }
@@ -798,7 +829,8 @@ final class Board {
             cleared: cleared, rocksBroken: rocks,
             cemiCleared: cemiPositions.count,
             cemiLaneRoots: cemiLaneRoots, cemiLaneMud: cemiLaneMud,
-            sunCleared: cleared.filter { $0.gem.type == Board.sunType }.count)
+            sunCleared: cleared.filter { $0.gem.type == Board.sunType }.count,
+            clockCleared: cleared.filter { $0.gem.type == Board.clockType }.count)
         return (row: bestRow, step: step)
     }
 

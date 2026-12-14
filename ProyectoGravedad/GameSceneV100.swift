@@ -7,6 +7,7 @@ var v100Mode = ""            // reloj / los100 / bossrush / guerra / coop
 var v100Queue: [Int] = []    // nodos pendientes (Los100/BossRush/Coop)
 var v100Diff: Difficulty = .normal
 var v100TimeLeft = 0.0
+var v100TimerLabel: SKLabelNode? = nil
 var v100GalleryPage = 0
 var v100WeakHit = false
 var v100GuerraHP = [300, 300]
@@ -59,6 +60,31 @@ extension GameScene {
             if !it.2 { b.alpha = 0.45 }
             node.addChild(b)
         }
+    }
+    /// Contra el Reloj: tiempo restante GRANDE y centrado en
+    /// la franja de arriba (de lado, centrado en su franja).
+    /// Fuera del modo se esconde.
+    func v100PlaceTimer(x: CGFloat, y: CGFloat, size: CGFloat) {
+        guard v100Mode == "reloj" else { v100TimerLabel?.isHidden = true; return }
+        if v100TimerLabel == nil {
+            let l = makeLabel("1:30", size: 40, color: gold, display: true)
+            l.zPosition = 5
+            hudNode.addChild(l)
+            v100TimerLabel = l
+        }
+        guard let l = v100TimerLabel else { return }
+        if l.parent !== hudNode { l.removeFromParent(); hudNode.addChild(l) }
+        l.isHidden = false
+        l.fontSize = size
+        moveHUD(l, to: CGPoint(x: x, y: y), animated: false)
+        v100RefreshTimer()
+    }
+    func v100RefreshTimer() {
+        guard let l = v100TimerLabel else { return }
+        let t = max(0, Int(v100TimeLeft.rounded(.up)))
+        l.text = String(format: "%d:%02d", t / 60, t % 60)
+        l.fontColor = v100TimeLeft <= 10
+            ? UIColor(red: 1, green: 0.35, blue: 0.3, alpha: 1) : gold
     }
     func showChallenges() {
         let br = V100.finished(.normal, visibleProgress) || V100.finished(.hard, visibleProgress) || V100.finished(.chaos, visibleProgress)
@@ -203,7 +229,7 @@ extension GameScene {
             return true
         case "btnVReloj":
             playStone(); v100Mode = "reloj"; v100TimeLeft = 90
-            setBoardVisible(true); startGame()
+            setBoardVisible(true); startGame(); placeHUD(animated: false)
             floatingText(t100("¡Rompe el reloj de piedra!","Break the stone clock!"), at: boardCenter, size: 18, color: gold)
             return true
         case "btnV100": playStone(); showDiffPicker(mode: "los100"); return true
@@ -318,8 +344,9 @@ extension GameScene {
         }
         if v100Mode == "reloj", state == .playing {
             v100TimeLeft -= dt
+            v100RefreshTimer()
             if v100TimeLeft <= 0 {
-                v100Mode = ""
+                v100Mode = ""; v100TimerLabel?.isHidden = true
                 let d = UserDefaults.standard
                 d.set(max(d.integer(forKey:"v100RelojRecord"), score), forKey:"v100RelojRecord")
                 floatingText(t100("¡Se acabó el tiempo!","Time's up!"), at: boardCenter, size: 24, color: gold)
