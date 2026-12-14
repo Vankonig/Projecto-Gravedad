@@ -1144,7 +1144,6 @@ final class GameScene: SKScene {
         combat = CombatState(shadow: ShadowFight.forNode(
             1, difficulty: .normal, groupSize: 1))
         combat?.enemyHP = 999999
-        combat?.enemyMaxHP = 999999
         levelSpec = nil
         setCombatLayout(false)
         setBoardVisible(true)
