@@ -1583,11 +1583,10 @@ enum EnemyHPBarGeometry090 {
 /// y SIN Bestiario (su info vive en el Diario). Centros con paso
 /// 58: 116/58/0/-58/-116, bloque centrado en y=0.
 enum MainMenuLayout090 {
-    static let buttonNames = ["btnPlay", "btnFree", "btnJournal",
-                              "btnDaily", "btnSettings"]
+    static let buttonNames = ["btnPlay","btnFree","btnVChallenges","btnVGuerraMenu","btnJournal","btnVGallery","btnSettings"]
     static let buttonWidth = 248.0
     static let buttonHeight = 50.0
-    static let buttonStep = 58.0
+    static let buttonStep = 52.0
     static let buttonFontSize = 20.0
     static let panelContentHeight = 510.0
     static let recordY = -168.0  // hueco reservado bajo el bloque de 5
@@ -1721,14 +1720,12 @@ enum FloatingTextLayout097 {
 /// remata, sin tapar portrait ni nombre (HUD/previa/Diario).
 enum AnimalPowerFrame096 {
     static func frameImage(level: Int) -> String {
-        ["marco-juey", "marco-guaba", "marco-culebron",
-         "marco-mucaro", "marco-sapo"][max(0, min(4, level - 1))]
+        ["marco-juey","marco-culebron","marco-mucaro","marco-sapo","marco-juey","marco-mucaro","marco-sapo","marco-culebron","marco-juey","marco-sapo","marco-mucaro","marco-mucaro"][max(0, min(11, level - 1))]
     }
     static func badgeImage(level: Int) -> String {
         // roca / raíces / cristal / oscuridad (luna dibujada,
         // sin imagen) / lodo (roca teñida de marrón)
-        ["rock", "roots", "shard1",
-         "", "rock"][max(0, min(4, level - 1))]
+        ["rock","shard1","","rock","gem2","gem4","gem1","gem3","rock","gem0","shard1","shard1"][max(0, min(11, level - 1))]
     }
     static let badgeSideRatio = 0.30
     // Cresta centrada arriba del frame: abajo vive la
@@ -1747,7 +1744,7 @@ enum AmuletLayout090 {
     static let lockedAlpha = 0.45
     static let hasLockOnLockedOption = false
     static func chipX(index: Int) -> Double {
-        Double(index - 1) * (chipWidth + chipGap)
+        Double(index - 2) * 52
     }
 }
 

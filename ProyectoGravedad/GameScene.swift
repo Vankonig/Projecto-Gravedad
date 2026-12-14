@@ -959,9 +959,9 @@ final class GameScene: SKScene {
             moveHUD(btnPause, to: CGPoint(x: -38, y: zonaAbajo), animated: animated)
             setCaonaPortraitSize(34)
             layoutCaonaRing(portraitSide: 34)
-            moveHUD(caonaWrap, to: CGPoint(x: 24, y: zonaAbajo), animated: animated)
+            moveHUD(caonaWrap, to: CGPoint(x: 12, y: zonaAbajo), animated: animated)
             setKukuPortraitSize(27)
-            moveHUD(kukuWrap, to: CGPoint(x: 82, y: zonaAbajo), animated: animated)
+            moveHUD(kukuWrap, to: CGPoint(x: 92, y: zonaAbajo), animated: animated)
         } else {
             let izq = -playerW / 2 + margenSeguro(ins.left)
             let izqPanel = -panelW / 2 - 7
@@ -1737,6 +1737,7 @@ final class GameScene: SKScene {
 
     func applyGravity(_ newGravity: Gravity) {
         guard state == .playing else { return }
+        v100Tick(dt)
         if busy {
             pendingGravity = newGravity   // el último giro manda
             return

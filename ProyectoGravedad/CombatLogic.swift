@@ -453,25 +453,6 @@ struct LevelSpec {
         ),
         LevelSpec(
             number: 2,
-            place: "Las Raíces de la Ceiba",
-            enemy: "Guabá de las Raíces",
-            enemyImage: "enemy2",
-            backgroundImage: "bg_n2",
-            enemyHP: 300,
-            attackInterval: 7.5,
-            attackDamage: 1,
-            rocksPerAttack: 0,
-            rootsPerAttack: 4,
-            lineInterval: 3.6,
-            bossTurnInterval: 0,
-            bossShield: false,
-            trick: .none,
-            difficulty: .normal,
-            graceSeconds: CombatBalance.lineGraceSeconds,
-            tutorial: ["Las raíces se mueven solas."]
-        ),
-        LevelSpec(
-            number: 3,
             place: "La Boca de la Cueva",
             enemy: "El Culebrón",
             enemyImage: "enemy3",
@@ -487,16 +468,16 @@ struct LevelSpec {
             trick: .none,
             difficulty: .normal,
             graceSeconds: CombatBalance.lineGraceSeconds,
-            tutorial: ["Algo respira dentro de la cueva."]
+            tutorial: ["Las raíces se mueven solas."]
         ),
         LevelSpec(
-            number: 4,
+            number: 3,
             place: "El Árbol Hueco",
             enemy: "Múcaro",
             enemyImage: "enemy4",
             backgroundImage: "bg_n4",
             enemyHP: 375,
-            attackInterval: 6.5,
+            attackInterval: 7.5,
             attackDamage: 1,
             rocksPerAttack: 0,
             rootsPerAttack: 0,
@@ -509,7 +490,7 @@ struct LevelSpec {
             tutorial: ["Algo parpadea en la oscuridad."]
         ),
         LevelSpec(
-            number: 5,
+            number: 4,
             place: "La Charca Escondida",
             enemy: "Sapo Concho",
             enemyImage: "enemy5",
@@ -527,6 +508,33 @@ struct LevelSpec {
             graceSeconds: CombatBalance.lineGraceSeconds,
             tutorial: ["Algo se mueve bajo el lodo."]
         ),
+        LevelSpec(
+            number: 5,
+            place: "El Dosel del Yunque",
+            enemy: "Cotorra del Yunque",
+            enemyImage: "liberado-cotorra",
+            backgroundImage: "bg_n1",
+            enemyHP: 360,
+            attackInterval: 6.5,
+            attackDamage: 1,
+            rocksPerAttack: 0,
+            rootsPerAttack: 0,
+            lineInterval: 3.2,
+            bossTurnInterval: 0,
+            bossShield: false,
+            trick: .darkness(interval: 18.0, duration: 3.0),
+            difficulty: .normal,
+            graceSeconds: CombatBalance.lineGraceSeconds,
+            tutorial: ["Un canto se oye entre las hojas."]
+        ),
+        LevelSpec(number: 6, place: "La Cueva Alta", enemy: "Murciélago", enemyImage: "liberado-murcielago", backgroundImage: "bg_n3", enemyHP: 390, attackInterval: 6.0, attackDamage: 1, rocksPerAttack: 0, rootsPerAttack: 0, lineInterval: 3.0, bossTurnInterval: 0, bossShield: false, trick: .darkness(interval: 16.0, duration: 4.0), difficulty: .normal, graceSeconds: CombatBalance.lineGraceSeconds, tutorial: ["Alas en la oscuridad."]),
+        LevelSpec(number: 7, place: "El Río Tranquilo", enemy: "Manatí", enemyImage: "liberado-manati", backgroundImage: "bg_n5", enemyHP: 480, attackInterval: 6.5, attackDamage: 1, rocksPerAttack: 0, rootsPerAttack: 2, lineInterval: 3.0, bossTurnInterval: 0, bossShield: false, trick: .mud(interval: 18.0, count: 2), difficulty: .normal, graceSeconds: CombatBalance.lineGraceSeconds, tutorial: ["El agua se mueve despacio."]),
+        LevelSpec(number: 8, place: "El Arrecife", enemy: "Carey", enemyImage: "liberado-carey", backgroundImage: "bg_n1", enemyHP: 450, attackInterval: 6.0, attackDamage: 1, rocksPerAttack: 2, rootsPerAttack: 0, lineInterval: 2.9, bossTurnInterval: 0, bossShield: true, trick: .none, difficulty: .normal, graceSeconds: CombatBalance.lineGraceSeconds, tutorial: ["Algo nada bajo la superficie."]),
+        LevelSpec(number: 9, place: "La Isla de Mona", enemy: "Iguana de Mona", enemyImage: "liberado-iguana", backgroundImage: "bg_n2", enemyHP: 510, attackInterval: 5.5, attackDamage: 1, rocksPerAttack: 3, rootsPerAttack: 0, lineInterval: 2.8, bossTurnInterval: 0, bossShield: false, trick: .none, difficulty: .normal, graceSeconds: CombatBalance.lineGraceSeconds, tutorial: ["Piedras calientes al sol."]),
+        LevelSpec(number: 10, place: "El Pico Alto", enemy: "Guaraguao", enemyImage: "liberado-guaraguao", backgroundImage: "bg_n4", enemyHP: 540, attackInterval: 5.5, attackDamage: 1, rocksPerAttack: 0, rootsPerAttack: 0, lineInterval: 2.7, bossTurnInterval: 14.0, bossShield: false, trick: .darkness(interval: 18.0, duration: 3.0), difficulty: .normal, graceSeconds: CombatBalance.lineGraceSeconds, tutorial: ["Una sombra cruza el cielo."]),
+        LevelSpec(number: 11, place: "El Corazón Roto", enemy: "El Quebrantador", enemyImage: "diario-quebrantador", backgroundImage: "bg_map", enemyHP: 750, attackInterval: 5.5, attackDamage: 1, rocksPerAttack: 3, rootsPerAttack: 2, lineInterval: 2.6, bossTurnInterval: 14.0, bossShield: true, trick: .darkness(interval: 16.0, duration: 4.0), difficulty: .normal, graceSeconds: CombatBalance.lineGraceSeconds, tutorial: ["La oscuridad respira."]),
+        LevelSpec(number: 12, place: "El Corazón Roto", enemy: "El Quebrantador", enemyImage: "diario-quebrantador", backgroundImage: "bg_map", enemyHP: 900, attackInterval: 5.0, attackDamage: 1, rocksPerAttack: 3, rootsPerAttack: 4, lineInterval: 2.5, bossTurnInterval: 12.0, bossShield: true, trick: .mud(interval: 12.0, count: 4), difficulty: .normal, graceSeconds: CombatBalance.lineGraceSeconds, tutorial: ["La oscuridad se hunde."]),
+        LevelSpec(number: 13, place: "El Corazón Roto", enemy: "El Quebrantador", enemyImage: "diario-quebrantador", backgroundImage: "bg_map", enemyHP: 1050, attackInterval: 4.5, attackDamage: 1, rocksPerAttack: 4, rootsPerAttack: 4, lineInterval: 2.4, bossTurnInterval: 10.0, bossShield: true, trick: .darkness(interval: 12.0, duration: 5.0), difficulty: .normal, graceSeconds: CombatBalance.lineGraceSeconds, tutorial: ["La última sombra."]),
     ]
 
     static func spec(_ number: Int) -> LevelSpec? {
@@ -703,8 +711,9 @@ struct DailyChallenge: Equatable {
 /// Quebrantador). Desbloqueo secuencial: el nodo n se abre al liberar
 /// el n-1 (el 1 siempre).
 enum AdventureLoop {
-    static let nodeCount = 55
-    static let bossNodes = [11, 22, 33, 44, 55]
+    static let nodeCount = 133
+    static let bossNodes = [11,22,33,44,55,66,77,88,99,110,131,132,133]
+    static let segmentCount = 12
     static var spawnNodes: [Int] {
         (1...nodeCount).filter { !bossNodes.contains($0) }
     }
@@ -712,12 +721,15 @@ enum AdventureLoop {
     static func kind(_ node: Int) -> String { isBossNode(node) ? "boss" : "spawn" }
     /// Tramo 0...4: a qué jefe precede este nodo.
     static func segment(_ node: Int) -> Int {
-        max(0, min(4, (node - 1) / 11))
+        if node >= 131 { return 11 }
+        if node >= 111 { return 10 }
+        return max(0, min(9, (node - 1) / 11))
     }
     /// Jefe de este nodo (si es jefe) o del tramo (si es spawn): 1...5.
-    static func bossLevel(forNode node: Int) -> Int { segment(node) + 1 }
+    static func bossLevel(forNode node: Int) -> Int { node >= 131 ? node - 120 : segment(node) + 1 }
     static func bossNode(forLevel level: Int) -> Int? {
-        guard level >= 1, level <= 5 else { return nil }
+        if level >= 11 && level <= 13 { return 120 + level }
+        guard level >= 1, level <= 10 else { return nil }
         return level * 11
     }
 
@@ -743,16 +755,22 @@ enum AdventureLoop {
     /// El espejo Python siempre tuvo `max(0, ...)`; por eso las pruebas
     /// pasaban y el iPhone no. Ver tools/DESBLOQUEO-071.md.
     static func firstNode(inSegment segment: Int) -> Int {
-        max(0, min(4, segment)) * 11 + 1
+        if segment >= 11 { return 131 }
+        if segment == 10 { return 111 }
+        return max(0, min(9, segment)) * 11 + 1
     }
     /// Los 10 spawns de un tramo, en orden (sin el boss).
     static func spawnNodes(inSegment segment: Int) -> [Int] {
+        if segment == 10 { return Array(111...130) }
+        if segment >= 11 { return [131, 132] }
         let first = firstNode(inSegment: segment)
         return Array(first...(first + 9))
     }
     /// El nodo boss de un tramo (11/22/33/44/55).
     static func bossNode(inSegment segment: Int) -> Int? {
-        bossNode(forLevel: segment + 1)
+        if segment == 10 { return nil }
+        if segment >= 11 { return 133 }
+        return bossNode(forLevel: segment + 1)
     }
 }
 
@@ -832,7 +850,7 @@ struct ShadowFight: Equatable {
     }
     static func chaosAttacks(segment: Int)
         -> (black: ChaosFusionAttack, violet: ChaosFusionAttack) {
-        switch max(0, min(4, segment)) {
+        switch max(0, min(11, segment)) % 5 {
         case 0: return (.rocks, .stealCharge)
         case 1: return (.roots, .darkness)
         case 2: return (.rocks, .turnGravity)
@@ -845,10 +863,10 @@ struct ShadowFight: Equatable {
 
     /// HP total Normal por tramo (0.7.2). `hpBySegment` se queda como
     /// nombre del Normal para no romper lectores viejos.
-    static let hpBySegment = [195, 255, 315, 315, 315]
-    static let hpHardBySegment = [330, 435, 540, 540, 540]
-    static let hpChaosBySegment = [360, 465, 555, 555, 555]
-    static let lineBySegment = [4.0, 3.8, 3.6, 3.4, 3.2]
+    static let hpBySegment = [195,255,315,315,315,345,375,405,435,465,495,525]
+    static let hpHardBySegment = [330,435,540,540,540,570,600,630,660,690,720,750]
+    static let hpChaosBySegment = [360,465,555,555,555,585,615,645,675,705,735,765]
+    static let lineBySegment = [4.0,3.8,3.6,3.4,3.2,3.1,3.0,2.9,2.8,2.7,2.6,2.5]
 
     /// Reparte el HP total entre las sombras, lo más parejo posible: el
     /// resto va a la primera (100 en 3 = 34/33/33).
@@ -1170,8 +1188,10 @@ struct CombatState {
     /// abilityGainPercent lo pone el amuleto de barra (+25%).
     var abilityCharge = 0
     var abilityGainPercent = 100
+    var weakGem = -1
 
     init(spec: LevelSpec) {
+        weakGem = spec.number > 100 ? (AdventureLoop.segment(spec.number - 100) % 5) : V100.weakGem(level: spec.number)
         enemyHP = spec.enemyHP
         enemyMaxHP = spec.enemyHP
         bossShield = spec.bossShield
@@ -1180,6 +1200,7 @@ struct CombatState {
 
     /// Pelea de sombras: el HP enemigo es el total del grupo.
     init(shadow: ShadowFight) {
+        weakGem = shadow.segment % 5
         enemyHP = shadow.totalHP
         enemyMaxHP = shadow.totalHP
         bossShield = false
@@ -1228,11 +1249,16 @@ struct CombatState {
                                                  afterCrystal: 0, dealt: 0))
                 continue
             }
+            var rawV = packet.raw
+            if let gt = packet.gemType, weakGem >= 0 {
+                if gt == weakGem { rawV *= 2; v100WeakHit = true }
+                else if gt == (weakGem + 2) % 5 { rawV = max(1, rawV / 2) }
+            }
             done.damage.append(AppliedDamage(
                 packet: packet,
-                afterCrystal: damageTaken(packet.raw, kind: packet.kind,
+                afterCrystal: damageTaken(rawV, kind: packet.kind,
                                           bossShield: bossShield),
-                dealt: hurtEnemy(packet.raw, kind: packet.kind)))
+                dealt: hurtEnemy(rawV, kind: packet.kind)))
         }
 
         // 0.9.3 Sol: 1 corazón; con la vida llena, carga supers.
@@ -1418,7 +1444,7 @@ struct SegmentState: Equatable {
 
 struct GameProgress: Equatable {
     /// 0.6.0: ahora hay 5 jefes (Juey, Guabá, Culebrón, Múcaro, Sapo).
-    static let levelCount = 5
+    static let levelCount = 13
     static let nodeCount = AdventureLoop.nodeCount
     /// Jefes liberados 1...5 (clave vieja `borikenLiberados`, intacta).
     /// En la 0.7.0 es un ESPEJO del nodo jefe liberado en Normal
@@ -1699,9 +1725,9 @@ struct GameProgress: Equatable {
     /// anterior (su nodo boss) EN ESA DIFICULTAD. El mapa usa Normal
     /// para el candado del nodo grande; Hard/Caos se miran por nodo.
     func isSegmentOpen(_ segment: Int, difficulty: Difficulty) -> Bool {
-        guard segment >= 0, segment <= 4 else { return false }
+        guard segment >= 0, segment <= 11 else { return false }
         if segment == 0 { return true }
-        let prevBoss = segment * 11   // nodo boss del tramo anterior
+        let prevBoss = segment == 10 ? 110 : segment == 11 ? 130 : segment * 11   // nodo boss del tramo anterior
         switch difficulty {
         case .normal: return nodesLiberated.contains(prevBoss)
         case .hard: return nodesHardLiberated.contains(prevBoss)
@@ -1716,7 +1742,7 @@ struct GameProgress: Equatable {
     /// William pidió fuera los contadores del mapa y, en la
     /// 0.8.7, también el contador de la victoria limpia.
     func segmentSpawnCount(_ segment: Int, difficulty: Difficulty) -> Int {
-        guard segment >= 0, segment <= 4 else { return 0 }
+        guard segment >= 0, segment <= 11 else { return 0 }
         let set: Set<Int>
         switch difficulty {
         case .normal: set = nodesLiberated
@@ -1734,7 +1760,7 @@ struct GameProgress: Equatable {
     func canChallengeBoss(level: Int, difficulty: Difficulty) -> Bool {
         guard level >= 1, level <= GameProgress.levelCount,
               let boss = AdventureLoop.bossNode(forLevel: level) else { return false }
-        return segmentSpawnCount(level - 1, difficulty: difficulty) == 10
+        return (level > 10 || segmentSpawnCount(level - 1, difficulty: difficulty) == 10)
             && canPlayNode(boss, difficulty: difficulty)
     }
 
@@ -1743,7 +1769,7 @@ struct GameProgress: Equatable {
     /// si sus 10 sombras ya están). `nil` si el tramo está completo en
     /// esa dificultad (entonces el nodo grande muestra su check).
     func availableNode(inSegment segment: Int, difficulty: Difficulty) -> Int? {
-        guard segment >= 0, segment <= 4,
+        guard segment >= 0, segment <= 11,
               isSegmentOpen(segment, difficulty: difficulty) else { return nil }
         let nodes = AdventureLoop.spawnNodes(inSegment: segment)
             + [AdventureLoop.bossNode(inSegment: segment)].compactMap { $0 }
@@ -1905,10 +1931,15 @@ struct BestiaryEntry: Equatable {
     static func images(for level: Int) -> (corrupt: String, healthy: String) {
         switch level {
         case 1: return ("bestiario-juey", "juey-sano")
-        case 2: return ("bestiario-guaba", "guaba-sana")
-        case 3: return ("bestiario-culebron", "culebron-sano")
-        case 4: return ("bestiario-mucaro", "mucaro-sano")
-        default: return ("bestiario-sapo", "sapo-sano")
+        case 2: return ("bestiario-culebron", "culebron-sano")
+        case 3: return ("bestiario-mucaro", "mucaro-sano")
+        case 4: return ("bestiario-sapo", "sapo-sano")
+        case 5: return ("liberado-cotorra", "liberado-cotorra")
+        case 6: return ("liberado-murcielago", "liberado-murcielago")
+        case 7: return ("liberado-manati", "liberado-manati")
+        case 8: return ("liberado-carey", "liberado-carey")
+        case 9: return ("liberado-iguana", "liberado-iguana")
+        default: return ("liberado-guaraguao", "liberado-guaraguao")
         }
     }
 
@@ -2166,8 +2197,9 @@ extension LevelSpec {
     }
     /// El animal poseído, en el idioma elegido (spawn: las sombras).
     func enemyName(in language: GameLanguage) -> String {
+        if number > 100 { return L10n.t(.shadowsTitle, language) }
         guard let k = levelKey([.enemy1, .enemy2, .enemy3, .enemy4, .enemy5])
-        else { return L10n.t(.shadowsTitle, language) }
+        else { return enemy }
         return L10n.t(k, language)
     }
     /// La línea de misterio de la intro, en el idioma elegido.
@@ -2178,8 +2210,11 @@ extension LevelSpec {
     }
     /// Nombre del animal de un tramo (mapa), en el idioma elegido.
     static func bossName(level: Int, in language: GameLanguage) -> String {
+        if level == 11 { return language == .es ? "Sombras finales" : "Final Shadows" }
+        if level >= 12 { return "El Quebrantador" }
         let keys: [L10nKey] = [.enemy1, .enemy2, .enemy3, .enemy4, .enemy5]
-        return L10n.t(keys[max(0, min(4, level - 1))], language)
+        if level >= 1 && level <= 5 { return L10n.t(keys[level - 1], language) }
+        return spec(level)?.enemy ?? "El Quebrantador"
     }
     /// Nombre de una dificultad en el idioma elegido. Solo «Caos» /
     /// «Chaos», nunca «Modo Caos» ni «Chaos Mode».
@@ -2491,12 +2526,14 @@ extension CombatState {
 /// queda sellado, sin cambiar a mitad de pelea.
 enum Amulet: String, CaseIterable, Equatable {
     static let maxPerFight = 1
-    case heart, ability, slowLines
+    case heart, ability, slowLines, kuku, corazon
     var animalsNeeded: Int {
         switch self {
         case .heart: return 1
         case .ability: return 2
         case .slowLines: return 3
+        case .kuku: return 5
+        case .corazon: return 8
         }
     }
     func unlocked(animalsFreed: Int) -> Bool {
@@ -2565,10 +2602,9 @@ enum ShadowTrick090: String, Equatable {
 /// Música original por tramo (sintetizada en el proyecto, sin
 /// copyright). Aprieta cuando al boss le queda menos de 1/4 de vida.
 enum Music090 {
-    static let tracks = ["musica-vereda", "musica-ceiba", "musica-cueva",
-                         "musica-mucaro", "musica-sapo"]
+    static let tracks = ["musica-vereda","musica-cueva","musica-mucaro","musica-sapo","musica-cotorra","musica-murcielago","musica-manati","musica-carey","musica-iguana","musica-vereda","musica-quebrantador","musica-quebrantador"]
     static func track(segment: Int) -> String {
-        tracks[max(0, min(4, segment))]
+        tracks[max(0, min(11, segment))]
     }
     static let intensityThreshold = 0.25
     static func isIntense(enemyHP: Int, maxHP: Int, isBoss: Bool) -> Bool {
@@ -2612,11 +2648,11 @@ enum Journal090 {
     /// Secciones: Héroes (4) / Animales (5) / Gemas (7) /
     /// Historia (4 fotos, solo título, sin capítulos) = 20.
     static let characterPages = ["caona", "kuku", "quebrantador", "sombras"]
-    static let animalPages = 5
+    static let animalPages = 10
     static let gemPages = ["red", "blue", "green", "gold", "violet",
                            "cemi", "sun"]
-    static let storyPages = 4   // 0.9.7: historia de William, solo título
-    static let sectionStarts = [0, 4, 9, 16]
+    static let storyPages = 0   // 1.0.0: Historia fuera del Diario
+    static let sectionStarts = [0, 4, 14]
     static var pageCount: Int {
         characterPages.count + animalPages + gemPages.count + storyPages
     }
@@ -2629,7 +2665,7 @@ enum Journal090 {
     }
     /// Página del animal 1...5 dentro de Animales (victoria -> aquí).
     static func animalPage(level: Int) -> Int {
-        sectionStarts[1] + max(0, min(4, level - 1))
+        sectionStarts[1] + max(0, min(9, level - 1))
     }
 }
 

@@ -1,0 +1,305 @@
+import SpriteKit
+import UIKit
+
+// Borikén 1.0.0 — capa final: Retos, Guerra/Cooperativo, Galería,
+// logros, FIN/créditos, splash liberado. Reusa motor de combate.
+var v100Mode = ""            // reloj / los100 / bossrush / guerra / coop
+var v100Queue: [Int] = []    // nodos pendientes (Los100/BossRush/Coop)
+var v100Diff: Difficulty = .normal
+var v100TimeLeft = 0.0
+var v100GalleryPage = 0
+var v100WeakHit = false
+var v100GuerraHP = [300, 300]
+var v100GuerraTurn = 0
+
+enum V100 {
+    static let animals = ["Juey","Culebrón","Múcaro","Sapo Concho","Cotorra del Yunque","Murciélago","Manatí","Carey","Iguana de Mona","Guaraguao"]
+    static let liberatedArt = ["liberado-juey","liberado-culebron","liberado-mucaro","liberado-sapo-concho","liberado-cotorra","liberado-murcielago","liberado-manati","liberado-carey","liberado-iguana","liberado-guaraguao"]
+    static let gallery: [(String,String,String)] = [
+        ("historia-1","La Isla del Encanto","1.0.0"),("historia-2","La llegada del Quebrantador","1.0.0"),
+        ("historia-3","La última esperanza","1.0.0"),("historia-4","El gran corazón","1.0.0"),
+        ("intro-1.0.0","Intro","1.0.0"),("quebrantador-derrotado","La luz volvió a Borikén","1.0.0"),
+        ("fin","FIN","1.0.0"),("liberado-juey","Juey","1.0.0"),("liberado-culebron","Culebrón","1.0.0"),
+        ("liberado-mucaro","Múcaro","1.0.0"),("liberado-sapo-concho","Sapo Concho","1.0.0"),("liberado-cotorra","Cotorra","1.0.0"),
+        ("liberado-murcielago","Murciélago","1.0.0"),("liberado-manati","Manatí","1.0.0"),("liberado-carey","Carey","1.0.0"),
+        ("liberado-iguana","Iguana de Mona","1.0.0"),("liberado-guaraguao","Guaraguao","1.0.0"),
+        ("intro-0.7.2","Intro mina","0.7.2"),("diario-caona","Caona","0.9.7"),("diario-kuku","Kukú","0.9.7"),
+        ("diario-quebrantador","El Quebrantador","0.9.7"),("diario-sombras","Sombras","0.9.7"),
+        ("sombra-negra","Sombra negra","0.9.6"),("sombra-duo-hard","Dúo Hard","0.9.6"),("sombra-fusion-caos","Fusión Caos","0.9.6")]
+    static let achievementsES = ["Libera al Juey","Libera 5 animales","Libera los 10 animales","Termina en Normal","Termina en Hard","Termina en Caos","Gana Boss Rush","Contra el Reloj: 1,000 puntos","Los 100: llega a 50","Los 100: llega a 100","Cadena x5","Boss sin perder corazón","20 sombras finales","Derrota las 3 fases","Galería completa"]
+    static let achievementsEN = ["Free the Juey","Free 5 animals","Free all 10 animals","Finish on Normal","Finish on Hard","Finish on Chaos","Win Boss Rush","Against the Clock: 1,000 points","The 100: reach 50","The 100: reach 100","Chain x5","Boss without losing a heart","20 final shadows","Defeat the 3 phases","Full Gallery"]
+    static func weakGem(level: Int) -> Int { level >= 11 ? -1 : (max(1,level)-1) % 5 }
+    static func finished(_ d: Difficulty, _ p: GameProgress) -> Bool {
+        switch d { case .normal: return p.nodesLiberated.contains(133)
+        case .hard: return p.nodesHardLiberated.contains(133)
+        case .chaos: return p.nodesChaosLiberated.contains(133) }
+    }
+    static func finishedAny(_ p: GameProgress) -> Bool { finished(.normal,p)||finished(.hard,p)||finished(.chaos,p) }
+}
+
+extension GameScene {
+    func t100(_ es: String, _ en: String) -> String { language == .es ? es : en }
+    func v100Screen(title: String, items: [(String,String,Bool)]) {
+        state = .menu; hudNode.isHidden = true; setCaonaHUDVisible(false)
+        clearGems(); setBoardVisible(false); setBackground("fondo-menu-noche")
+        let node = makeContainedMenu(panelHeight: 510, dim: 0.0)
+        let ttl = makeLabel(title, size: 28, color: gold, display: true)
+        ttl.position = CGPoint(x: 0, y: 205); node.addChild(ttl)
+        let step: CGFloat = items.count > 6 ? 50 : 58
+        let y0 = CGFloat(items.count - 1) * step / 2
+        for (i, it) in items.enumerated() {
+            let b = makeButton(name: it.0, text: it.1, width: 248, height: 46, fontSize: 17, active: it.2)
+            b.position = CGPoint(x: 0, y: y0 - CGFloat(i) * step - 10)
+            if !it.2 { b.alpha = 0.45 }
+            node.addChild(b)
+        }
+    }
+    func showChallenges() {
+        let br = V100.finished(.normal, visibleProgress) || V100.finished(.hard, visibleProgress) || V100.finished(.chaos, visibleProgress)
+        v100Screen(title: t100("RETOS","CHALLENGES"), items: [
+            ("btnVReloj", t100("Contra el Reloj","Against the Clock"), true),
+            ("btnV100", t100("Los 100","The 100"), true),
+            ("btnVBossRush", "Boss Rush", br),
+            ("btnVLogros", t100("Logros","Achievements"), true),
+            ("btnMenu", tx(.back), true)])
+    }
+    func showGuerraMenu() {
+        v100Screen(title: t100("GUERRA DE SOMBRAS","SHADOW WAR"), items: [
+            ("btnVGuerra", t100("Negra vs Violeta (2P)","Black vs Violet (2P)"), true),
+            ("btnVCoop", t100("Cooperativo (2P)","Cooperative (2P)"), true),
+            ("btnMenu", tx(.back), true)])
+    }
+    func showGallery() {
+        let unlocked = V100.finishedAny(visibleProgress) || devUnlockAll
+        if !unlocked {
+            v100Screen(title: t100("GALERÍA","GALLERY"), items: [
+                ("btnVLocked", t100("Termina el juego para abrirla","Finish the game to open it"), false),
+                ("btnMenu", tx(.back), true)]); return
+        }
+        SoundEngine.shared.play("galeria", volume: 0.6)
+        let idx = ((v100GalleryPage % V100.gallery.count) + V100.gallery.count) % V100.gallery.count
+        let g = V100.gallery[idx]
+        state = .menu; hudNode.isHidden = true; setCaonaHUDVisible(false)
+        clearGems(); setBoardVisible(false); setBackground("fondo-menu-noche")
+        let node = makeContainedMenu(panelHeight: 510, dim: 0.0)
+        let ttl = makeLabel(t100("GALERÍA","GALLERY"), size: 28, color: gold, display: true)
+        ttl.position = CGPoint(x: 0, y: 205); node.addChild(ttl)
+        let foto = safeSprite(g.0); foto.size = CGSize(width: 190, height: 250)
+        foto.position = CGPoint(x: 0, y: 55); foto.name = "btnVFoto"; registerHit(foto, width: 190, height: 250)
+        node.addChild(foto)
+        let cap = makeLabel("\(g.1) · \(g.2)", size: 16, color: gold, wrapWidth: 240)
+        cap.position = CGPoint(x: 0, y: -95); node.addChild(cap)
+        for (name, text, x) in [("btnVGalPrev","‹",-90.0),("btnMenu",tx(.back),0.0),("btnVGalNext","›",90.0)] {
+            let b = makeButton(name: name, text: text, width: name=="btnMenu" ? 120 : 64, height: 46, fontSize: 17)
+            b.position = CGPoint(x: x, y: -160); node.addChild(b)
+        }
+        let log = makeButton(name: "btnVLogros", text: t100("Logros","Achievements"), width: 180, height: 42, fontSize: 16)
+        log.position = CGPoint(x: 0, y: -215); node.addChild(log)
+    }
+    func showAchievements() {
+        let done = v100AchievementStates()
+        var items: [(String,String,Bool)] = []
+        let names = language == .es ? V100.achievementsES : V100.achievementsEN
+        // Dos páginas de 8/7 con flechas: página guardada en galleryPage
+        let page = v100GalleryPage % 2
+        for i in (page*8)..<min(15, page*8+8) {
+            items.append(("btnVLocked", (done[i] ? "✓ " : "· ") + names[i], done[i]))
+        }
+        items.append(("btnVLogrosPage", t100("Siguiente","Next"), true))
+        items.append(("btnMenu", tx(.back), true))
+        v100Screen(title: t100("LOGROS","ACHIEVEMENTS"), items: items)
+    }
+    func v100AchievementStates() -> [Bool] {
+        let p = visibleProgress; let d = UserDefaults.standard
+        return [p.isLiberated(1), (1...10).filter{p.isLiberated($0)}.count >= 5,
+            (1...10).allSatisfy{p.isLiberated($0)}, V100.finished(.normal,p),
+            V100.finished(.hard,p), V100.finished(.chaos,p),
+            d.bool(forKey:"v100BossRush"), d.integer(forKey:"v100RelojRecord") >= 1000,
+            d.integer(forKey:"v100Los100") >= 50, d.integer(forKey:"v100Los100") >= 100,
+            d.bool(forKey:"v100Chain5"), d.bool(forKey:"v100NoHeart"),
+            (111...130).allSatisfy{p.nodesLiberated.contains($0)},
+            V100.finishedAny(p), V100.finishedAny(p)]
+    }
+    func showDiffPicker(mode: String) {
+        v100Mode = mode
+        let brN = V100.finished(.normal, visibleProgress), brH = V100.finished(.hard, visibleProgress), brC = V100.finished(.chaos, visibleProgress)
+        let gate = mode == "bossrush"
+        v100Screen(title: mode == "los100" ? t100("LOS 100","THE 100") : "BOSS RUSH", items: [
+            ("btnVDiffNormal", tx(.difficultyNormal), !gate || brN || devUnlockAll),
+            ("btnVDiffHard", tx(.difficultyHard), !gate || brH || devUnlockAll),
+            ("btnVDiffChaos", tx(.difficultyChaos), !gate || brC || devUnlockAll),
+            ("btnVChallenges", tx(.back), true)])
+    }
+    func startV100Queue() {
+        guard let node = v100Queue.first else { v100Mode = ""; showMenu(); return }
+        startCombat(level: node, difficulty: v100Diff)
+        beginCombat()
+        if v100Mode == "los100" {
+            // Vanilla: sin supers ni Kukú; +1 corazón por enemigo al ganar.
+            combat?.abilityCharge = 0; combat?.kukuCharge = 0
+        }
+        if v100Mode == "coop" {
+            // Vida x3 contra las 3 etapas.
+            if var c = combat { c.enemyHP *= 3; combat = c }
+        }
+    }
+    func showSplashArt(_ art: String, title: String, text: String, button: String) {
+        state = .menu; hudNode.isHidden = true; setCaonaHUDVisible(false)
+        clearGems(); setBoardVisible(false)
+        let node = makeContainedMenu(panelHeight: 510, dim: 0.55)
+        let foto = safeSprite(art); foto.size = CGSize(width: 230, height: 300)
+        foto.position = CGPoint(x: 0, y: 80); node.addChild(foto)
+        let ttl = makeLabel(title, size: 24, color: gold, wrapWidth: 250, display: true)
+        ttl.position = CGPoint(x: 0, y: -95); node.addChild(ttl)
+        let txt = makeLabel(text, size: 15, color: ink, wrapWidth: 250)
+        txt.position = CGPoint(x: 0, y: -145); node.addChild(txt)
+        let b = makeButton(name: button, text: tx(.back), width: 160, height: 46, fontSize: 17, active: true)
+        b.position = CGPoint(x: 0, y: -215); node.addChild(b)
+    }
+    func showFin() {
+        SoundEngine.shared.stopMusic(); SoundEngine.shared.play("fin", volume: 0.8)
+        SoundEngine.shared.startMusic("musica-fin")
+        showSplashArt("fin", title: "FIN",
+            text: t100("Los animales quedaron libres y el gran corazón de la isla volvió a latir.",
+                       "The animals were free and the island's great heart beat again."),
+            button: "btnVFinTap")
+    }
+    func showCredits() {
+        v100Screen(title: t100("CRÉDITOS","CREDITS"), items: [
+            ("btnVLocked","Vankonig Studios",true),
+            ("btnVLocked", t100("Historia y diseño: William","Story and design: William"), true),
+            ("btnVLocked","Borikén: El Corazón Roto",true),
+            ("btnMenu", tx(.back), true)])
+    }
+    func handleV100(_ name: String) -> Bool {
+        switch name {
+        case "btnVChallenges": playStone(); showChallenges(); return true
+        case "btnVGuerraMenu": playStone(); showGuerraMenu(); return true
+        case "btnVGallery": playStone(); v100GalleryPage = 0; showGallery(); return true
+        case "btnVLogros": playStone(); v100GalleryPage = 0; showAchievements(); return true
+        case "btnVLogrosPage": playStone(); v100GalleryPage += 1; showAchievements(); return true
+        case "btnVGalPrev": playStone(); v100GalleryPage -= 1; showGallery(); return true
+        case "btnVGalNext": playStone(); v100GalleryPage += 1; showGallery(); return true
+        case "btnVFoto":
+            let idx = ((v100GalleryPage % V100.gallery.count) + V100.gallery.count) % V100.gallery.count
+            showSplashArt(V100.gallery[idx].0, title: V100.gallery[idx].1, text: V100.gallery[idx].2, button: "btnVGallery")
+            return true
+        case "btnVReloj":
+            playStone(); v100Mode = "reloj"; v100TimeLeft = 90
+            setBoardVisible(true); startGame()
+            floatingText(t100("¡Rompe el reloj de piedra!","Break the stone clock!"), at: boardCenter, size: 18, color: gold)
+            return true
+        case "btnV100": playStone(); showDiffPicker(mode: "los100"); return true
+        case "btnVBossRush": playStone(); showDiffPicker(mode: "bossrush"); return true
+        case "btnVDiffNormal","btnVDiffHard","btnVDiffChaos":
+            v100Diff = name == "btnVDiffNormal" ? .normal : name == "btnVDiffHard" ? .hard : .chaos
+            playStone()
+            if v100Mode == "los100" {
+                v100Queue = (0..<100).map { _ in [11,22,33,44,55,66,77,88,99,110,1,12,23,34,45,56,67,78,89,100].randomElement() ?? 1 }
+            } else {
+                v100Queue = [11,22,33,44,55,66,77,88,99,110,131,132,133]
+            }
+            startV100Queue(); return true
+        case "btnVGuerra":
+            // 2P misma pantalla, sin gravedad: tablero libre por turnos,
+            // matches pegan a la sombra contraria (vida en HUD flotante).
+            playStone(); v100Mode = "guerra"; v100GuerraHP = [300,300]; v100GuerraTurn = 0
+            setBoardVisible(true); startGame()
+            floatingText(t100("Negra vs Violeta · sin gravedad","Black vs Violet · no gravity"), at: boardCenter, size: 18, color: gold)
+            return true
+        case "btnVCoop":
+            playStone(); v100Mode = "coop"; v100Diff = .normal
+            v100Queue = [131,132,133]; startV100Queue(); return true
+        case "btnVHistoria":
+            if V100.finishedAny(visibleProgress) || devUnlockAll {
+                playStone(); storyIntroPage = 0; showStoryIntro()
+            } else {
+                SoundEngine.shared.play("locked-stone", volume: 0.6); haptic(.rigid)
+                floatingText(t100("Termina Adventure para verla","Finish Adventure to watch it"), at: boardCenter, size: 16, color: ink)
+            }
+            return true
+        case "btnVCreditos": playStone(); showCredits(); return true
+        case "btnVFinTap":
+            // FIN -> intro con popup Boss Rush + Galería (solo 1ª vez).
+            let d = UserDefaults.standard
+            showTitle()
+            if !d.bool(forKey: "v100PopupVisto") {
+                d.set(true, forKey: "v100PopupVisto")
+                run(SKAction.sequence([SKAction.wait(forDuration: 0.4), SKAction.run { [weak self] in
+                    guard let self = self else { return }
+                    self.floatingText(self.t100("¡Boss Rush y Galería desbloqueados!","Boss Rush and Gallery unlocked!"),
+                                      at: self.boardCenter, size: 20, color: self.gold)
+                    SoundEngine.shared.play("logro", volume: 0.8)
+                }]))
+            }
+            return true
+        case "btnVFinGo": playStone(); showFin(); return true
+        case "btnVSplashNext": playStone(); showMap(); return true
+        case "btnVLocked": SoundEngine.shared.play("locked-stone", volume: 0.5); return true
+        default: return false
+        }
+    }
+    /// Victoria de combate 1.0.0: colas de modos, splash liberado, FIN.
+    func v100CombatVictory(spec: LevelSpec) -> Bool {
+        let node = currentNode()
+        if v100Mode == "los100" || v100Mode == "bossrush" || v100Mode == "coop" {
+            if !v100Queue.isEmpty { v100Queue.removeFirst() }
+            let doneCount = v100Mode == "los100" ? 100 - v100Queue.count : 0
+            let d = UserDefaults.standard
+            if v100Mode == "los100" {
+                d.set(max(d.integer(forKey:"v100Los100"), doneCount), forKey:"v100Los100")
+                if var c = combat { c.playerHP = min(c.playerMaxHP + 1, c.playerHP + 1); combat = c }
+            }
+            state = .combatEnd
+            run(SKAction.sequence([SKAction.wait(forDuration: 0.8), SKAction.run { [weak self] in
+                guard let self = self else { return }
+                if v100Queue.isEmpty {
+                    if v100Mode == "bossrush" { d.set(true, forKey:"v100BossRush") }
+                    v100Mode = ""; self.showMenu()
+                } else { self.startV100Queue() }
+            }]))
+            return true
+        }
+        if AdventureLoop.isBossNode(node), node <= 110 {
+            let lvl = AdventureLoop.bossLevel(forNode: node)
+            state = .combatEnd
+            run(SKAction.sequence([SKAction.wait(forDuration: 0.8), SKAction.run { [weak self] in
+                guard let self = self else { return }
+                self.showSplashArt(V100.liberatedArt[max(0,min(9,lvl-1))],
+                    title: V100.animals[max(0,min(9,lvl-1))],
+                    text: self.t100("¡Liberado!","Freed!"), button: "btnVSplashNext")
+            }]))
+            return true
+        }
+        if node == 133 {
+            state = .combatEnd
+            run(SKAction.sequence([SKAction.wait(forDuration: 0.8), SKAction.run { [weak self] in
+                guard let self = self else { return }
+                self.showSplashArt("quebrantador-derrotado",
+                    title: self.t100("La luz volvió a Borikén","The light returned to Borikén"),
+                    text: self.t100("Después de una dura batalla entre el bien y el mal, Caona y Kukú derrotaron a El Quebrantador.",
+                                    "After a hard battle between good and evil, Caona and Kukú defeated El Quebrantador."),
+                    button: "btnVFinGo")
+            }]))
+            return true
+        }
+        return false
+    }
+    func v100Tick(_ dt: TimeInterval) {
+        if v100WeakHit {
+            v100WeakHit = false
+            floatingText(t100("¡Débil!","Weak!"), at: boardCenter, size: 22, color: gold)
+        }
+        if v100Mode == "reloj", state == .playing {
+            v100TimeLeft -= dt
+            if v100TimeLeft <= 0 {
+                v100Mode = ""
+                let d = UserDefaults.standard
+                d.set(max(d.integer(forKey:"v100RelojRecord"), score), forKey:"v100RelojRecord")
+                floatingText(t100("¡Se acabó el tiempo!","Time's up!"), at: boardCenter, size: 24, color: gold)
+                SoundEngine.shared.play("reloj", volume: 0.8)
+                run(SKAction.sequence([SKAction.wait(forDuration: 1.2), SKAction.run { [weak self] in self?.showMenu() }]))
+            }
+        }
+    }
+}

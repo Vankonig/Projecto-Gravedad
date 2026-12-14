@@ -610,6 +610,22 @@ extension GameScene {
             return
         }
         fourSkiesTurnsLeft -= 1
+        // 1.0.0 ULTIMATE: match automático + daño extra por giro.
+        if inCombat, var c = combat {
+            _ = c.hurtEnemy(15, kind: .heart); combat = c; syncShownCombat()
+        }
+        outer: for y in 0..<Board.rows {
+            for x in 0..<Board.cols {
+                let a = Pos(x: x, y: y)
+                for b in [Pos(x: x + 1, y: y), Pos(x: x, y: y + 1)] {
+                    guard board.canSwap(a, b, gravity: gravity) else { continue }
+                    var copia = board; copia.swap(a, b)
+                    if !copia.findMatches().isEmpty {
+                        attemptSwap(from: a, to: b); break outer
+                    }
+                }
+            }
+        }
         let siguiente = gravity.rotated(by: 1)
         run(SKAction.sequence([
             SKAction.wait(forDuration: 0.25),
@@ -662,6 +678,8 @@ extension GameScene {
         case .heart: return tx(.amuletHeart)
         case .ability: return tx(.amuletAbility)
         case .slowLines: return tx(.amuletSlow)
+        case .kuku: return t100("Kukú listo","Kukú ready")
+        case .corazon: return t100("Corazón +5","Heart +5")
         }
     }
 
@@ -753,6 +771,8 @@ extension GameScene {
             c.playerMaxHP = CombatBalance.playerMaxHP + Amulet.startHeart
             c.playerHP = c.playerMaxHP
         }
+        if fightAmulet == .kuku { c.kukuCharge = KukuBalance.maxCharge }
+        if fightAmulet == .corazon { c.heartCharge += 5 }
         combat = c
         syncShownCombat()
     }
@@ -848,7 +868,7 @@ extension GameScene {
         // demás legibles a 0.88), texto centrado ES/EN, hit box
         // completo. SIN contador #/# (William: innecesario).
         let secciones: [L10nKey] = [.journalHeroes, .journalAnimals,
-                                    .journalGems, .journalStory]
+                                    .journalGems]
         for (i, clave) in secciones.enumerated() {
             let tab = makeButton(
                 name: "btnJournalSection\(i)", text: tx(clave),
@@ -857,7 +877,7 @@ extension GameScene {
                 fontSize: 12, active: i == seccion,
                 forceTexture: true, smallText: true)
             tab.position = CGPoint(
-                x: CGFloat(JournalLayout090.tabX(index: i)),
+                x: CGFloat(Double(i - 1) * 72),
                 y: CGFloat(JournalLayout090.tabY))
             // 0.9.4: seleccionada con brillo dorado claro; las
             // demás piedra oscura legible.
@@ -1049,7 +1069,7 @@ extension GameScene {
             // 0.9.7 HISTORIA de William: 4 fotos finales, solo
             // el título, sin capítulos ni números. Foto arriba,
             // título y texto centrados abajo.
-            let idx = journalPage - Journal090.sectionStarts[3]
+            let idx = journalPage - Journal090.sectionStarts[2]
             let titulos: [L10nKey] = [.story1Title, .story2Title,
                                       .story3Title, .story4Title]
             let textos: [L10nKey] = [.story1Text, .story2Text,

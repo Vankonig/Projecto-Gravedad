@@ -424,9 +424,9 @@ extension GameScene {
         // empiezan tras el anillo de Kukú y la pausa queda libre.
         setCaonaPortraitSize(31)
         layoutCaonaRing(portraitSide: 31)
-        moveHUD(caonaWrap, to: CGPoint(x: x0 + 28, y: fila1), animated: animated)
+        moveHUD(caonaWrap, to: CGPoint(x: x0 + 24, y: fila1), animated: animated)
         setKukuPortraitSize(25)
-        moveHUD(kukuWrap, to: CGPoint(x: x0 + 78, y: fila1),
+        moveHUD(kukuWrap, to: CGPoint(x: x0 + 92, y: fila1),
                 animated: animated)
         superBar.isHidden = true
         kukuBar.isHidden = true
@@ -1505,6 +1505,7 @@ extension GameScene {
                                           forKey: GameKeys.daily)
             }
             endTutorial()
+            if v100CombatVictory(spec: spec) { return true }
             setCaonaMood(.celebra)   // animal liberado
             SoundEngine.shared.play("victory")
             SoundEngine.shared.play("coqui", volume: 0.7)

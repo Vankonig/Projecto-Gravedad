@@ -272,11 +272,9 @@ extension GameScene {
     /// sombra y los ojos); liberado, su versión sana. Sin texto extra.
     func bigNodeImageName(level: Int) -> String {
         if visibleProgress.isLiberated(level) {
-            return ["juey-sano", "guaba-sana", "culebron-sano",
-                    "mucaro-sano", "sapo-sano"][max(0, min(4, level - 1))]
+            return ["juey-sano","culebron-sano","mucaro-sano","sapo-sano","liberado-cotorra","liberado-murcielago","liberado-manati","liberado-carey","liberado-iguana","liberado-guaraguao","diario-sombras","diario-quebrantador"][max(0, min(11, level - 1))]
         }
-        return ["boss-mira-juey", "boss-mira-guaba", "boss-mira-culebron",
-                "boss-mira-mucaro", "boss-mira-sapo"][max(0, min(4, level - 1))]
+        return ["boss-mira-juey","boss-mira-culebron","boss-mira-mucaro","boss-mira-sapo","liberado-cotorra","liberado-murcielago","liberado-manati","liberado-carey","liberado-iguana","liberado-guaraguao","diario-sombras","diario-quebrantador"][max(0, min(11, level - 1))]
     }
 
     /// 0.9.6 sugerencia 1: frame según poder del animal —
@@ -613,7 +611,7 @@ extension GameScene {
         // pintado ni se toca), y la versión en una esquinita pequeña
         // abajo. Tocar en cualquier parte de la intro lleva al menú
         // (touchesBegan, estado .title), además del botón.
-        setBackground("intro-0.7.2")
+        setBackground("intro-1.0.0")
         let node = makeOverlay(dim: 0.0)
         node.zRotation = 0
 
@@ -683,20 +681,22 @@ extension GameScene {
         let items: [(String, L10nKey, Bool)] = [
             ("btnPlay", .adventure, true),
             ("btnFree", .freeMode, false),
+            ("btnVChallenges", .dailyChallenge, false),
+            ("btnVGuerraMenu", .dailyChallenge, false),
             ("btnJournal", .journal, false),
-            ("btnDaily", .dailyChallenge, false),
+            ("btnVGallery", .dailyChallenge, false),
             ("btnSettings", .settings, false),
         ]
         for (i, item) in items.enumerated() {
             let b = makeButton(
-                name: item.0, text: tx(item.1),
+                name: item.0, text: item.0 == "btnVGuerraMenu" ? t100("Guerra de Sombras","Shadow War") : item.0 == "btnVGallery" ? t100("Galería","Gallery") : tx(item.1),
                 width: CGFloat(MainMenuLayout090.buttonWidth),
                 height: CGFloat(MainMenuLayout090.buttonHeight),
                 fontSize: CGFloat(MainMenuLayout090.buttonFontSize),
                 active: item.2)
             b.position = CGPoint(
                 x: 0, y: CGFloat(MainMenuLayout090.buttonY(index: i)))
-            if item.0 == "btnDaily", !visibleProgress.canPlayNode(reto.node) {
+            if item.0 == "btnDailyX", !visibleProgress.canPlayNode(reto.node) {
                 b.alpha = CGFloat(MainMenuLayout084.dailyLockedAlpha)
             }
             node.addChild(b)
@@ -820,6 +820,8 @@ extension GameScene {
             items.append(("btnDevLock", tx(.developerLocked), fuente))
         }
         items.append(("btnTutorialReplay", tx(.tutorialReplay), fuente))
+        items.append(("btnVHistoria", t100("Historia","Story"), fuente))
+        items.append(("btnVCreditos", t100("Créditos","Credits"), fuente))
         items.append(("btnMenu", tx(.back), fuente))
         // 7 botones (128/-52) o 9 con dev abierto (140/-196,
         // 0.9.6), centrados en x=0 dentro del marco.
@@ -827,14 +829,10 @@ extension GameScene {
             let b = makeButton(
                 name: item.0, text: item.1,
                 width: CGFloat(SettingsLayout090.buttonWidth),
-                height: CGFloat(desbloqueado
-                    ? SettingsLayout090.devButtonHeight
-                    : SettingsLayout090.buttonHeight),
+                height: 38,
                 fontSize: item.2)
             b.position = CGPoint(
-                x: 0, y: CGFloat(desbloqueado
-                    ? SettingsLayout090.devButtonY(index: i)
-                    : SettingsLayout090.buttonY(index: i)))
+                x: 0, y: CGFloat(150 - i * 42))
             node.addChild(b)
         }
     }
@@ -857,7 +855,7 @@ extension GameScene {
         let isBoss = AdventureLoop.isBossNode(level)
         let seg = AdventureLoop.segmentOf(node: level)
         let titleText = isBoss
-            ? LevelSpec.bossName(level: seg + 1, in: language)
+            ? LevelSpec.bossName(level: seg >= 11 ? 12 : seg + 1, in: language)
             : tx(.shadowsTitle)
         // 0.8.2: bloque centralizado dentro del marco interior
         // (DifficultyLayout082, panel 500, interior ±226).
@@ -1179,7 +1177,7 @@ extension GameScene {
         // 10 tabletas y las cerradas miden 38; total
         // 180 + 4*38 + 4*2 de huecos = 340, de 168 a -172.
         var y: CGFloat = CGFloat(MapLayout085.rowsTopY)
-        for seg in 0..<5 {
+        for seg in (min(11, max(0, (expandedSegment ?? 0))) / 5 * 5)..<min(12, min(11, max(0, (expandedSegment ?? 0))) / 5 * 5 + 5) {
             let st = visibleProgress.segmentState(seg)
             let level = seg + 1
             let expandido = expandedSegment == seg
@@ -1771,6 +1769,7 @@ extension GameScene {
     }
 
     func handleMenuButton(_ name: String) {
+        if handleV100(name) { return }
         let defaults = UserDefaults.standard
         if name.hasPrefix("btnJournalSection"),
            let i = Int(name.dropFirst(17)),
@@ -1811,8 +1810,15 @@ extension GameScene {
                              at: boardCenter, size: 17, color: ink)
             } else {
                 playStone()
-                expandedSegment = expandedSegment == seg ? nil : seg
-                showMap()
+                // 1.0.0: tocar el animal abre dificultad si el boss
+                // está disponible; si no, expande sus sombras.
+                if seg < 10, visibleProgress.canChallengeBoss(level: seg + 1, difficulty: .normal),
+                   let boss = AdventureLoop.bossNode(inSegment: seg) {
+                    showDifficulty(level: boss)
+                } else {
+                    expandedSegment = expandedSegment == seg ? nil : seg
+                    showMap()
+                }
             }
             return
         }
