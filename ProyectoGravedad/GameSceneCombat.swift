@@ -340,10 +340,11 @@ extension GameScene {
         let colX0 = portraitX + ringR + 12
         let colW = cardW / 2 - 12 - colX0
         let colX = colX0 + colW / 2
-        enemyNameLabel.numberOfLines = 1
+        let conContador = v100Mode == "bossrush" || v100Mode == "los100"
+        enemyNameLabel.numberOfLines = conContador ? 2 : 1
         enemyNameLabel.preferredMaxLayoutWidth = colW
-        enemyNameLabel.fontSize = colW < 215 ? 17 : 18
-        moveHUD(enemyNameLabel, to: CGPoint(x: colX, y: cardY + cardH / 2 - 16),
+        enemyNameLabel.fontSize = conContador ? 15 : (colW < 215 ? 17 : 18)
+        moveHUD(enemyNameLabel, to: CGPoint(x: colX, y: cardY + cardH / 2 - (conContador ? 15 : 16)),
                 animated: animated)
         enemyHPPill.resize(width: colW, height: 24)
         enemyHPPill.label.fontSize = 13
@@ -478,10 +479,11 @@ extension GameScene {
         let ringR = retrato / 2 + 4
         let retratoY = cardH / 2 - 16 - ringR
         moveHUD(enemyPortraitWrap, to: CGPoint(x: enemyX, y: retratoY), animated: animated)
-        enemyNameLabel.numberOfLines = 2
+        let conContador = v100Mode == "bossrush" || v100Mode == "los100"
+        enemyNameLabel.numberOfLines = conContador ? 3 : 2
         enemyNameLabel.preferredMaxLayoutWidth = enemyW - 14
-        enemyNameLabel.fontSize = 16
-        let nombreY = retratoY - ringR - 28
+        enemyNameLabel.fontSize = conContador ? 14 : 16
+        let nombreY = retratoY - ringR - (conContador ? 34 : 28)
         moveHUD(enemyNameLabel, to: CGPoint(x: enemyX, y: nombreY), animated: animated)
         enemyHPPill.resize(width: enemyW - 18, height: 24)
         enemyHPPill.label.fontSize = enemyW < 112 ? 11.5 : 13
@@ -587,11 +589,20 @@ extension GameScene {
         // 0.9.6: en Hard/Caos el nombre dice Dúo/Fusión de
         // Sombras, centrado sobre su columna de barras (vertical
         // x=colX, lateral x=enemyX; alineación centrada siempre).
-        setText(enemyNameLabel, hardDuoActive
+        var nombreEnemigo = hardDuoActive
             ? tx(.shadowDuoName)
             : chaosFusionActive ? tx(.shadowFusionName)
             : spec.enemyName(in: language)
-                + (vivas > 1 ? " ×\(vivas)" : ""))
+                + (vivas > 1 ? " ×\(vivas)" : "")
+        // 1.0.0 b30: derrotados dentro de Boss Rush / Los 100,
+        // centrado bajo el nombre (la cola incluye el actual).
+        if v100Mode == "bossrush" || v100Mode == "los100" {
+            let total = v100Mode == "bossrush" ? 13 : 100
+            let derrotados = max(0, total - v100Queue.count)
+            nombreEnemigo += "\n" + t100("Derrotados \(derrotados)/\(total)",
+                                          "Defeated \(derrotados)/\(total)")
+        }
+        setText(enemyNameLabel, nombreEnemigo)
         let enemigo = max(0, shownEnemyHP ?? c.enemyHP)
         // 0.7.2: marcas en 75/50/25% de la barra del enemigo, los
         // mismos umbrales en que el cristal se agrieta (cracks1/2/3

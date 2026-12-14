@@ -701,21 +701,8 @@ extension GameScene {
             }
             node.addChild(b)
         }
-        // Récord de la Mina Libre, solo si existe: una línea discreta
-        // en su hueco reservado, SIN mover los botones (con récord o
-        // sin él, el bloque queda igual de centrado).
-        let record = UserDefaults.standard.integer(forKey: "record")
-        if record > 0 {
-            let linea = makeLabel(
-                tx(.minaRecord, [scoreFormatter.string(
-                    from: NSNumber(value: record)) ?? "\(record)"]),
-                size: CGFloat(MainMenuLayout090.recordFontSize),
-                color: ink.withAlphaComponent(0.85),
-                heavy: false, wrapWidth: MenuStyle.contentWidth)
-            linea.position = CGPoint(
-                x: 0, y: CGFloat(MainMenuLayout090.recordY))
-            node.addChild(linea)
-        }
+        // 1.0.0 b30: SIN récord en el menú principal (tapaba
+        // Ajustes); el récord vive dentro de Free Mode.
     }
 
     // MARK: - Ajustes / Bestiario / Dificultad (0.7.1, panel contenido)

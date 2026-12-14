@@ -19,3 +19,7 @@ arriba, rojo bajo 10s; abajo +LÍNEA/Caona/Kukú/pausa centrados
 del modo (arte reloj-piedra-gema, piedra/oro/violeta), aparición
 mediana 35% por línea desde la 2ª, máx 1, comodín; al romperla
 +5s con texto grande y sonido reloj.
+Añadido: récord fuera del menú principal (tapaba Ajustes);
+récord dentro de Free Mode bajo los puntos, centrado.
+Boss Rush (Derrotados X/13) y Los 100 (Derrotados X/100)
+centrados bajo el nombre del enemigo, ES/EN.

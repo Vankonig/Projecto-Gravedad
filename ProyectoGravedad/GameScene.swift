@@ -939,17 +939,18 @@ final class GameScene: SKScene {
             let abajo = -playerH / 2 + margenSeguro(ins.bottom)
             let zonaAbajo = (abajo - panelD / 2 - 7) / 2
             let esReloj = v100Mode == "reloj"
-            scoreLabel.fontSize = esReloj ? 15 : 20
+            let conRecord = !esReloj && UserDefaults.standard.integer(forKey: "record") > 0
+            scoreLabel.fontSize = esReloj ? 15 : (conRecord ? 17 : 20)
             scoreLabel.preferredMaxLayoutWidth = playerW - 32
-            moveHUD(scoreLabel, to: CGPoint(x: 0, y: zonaArriba + (esReloj ? -14 : 17)), animated: animated)
+            moveHUD(scoreLabel, to: CGPoint(x: 0, y: zonaArriba + (esReloj ? -14 : (conRecord ? 22 : 17))), animated: animated)
             v100PlaceTimer(x: 0, y: zonaArriba + 22, size: 40)
             let ancho = min(240, panelW - 110)
             linePill.resize(width: ancho, height: 12)
             // Etiqueta + píldora como un solo bloque centrado.
-            moveHUD(lineLabel, to: CGPoint(x: -(ancho + 52) / 2 + 22, y: zonaArriba + (esReloj ? -36 : -15)),
+            moveHUD(lineLabel, to: CGPoint(x: -(ancho + 52) / 2 + 22, y: zonaArriba + (esReloj ? -36 : (conRecord ? -30 : -15))),
                     animated: animated)
             moveHUD(linePill, to: CGPoint(x: (ancho + 52) / 2 - ancho / 2,
-                                          y: zonaArriba + (esReloj ? -36 : -15)), animated: animated)
+                                          y: zonaArriba + (esReloj ? -36 : (conRecord ? -30 : -15))), animated: animated)
             // 0.8.5: sin botones de virar; grupo +LÍNEA + pausa +
             // Caona centrado como grupo (-113..113), sin huecos.
             // 0.8.7: la pausa va centrada en su hueco del grupo
@@ -1022,7 +1023,16 @@ final class GameScene: SKScene {
         }
         let pts = scoreFormatter.string(from: NSNumber(value: score)) ?? "\(score)"
         let chain = maxChain > 1 ? "  ·  x\(maxChain)" : ""
-        scoreLabel.text = tx(.scoreLine, ["\(hearts)", pts, chain, "\(level)"])
+        var linea = tx(.scoreLine, ["\(hearts)", pts, chain, "\(level)"])
+        // Récord dentro de Free Mode (no en el menú principal).
+        if v100Mode.isEmpty {
+            let record = UserDefaults.standard.integer(forKey: "record")
+            if record > 0 {
+                linea += "\n" + tx(.minaRecord, [scoreFormatter.string(
+                    from: NSNumber(value: record)) ?? "\(record)"])
+            }
+        }
+        scoreLabel.text = linea
         refreshSuperBar()
         refreshKuku()
     }
