@@ -1189,6 +1189,8 @@ struct CombatState {
     var abilityCharge = 0
     var abilityGainPercent = 100
     var weakGem = -1
+    var usedFreeze = false
+    var usedFourSkies = false
 
     init(spec: LevelSpec) {
         weakGem = spec.number > 100 ? (AdventureLoop.segment(spec.number - 100) % 5) : V100.weakGem(level: spec.number)
@@ -2499,23 +2501,25 @@ extension CombatState {
     var canFreeze: Bool {
         Parte090.supersEnabled
             && abilityCharge >= SuperBalance.halfCharge
-            && abilityCharge < SuperBalance.maxCharge && !enemyLiberated
+            && abilityCharge < SuperBalance.maxCharge && !enemyLiberated && !usedFreeze
     }
     var canFourSkies: Bool {
         Parte090.supersEnabled
-            && abilityCharge >= SuperBalance.maxCharge && !enemyLiberated
+            && abilityCharge >= SuperBalance.maxCharge && !enemyLiberated && !usedFourSkies
     }
     var superReady: Bool { canFreeze || canFourSkies }
     @discardableResult
     mutating func spendFreeze() -> Bool {
         guard canFreeze else { return false }
         abilityCharge -= SuperBalance.halfCharge
+        usedFreeze = true
         return true
     }
     @discardableResult
     mutating func spendFourSkies() -> Bool {
         guard canFourSkies else { return false }
         abilityCharge -= SuperBalance.maxCharge
+        usedFourSkies = true
         return true
     }
 }

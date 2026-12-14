@@ -933,10 +933,23 @@ extension GameScene {
                 // historia (negra + violeta), físicamente
                 // iguales a la historia, centradas sin tapar
                 // el nombre.
-                let arte = safeSprite(imagen, fallback: gemColor(4))
-                arte.size = CGSize(width: 88, height: 88)
-                arte.position = CGPoint(x: 0, y: 84)
-                node.addChild(arte)
+                // 1.0.0: 3 Sombras con frame, centradas.
+                for (i, img) in ["sombra-negra","sombra-duo-hard","sombra-fusion-caos"].enumerated() {
+                    let x = CGFloat(i - 1) * 82
+                    let arte = safeSprite(img, fallback: gemColor(4))
+                    arte.size = CGSize(width: 72, height: 72)
+                    arte.position = CGPoint(x: x, y: 84)
+                    node.addChild(arte)
+                    let marco = SKShapeNode(circleOfRadius: 38)
+                    marco.fillColor = .clear
+                    marco.strokeColor = gold
+                    marco.lineWidth = 2.5
+                    marco.position = arte.position
+                    node.addChild(marco)
+                    let lab = makeLabel(["Normal","Hard","Caos"][i], size: 12, color: gold)
+                    lab.position = CGPoint(x: x, y: 38)
+                    node.addChild(lab)
+                }
             } else if journalPage == 0 || journalPage == 1 {
                 // 0.9.6: Caona/Kukú majestuosos dentro de su
                 // frame Ceiba, centrados y sin cubrir el nombre
