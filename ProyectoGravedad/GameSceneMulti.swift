@@ -313,7 +313,7 @@ extension GameScene {
                     let n = self.mpGemNode(t, p)
                     let target = self.mpPos(p, r, c)
                     n.position = CGPoint(x: target.x,
-                        y: target.y + (p == 0 ? self.mpCell * 2 : -self.mpCell * 2))
+                        y: target.y + (p == 0 ? mpCell * 2 : -mpCell * 2))
                     mpRoot?.addChild(n); mpNodes[p][r * 6 + c] = n
                 }
                 for r in 0..<self.mpRows { moved.append(r * 6 + c) }
