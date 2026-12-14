@@ -1115,8 +1115,8 @@ extension GameScene {
         let textos: [L10nKey] = [.story1Text, .story2Text,
                                  .story3Text, .story4Text]
         let titulo = makeLabel(tx(titulos[idx]), size: 26,
-                               color: gold, display: true,
-                               wrapWidth: size.width - 40)
+                               color: gold, wrapWidth: size.width - 40,
+                               display: true)
         titulo.zPosition = 3
         titulo.position = CGPoint(x: 0, y: -size.height / 2 + 150)
         node.addChild(titulo)
