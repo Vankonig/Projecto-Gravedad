@@ -446,6 +446,12 @@ final class GameScene: SKScene {
             size = UIScreen.main.bounds.size
         }
         didBuildLayout = true
+        NotificationCenter.default.addObserver(
+            forName: UIApplication.willResignActiveNotification,
+            object: nil, queue: .main) { [weak self] _ in
+            guard let self = self, self.state == .playing else { return }
+            self.showPause()
+        }
         backgroundColor = UIColor(red: 0.04, green: 0.03, blue: 0.08, alpha: 1.0)
 
         // 0.8.0, ARRANQUE EN ESTE ORDEN: reseteo único (borra progreso
@@ -456,8 +462,9 @@ final class GameScene: SKScene {
         Reset080.applyIfNeeded()
         language = LanguageStore.current()
         let defaults = UserDefaults.standard
-        defaults.register(defaults: ["sonido": true, "vibracion": true, "sensibilidadAlta": false])
+        defaults.register(defaults: ["sonido": true, "musica": true, "vibracion": true, "sensibilidadAlta": false])
         SoundEngine.shared.enabled = defaults.bool(forKey: "sonido")
+        SoundEngine.shared.musicEnabled = defaults.bool(forKey: "musica")
         vibracion = defaults.bool(forKey: "vibracion")
         sensibilidadAlta = defaults.bool(forKey: "sensibilidadAlta")
         // 0.7.0: se cargan también los nodos 55 (borikenNodos/Hard/Caos)
@@ -1061,7 +1068,7 @@ final class GameScene: SKScene {
         // botones ya responden durante el fundido; nadie espera.
         menuTapEnCurso = false
         node.alpha = 0
-        let entra = SKAction.fadeIn(withDuration: 0.18)
+        let entra = SKAction.fadeIn(withDuration: 0.08)
         entra.timingMode = .easeOut
         node.run(entra, withKey: "entrada")
         return node
@@ -1586,12 +1593,13 @@ final class GameScene: SKScene {
     }
 
     func haptic(_ style: UIImpactFeedbackGenerator.FeedbackStyle) {
-        guard vibracion else { return }
+        let nivel = v101VibrationLevel
+        guard nivel > 0 else { return }
         let g = hapticGenerators[style.rawValue]
             ?? UIImpactFeedbackGenerator(style: style)
         hapticGenerators[style.rawValue] = g
         g.prepare()
-        g.impactOccurred()
+        g.impactOccurred(intensity: nivel == 1 ? 0.45 : 1.0)
     }
 
     // MARK: - Resolución de matches y cadenas

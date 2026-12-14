@@ -779,8 +779,9 @@ extension GameScene {
         // interno btnMenu no cambia). Nada abajo.
         let fuente = CGFloat(SettingsLayout090.buttonFontSize)
         var items: [(String, String, CGFloat)] = [
-            ("btnSound", tx(.soundSetting, [siNo(SoundEngine.shared.enabled)]), fuente),
-            ("btnHaptics", tx(.vibrationSetting, [siNo(vibracion)]), fuente),
+            ("btnMusic", t100("Música: ", "Music: ") + siNo(SoundEngine.shared.musicEnabled), fuente),
+            ("btnSound", t100("Efectos: ", "Effects: ") + siNo(SoundEngine.shared.enabled), fuente),
+            ("btnHaptics", t100("Vibración: ", "Vibration: ") + v101VibrationText, fuente),
             ("btnSens", tx(.sensitivitySetting,
                            [tx(sensibilidadAlta ? .sensitivityHigh : .sensitivityNormal)]), fuente),
             ("btnLanguage", tx(.languageSetting, [language.nativeName]), fuente),
@@ -806,20 +807,22 @@ extension GameScene {
             // 0.9.5: SIN candado visual junto a Desarrollador.
             items.append(("btnDevLock", tx(.developerLocked), fuente))
         }
-        items.append(("btnTutorialReplay", tx(.tutorialReplay), fuente))
+        items.append(("btnTutorialReplay", t100("Tutorial", "Tutorial"), fuente))
         items.append(("btnVHistoria", t100("Historia","Story"), fuente))
         items.append(("btnVCreditos", t100("Créditos","Credits"), fuente))
         items.append(("btnMenu", tx(.back), fuente))
         // 7 botones (128/-52) o 9 con dev abierto (140/-196,
         // 0.9.6), centrados en x=0 dentro del marco.
+        // Fit dinámico centrado: ningún botón se sale ni tapa otro.
+        let paso = min(42.0, 356.0 / Double(max(1, items.count - 1)))
         for (i, item) in items.enumerated() {
             let b = makeButton(
                 name: item.0, text: item.1,
                 width: CGFloat(SettingsLayout090.buttonWidth),
-                height: 38,
-                fontSize: item.2)
+                height: CGFloat(paso - 5),
+                fontSize: min(item.2, CGFloat(paso - 13)))
             b.position = CGPoint(
-                x: 0, y: CGFloat(150 - i * 42))
+                x: 0, y: CGFloat(148 - Double(i) * paso))
             node.addChild(b)
         }
     }
@@ -1156,21 +1159,52 @@ extension GameScene {
             color: gold, display: true)
         title.position = CGPoint(
             x: CGFloat(MapLayout085.titleCenterX),
-            y: CGFloat(MapLayout085.titleY))
+            y: CGFloat(MapLayout085.titleY) + 10)
         node.addChild(title)
+        // 1.0.1: mapa por PÁGINAS de 5 animales; última página
+        // Sombras finales + El Quebrantador. Flechas junto a Atrás.
+        let pagina = expandedSegment.map { min(2, max(0, $0) / 5) }
+            ?? (v101MapPage >= 0 ? min(2, v101MapPage) : 0)
+        v101MapPage = pagina
+        let pageLabel = makeLabel("\(pagina + 1) / 3", size: 15, color: gold)
+        pageLabel.position = CGPoint(x: 0, y: 172)
+        node.addChild(pageLabel)
         // 0.8.4: sin ningún contador de sombras en el mapa.
 
         // 5 filas dentro del marco: la expandida (180) enseña sus
         // 10 tabletas y las cerradas miden 38; total
         // 180 + 4*38 + 4*2 de huecos = 340, de 168 a -172.
-        var y: CGFloat = CGFloat(MapLayout085.rowsTopY)
-        for seg in (min(11, max(0, (expandedSegment ?? 0))) / 5 * 5)..<min(12, min(11, max(0, (expandedSegment ?? 0))) / 5 * 5 + 5) {
+        let segsPagina = pagina == 0 ? Array(0..<5)
+            : pagina == 1 ? Array(5..<10) : [10, 11]
+        func alturaFila(_ seg: Int) -> CGFloat {
+            expandedSegment == seg
+                ? (seg == 10 ? 292 : CGFloat(MapLayout085.expandedRowHeight))
+                : CGFloat(MapLayout085.closedRowHeight)
+        }
+        let totalFilas = segsPagina.reduce(CGFloat(0)) { $0 + alturaFila($1) + 2 } - 2
+        var y: CGFloat = 162 - max(0, (340 - totalFilas) / 2)
+        for seg in segsPagina {
             let st = visibleProgress.segmentState(seg)
             let level = seg + 1
             let expandido = expandedSegment == seg
-            let h: CGFloat = expandido
-                ? CGFloat(MapLayout085.expandedRowHeight)
-                : CGFloat(MapLayout085.closedRowHeight)
+            let h: CGFloat = alturaFila(seg)
+            // Dificultad ganada por tramo (portrait+nombre+dificultad)
+            let difTexto: String = {
+                func marca(_ ok: Bool) -> String { ok ? " ✓" : "" }
+                if seg == 10 {
+                    return "Normal" + marca(visibleProgress.segmentSpawnCount(10, difficulty: .normal) >= 20)
+                        + " · Hard" + marca(visibleProgress.segmentSpawnCount(10, difficulty: .hard) >= 20)
+                        + " · Caos" + marca(visibleProgress.segmentSpawnCount(10, difficulty: .chaos) >= 20)
+                }
+                if seg == 11 {
+                    return "Normal" + marca(visibleProgress.nodesLiberated.contains(133))
+                        + " · Hard" + marca(visibleProgress.nodesHardLiberated.contains(133))
+                        + " · Caos" + marca(visibleProgress.nodesChaosLiberated.contains(133))
+                }
+                return "Normal" + marca(visibleProgress.isLiberated(level))
+                    + " · Hard" + marca(visibleProgress.isHardLiberated(level))
+                    + " · Caos" + marca(visibleProgress.isChaosLiberated(level))
+            }()
             let cy = y - h / 2
             let fila = SKNode()
             fila.name = "btnBigSeg\(seg)"
@@ -1199,9 +1233,10 @@ extension GameScene {
                     portraitD: CGFloat(MapLayout085.expandedMedallionD),
                     alpha: st.locked
                         ? CGFloat(MapLayout085.expandedLockedAlpha) : 1)
+                let headerY: CGFloat = seg == 10 ? 118 : CGFloat(MapLayout085.expandedMedallionY)
                 med.position = CGPoint(
                     x: CGFloat(MapLayout085.expandedMedallionX),
-                    y: CGFloat(MapLayout085.expandedMedallionY))
+                    y: headerY)
                 fila.addChild(med)
                 if st.locked {
                     let lock = makeLockIcon(
@@ -1222,24 +1257,41 @@ extension GameScene {
                 }
                 nombre.position = CGPoint(
                     x: CGFloat(MapLayout085.expandedNameCenterX),
-                    y: CGFloat(MapLayout085.expandedNameY))
+                    y: headerY + 11)
                 fila.addChild(nombre)
+                let dif = makeLabel(difTexto, size: 12.5,
+                                    color: ink.withAlphaComponent(0.9), heavy: false)
+                if dif.frame.width > 165 { dif.xScale = 165 / dif.frame.width }
+                dif.position = CGPoint(
+                    x: CGFloat(MapLayout085.expandedNameCenterX), y: headerY - 13)
+                fila.addChild(dif)
                 // 0.8.5: sin bolitas junto al nombre del boss.
                 // 10 tabletas 46x40: columnas -98/-49/0/49/98,
                 // filas y=6 e y=-36, rejilla centrada, número o
                 // candado centrado y sin bolitas.
-                for (i, n) in AdventureLoop.spawnNodes(inSegment: seg).enumerated() {
-                    let row = i / 5, col = i % 5
+                let nodosGrid = seg == 11 ? [131, 132, 133]
+                    : AdventureLoop.spawnNodes(inSegment: seg)
+                for (i, n) in nodosGrid.enumerated() {
                     let sn = mapShadowNode(n, available: st.availableNode == n)
-                    sn.position = CGPoint(
-                        x: CGFloat(MapLayout085.tabletColumnXs[col]),
-                        y: CGFloat(MapLayout085.tabletRowYs[row]))
+                    if seg == 10 {
+                        // 20 sombras finales: grid 5x4 centrado.
+                        sn.setScale(0.85)
+                        sn.position = CGPoint(
+                            x: CGFloat(MapLayout085.tabletColumnXs[i % 5]),
+                            y: CGFloat(72 - (i / 5) * 37))
+                    } else if seg == 11 {
+                        sn.position = CGPoint(x: CGFloat(i - 1) * 56, y: 6)
+                    } else {
+                        sn.position = CGPoint(
+                            x: CGFloat(MapLayout085.tabletColumnXs[i % 5]),
+                            y: CGFloat(MapLayout085.tabletRowYs[min(1, i / 5)]))
+                    }
                     fila.addChild(sn)
                 }
                 if st.bossDone {
                     let done = makeLabel(tx(.bossFreed), size: 15, color: gold)
                     done.position = CGPoint(
-                        x: 0, y: CGFloat(MapLayout085.expandedBottomY))
+                        x: 0, y: seg == 10 ? -92 : CGFloat(MapLayout085.expandedBottomY))
                     fila.addChild(done)
                 } else if st.bossReady {
                     let retar = makeButton(
@@ -1250,7 +1302,7 @@ extension GameScene {
                         accent: HUDPalette.cristal,
                         textColor: HUDPalette.cristal)
                     retar.position = CGPoint(
-                        x: 0, y: CGFloat(MapLayout085.challengeY))
+                        x: 0, y: seg == 10 ? -92 : CGFloat(MapLayout085.challengeY))
                     fila.addChild(retar)
                     pulseNode(med)
                 }
@@ -1295,8 +1347,14 @@ extension GameScene {
                 }
                 nombre.position = CGPoint(
                     x: CGFloat(MapLayout085.closedNameCenterX),
-                    y: CGFloat(MapLayout085.closedNameY))
+                    y: 9)
                 fila.addChild(nombre)
+                let dif = makeLabel(difTexto, size: 11,
+                                    color: ink.withAlphaComponent(0.85), heavy: false)
+                if dif.frame.width > 170 { dif.xScale = 170 / dif.frame.width }
+                dif.position = CGPoint(
+                    x: CGFloat(MapLayout085.closedNameCenterX), y: -10)
+                fila.addChild(dif)
                 // 0.8.5: sin bolitas junto al nombre del boss;
                 // checks solo al escoger el nivel.
             }
@@ -1315,6 +1373,13 @@ extension GameScene {
             x: CGFloat(MapLayout085.backCenterX),
             y: CGFloat(MapLayout085.backY))
         node.addChild(home)
+        for (name, text, x) in [("btnMapPrev", "‹", -104.0), ("btnMapNext", "›", 104.0)] {
+            let b = makeButton(name: name, text: text, width: 52, height: 40, fontSize: 20)
+            b.position = CGPoint(x: CGFloat(x), y: CGFloat(MapLayout085.backY))
+            b.alpha = (name == "btnMapPrev" && pagina == 0)
+                || (name == "btnMapNext" && pagina == 2) ? 0.4 : 1
+            node.addChild(b)
+        }
     }
 
     // MARK: - Intro de nivel (tutorial de dos líneas, sin novela)
@@ -1437,10 +1502,12 @@ extension GameScene {
         ]
         let siNo = { (v: Bool) in self.tx(v ? .yes : .no) }
         let secundarios: [(String, String)] = [
+            ("btnHelpTutorial", t100("Ayuda / Tutorial", "Help / Tutorial")),
             ("btnSens", tx(.turnSetting,
                            [tx(sensibilidadAlta ? .sensitivityHigh : .sensitivityNormal)])),
-            ("btnSound", tx(.soundSetting, [siNo(SoundEngine.shared.enabled)])),
-            ("btnHaptics", tx(.vibrationSetting, [siNo(vibracion)])),
+            ("btnMusic", t100("Música: ", "Music: ") + siNo(SoundEngine.shared.musicEnabled)),
+            ("btnSound", t100("Efectos: ", "Effects: ") + siNo(SoundEngine.shared.enabled)),
+            ("btnHaptics", t100("Vibración: ", "Vibration: ") + v101VibrationText),
             ("btnCenter", tx(.centerSensor)),
         ]
         for (i, item) in primarios.enumerated() {
@@ -1449,15 +1516,15 @@ extension GameScene {
                                height: CGFloat(PauseLayout082.primaryHeight),
                                fontSize: MenuStyle.pausePrimarySize,
                                active: i == 0)
-            b.position = CGPoint(x: 0, y: CGFloat(PauseLayout082.primaryY(index: i)))
+            b.position = CGPoint(x: 0, y: CGFloat(142 - i * 56))
             node.addChild(b)
         }
         for (i, item) in secundarios.enumerated() {
             let b = makeButton(name: item.0, text: item.1,
                                width: CGFloat(PauseLayout082.secondaryWidth),
-                               height: CGFloat(PauseLayout082.secondaryHeight),
+                               height: 38,
                                fontSize: MenuStyle.pauseSecondarySize)
-            b.position = CGPoint(x: 0, y: CGFloat(PauseLayout082.secondaryY(index: i)))
+            b.position = CGPoint(x: 0, y: CGFloat(-42 - i * 42))
             node.addChild(b)
         }
     }
@@ -1756,6 +1823,7 @@ extension GameScene {
     }
 
     func handleMenuButton(_ name: String) {
+        if handleV101(name) { return }
         if handleV100(name) { return }
         let defaults = UserDefaults.standard
         if name.hasPrefix("btnJournalSection"),
@@ -1890,12 +1958,8 @@ extension GameScene {
             playStone()
             showJournal()
         case "btnTutorialReplay":
-            // Repetir el tutorial: pasos a cero y bandera de
-            // repetición; arranca en el próximo nodo 1-3 Normal.
-            defaults.removeObject(forKey: GameKeys.tutorialSeen)
-            defaults.set(true, forKey: GameKeys.tutorialReplay)
-            playStone()
-            showSettings()
+            playStone(); v101TutPage = 0
+            showTutorial101(returnTo: "settings")
         case "btnDaily":
             let reto = dailyChallengeToday()
             // 0.7.0: el reto de hoy es un SPAWN (nodo), no un jefe. Si
@@ -1969,7 +2033,10 @@ extension GameScene {
                 // Segundo toque: BORRAR TODO (15 claves, incluido el
                 // récord de la Mina y los ajustes) y volver al intro con
                 // todo a cero. La sección vuelve a bloquearse.
-                for key in GameKeys.allKeys {
+                // 1.0.1: idioma y ajustes NUNCA se resetean.
+                let conservar: Set<String> = [GameKeys.language, GameKeys.sound,
+                    GameKeys.haptics, GameKeys.sensitivity]
+                for key in GameKeys.allKeys where !conservar.contains(key) {
                     defaults.removeObject(forKey: key)
                 }
                 progress = GameProgress()
@@ -1978,9 +2045,6 @@ extension GameScene {
                 devLock.lock()
                 devCodeMode = false
                 devWipeArmed = false
-                SoundEngine.shared.enabled = true
-                vibracion = true
-                sensibilidadAlta = false
                 playStone()
                 showTitle()
             } else {
@@ -2066,7 +2130,7 @@ extension GameScene {
             showTitle()
         case "btnExit":
             playStone()
-            if inCombat { showMap() } else { showTitle() }
+            if inCombat { showExitConfirm101() } else { showTitle() }
         case "btnResume":
             playStone()
             clearOverlay()
@@ -2123,8 +2187,7 @@ extension GameScene {
             }
             if state == .settings { showSettings() } else { showPause() }
         case "btnHaptics":
-            vibracion.toggle()
-            defaults.set(vibracion, forKey: "vibracion")
+            v101VibrationLevel = (v101VibrationLevel + 1) % 3
             haptic(.medium)
             if state == .settings { showSettings() } else { showPause() }
         case "btnCenter":

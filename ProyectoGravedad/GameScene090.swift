@@ -1147,6 +1147,8 @@ extension GameScene {
     }
 
     func startTutorialIfEligible(node: Int) {
+        // 1.0.1: tutorial viejo fuera; manda el de fotos.
+        tutorialQueue = []; tutorialCurrent = nil; return
         guard Parte090.tutorialEnabled else {
             tutorialQueue = []
             tutorialCurrent = nil

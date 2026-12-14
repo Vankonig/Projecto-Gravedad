@@ -87,6 +87,10 @@ extension GameScene {
             ? UIColor(red: 1, green: 0.35, blue: 0.3, alpha: 1) : gold
     }
     func showChallenges() {
+        if !UserDefaults.standard.bool(forKey: "v101MiniRetosSeen") {
+            UserDefaults.standard.set(true, forKey: "v101MiniRetosSeen")
+            v101TutPage = 6; showTutorial101(returnTo: "menu"); return
+        }
         let br = V100.finished(.normal, visibleProgress) || V100.finished(.hard, visibleProgress) || V100.finished(.chaos, visibleProgress)
         v100Screen(title: t100("RETOS","CHALLENGES"), items: [
             ("btnVReloj", t100("Contra el Reloj","Against the Clock"), true),
@@ -96,6 +100,10 @@ extension GameScene {
             ("btnMenu", tx(.back), true)])
     }
     func showGuerraMenu() {
+        if !UserDefaults.standard.bool(forKey: "v101MiniMultiSeen") {
+            UserDefaults.standard.set(true, forKey: "v101MiniMultiSeen")
+            v101TutPage = 6; showTutorial101(returnTo: "menu"); return
+        }
         v100Screen(title: t100("GUERRA DE SOMBRAS","SHADOW WAR"), items: [
             ("btnVGuerra", t100("Negra vs Violeta (2P)","Black vs Violet (2P)"), true),
             ("btnVCoop", t100("Cooperativo (2P)","Cooperative (2P)"), true),

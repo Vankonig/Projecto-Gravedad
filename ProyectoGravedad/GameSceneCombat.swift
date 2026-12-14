@@ -913,7 +913,13 @@ extension GameScene {
         // jugador nuevo o repetición desde Ajustes); sin tutorial,
         // la ayudita de girar de siempre.
         startTutorialIfEligible(node: currentNode())
-        if tutorialCurrent == nil { showTurnHintIfFirstFight() }
+        if currentNode() == 1, v100Mode.isEmpty,
+           !UserDefaults.standard.bool(forKey: "v101TutorialSeen") {
+            v101TutPage = 0
+            run(SKAction.sequence([SKAction.wait(forDuration: 0.35),
+                SKAction.run { [weak self] in
+                    self?.showTutorial101(returnTo: "level1") }]))
+        }
         SoundEngine.shared.startAmbience()
         // Parte 3: música por tramo (vereda/ceiba/cueva/múcaro/sapo).
         SoundEngine.shared.startMusic(Music090.track(

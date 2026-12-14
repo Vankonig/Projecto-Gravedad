@@ -9,7 +9,8 @@ import Foundation
 final class SoundEngine {
     static let shared = SoundEngine()
 
-    var enabled = true
+    var enabled = true          // efectos
+    var musicEnabled = true     // música y ambiente (1.0.1)
     private var active: [AVAudioPlayer] = []
     private var ambience: AVAudioPlayer?
     private var music: AVAudioPlayer?
@@ -45,7 +46,7 @@ final class SoundEngine {
     /// ambience.wav no está en el bundle, silencio y ya — ningún error,
     /// ningún reintento por frame.
     func startAmbience() {
-        guard enabled, ambience == nil,
+        guard musicEnabled, ambience == nil,
               let url = Bundle.main.url(forResource: "ambience", withExtension: "wav"),
               let player = try? AVAudioPlayer(contentsOf: url) else { return }
         player.numberOfLoops = -1
@@ -64,7 +65,7 @@ final class SoundEngine {
     /// Respeta el sonido apagado (guard enabled; al apagar en
     /// Ajustes/pausa la escena llama stopMusic).
     func startMusic(_ name: String) {
-        guard Parte090.musicEnabled, enabled else { return }
+        guard Parte090.musicEnabled, musicEnabled else { return }
         if musicName == name, music?.isPlaying == true { return }
         stopMusic()
         guard let url = Bundle.main.url(forResource: name, withExtension: "wav"),
