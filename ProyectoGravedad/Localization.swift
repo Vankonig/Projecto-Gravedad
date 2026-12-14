@@ -430,7 +430,7 @@ enum L10n {
         .journalCaona: ("Caona", "Caona"),
         .journalCaonaInfo: ("Taína valiente, última esperanza de Borikén. Baja bajo la gran Ceiba para liberar a los animales y reunir el gran corazón.", "A brave Taína, Borikén's last hope. She descends beneath the great Ceiba to free the animals and gather the great heart."),
         .journalKuku: ("Kukú", "Kukú"),
-        .journalKukuInfo: ("Guía espiritual enviado por la gran Ceiba. Acompaña a Caona y canta «co-quí».", "A spirit guide sent by the great Ceiba. He keeps Caona company and sings "co-quí"."),
+        .journalKukuInfo: ("Guía espiritual enviado por la gran Ceiba. Acompaña a Caona y canta «co-quí».", "A spirit guide sent by the great Ceiba. He keeps Caona company and sings 'co-quí'."),
         .journalQuebrantador: ("El Quebrantador", "El Quebrantador"),
         .journalQuebrantadorInfo: ("Figura oscura y malvada. Corrompió a los animales y a la Ceiba para beberse la luz del corazón de la isla.", "A dark, evil figure. He corrupted the animals and the Ceiba to drink the light of the island's heart."),
         .journalSombras: ("Sombras", "Shadows"),
