@@ -2009,6 +2009,8 @@ enum GameKeys {
     /// 0.9.6 sugerencia 2: interruptor dev «barras llenas» para
     /// probar supers y Kukú (ver `DeveloperFullBars096`).
     static let developerFullBars = "borikenDevFullBars"
+    /// 0.9.7: historia vista al entrar a Adventure la 1ª vez.
+    static let storySeen = "borikenHistoriaVista"
     /// 0.8.0, NUEVA: idioma elegido («es»/«en»). Ausente = primera
     /// apertura: se enseña el selector. Ver `LanguageStore`.
     static let language = "borikenIdioma"
@@ -2607,13 +2609,13 @@ enum Tutorial090 {
 /// la historia futura de William: fuera las entradas Historia 1-5,
 /// sin páginas numeradas y sin desbloquear nada por animales.
 enum Journal090 {
-    /// Secciones en orden: Héroes (4) / Animales (5) / Gemas (7) /
-    /// Historia (1 área vacía) = 17.
+    /// Secciones: Héroes (4) / Animales (5) / Gemas (7) /
+    /// Historia (4 fotos, solo título, sin capítulos) = 20.
     static let characterPages = ["caona", "kuku", "quebrantador", "sombras"]
     static let animalPages = 5
     static let gemPages = ["red", "blue", "green", "gold", "violet",
                            "cemi", "sun"]
-    static let storyPages = 1
+    static let storyPages = 4   // 0.9.7: historia de William, solo título
     static let sectionStarts = [0, 4, 9, 16]
     static var pageCount: Int {
         characterPages.count + animalPages + gemPages.count + storyPages

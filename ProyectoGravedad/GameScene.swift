@@ -173,6 +173,7 @@ final class GameScene: SKScene {
     var victoryJournalLevel: Int?
     // 0.9.0
     var journalPage = 0
+    var storyIntroPage = 0   // 0.9.7 historia primera vez Adventure
     var selectedAmulet: Amulet?
     /// 0.9.6: amuleto sellado de ESTA pelea (solo 1). Se copia
     /// de la selección de la previa al empezar y manda durante

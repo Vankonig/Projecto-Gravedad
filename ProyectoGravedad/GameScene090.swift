@@ -893,46 +893,27 @@ extension GameScene {
             switch journalPage {
             case 0:
                 nombre = tx(.journalCaona); info = tx(.journalCaonaInfo)
-                imagen = "caona-normal"
+                imagen = "diario-caona"   // 0.9.7 recorte foto historia
             case 1:
                 nombre = tx(.journalKuku); info = tx(.journalKukuInfo)
-                imagen = "kuku"
+                imagen = "diario-kuku"
             case 2:
                 nombre = tx(.journalQuebrantador)
                 info = tx(.journalQuebrantadorInfo)
-                imagen = "quebrantador-sombra"
+                imagen = "diario-quebrantador"
             default:
                 nombre = tx(.journalSombras); info = tx(.journalSombrasInfo)
-                imagen = ShadowPortrait096.imageName(
-                    difficulty: .normal)
+                imagen = "diario-sombras"
             }
             if journalPage == 3 {
-                // 0.9.6 Sombras según dificultad: las tres formas
-                // en fila centrada como grupo (Normal negra sola,
-                // Hard dúo, Caos fusión), cada una UN portrait
-                // con su marco del arte, sin marco/halo violeta
-                // añadido y con su rótulo centrado ES/EN debajo.
-                let dificultades: [Difficulty] = [.normal, .hard,
-                                                  .chaos]
-                for (i, dificultad) in dificultades.enumerated() {
-                    let x = CGFloat(
-                        ShadowPortrait096.journalCenterX(index: i))
-                    let retrato = shadowPortrait(
-                        difficulty: dificultad,
-                        side: CGFloat(ShadowPortrait096.journalSide))
-                    retrato.position = CGPoint(
-                        x: x,
-                        y: CGFloat(ShadowPortrait096.journalY))
-                    node.addChild(retrato)
-                    let rotulo = makeLabel(
-                        LevelSpec.difficultyName(dificultad,
-                                                 in: language),
-                        size: 13, color: gold, display: true)
-                    rotulo.position = CGPoint(
-                        x: x,
-                        y: CGFloat(ShadowPortrait096.journalLabelY))
-                    node.addChild(rotulo)
-                }
+                // 0.9.7: Sombras recortadas de la foto de la
+                // historia (negra + violeta), físicamente
+                // iguales a la historia, centradas sin tapar
+                // el nombre.
+                let arte = safeSprite(imagen, fallback: gemColor(4))
+                arte.size = CGSize(width: 104, height: 104)
+                arte.position = CGPoint(x: 0, y: 72)
+                node.addChild(arte)
             } else if journalPage == 0 || journalPage == 1 {
                 // 0.9.6: Caona/Kukú majestuosos dentro de su
                 // frame Ceiba, centrados y sin cubrir el nombre
@@ -942,7 +923,7 @@ extension GameScene {
                 let grupo = SKNode()
                 grupo.position = CGPoint(
                     x: 0, y: CGFloat(JournalLayout090.portraitY))
-                if journalPage == 1 {
+                if journalPage == 0 || journalPage == 1 {
                     let crop = SKCropNode()
                     let mascara = SKShapeNode(
                         circleOfRadius: lado / 2)
@@ -1062,19 +1043,22 @@ extension GameScene {
                          size: 13.5, color: gold)
             }
         default:
-            // 0.9.6 HISTORIA: una sola área vacía preparada para
-            // la historia futura de William. Fuera las entradas
-            // Historia 1-5: sin páginas numeradas, sin retrato,
-            // sin desbloquear por animales. Título y aviso
-            // centrados en x=0, ES/EN.
-            let losa = drawnSlab(width: 248, height: 190,
-                                 accent: gold, sinRombos: true)
-            losa.position = CGPoint(x: 0, y: 20)
-            node.addChild(losa)
-            centrado(tx(.storyTitle), 52, size: 23, color: gold,
-                     display: true)
-            centrado(tx(.journalStoryEmpty), -8, size: 15)
-        }
+            // 0.9.7 HISTORIA de William: 4 fotos finales, solo
+            // el título, sin capítulos ni números. Foto arriba,
+            // título y texto centrados abajo.
+            let idx = journalPage - Journal090.sectionStarts[3]
+            let titulos: [L10nKey] = [.story1Title, .story2Title,
+                                      .story3Title, .story4Title]
+            let textos: [L10nKey] = [.story1Text, .story2Text,
+                                     .story3Text, .story4Text]
+            let foto = safeSprite("historia-\(idx + 1)",
+                                  fallback: gemColor(2))
+            foto.size = CGSize(width: 150, height: 215)
+            foto.position = CGPoint(x: 0, y: 18)
+            node.addChild(foto)
+            centrado(tx(titulos[idx]), -106, size: 20,
+                     color: gold, display: true)
+            centrado(tx(textos[idx]), -142, size: 14)
         let prev = makeArrowButton(name: "btnJournalPrev", left: true)
         prev.position = CGPoint(x: -CGFloat(JournalLayout090.arrowCenterX),
                                 y: CGFloat(JournalLayout090.navRowY))

@@ -1081,6 +1081,71 @@ extension GameScene {
     /// cerradas centradas como grupo, sin solapes.
     /// Color del resplandor del boss según su mejor dificultad
     /// ganada (0.8.5): Normal verde, Hard rojo, Caos dorado.
+    /// 0.9.7 HISTORIA primera vez Adventure: foto a pantalla
+    /// completa, solo título + texto centrado abajo, tocar en
+    /// cualquier parte sigue y Saltar va directo al mapa.
+    func showStoryIntro() {
+        state = .menu
+        mode = .mina
+        combat = nil
+        levelSpec = nil
+        hudNode.isHidden = true
+        setCaonaHUDVisible(false)
+        clearGems()
+        resetOrientation()
+        setBoardVisible(false)
+        let node = makeContainedMenu(panelHeight: 510, dim: 0.0)
+        node.zRotation = 0
+        let idx = max(0, min(3, storyIntroPage))
+        let foto = safeSprite("historia-\(idx + 1)",
+                              fallback: gemColor(2))
+        foto.size = CGSize(width: size.width, height: size.height)
+        foto.position = .zero
+        foto.zPosition = 1   // sobre el panel contenido
+        node.addChild(foto)
+        let velo = SKShapeNode(rectOf: CGSize(width: size.width,
+                                              height: 190))
+        velo.fillColor = UIColor.black.withAlphaComponent(0.62)
+        velo.strokeColor = .clear
+        velo.position = CGPoint(x: 0, y: -size.height / 2 + 95)
+        velo.zPosition = 2
+        node.addChild(velo)
+        let titulos: [L10nKey] = [.story1Title, .story2Title,
+                                  .story3Title, .story4Title]
+        let textos: [L10nKey] = [.story1Text, .story2Text,
+                                 .story3Text, .story4Text]
+        let titulo = makeLabel(tx(titulos[idx]), size: 26,
+                               color: gold, display: true,
+                               wrapWidth: size.width - 40)
+        titulo.zPosition = 3
+        titulo.position = CGPoint(x: 0, y: -size.height / 2 + 150)
+        node.addChild(titulo)
+        let texto = makeLabel(tx(textos[idx]), size: 16,
+                              color: ink, heavy: false,
+                              wrapWidth: size.width - 48)
+        texto.zPosition = 3
+        texto.position = CGPoint(x: 0, y: -size.height / 2 + 98)
+        node.addChild(texto)
+        let toca = makeLabel(tx(.storyTap), size: 14, color: gold,
+                             heavy: false)
+        toca.zPosition = 3
+        toca.position = CGPoint(x: 0, y: -size.height / 2 + 36)
+        node.addChild(toca)
+        // Toque en cualquier parte = seguir (hit completo).
+        let todo = SKNode()
+        todo.name = "btnStoryNext"
+        registerHit(todo, width: size.width, height: size.height)
+        node.addChild(todo)
+        let saltar = makeButton(name: "btnStorySkip",
+                                text: tx(.storySkip),
+                                width: 110, height: 44,
+                                fontSize: 16)
+        saltar.zPosition = 4
+        saltar.position = CGPoint(x: size.width / 2 - 70,
+                                  y: size.height / 2 - 60)
+        node.addChild(saltar)
+    }
+
     func showMap() {
         SoundEngine.shared.stopMusic()
         state = .map
@@ -1932,7 +1997,28 @@ extension GameScene {
             }
         case "btnPlay":
             playStone()
-            // El mapa abre en el tramo del primer nodo sin liberar.
+            // 0.9.7: primera vez en Adventure, la historia de
+            // William (4 fotos, solo título) saltable tocando;
+            // luego el mapa como siempre.
+            if !UserDefaults.standard.bool(forKey: GameKeys.storySeen) {
+                storyIntroPage = 0
+                showStoryIntro()
+            } else {
+                expandedSegment = AdventureLoop.segmentOf(node: visibleProgress.firstIncompleteNode())
+                showMap()
+            }
+        case "btnStoryNext":
+            storyIntroPage += 1
+            if storyIntroPage >= 4 {
+                UserDefaults.standard.set(true, forKey: GameKeys.storySeen)
+                expandedSegment = AdventureLoop.segmentOf(node: visibleProgress.firstIncompleteNode())
+                showMap()
+            } else {
+                showStoryIntro()
+            }
+        case "btnStorySkip":
+            playStone()
+            UserDefaults.standard.set(true, forKey: GameKeys.storySeen)
             expandedSegment = AdventureLoop.segmentOf(node: visibleProgress.firstIncompleteNode())
             showMap()
         case "btnMina", "btnAgain":

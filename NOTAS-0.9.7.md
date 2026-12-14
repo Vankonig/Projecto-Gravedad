@@ -43,3 +43,16 @@ Diario ES/EN actualizado. Sin assets nuevos.
   victoria y derrota, todas: jefes por su nombre, Sombras
   / Dúo de Sombras / Fusión de Sombras según dificultad.
 - Bloque de derrota re-centrado; opciones centradas.
+
+## Historia de William
+- 4 fotos finales (concepts/historia/) solo título, sin
+  capítulos ni números: La Isla del Encanto, La llegada
+  del Quebrantador, La última esperanza, El gran corazón,
+  con los textos acordados ES/EN.
+- Diario > Historia: 4 páginas foto arriba, título y texto
+  centrados abajo. Primera vez en Adventure: secuencia a
+  pantalla completa, tocar sigue, Saltar va al mapa.
+- Diario Héroes/Villanos: Caona, Kukú, Quebrantador y
+  Sombras recortados de las mismas fotos de la historia,
+  físicamente iguales (diario-caona/kuku/quebrantador/
+  sombras, tools/add_assets_097.py).

@@ -175,6 +175,9 @@ enum L10nKey: String, CaseIterable {
     case gravityReturns, turnWindow, coilingWarning, incoming
     case incomingRocks, incomingRoots, crystalTurnIn
     case journal, journalTitle, storyTitle, journalStoryEmpty
+    case story1Title, story1Text, story2Title, story2Text
+    case story3Title, story3Text, story4Title, story4Text
+    case storyTap, storySkip
     case journalAnimalFrame
     case journalHeroes, journalAnimals, journalGems, journalStory
     case gemRedName, gemBlueName, gemGreenName, gemGoldName
@@ -412,6 +415,16 @@ enum L10n {
         .gemSunName: ("Piedra del Sol", "Sun Stone"),
         .storyTitle: ("Historia", "Story"),
         .journalStoryEmpty: ("Esta área espera la historia de William.", "This space is waiting for William's story."),
+        .story1Title: ("La Isla del Encanto", "The Island of Enchantment"),
+        .story1Text: ("Borikén, majestuosa isla en el Caribe, protegida por el coquí y la gran Ceiba en su centro.", "Borikén, a majestic island in the Caribbean, protected by the coquí and the great Ceiba at its center."),
+        .story2Title: ("La llegada del Quebrantador", "The Arrival of the Breaker"),
+        .story2Text: ("Un día, una figura oscura y llena de maldad corrompió a los animales y hasta a la misma Ceiba.", "One day, a dark figure full of evil corrupted the animals, and even the Ceiba itself."),
+        .story3Title: ("La última esperanza", "The Last Hope"),
+        .story3Text: ("Caona, taína nativa guiada por Kukú, enviado por la gran Ceiba, baja por el pasadizo secreto bajo sus raíces.", "Caona, a native Taína guided by Kukú, sent by the great Ceiba, descends through the secret passage beneath its roots."),
+        .story4Title: ("El gran corazón", "The Great Heart"),
+        .story4Text: ("Liberar a los animales y recoger los shards para completar el gran corazón de la isla, contra el reloj. Caona y Kukú son la última esperanza.", "Free the animals and gather the shards to complete the island's great heart, against the clock. Caona and Kukú are the last hope."),
+        .storyTap: ("Toca para seguir", "Tap to continue"),
+        .storySkip: ("Saltar", "Skip"),
         .journalAnimalFrame: ("Su marco lleva el emblema de su poder. En Hard su vida es ×2 y en Caos ×3.", "Its frame carries its power emblem. On Hard its health is ×2 and on Chaos ×3."),
         .journalCaona: ("Caona", "Caona"),
         .journalCaonaInfo: ("Libera a los animales poseídos. Su marco de ceiba lleva heliconia y el anillo de carga va fuera: a mitad y azul, toca su retrato para El Tiempo Quieto; lleno y violeta, mantén para Cuatro Cielos. Solo 1 amuleto por pelea, sellado al empezar.", "She frees the possessed animals. Her ceiba frame carries a heliconia and the charge ring sits outside it: at half and blue, tap her portrait for The Still Time; full and violet, hold for Four Skies. Only 1 amulet per fight, sealed at the start."),
