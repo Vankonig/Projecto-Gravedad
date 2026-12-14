@@ -85,8 +85,8 @@ extension GameScene {
     // (53,47,38 medido en el asset). Antes era azul oscuro
     // (0.10,0.09,0.16): la losa dibujada de los botones estrechos
     // se veía como el botón viejo de las fotos de William.
-    let piedra = UIColor(red: 53 / 255, green: 47 / 255,
-                         blue: 38 / 255, alpha: 0.98)
+    var piedra: UIColor { UIColor(red: 53 / 255, green: 47 / 255,
+                         blue: 38 / 255, alpha: 0.98) }
     // 0.8.4: SIN sombra/placa negra detras de panel ni botones
     // (foto de William: rectangulo oscuro tras el panel, franjas
     // tras los botones y rectangulo tras Back). MenuShadow084.
