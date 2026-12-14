@@ -830,7 +830,7 @@ final class GameScene: SKScene {
         caonaWrap.addChild(caonaMarcoNode)
         caonaWrap.addChild(caonaReactNode)
         caonaReactNode.addChild(caonaSprite)
-        setSpriteImage(caonaSprite, "caona-normal", fallback: gemColor(3))
+        setSpriteImage(caonaSprite, "diario-caona", fallback: gemColor(3))
         hudNode.addChild(caonaWrap)
 
         hudNode.isHidden = true
@@ -852,10 +852,10 @@ final class GameScene: SKScene {
         caonaReactNode.setScale(1)
         switch mood {
         case .normal:
-            setSpriteImage(caonaSprite, "caona-normal", fallback: gemColor(3))
+            setSpriteImage(caonaSprite, "diario-caona", fallback: gemColor(3))
         case .dolor:
             caonaDolorUntil = now + 0.9
-            setSpriteImage(caonaSprite, "caona-dolor", fallback: gemColor(3))
+            setSpriteImage(caonaSprite, "diario-caona", fallback: gemColor(3))
             // Sacudida corta + encoge un pelo, sin bloquear input.
             caonaReactNode.run(SKAction.group([
                 SKAction.sequence([
@@ -874,7 +874,7 @@ final class GameScene: SKScene {
                 SKAction.run { [weak self] in self?.setCaonaMood(.normal) },
             ]), withKey: "caonaMood")
         case .celebra:
-            setSpriteImage(caonaSprite, "caona-celebra", fallback: gemColor(3))
+            setSpriteImage(caonaSprite, "diario-caona", fallback: gemColor(3))
             // Saltito con destello dorado en el propio retrato.
             caonaSprite.color = gold
             caonaSprite.colorBlendFactor = 0.35

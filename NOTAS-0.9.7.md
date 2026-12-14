@@ -56,3 +56,9 @@ Diario ES/EN actualizado. Sin assets nuevos.
   Sombras recortados de las mismas fotos de la historia,
   físicamente iguales (diario-caona/kuku/quebrantador/
   sombras, tools/add_assets_097.py).
+- Sugerencias 1-4 (no 5): historia ES/EN, botón piedra
+  «Ver otra vez» en Diario > Historia, Quebrantador del
+  Diario recortado de la foto 2 amenazante, Caona/Kukú de
+  la foto 3; portraits de combate Caona/Kukú usan los
+  mismos recortes que historia/Diario. Botones nuevos en
+  estética piedra, centrados, sin texto tapado.

@@ -101,7 +101,7 @@ extension GameScene {
                        fallback: piedra)
         kukuMarcoNode.zPosition = 2
         kukuWrap.addChild(kukuMarcoNode)
-        setSpriteImage(kukuSprite, "kuku", fallback: gemColor(2))
+        setSpriteImage(kukuSprite, "diario-kuku", fallback: gemColor(2))
         kukuCrop.addChild(kukuSprite)
         kukuWrap.addChild(kukuCrop)
         kukuBar.isHidden = true   // 0.9.5: manda el anillo
@@ -1053,12 +1053,21 @@ extension GameScene {
                                      .story3Text, .story4Text]
             let foto = safeSprite("historia-\(idx + 1)",
                                   fallback: gemColor(2))
-            foto.size = CGSize(width: 150, height: 215)
-            foto.position = CGPoint(x: 0, y: 18)
+            foto.size = CGSize(width: 140, height: 200)
+            foto.position = CGPoint(x: 0, y: 28)
             node.addChild(foto)
-            centrado(tx(titulos[idx]), -106, size: 20,
+            centrado(tx(titulos[idx]), -88, size: 20,
                      color: gold, display: true)
-            centrado(tx(textos[idx]), -142, size: 14)
+            centrado(tx(textos[idx]), -122, size: 14)
+            // Ver otra vez: botón piedra centrado, sin tapar
+            // texto ni navegación.
+            let replay = makeButton(
+                name: "btnStoryReplay", text: tx(.storyReplay),
+                width: 160, height: 38, fontSize: 15,
+                forceTexture: true)
+            replay.position = CGPoint(x: 0, y: -160)
+            node.addChild(replay)
+        }
         let prev = makeArrowButton(name: "btnJournalPrev", left: true)
         prev.position = CGPoint(x: -CGFloat(JournalLayout090.arrowCenterX),
                                 y: CGFloat(JournalLayout090.navRowY))

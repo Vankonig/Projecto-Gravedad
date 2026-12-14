@@ -42,6 +42,8 @@ check('historia 4 paginas', 'storyPages = 4' in swift['CombatLogic.swift'])
 check('historia titulos sin capitulos', all(x in loc for x in ['La Isla del Encanto','La llegada del Quebrantador','La última esperanza','El gran corazón']) and 'Capítulo' not in loc)
 check('historia diario y adventure', 'historia-' in s090 and 'showStoryIntro' in menus and 'btnStorySkip' in menus and 'storySeen' in menus)
 check('diario recortes historia', all(x in s090 for x in ['diario-caona','diario-kuku','diario-quebrantador','diario-sombras']))
+check('ver otra vez piedra', 'btnStoryReplay' in s090 and 'forceTexture: true' in s090 and 'Ver otra vez' in loc)
+check('combate igual historia', 'diario-caona' in scene and 'diario-kuku' in s090)
 if fallos:
     print('FALLOS:', fallos); sys.exit(1)
 print('test_097 OK')

@@ -177,7 +177,7 @@ enum L10nKey: String, CaseIterable {
     case journal, journalTitle, storyTitle, journalStoryEmpty
     case story1Title, story1Text, story2Title, story2Text
     case story3Title, story3Text, story4Title, story4Text
-    case storyTap, storySkip
+    case storyTap, storySkip, storyReplay
     case journalAnimalFrame
     case journalHeroes, journalAnimals, journalGems, journalStory
     case gemRedName, gemBlueName, gemGreenName, gemGoldName
@@ -425,6 +425,7 @@ enum L10n {
         .story4Text: ("Liberar a los animales y recoger los shards para completar el gran corazón de la isla, contra el reloj. Caona y Kukú son la última esperanza.", "Free the animals and gather the shards to complete the island's great heart, against the clock. Caona and Kukú are the last hope."),
         .storyTap: ("Toca para seguir", "Tap to continue"),
         .storySkip: ("Saltar", "Skip"),
+        .storyReplay: ("Ver otra vez", "Watch again"),
         .journalAnimalFrame: ("Su marco lleva el emblema de su poder. En Hard su vida es ×2 y en Caos ×3.", "Its frame carries its power emblem. On Hard its health is ×2 and on Chaos ×3."),
         .journalCaona: ("Caona", "Caona"),
         .journalCaonaInfo: ("Libera a los animales poseídos. Su marco de ceiba lleva heliconia y el anillo de carga va fuera: a mitad y azul, toca su retrato para El Tiempo Quieto; lleno y violeta, mantén para Cuatro Cielos. Solo 1 amuleto por pelea, sellado al empezar.", "She frees the possessed animals. Her ceiba frame carries a heliconia and the charge ring sits outside it: at half and blue, tap her portrait for The Still Time; full and violet, hold for Four Skies. Only 1 amulet per fight, sealed at the start."),

@@ -1139,7 +1139,7 @@ extension GameScene {
         let saltar = makeButton(name: "btnStorySkip",
                                 text: tx(.storySkip),
                                 width: 110, height: 44,
-                                fontSize: 16)
+                                fontSize: 16, forceTexture: true)
         saltar.zPosition = 4
         saltar.position = CGPoint(x: size.width / 2 - 70,
                                   y: size.height / 2 - 60)
@@ -2016,6 +2016,10 @@ extension GameScene {
             } else {
                 showStoryIntro()
             }
+        case "btnStoryReplay":
+            playStone()
+            storyIntroPage = 0
+            showStoryIntro()
         case "btnStorySkip":
             playStone()
             UserDefaults.standard.set(true, forKey: GameKeys.storySeen)
