@@ -1737,7 +1737,6 @@ final class GameScene: SKScene {
 
     func applyGravity(_ newGravity: Gravity) {
         guard state == .playing else { return }
-        v100Tick(dt)
         if busy {
             pendingGravity = newGravity   // el último giro manda
             return
@@ -2122,6 +2121,7 @@ final class GameScene: SKScene {
         // Cielos. Parte 3: la ayudita del tutorial avanza sola si
         // la acción no llega (saltable con su botón).
         checkPortraitHold()
+        v100Tick(dt)
         updateTutorial()
         if freezeTimer > 0 { freezeTimer = max(0, freezeTimer - dt) }
 
