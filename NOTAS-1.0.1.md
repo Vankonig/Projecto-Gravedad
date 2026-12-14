@@ -46,3 +46,11 @@ Sensor/FPS: deviceMotion 100Hz, umbral giro 0.68/0.55 (antes
 0.74/0.60), ratio 1.30/1.12, confirmación 0.08/0.05s, plano
 z>0.82; FPS ya al máximo de pantalla (ProMotion 120) con
 culling de nodos no visibles.
+Multijugador REAL (GameSceneMulti.swift): Guerra negra abajo
+vs violeta arriba, pantalla dividida, tableros 6x6 propios,
+sin gravedad/giro, swaps en cualquier dirección (sin match
+se devuelve), matches atacan a la contraria, verde 4+ cura,
+dos dedos simultáneos. Cooperativo: dos tableros vs
+Quebrantador 3 fases vida x3 compartida (900/1200/1500),
+corazones de equipo 10, ataque periódico, verde 4+ cura.
+Salir ✕, rejugar/menú al terminar. Sin logros en MP.

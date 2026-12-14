@@ -65,7 +65,7 @@ final class GameViewController: UIViewController {
         view.backgroundColor = UIColor(red: 0.04, green: 0.03, blue: 0.08, alpha: 1.0)
         guard let skView = view as? SKView else { return }
         skView.ignoresSiblingOrder = false
-        skView.isMultipleTouchEnabled = false   // un dedo: deslizar gemas
+        skView.isMultipleTouchEnabled = true   // 2P misma pantalla: dos dedos
         skView.shouldCullNonVisibleNodes = true
         // 0.3.0: sin cap tonto. En un iPhone ProMotion esto pide 120 fps;
         // en uno de 60, 60. El default de SKView puede quedarse en 60

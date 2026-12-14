@@ -2165,6 +2165,7 @@ final class GameScene: SKScene {
         // ataques, ni sensor. No hay temporizadores sueltos que puedan
         // disparar después de salir al mapa.
         guard state == .playing else { return }
+        if mpActive { mpTick(dt); return }   // 2P: sin sensor ni líneas
 
         pollSensor(now: currentTime)   // también durante animaciones: se encola
         // Parte 2: mantener el portrait con barra llena = Cuatro
@@ -2217,6 +2218,7 @@ final class GameScene: SKScene {
     // MARK: - Tacto
 
     override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) {
+        if mpActive { mpTouchesBegan(touches); return }
         guard let touch = touches.first else { return }
         let point = touch.location(in: self)
 
@@ -2309,6 +2311,7 @@ final class GameScene: SKScene {
     }
 
     override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent?) {
+        if mpActive { mpTouchesMoved(touches); return }
         // 0.9.7: con el dedo en el portrait de Caona, moverlo un
         // poco no cancela el hold de Cuatro Cielos.
         if portraitTouchActive { checkPortraitHold(); return }
@@ -2329,11 +2332,13 @@ final class GameScene: SKScene {
     }
 
     override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent?) {
+        if mpActive { mpTouchesEnded(touches); return }
         if portraitTouchActive { portraitTouchEnded() }
         endTouch()
     }
 
     override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent?) {
+        if mpActive { mpTouchesEnded(touches); return }
         portraitTouchActive = false
         endTouch()
     }

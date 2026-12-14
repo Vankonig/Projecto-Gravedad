@@ -253,15 +253,14 @@ extension GameScene {
             }
             startV100Queue(); return true
         case "btnVGuerra":
-            // 2P misma pantalla, sin gravedad: tablero libre por turnos,
-            // matches pegan a la sombra contraria (vida en HUD flotante).
-            playStone(); v100Mode = "guerra"; v100GuerraHP = [300,300]; v100GuerraTurn = 0
-            setBoardVisible(true); startGame()
-            floatingText(t100("Negra vs Violeta · sin gravedad","Black vs Violet · no gravity"), at: boardCenter, size: 18, color: gold)
-            return true
+            // 2P REAL misma pantalla dividida, sin gravedad:
+            // negra abajo vs violeta arriba, matches atacan
+            // a la contraria (GameSceneMulti.swift).
+            startMulti("guerra"); return true
         case "btnVCoop":
-            playStone(); v100Mode = "coop"; v100Diff = .normal
-            v100Queue = [131,132,133]; startV100Queue(); return true
+            // 2P REAL: dos tableros vs Quebrantador 3 fases
+            // vida x3 compartida.
+            startMulti("coop"); return true
         case "btnVHistoria":
             if V100.finishedAny(visibleProgress) || devUnlockAll {
                 playStone(); storyIntroPage = 0; showStoryIntro()
