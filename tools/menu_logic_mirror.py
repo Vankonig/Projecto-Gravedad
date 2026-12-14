@@ -364,7 +364,7 @@ class BestiaryLayout082:
 
 class PauseLayout082:
     PANEL_CONTENT_HEIGHT = 510.0
-    TITLE_Y = 192.0
+    TITLE_Y = 186.0
     TITLE_FONT_SIZE = 34.0
     PRIMARY_NAMES = PauseLayout081.PRIMARY_NAMES
     PRIMARY_WIDTH = 248.0
@@ -483,9 +483,9 @@ class VictoryLayout082:
 
 class DefeatLayout082:
     PANEL_CONTENT_HEIGHT = 510.0
-    TITLE_Y = 196.0
+    TITLE_Y = 186.0
     TITLE_FONT_SIZE = 25.0
-    PORTRAIT_Y = 112.0
+    PORTRAIT_Y = 104.0
     PORTRAIT_D = 84.0
     LINE_Y = 16.0
     RETRY_Y = -56.0
@@ -785,23 +785,23 @@ class MapLayout085:
     INNER_TOP_Y = 231.0
     INNER_HALF_WIDTH = 124.0
     TITLE_CENTER_X = 0.0
-    TITLE_Y = 192.0
+    TITLE_Y = 186.0
     TITLE_FONT_SIZE = 26.0
-    TITLE_TOP_Y = 210.0
-    TITLE_BOTTOM_Y = 174.0
+    TITLE_TOP_Y = 204.0
+    TITLE_BOTTOM_Y = 168.0
     HAS_SHADOWS_COUNTER = False
     HAS_BOSS_NEEDS_TEXT = False
     HAS_CHECKS_ON_MAP = False
     HAS_TABLET_CHECKS = False
     HAS_BOSS_CHECKS_ON_MAP = False
     CHECKS_ONLY_IN_DIFFICULTY = True
-    ROWS_TOP_Y = 168.0
+    ROWS_TOP_Y = 162.0
     EXPANDED_ROW_HEIGHT = 180.0
     CLOSED_ROW_HEIGHT = 38.0
     ROW_GAP = 2.0
     ROW_WIDTH = 248.0
     ROWS_TOTAL_HEIGHT = 340.0
-    ROWS_BOTTOM_Y = -172.0
+    ROWS_BOTTOM_Y = -178.0
     BACK_WIDTH = 160.0
     BACK_HEIGHT = 40.0
     BACK_FONT_SIZE = 17.0
@@ -932,9 +932,9 @@ class VictoryLayout087:
     PANEL_CONTENT_HEIGHT = 510.0
     INNER_HALF_HEIGHT = 231.0
     INNER_HALF_WIDTH = 124.0
-    TITLE_Y = 192.0
+    TITLE_Y = 186.0
     TITLE_FONT_SIZE = 32.0
-    CHECK_Y = 128.0
+    CHECK_Y = 122.0
     CHECK_SIZE = 80.0
     PORTRAIT_Y = 12.0
     PORTRAIT_D = 84.0
@@ -998,13 +998,13 @@ class LevelIntroLayout088:
     INNER_HALF_HEIGHT = 231.0
     INNER_HALF_WIDTH = 124.0
     NAME_CENTER_X = 0.0
-    NAME_Y = 184.0
+    NAME_Y = 186.0
     NAME_FONT_SIZE = 26.0
     PORTRAIT_CENTER_X = 0.0
     PORTRAIT_Y = 98.0
     PORTRAIT_D = 92.0
-    SEAL_Y = 20.0
-    MYSTERY_Y = -16.0
+    SEAL_Y = 4.0
+    MYSTERY_Y = -26.0
     SUN_ROW_Y = -60.0
     START_Y = -128.0
     START_WIDTH = 248.0
@@ -1106,13 +1106,13 @@ class JournalLayout090:
     TAB_WIDTH = 58.0
     TAB_HEIGHT = 38.0
     TAB_GAP = 4.0
-    PORTRAIT_Y = 74.0
-    PORTRAIT_D = 84.0
-    ANIMAL_PORTRAIT_D = 64.0
+    PORTRAIT_Y = 78.0
+    PORTRAIT_D = 64.0
+    ANIMAL_PORTRAIT_D = 58.0
     ANIMAL_PORTRAIT_CENTER_X = 60.0
-    GEM_ART_SIZE = 104.0
-    NAME_Y = 16.0
-    FRAGMENT_Y = -6.0
+    GEM_ART_SIZE = 88.0
+    NAME_Y = 14.0
+    FRAGMENT_Y = -8.0
     INFO_Y = -52.0
     EXTRA_Y = -112.0
     FRAGMENTS_Y = -152.0
@@ -1125,6 +1125,84 @@ class JournalLayout090:
     def tab_x(index):
         return (index - 1.5) * (JournalLayout090.TAB_WIDTH
                                 + JournalLayout090.TAB_GAP)
+
+
+class ShadowPortrait096:
+    # 0.9.6: un solo portrait circular por dificultad, sin
+    # círculos solapados ni bordes/halos violetas añadidos.
+    IMAGE_BY_DIFFICULTY = {
+        "normal": "sombra-negra",
+        "hard": "sombra-duo-hard",
+        "chaos": "sombra-fusion-caos",
+    }
+    PREVIEW_SIDE = 140.0
+    DIFFICULTY_SIDE = 84.0
+    VICTORY_SIDE = 110.0
+    DEFEAT_SIDE = 128.0
+    JOURNAL_SIDE = 68.0
+    JOURNAL_Y = 84.0
+    JOURNAL_LABEL_Y = 38.0
+
+    @staticmethod
+    def image_name(difficulty):
+        return ShadowPortrait096.IMAGE_BY_DIFFICULTY[difficulty]
+
+    @staticmethod
+    def journal_center_x(index):
+        return (index - 1) * 80.0
+
+    @staticmethod
+    def journal_group_half_width():
+        return 80.0 + ShadowPortrait096.JOURNAL_SIDE / 2
+
+
+class CeibaFrame096:
+    INNER_RATIO = 0.61
+    JOURNAL_PORTRAIT_SIDE = 52.0
+
+    @staticmethod
+    def frame_side(portrait_side):
+        return portrait_side / CeibaFrame096.INNER_RATIO
+
+    @staticmethod
+    def ring_radius(portrait_side):
+        return CeibaFrame096.frame_side(portrait_side) / 2 + 2
+
+
+class FloatingTextLayout096:
+    MARGIN = 6.0
+
+    @staticmethod
+    def clamped(x, y, label_width, label_height,
+                scene_width, scene_height, lateral):
+        w = label_height if lateral else label_width
+        h = label_width if lateral else label_height
+        max_x = max(0, scene_width / 2 - w / 2
+                    - FloatingTextLayout096.MARGIN)
+        max_y = max(0, scene_height / 2 - h / 2
+                    - FloatingTextLayout096.MARGIN)
+        return (min(max_x, max(-max_x, x)),
+                min(max_y, max(-max_y, y)))
+
+
+class AnimalPowerFrame096:
+    FRAME_BY_LEVEL = ["marco-juey", "marco-guaba",
+                      "marco-culebron", "marco-mucaro",
+                      "marco-sapo"]
+    BADGE_BY_LEVEL = ["rock", "roots", "shard1",
+                      "", "rock"]  # mucaro: luna dibujada
+    BADGE_SIDE_RATIO = 0.30
+    BADGE_CENTER_Y_RATIO = 0.58
+
+    @staticmethod
+    def frame_image(level):
+        return AnimalPowerFrame096.FRAME_BY_LEVEL[
+            max(0, min(4, level - 1))]
+
+    @staticmethod
+    def badge_image(level):
+        return AnimalPowerFrame096.BADGE_BY_LEVEL[
+            max(0, min(4, level - 1))]
 
 
 class AmuletLayout090:
@@ -1150,7 +1228,7 @@ class SuperBarLayout090:
 class SettingsLayout090:
     # Parte 3: 7 botones con Tutorial:repetir, bloque re-centrado.
     PANEL_CONTENT_HEIGHT = 510.0
-    TITLE_Y = 196.0
+    TITLE_Y = 186.0
     TITLE_FONT_SIZE = 28.0
     BUTTON_SLOTS = ["btnSound", "btnHaptics", "btnSens",
                     "btnLanguage", "btnDeveloper",
@@ -1161,11 +1239,37 @@ class SettingsLayout090:
     BUTTON_FONT_SIZE = 17.0
     WIPE_CONFIRM_FONT_SIZE = 16.0
     FIRST_BUTTON_Y = 128.0
+    DEV_BUTTON_COUNT = 9  # 0.9.6: entra Barras llenas
+    DEV_BUTTON_HEIGHT = 36.0
+    DEV_BUTTON_STEP = 42.0
+    DEV_FIRST_BUTTON_Y = 140.0
+
+    @staticmethod
+    def dev_button_y(index):
+        return (SettingsLayout090.DEV_FIRST_BUTTON_Y
+                - index * SettingsLayout090.DEV_BUTTON_STEP)
 
     @staticmethod
     def button_y(index):
         return (SettingsLayout090.FIRST_BUTTON_Y
                 - index * SettingsLayout090.BUTTON_STEP)
+
+
+class HeartsRowLayout096:
+    # Corazones centrados, espacio fijo para 6.
+    FIXED_SLOTS = 6
+
+    @staticmethod
+    def paso(size, ancho, por_fila):
+        huecos = max(1, min(por_fila, HeartsRowLayout096.FIXED_SLOTS))
+        return min(size + 2, ancho / huecos)
+
+    @staticmethod
+    def center_x(index, visibles, por_fila, paso):
+        fila = index // max(1, por_fila)
+        en_fila = min(por_fila, visibles - fila * por_fila)
+        col = index % max(1, por_fila)
+        return (col - (en_fila - 1) / 2) * paso
 
 
 class TutorialLayout090:

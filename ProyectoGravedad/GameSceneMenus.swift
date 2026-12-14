@@ -279,12 +279,68 @@ extension GameScene {
                 "boss-mira-mucaro", "boss-mira-sapo"][max(0, min(4, level - 1))]
     }
 
-    /// Marco elemental de cada animal (0.8.0): piedras el juey,
-    /// raíces la guabá, ramas el culebrón, noche/plumas el múcaro,
-    /// lodo/hojas el sapo.
+    /// 0.9.6 sugerencia 1: frame según poder del animal —
+    /// Juey rocas, Guabá raíces, Culebrón cristal, Múcaro
+    /// oscuridad, Sapo lodo.
     func frameImageName(level: Int) -> String {
-        ["marco-juey", "marco-guaba", "marco-culebron",
-         "marco-mucaro", "marco-sapo"][max(0, min(4, level - 1))]
+        AnimalPowerFrame096.frameImage(level: level)
+    }
+
+    /// Emblema circular del poder, cresta centrada arriba
+    /// del frame: piedra con filo de oro e icono recortado en
+    /// círculo. No tapa la cara ni el nombre de abajo.
+    func powerBadgeNode(level: Int, portraitD d: CGFloat) -> SKNode {
+        let badge = d * CGFloat(AnimalPowerFrame096.badgeSideRatio)
+        let node = SKNode()
+        let fondo = SKShapeNode(circleOfRadius: badge / 2)
+        fondo.fillColor = HUDPalette.piedraHondo
+        fondo.strokeColor = gold.withAlphaComponent(0.90)
+        fondo.lineWidth = max(1.2, badge * 0.06)
+        node.addChild(fondo)
+        let crop = SKCropNode()
+        let mascara = SKShapeNode(
+            circleOfRadius: max(3, badge / 2 - 1.5))
+        mascara.fillColor = .white
+        mascara.strokeColor = .clear
+        crop.maskNode = mascara
+        if level == 4 {
+            // Oscuridad del múcaro: luna creciente de oro pálido
+            // sobre el fondo de piedra, sin marca violeta.
+            let luna = SKShapeNode(
+                circleOfRadius: badge * 0.30)
+            luna.fillColor = UIColor(red: 0.92, green: 0.85,
+                                     blue: 0.62, alpha: 1)
+            luna.strokeColor = .clear
+            luna.position = CGPoint(x: -badge * 0.06, y: 0)
+            crop.addChild(luna)
+            let sombra = SKShapeNode(
+                circleOfRadius: badge * 0.26)
+            sombra.fillColor = HUDPalette.piedraHondo
+            sombra.strokeColor = .clear
+            sombra.position = CGPoint(x: badge * 0.10,
+                                      y: badge * 0.08)
+            crop.addChild(sombra)
+        } else {
+            let icono = safeSprite(
+                AnimalPowerFrame096.badgeImage(level: level),
+                fallback: gold)
+            icono.size = CGSize(width: badge * 0.86,
+                                height: badge * 0.86)
+            if level == 5 {
+                // Lodo: roca teñida de marrón oscuro y húmedo.
+                icono.color = UIColor(red: 0.36, green: 0.24,
+                                      blue: 0.13, alpha: 1)
+                icono.colorBlendFactor = 0.55
+            }
+            crop.addChild(icono)
+        }
+        crop.zPosition = 1
+        node.addChild(crop)
+        node.position = CGPoint(
+            x: 0,
+            y: d * CGFloat(AnimalPowerFrame096.badgeCenterYRatio))
+        node.zPosition = 3
+        return node
     }
 
     /// Retrato con marco elemental, composición de concepts/0.8.0:
@@ -295,7 +351,8 @@ extension GameScene {
     /// ese sitio (nodo grande del mapa D=52 -> marco 88x78; cerrado
     /// D=30 -> 51x45 en fila de 50; Bestiario D=80 -> 135x121).
     func framedPortrait(image name: String, level: Int,
-                        portraitD d: CGFloat, alpha: CGFloat = 1) -> SKNode {
+                        portraitD d: CGFloat, alpha: CGFloat = 1,
+                        powerBadge: Bool = false) -> SKNode {
         let node = SKNode()
         let ring = SKShapeNode(circleOfRadius: d / 2)
         ring.fillColor = UIColor(red: 0.10, green: 0.08, blue: 0.06, alpha: 0.90)
@@ -317,8 +374,25 @@ extension GameScene {
             marco.zPosition = 2
             node.addChild(marco)
         }
+        if powerBadge {
+            node.addChild(powerBadgeNode(level: level, portraitD: d))
+        }
         node.alpha = alpha
         return node
+    }
+
+    /// 0.9.6: portrait de Sombras según dificultad, UN solo
+    /// círculo con su marco pintado en el arte aprobado y alfa
+    /// fuera del círculo. Sin marco elemental, sin marco Hard
+    /// cuadrado y sin marca/halo violeta encima.
+    func shadowPortrait(difficulty: Difficulty,
+                        side: CGFloat) -> SKSpriteNode {
+        let img = safeSprite(
+            ShadowPortrait096.imageName(difficulty: difficulty),
+            fallback: UIColor(red: 0.25, green: 0.18,
+                              blue: 0.35, alpha: 1))
+        img.size = CGSize(width: side, height: side)
+        return img
     }
 
     /// El nodo disponible brilla y pulsa (el anillo viejo, en el nodo).
@@ -555,7 +629,7 @@ extension GameScene {
         node.addChild(press)
 
         let versionText = Bundle.main.object(
-            forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0.9.5"
+            forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0.9.6"
         let version = makeLabel(versionText, size: 12,
                                 color: MenuStyle.titleColor, heavy: false)
         version.alpha = 0.8
@@ -575,6 +649,10 @@ extension GameScene {
     }
 
     func showMenu() {
+        // 0.9.6: volver al menú principal cierra Desarrollador;
+        // en Ajustes se pide el código otra vez. Los
+        // interruptores dev guardados siguen mandando.
+        relockDeveloper()
         state = .menu
         mode = .mina
         combat = nil
@@ -726,6 +804,11 @@ extension GameScene {
             items.append(("btnDevUnlockAll",
                           tx(.developerUnlockAll,
                              [devUnlockAll ? "ON" : "OFF"]), fuente))
+            // 0.9.6 sugerencia 2: barras llenas para probar
+            // supers y Kukú en cada pelea.
+            items.append(("btnDevFullBars",
+                          tx(.developerFullBars,
+                             [devFullBars ? "ON" : "OFF"]), fuente))
             items.append(("btnDevWipe",
                           devWipeArmed ? tx(.developerWipeConfirm)
                                        : tx(.developerWipe),
@@ -738,8 +821,8 @@ extension GameScene {
         }
         items.append(("btnTutorialReplay", tx(.tutorialReplay), fuente))
         items.append(("btnMenu", tx(.back), fuente))
-        // 7 botones (128/-52) o 8 con dev abierto (132/-46),
-        // centrados en x=0 dentro del marco.
+        // 7 botones (128/-52) o 9 con dev abierto (140/-196,
+        // 0.9.6), centrados en x=0 dentro del marco.
         for (i, item) in items.enumerated() {
             let b = makeButton(
                 name: item.0, text: item.1,
@@ -783,10 +866,16 @@ extension GameScene {
 
         // Retrato con marco elemental del tramo, sobre el título:
         // la selección se lee como el mismo animal del mapa.
-        let retrato = framedPortrait(
-            image: isBoss ? bigNodeImageName(level: seg + 1) : "sombra-spawn",
-            level: seg + 1,
-            portraitD: CGFloat(DifficultyLayout082.portraitD))
+        // 0.9.6: Sombras con la negra sola (aún no se escogió
+        // dificultad), centrada y sin marco/halo añadido.
+        let retrato: SKNode = isBoss
+            ? framedPortrait(
+                image: bigNodeImageName(level: seg + 1),
+                level: seg + 1,
+                portraitD: CGFloat(DifficultyLayout082.portraitD))
+            : shadowPortrait(
+                difficulty: .normal,
+                side: CGFloat(ShadowPortrait096.difficultySide))
         retrato.position = CGPoint(x: 0, y: CGFloat(DifficultyLayout082.portraitY))
         node.addChild(retrato)
         // 0.8.6: título centrado en el medio y dentro del recuadro
@@ -1048,38 +1137,9 @@ extension GameScene {
                 // Bloqueado: alfa 0,55 y
                 // candado de 16 sobre el medallón, nunca sobre el
                 // nombre. Sin badge de check sobre el marco.
-                // 0.8.3, boss despierta a 10/10 (sugerencia
-                // aprobada): con bossReady y sin liberar, un
-                // resplandor violeta suave detrás del medallón
-                // (blend aditivo, late despacio) y el pulso de
-                // siempre al retar. Sin puntitos de ojos: su sitio
-                // varía en los 5 retratos y no se puede ubicar con
-                // fiabilidad sin tapar el arte; el resplandor solo
-                // ya dice «despierto». Sin texto nuevo.
-                if st.bossReady && !st.bossDone {
-                    let resplandor = SKShapeNode(circleOfRadius: 42)
-                    resplandor.fillColor = HUDPalette.cristal
-                        .withAlphaComponent(0.30)
-                    resplandor.strokeColor = .clear
-                    resplandor.blendMode = .add
-                    resplandor.position = CGPoint(
-                        x: CGFloat(MapLayout085.expandedMedallionX),
-                        y: CGFloat(MapLayout085.expandedMedallionY))
-                    resplandor.zPosition = -1
-                    fila.addChild(resplandor)
-                    let late = SKAction.sequence([
-                        SKAction.group([
-                            SKAction.scale(to: 1.10, duration: 0.8),
-                            SKAction.fadeAlpha(to: 0.75, duration: 0.8),
-                        ]),
-                        SKAction.group([
-                            SKAction.scale(to: 1.0, duration: 0.8),
-                            SKAction.fadeAlpha(to: 1.0, duration: 0.8),
-                        ]),
-                    ])
-                    late.timingMode = .easeInEaseOut
-                    resplandor.run(SKAction.repeatForever(late))
-                }
+                // 0.9.6: sin resplandor/halo violeta tras el
+                // medallón del boss; despierto lo dicen el pulso
+                // del medallón y el botón de retar.
                 // 0.8.5: boss liberado se nota — marco elemental
                 // encendido con resplandor dorado detrás (sin
                 // bolitas), distinto del boss en sombra.
@@ -1145,7 +1205,7 @@ extension GameScene {
                     pulseNode(med)
                 }
                 // 0.8.4: sin texto «boss opens at 10/10»: el boss
-                // despierta a 10/10 con resplandor y RETAR, y ya.
+                // despierta a 10/10 con pulso y RETAR, y ya.
             } else {
                 // Cerrado (38 de alto): medallón D=24 (marco
                 // 41x36) en x=-91, grupo medallón+nombre centrado
@@ -1231,12 +1291,19 @@ extension GameScene {
                              size: CGFloat(LevelIntroLayout088.nameFontSize),
                              color: gold,
                              wrapWidth: MenuStyle.contentWidth, display: true)
-        // Retrato con marco elemental del animal del tramo (D=92 ->
-        // marco 156x139), sin retrato de Caona en la esquina (menú A).
-        let portrait = framedPortrait(
-            image: isSpawn ? "sombra-spawn" : spec.enemyImage,
-            level: seg + 1,
-            portraitD: CGFloat(LevelIntroLayout088.portraitD))
+        // 0.9.6: Sombras con UN portrait según dificultad
+        // (Normal negra sola, Hard dúo, Caos fusión), centrado y
+        // sin marco elemental/hard ni halo violeta. Jefe con su
+        // marco elemental de siempre (D=92 -> marco 156x139).
+        let portrait: SKNode = isSpawn
+            ? shadowPortrait(
+                difficulty: combatDifficulty,
+                side: CGFloat(ShadowPortrait096.previewSide))
+            : framedPortrait(
+                image: spec.enemyImage,
+                level: seg + 1,
+                portraitD: CGFloat(LevelIntroLayout088.portraitD),
+                powerBadge: true)
         // 0.9.5: en Sombras Hard/Caos la línea bajo el sello
         // explica el dúo/la fusión y sus ataques (ES/EN, centrada).
         let textoMisterio: String
@@ -1270,21 +1337,9 @@ extension GameScene {
             x: CGFloat(LevelIntroLayout088.portraitCenterX),
             y: CGFloat(LevelIntroLayout088.portraitY))
         node.addChild(portrait)
-        // 0.9.3: sin círculo de color alrededor del animal/Sombra.
-        if hard {
-            let marco = safeSprite("hard-marco", fallback: UIColor(red: 0.5, green: 0.2, blue: 0.8, alpha: 1))
-            marco.size = CGSize(width: 150, height: 150)
-            marco.position = portrait.position
-            marco.zPosition = 3
-            node.addChild(marco)
-        }
-        if caos {
-            let marca = safeSprite("caos-marca", fallback: HUDPalette.cristal)
-            marca.size = CGSize(width: 50, height: 50)
-            marca.position = CGPoint(x: 62, y: 150)
-            marca.zPosition = 3
-            node.addChild(marca)
-        }
+        // 0.9.6: sin marco Hard cuadrado ni marca Caos violeta
+        // sobre el portrait, en Sombras ni en jefes. La
+        // dificultad la dice el sello centrado bajo la imagen.
         let sello = makeLabel(caos ? LevelSpec.difficultyName(.chaos, in: language)
                               : (hard ? LevelSpec.difficultyName(.hard, in: language) : ""),
                               size: 19, color: caos ? gold : HUDPalette.cristal, display: true)
@@ -1443,17 +1498,21 @@ extension GameScene {
         let check = checkSprite(
             done: true, chaos: caos,
             size: CGFloat(VictoryLayout087.checkSize))
-        let portraitImage: String
+        // Animal liberado con marco elemental (D=84 -> 142x127);
+        // 0.9.6 Sombras con UN portrait según dificultad, sin
+        // marco/halo añadido, en el mismo centro del conjunto.
+        let portrait: SKNode
         if isBoss {
             let level = AdventureLoop.bossLevel(forNode: nodo)
-            portraitImage = BestiaryEntry.images(for: level).healthy
+            portrait = framedPortrait(
+                image: BestiaryEntry.images(for: level).healthy,
+                level: seg + 1,
+                portraitD: CGFloat(VictoryLayout087.portraitD))
         } else {
-            portraitImage = "sombra-spawn"
+            portrait = shadowPortrait(
+                difficulty: combatDifficulty,
+                side: CGFloat(ShadowPortrait096.victorySide))
         }
-        // Animal liberado con marco elemental (D=84 -> 142x127).
-        let portrait = framedPortrait(
-            image: portraitImage, level: seg + 1,
-            portraitD: CGFloat(VictoryLayout087.portraitD))
         let heart = safeSprite("heart", fallback: gemColor(0))
         heart.size = CGSize(width: CGFloat(VictoryLayout087.heartSize),
                             height: CGFloat(VictoryLayout087.heartSize))
@@ -1572,10 +1631,16 @@ extension GameScene {
             size: CGFloat(DefeatLayout082.titleFontSize),
             color: caos ? HUDPalette.cristal : gold,
             wrapWidth: MenuStyle.contentWidth, display: true)
-        let portrait = framedPortrait(
-            image: spec.number > 100 ? "sombra-spawn" : spec.enemyImage,
-            level: seg + 1,
-            portraitD: CGFloat(DefeatLayout082.portraitD))
+        // 0.9.6: Sombras con UN portrait según dificultad,
+        // centrado y sin marco/halo violeta.
+        let portrait: SKNode = spec.number > 100
+            ? shadowPortrait(
+                difficulty: combatDifficulty,
+                side: CGFloat(ShadowPortrait096.defeatSide))
+            : framedPortrait(
+                image: spec.enemyImage,
+                level: seg + 1,
+                portraitD: CGFloat(DefeatLayout082.portraitD))
         let line = makeLabel(isBoss
             ? tx(.defeatBossLine, [spec.placeName(in: language)])
             : tx(.defeatShadowLine, ["\(currentNode())"]),
@@ -1597,13 +1662,7 @@ extension GameScene {
         node.addChild(title)
         portrait.position = CGPoint(x: 0, y: CGFloat(DefeatLayout082.portraitY))
         node.addChild(portrait)
-        if caos {
-            let marca = safeSprite("caos-marca", fallback: HUDPalette.cristal)
-            marca.size = CGSize(width: 50, height: 50)
-            marca.position = CGPoint(x: 62, y: 160)
-            marca.zPosition = 3
-            node.addChild(marca)
-        }
+        // 0.9.6: sin marca Caos violeta sobre el portrait.
         line.position = CGPoint(x: 0, y: CGFloat(DefeatLayout082.lineY))
         node.addChild(line)
         retry.position = CGPoint(x: 0, y: CGFloat(DefeatLayout082.retryY))
@@ -1694,7 +1753,8 @@ extension GameScene {
             // Solo al acertar se cambia de pantalla.
             let antes = devLock.buffer.count
             if devLock.enterDigit(d) {
-                UserDefaults.standard.set(true, forKey: GameKeys.developerUnlocked)
+                // 0.9.6: desbloqueo de sesión, no se persiste;
+                // al volver al menú principal se pide otra vez.
                 devCodeMode = false
                 playStone()
                 showSettings()
@@ -1815,6 +1875,12 @@ extension GameScene {
                          forKey: GameKeys.developerUnlockAll)
             playStone()
             showSettings()
+        case "btnDevFullBars":
+            devFullBars.toggle()
+            defaults.set(devFullBars,
+                         forKey: GameKeys.developerFullBars)
+            playStone()
+            showSettings()
         case "btnDevClose":
             devCodeMode = false
             playStone()
@@ -1833,6 +1899,7 @@ extension GameScene {
                 }
                 progress = GameProgress()
                 devUnlockAll = false
+                devFullBars = false
                 devLock.lock()
                 devCodeMode = false
                 devWipeArmed = false

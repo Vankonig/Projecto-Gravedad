@@ -614,8 +614,9 @@ extension GameScene {
 
     func destelloDeCristal() {
         let escudo = SKShapeNode(circleOfRadius: attackRingRadius - 2)
-        escudo.fillColor = HUDPalette.cristal.withAlphaComponent(0.22)
-        escudo.strokeColor = HUDPalette.cristal
+        // 0.9.6: destello dorado, sin halo violeta circular.
+        escudo.fillColor = gold.withAlphaComponent(0.18)
+        escudo.strokeColor = gold
         escudo.lineWidth = 2.5
         escudo.zPosition = 6
         enemyPortraitWrap.addChild(escudo)
@@ -741,16 +742,16 @@ extension GameScene {
         let cambio = etapa != shownCrystalStage
         shownCrystalStage = etapa
         let arte: String?
-        let brillo: CGFloat
         let nombre: String
         switch etapa {
-        case .intact:     arte = nil;       brillo = 1.0;  nombre = tx(.crystalIntact)
-        case .cracked:    arte = "cracks1"; brillo = 0.72; nombre = tx(.crystalCracked)
-        case .fractured:  arte = "cracks2"; brillo = 0.46; nombre = tx(.crystalFractured)
-        case .shattering: arte = "cracks3"; brillo = 0.26; nombre = tx(.crystalShattering)
-        case .liberated:  arte = nil;       brillo = 0;    nombre = tx(.crystalFree)
+        case .intact:     arte = nil;       nombre = tx(.crystalIntact)
+        case .cracked:    arte = "cracks1"; nombre = tx(.crystalCracked)
+        case .fractured:  arte = "cracks2"; nombre = tx(.crystalFractured)
+        case .shattering: arte = "cracks3"; nombre = tx(.crystalShattering)
+        case .liberated:  arte = nil;       nombre = tx(.crystalFree)
         }
-        possessedGlow.alpha = brillo
+        // 0.9.6: sin glow poseído violeta tras el portrait; la
+        // etapa la dicen las grietas y la etiqueta.
         setText(crystalStageLabel, nombre)
         crystalStageLabel.fontColor = etapa == .liberated ? gold : HUDPalette.cristal
         if let arte = arte {

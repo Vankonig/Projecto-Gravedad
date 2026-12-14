@@ -1610,13 +1610,18 @@ enum JournalLayout090 {
     static func tabX(index: Int) -> Double {
         (Double(index) - 1.5) * (tabWidth + tabGap)
     }
-    static let portraitY = 74.0
-    static let portraitD = 84.0
-    static let animalPortraitD = 64.0
+    // 0.9.6: portraits que no cubren el nombre en ninguna
+    // página (el marco elemental mide 1,506xD de alto: con
+    // D=84 en y=74 su fondo caía sobre el nombre en y=16).
+    // Ahora: fondo del marco >=30, nombre en y=14 centrado y
+    // visible, techo del marco bajo las pestañas (fondo 127).
+    static let portraitY = 78.0
+    static let portraitD = 64.0
+    static let animalPortraitD = 58.0
     static let animalPortraitCenterX = 60.0
-    static let gemArtSize = 104.0
-    static let nameY = 16.0
-    static let fragmentY = -6.0
+    static let gemArtSize = 88.0
+    static let nameY = 14.0
+    static let fragmentY = -8.0
     static let infoY = -52.0
     static let extraY = -112.0
     static let fragmentsY = -152.0
@@ -1625,6 +1630,100 @@ enum JournalLayout090 {
     static let menuWidth = 128.0
     static let menuHeight = 50.0
     static let menuFontSize = 17.0
+}
+
+/// 0.9.6, PORTRAITS DE SOMBRAS por dificultad: UN solo portrait
+/// circular por pelea, con su marco pintado en el arte aprobado
+/// (Normal negra sola; Hard dúo negra+violeta con marco
+/// negro/violeta; Caos fusión negra/violeta). Sin dos círculos
+/// solapados y sin bordes/halos violetas añadidos (ni marco Hard
+/// cuadrado, ni marca Caos, ni glow circular) en HUD, previa ni
+/// Diario. El PNG lleva alfa fuera del círculo: nada cuadrado.
+/// Tamaños centrados: previa 140 en y=98 (nombre 186 arriba,
+/// sello y=4 abajo, sin tocarse); Diario las tres formas en fila
+/// centrada como grupo (lado 70 en x=-80/0/80, rótulo bajo cada
+/// una); HUD el lado del medallón de siempre.
+enum ShadowPortrait096 {
+    static func imageName(difficulty: Difficulty) -> String {
+        switch difficulty {
+        case .normal: return "sombra-negra"
+        case .hard: return "sombra-duo-hard"
+        case .chaos: return "sombra-fusion-caos"
+        }
+    }
+    static let previewSide = 140.0
+    static let difficultySide = 84.0
+    static let victorySide = 110.0
+    static let defeatSide = 128.0
+    static let journalSide = 68.0
+    static let journalY = 84.0
+    static let journalLabelY = 38.0
+    static func journalCenterX(index: Int) -> Double {
+        Double(index - 1) * 80.0
+    }
+    /// Grupo del Diario centrado en x=0 dentro del marco ±124.
+    static var journalGroupHalfWidth: Double {
+        80.0 + journalSide / 2
+    }
+}
+
+/// 0.9.6, FRAMES CEIBA de Caona y Kukú (arte aprobado con
+/// ambos; izquierdo con coquí = Kukú, derecho con heliconia =
+/// Caona): cada portrait va majestuoso DENTRO de su frame, con
+/// el anillo redondo de progreso visible FUERA del frame,
+/// separados y centrados en su hueco. La abertura del frame es
+/// 0,61 del lado del sprite recortado (centro transparente).
+enum CeibaFrame096 {
+    static let innerRatio = 0.61
+    static func frameSide(portraitSide: Double) -> Double {
+        portraitSide / innerRatio
+    }
+    /// Anillo de progreso fuera del frame, sin taparlo.
+    static func ringRadius(portraitSide: Double) -> Double {
+        frameSide(portraitSide: portraitSide) / 2 + 2
+    }
+    static let journalPortraitSide = 52.0
+}
+
+/// 0.9.6 sugerencia 3: números de daño (y textos flotantes)
+/// centrados sin cortarse. El punto se acota al rectángulo
+/// visible de la escena con margen, contando el tamaño real de
+/// la etiqueta y el giro lateral (ancho/alto se intercambian).
+enum FloatingTextLayout096 {
+    static let margin = 6.0
+    static func clamped(x: Double, y: Double,
+                        labelWidth: Double, labelHeight: Double,
+                        sceneWidth: Double, sceneHeight: Double,
+                        lateral: Bool) -> (x: Double, y: Double) {
+        let w = lateral ? labelHeight : labelWidth
+        let h = lateral ? labelWidth : labelHeight
+        let maxX = max(0, sceneWidth / 2 - w / 2 - margin)
+        let maxY = max(0, sceneHeight / 2 - h / 2 - margin)
+        return (min(maxX, max(-maxX, x)),
+                min(maxY, max(-maxY, y)))
+    }
+}
+
+/// 0.9.6 sugerencia 1: frames de animales según su poder —
+/// Juey rocas, Guabá raíces, Culebrón cristal, Múcaro
+/// oscuridad, Sapo lodo. El marco elemental ya lo cuenta y un
+/// emblema circular como cresta centrada sobre el frame lo
+/// remata, sin tapar portrait ni nombre (HUD/previa/Diario).
+enum AnimalPowerFrame096 {
+    static func frameImage(level: Int) -> String {
+        ["marco-juey", "marco-guaba", "marco-culebron",
+         "marco-mucaro", "marco-sapo"][max(0, min(4, level - 1))]
+    }
+    static func badgeImage(level: Int) -> String {
+        // roca / raíces / cristal / oscuridad (luna dibujada,
+        // sin imagen) / lodo (roca teñida de marrón)
+        ["rock", "roots", "shard1",
+         "", "rock"][max(0, min(4, level - 1))]
+    }
+    static let badgeSideRatio = 0.30
+    // Cresta centrada arriba del frame: abajo vive la
+    // pastilla de cuenta atrás del HUD.
+    static let badgeCenterYRatio = 0.58
 }
 
 /// Previa con amuletos: fila de 3 chips piedra centrada bajo el
@@ -1668,16 +1767,43 @@ enum SettingsLayout090 {
     static let buttonFontSize = 17.0
     static let wipeConfirmFontSize = 16.0
     static let firstButtonY = 128.0
-    /// 0.9.5: con Desarrollador abierto hay 8 botones (entra
-    /// «Desbloquear todo»): más bajos y juntos, centrados igual.
-    static let devButtonHeight = 40.0
-    static let devButtonStep = 46.0
-    static let devFirstButtonY = 132.0
+    /// 0.9.6: con Desarrollador abierto hay 9 botones (entran
+    /// «Desbloquear todo» y «Barras llenas»): 248x36 paso 42 en
+    /// 140/98/56/14/-28/-70/-112/-154/-196, centrados en x=0;
+    /// techo 158 bajo el título (fondo ~172) y suelo -214 dentro
+    /// del marco interior ±231.
+    static let devButtonCount = 9
+    static let devButtonHeight = 36.0
+    static let devButtonStep = 42.0
+    static let devFirstButtonY = 140.0
     static func devButtonY(index: Int) -> Double {
         devFirstButtonY - Double(index) * devButtonStep
     }
     static func buttonY(index: Int) -> Double {
         firstButtonY - Double(index) * buttonStep
+    }
+}
+
+/// 0.9.6, CORAZONES CENTRADOS con espacio fijo para 6: el paso
+/// se calcula SIEMPRE para 6 huecos (5 de vida + 1 del amuleto),
+/// así el tamaño no cambia al ganar el sexto corazón, y cada
+/// fila se centra en su zona con los corazones que tenga
+/// (vertical 5 o 6 en una fila; lateral 3+2 o 3+3, la segunda
+/// fila centrada y no pegada a la izquierda).
+enum HeartsRowLayout096 {
+    static let fixedSlots = 6
+    static func paso(size: Double, ancho: Double,
+                     porFila: Int) -> Double {
+        let huecos = max(1, min(porFila, fixedSlots))
+        return min(size + 2, ancho / Double(huecos))
+    }
+    /// Centro x del corazón `index` (0-based) en su fila.
+    static func centerX(index: Int, visibles: Int, porFila: Int,
+                        paso: Double) -> Double {
+        let fila = index / max(1, porFila)
+        let enFila = min(porFila, visibles - fila * porFila)
+        let col = index % max(1, porFila)
+        return (Double(col) - Double(enFila - 1) / 2) * paso
     }
 }
 

@@ -56,14 +56,18 @@ extension GameScene {
         caonaRingHalf.strokeColor = UIColor.white.withAlphaComponent(0.85)
         caonaRingHalf.lineWidth = 2.5
         caonaRingHalf.zPosition = 5
-        layoutCaonaRing(portraitSide: 40)
+        layoutCaonaRing(portraitSide: 31)
     }
 
-    /// El anillo se mide con el retrato en cada layout (4
-    /// gravedades): radio = mitad del retrato + 4, sin tapar
-    /// corazones ni pausa (vive dentro del hueco del retrato).
+    /// 0.9.6: anillo redondo de progreso FUERA del frame Ceiba,
+    /// visible y centrado en Caona, sin tapar el frame ni los
+    /// corazones/pausa (vive dentro de su hueco).
     func layoutCaonaRing(portraitSide lado: CGFloat) {
-        caonaRingRadius = lado / 2 + 4
+        // 0.9.6 giro: mismo lado = mismos paths, no se rehacen.
+        if lado == lastCaonaRingSide { refreshSuperBar(); return }
+        lastCaonaRingSide = lado
+        caonaRingRadius = CGFloat(CeibaFrame096.ringRadius(
+            portraitSide: Double(lado)))
         let r = caonaRingRadius
         caonaRingTrack.path = CGPath(
             ellipseIn: CGRect(x: -r, y: -r, width: r * 2, height: r * 2),
@@ -90,9 +94,12 @@ extension GameScene {
         kukuGlow.alpha = 0
         kukuGlow.zPosition = -3
         kukuWrap.addChild(kukuGlow)
-        // Portrait de Kukú como el de Caona — circular, recortado
-        // en marco de piedra, sin collar y sin borde dorado.
-        kukuMarcoNode.zPosition = -1
+        // 0.9.6: Kukú dentro de su frame Ceiba (el de la
+        // izquierda, con coquí), centro transparente sobre el
+        // portrait y bajo el anillo de progreso.
+        setSpriteImage(kukuMarcoNode, "marco-ceiba-kuku",
+                       fallback: piedra)
+        kukuMarcoNode.zPosition = 2
         kukuWrap.addChild(kukuMarcoNode)
         setSpriteImage(kukuSprite, "kuku", fallback: gemColor(2))
         kukuCrop.addChild(kukuSprite)
@@ -109,36 +116,31 @@ extension GameScene {
         kukuRingArc.strokeColor = gemColor(2)
         kukuRingArc.lineWidth = 3.6
         kukuRingArc.zPosition = 4
-        setKukuPortraitSize(32)
+        setKukuPortraitSize(25)
         combatNode.addChild(kukuWrap)
     }
 
-    /// Marco de piedra de Kukú: tableta arqueada como la de
-    /// Caona, sin borde dorado, arte recortado en círculo y
-    /// anillo de carga redondo alrededor.
+    /// 0.9.6: Kukú dentro de su frame Ceiba, como Caona: el
+    /// portrait mide `lado` (la abertura), el frame
+    /// `lado / 0,61` centrado en el mismo punto y el anillo
+    /// redondo de progreso fuera del frame, visible.
     func setKukuPortraitSize(_ lado: CGFloat) {
-        kukuSprite.size = CGSize(width: lado * 1.45, height: lado * 1.45)
+        // 0.9.6 giro: mismo lado = no se crea otra máscara ni
+        // se rehacen los paths del anillo en cada virada.
+        if lado == lastKukuPortraitSide { refreshKuku(); return }
+        lastKukuPortraitSide = lado
+        kukuSprite.size = CGSize(width: lado * 1.45,
+                                 height: lado * 1.45)
         let mascara = SKShapeNode(circleOfRadius: lado / 2)
         mascara.fillColor = .white
         mascara.strokeColor = .clear
         kukuCrop.maskNode = mascara
-        kukuMarcoNode.removeAllChildren()
-        let hw = lado * 0.61
-        let hh = lado * 0.62
-        let p = CGMutablePath()
-        let arranque = hh - hw
-        p.move(to: CGPoint(x: -hw, y: -hh))
-        p.addLine(to: CGPoint(x: -hw, y: arranque))
-        p.addArc(center: CGPoint(x: 0, y: arranque), radius: hw,
-                 startAngle: .pi, endAngle: 0, clockwise: true)
-        p.addLine(to: CGPoint(x: hw, y: -hh))
-        p.closeSubpath()
-        let tableta = SKShapeNode(path: p)
-        tableta.fillColor = piedra
-        tableta.strokeColor = HUDPalette.piedraHondo
-        tableta.lineWidth = max(1.2, lado * 0.03)
-        kukuMarcoNode.addChild(tableta)
-        kukuRingRadius = lado / 2 + 4
+        let frame = CGFloat(CeibaFrame096.frameSide(
+            portraitSide: Double(lado)))
+        kukuMarcoNode.size = CGSize(width: frame, height: frame)
+        kukuMarcoNode.position = .zero
+        kukuRingRadius = CGFloat(CeibaFrame096.ringRadius(
+            portraitSide: Double(lado)))
         let r = kukuRingRadius
         kukuRingTrack.path = CGPath(
             ellipseIn: CGRect(x: -r, y: -r, width: r * 2, height: r * 2),
@@ -156,8 +158,16 @@ extension GameScene {
             return
         }
         kukuWrap.isHidden = false
-        let f = CGFloat(c.kukuCharge) / CGFloat(KukuBalance.maxCharge)
-        kukuRingArc.path = ringPath(radius: kukuRingRadius, fraction: f)
+        // 0.9.6: arco solo si cambió carga o radio.
+        if c.kukuCharge != shownKukuCharge
+            || kukuRingRadius != shownKukuRingRadius {
+            shownKukuCharge = c.kukuCharge
+            shownKukuRingRadius = kukuRingRadius
+            let f = CGFloat(c.kukuCharge)
+                / CGFloat(KukuBalance.maxCharge)
+            kukuRingArc.path = ringPath(radius: kukuRingRadius,
+                                        fraction: f)
+        }
         kukuRingArc.strokeColor = c.kukuReady ? gold : gemColor(2)
         if c.kukuReady {
             if kukuGlow.action(forKey: "kukuPulsa") == nil {
@@ -337,8 +347,16 @@ extension GameScene {
         caonaRingTrack.isHidden = false
         caonaRingArc.isHidden = false
         caonaRingHalf.isHidden = false
-        let f = CGFloat(c.abilityCharge) / CGFloat(SuperBalance.maxCharge)
-        caonaRingArc.path = ringPath(radius: caonaRingRadius, fraction: f)
+        // 0.9.6: arco solo si cambió carga o radio.
+        if c.abilityCharge != shownSuperCharge
+            || caonaRingRadius != shownSuperRingRadius {
+            shownSuperCharge = c.abilityCharge
+            shownSuperRingRadius = caonaRingRadius
+            let f = CGFloat(c.abilityCharge)
+                / CGFloat(SuperBalance.maxCharge)
+            caonaRingArc.path = ringPath(radius: caonaRingRadius,
+                                         fraction: f)
+        }
         // 0.9.5: azul = Tiempo Quieto (mitad), violeta =
         // Cuatro Cielos (lleno); antes de la mitad, azul tenue.
         let color = c.canFourSkies
@@ -390,6 +408,12 @@ extension GameScene {
         switch SuperBalance.spendKind(charge: c.abilityCharge, held: false) {
         case "freeze":
             if c.spendFreeze() {
+                // 0.9.6 dev barras llenas: tras Tiempo Quieto la
+                // barra vuelve a llena (probar Cuatro Cielos).
+                if let carga = DeveloperFullBars096.chargeAfterSpend(
+                    spent: "freeze", enabled: devFullBars) {
+                    c.abilityCharge = carga
+                }
                 combat = c
                 activateFreeze()
             }
@@ -411,6 +435,12 @@ extension GameScene {
               var c = combat, c.canFourSkies else { return }
         portraitHoldFired = true
         guard c.spendFourSkies() else { return }
+        // 0.9.6 dev barras llenas: tras Cuatro Cielos la barra
+        // queda a mitad (probar El Tiempo Quieto con un toque).
+        if let carga = DeveloperFullBars096.chargeAfterSpend(
+            spent: "fourSkies", enabled: devFullBars) {
+            c.abilityCharge = carga
+        }
         combat = c
         refreshSuperBar()
         if busy {
@@ -596,6 +626,9 @@ extension GameScene {
     // MARK: - Amuletos
 
     func loadAmulet() {
+        // Nueva previa, nueva selección única; el sello de la
+        // pelea anterior no se arrastra.
+        fightAmulet = nil
         guard Parte090.amuletsEnabled else {
             selectedAmulet = nil
             return
@@ -619,7 +652,8 @@ extension GameScene {
     }
 
     /// Fila de amuletos en la previa: piedra centrada, bloqueado
-    /// oscuro sin candado, escogido con filo dorado vivo.
+    /// oscuro sin candado, escogido con filo dorado vivo. El
+    /// título centrado dice claro el límite: solo 1 por pelea.
     func addAmuletRow(to node: SKNode) {
         guard Parte090.amuletsEnabled else { return }
         let titulo = makeLabel(selectedAmulet == nil ? tx(.amuletNone) : tx(.amuletTitle), size: 15,
@@ -661,10 +695,15 @@ extension GameScene {
     func handleAmuletButton(_ name: String) -> Bool {
         guard Parte090.amuletsEnabled,
               name.hasPrefix("btnAmulet") else { return false }
+        // 0.9.6: selección única SOLO en la previa. A mitad de
+        // pelea no se cambia el amuleto sellado.
+        guard state == .intro else { return true }
         let raw = String(name.dropFirst(9))
         guard let amulet = Amulet(rawValue: raw) else { return true }
         if amulet.unlocked(animalsFreed: visibleProgress.liberated.count) {
             playStone()
+            // Solo 1: escoger otro sustituye al anterior; tocar
+            // el escogido lo quita (ninguno también vale).
             selectedAmulet = selectedAmulet == amulet ? nil : amulet
             if let a = selectedAmulet {
                 UserDefaults.standard.set(a.rawValue, forKey: GameKeys.amulet)
@@ -684,13 +723,16 @@ extension GameScene {
     }
 
     func applyAmuletAtFightStart() {
+        // 0.9.6: se sella el único amuleto de esta pelea.
+        fightAmulet = Parte090.amuletsEnabled ? selectedAmulet : nil
         guard Parte090.amuletsEnabled, var c = combat else {
             selectedAmulet = nil
+            fightAmulet = nil
             return
         }
-        c.abilityGainPercent = selectedAmulet == .ability
+        c.abilityGainPercent = fightAmulet == .ability
             ? Amulet.abilityGainPercent : 100
-        if selectedAmulet == .heart {
+        if fightAmulet == .heart {
             c.playerMaxHP = CombatBalance.playerMaxHP + Amulet.startHeart
             c.playerHP = c.playerMaxHP
         }
@@ -703,7 +745,7 @@ extension GameScene {
     func updateShadowTrick(_ dt: TimeInterval) {
         // 0.9.5: en Caos el ataque violeta de la fusión ES el
         // truco; el truco genérico no se suma. En Hard lo
-        // prepara la violeta (pulsa ella, no la negra).
+        // prepara la violeta (pulsa el portrait dúo).
         guard Parte090.shadowTricksEnabled, !chaosFusionActive,
               let spec = levelSpec, spec.number > 100,
               let trick = ShadowTrick090.forNode(currentNode()),
@@ -714,8 +756,7 @@ extension GameScene {
            intervalo - shadowTrickTimer <= ShadowTrick090.warningSeconds {
             shadowTrickWarned = true
             SoundEngine.shared.play("warning", volume: 0.55)
-            if hardDuoActive { pulseReactNode(violetReactNode) }
-            else { pulsePortrait() }
+            pulsePortrait()   // 0.9.6: un solo portrait dúo
             avisoDelJefe(tx(.shadowTrickWarning), size: 15)
         }
         guard shadowTrickTimer >= intervalo, !busy else { return }
@@ -848,17 +889,86 @@ extension GameScene {
                 imagen = "quebrantador-sombra"
             default:
                 nombre = tx(.journalSombras); info = tx(.journalSombrasInfo)
-                imagen = "sombra-spawn"
+                imagen = ShadowPortrait096.imageName(
+                    difficulty: .normal)
             }
-            let retrato = framedPortrait(
-                image: imagen, level: 1,
-                portraitD: CGFloat(JournalLayout090.portraitD))
-            retrato.position = CGPoint(
-                x: 0, y: CGFloat(JournalLayout090.portraitY))
-            node.addChild(retrato)
+            if journalPage == 3 {
+                // 0.9.6 Sombras según dificultad: las tres formas
+                // en fila centrada como grupo (Normal negra sola,
+                // Hard dúo, Caos fusión), cada una UN portrait
+                // con su marco del arte, sin marco/halo violeta
+                // añadido y con su rótulo centrado ES/EN debajo.
+                let dificultades: [Difficulty] = [.normal, .hard,
+                                                  .chaos]
+                for (i, dificultad) in dificultades.enumerated() {
+                    let x = CGFloat(
+                        ShadowPortrait096.journalCenterX(index: i))
+                    let retrato = shadowPortrait(
+                        difficulty: dificultad,
+                        side: CGFloat(ShadowPortrait096.journalSide))
+                    retrato.position = CGPoint(
+                        x: x,
+                        y: CGFloat(ShadowPortrait096.journalY))
+                    node.addChild(retrato)
+                    let rotulo = makeLabel(
+                        LevelSpec.difficultyName(dificultad,
+                                                 in: language),
+                        size: 13, color: gold, display: true)
+                    rotulo.position = CGPoint(
+                        x: x,
+                        y: CGFloat(ShadowPortrait096.journalLabelY))
+                    node.addChild(rotulo)
+                }
+            } else if journalPage == 0 || journalPage == 1 {
+                // 0.9.6: Caona/Kukú majestuosos dentro de su
+                // frame Ceiba, centrados y sin cubrir el nombre
+                // (frame 85 en y=78: fondo 35, nombre en y=14).
+                let lado = CGFloat(
+                    CeibaFrame096.journalPortraitSide)
+                let grupo = SKNode()
+                grupo.position = CGPoint(
+                    x: 0, y: CGFloat(JournalLayout090.portraitY))
+                if journalPage == 1 {
+                    let crop = SKCropNode()
+                    let mascara = SKShapeNode(
+                        circleOfRadius: lado / 2)
+                    mascara.fillColor = .white
+                    mascara.strokeColor = .clear
+                    crop.maskNode = mascara
+                    let arte = safeSprite(imagen,
+                                          fallback: gemColor(2))
+                    arte.size = CGSize(width: lado * 1.45,
+                                       height: lado * 1.45)
+                    crop.addChild(arte)
+                    grupo.addChild(crop)
+                } else {
+                    let arte = safeSprite(imagen,
+                                          fallback: gemColor(3))
+                    arte.size = CGSize(width: lado, height: lado)
+                    grupo.addChild(arte)
+                }
+                let frame = safeSprite(
+                    journalPage == 0 ? "marco-ceiba-caona"
+                                     : "marco-ceiba-kuku",
+                    fallback: piedra)
+                let frameSide = CGFloat(CeibaFrame096.frameSide(
+                    portraitSide: Double(lado)))
+                frame.size = CGSize(width: frameSide,
+                                    height: frameSide)
+                frame.zPosition = 2
+                grupo.addChild(frame)
+                node.addChild(grupo)
+            } else {
+                let retrato = framedPortrait(
+                    image: imagen, level: 1,
+                    portraitD: CGFloat(JournalLayout090.portraitD))
+                retrato.position = CGPoint(
+                    x: 0, y: CGFloat(JournalLayout090.portraitY))
+                node.addChild(retrato)
+            }
             centrado(nombre, JournalLayout090.nameY, size: 23,
                      color: gold, display: true)
-            centrado(info, JournalLayout090.infoY - 18)
+            centrado(info, JournalLayout090.infoY - 12)
         case 1:
             // Animales (antes Bestiario): corrupta y sana, dato real
             // al liberar y línea de misterio siempre.
@@ -868,7 +978,8 @@ extension GameScene {
             let imgs = BestiaryEntry.images(for: nivel)
             let corrupta = framedPortrait(
                 image: imgs.corrupt, level: nivel,
-                portraitD: CGFloat(JournalLayout090.animalPortraitD))
+                portraitD: CGFloat(JournalLayout090.animalPortraitD),
+                powerBadge: true)
             corrupta.position = CGPoint(
                 x: -CGFloat(JournalLayout090.animalPortraitCenterX),
                 y: CGFloat(JournalLayout090.portraitY))
@@ -876,7 +987,7 @@ extension GameScene {
             let sana = framedPortrait(
                 image: imgs.healthy, level: nivel,
                 portraitD: CGFloat(JournalLayout090.animalPortraitD),
-                alpha: abierto ? 1 : 0.25)
+                alpha: abierto ? 1 : 0.25, powerBadge: true)
             sana.position = CGPoint(
                 x: CGFloat(JournalLayout090.animalPortraitCenterX),
                 y: CGFloat(JournalLayout090.portraitY))
@@ -900,7 +1011,11 @@ extension GameScene {
             let misterio = LevelSpec.spec(nivel)?.mysteryLine(in: language)
                 ?? ""
             let truco = abierto ? (entry?.trickLine ?? "") : ""
-            centrado(truco.isEmpty ? misterio : truco + " " + misterio,
+            // 0.9.6: marco según poder con emblema + vida
+            // Hard x2 / Caos x3, centrado ES/EN.
+            let marco = tx(.journalAnimalFrame)
+            centrado(truco.isEmpty ? misterio + " " + marco
+                         : truco + " " + misterio + " " + marco,
                      JournalLayout090.extraY, size: 13.5,
                      color: HUDPalette.cristal)
             centrado(tx(.fragmentsCount, ["\(visibleProgress.liberated.count)"]),
@@ -926,37 +1041,25 @@ extension GameScene {
             node.addChild(arte)
             centrado(tx(nombres[idx]), JournalLayout090.nameY, size: 23,
                      color: gold, display: true)
-            centrado(tx(infos[idx]), JournalLayout090.infoY - 18)
+            centrado(tx(infos[idx]), JournalLayout090.infoY - 12)
             if idx >= 5 {
                 centrado(BestiaryEntry.sunLine(in: language),
-                         JournalLayout090.extraY, size: 13.5, color: gold)
+                         JournalLayout090.extraY - 12,
+                         size: 13.5, color: gold)
             }
         default:
-            let idx = journalPage - Journal090.sectionStarts[3]
-            let nivel = idx + 1
-            let abierto = Journal090.storyUnlocked(
-                storyIndex: idx, animalsFreed: visibleProgress.liberated.count)
-            let imagen = abierto
-                ? BestiaryEntry.images(for: nivel).healthy
-                : BestiaryEntry.images(for: nivel).corrupt
-            let retrato = framedPortrait(
-                image: imagen, level: nivel,
-                portraitD: CGFloat(JournalLayout090.portraitD),
-                alpha: abierto ? 1 : 0.30)
-            retrato.position = CGPoint(
-                x: 0, y: CGFloat(JournalLayout090.portraitY))
-            node.addChild(retrato)
-            centrado(tx(.storyTitle) + " \(nivel)",
-                     JournalLayout090.nameY, size: 23, color: gold,
+            // 0.9.6 HISTORIA: una sola área vacía preparada para
+            // la historia futura de William. Fuera las entradas
+            // Historia 1-5: sin páginas numeradas, sin retrato,
+            // sin desbloquear por animales. Título y aviso
+            // centrados en x=0, ES/EN.
+            let losa = drawnSlab(width: 248, height: 190,
+                                 accent: gold, sinRombos: true)
+            losa.position = CGPoint(x: 0, y: 20)
+            node.addChild(losa)
+            centrado(tx(.storyTitle), 52, size: 23, color: gold,
                      display: true)
-            let info: String
-            if abierto, let spec = LevelSpec.spec(nivel) {
-                info = spec.mysteryLine(in: language) + " "
-                    + BestiaryEntry.nextHint(after: nivel, in: language)
-            } else {
-                info = tx(.storyLocked)
-            }
-            centrado(info, JournalLayout090.infoY - 18)
+            centrado(tx(.journalStoryEmpty), -8, size: 15)
         }
         let prev = makeArrowButton(name: "btnJournalPrev", left: true)
         prev.position = CGPoint(x: -CGFloat(JournalLayout090.arrowCenterX),

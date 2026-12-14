@@ -60,26 +60,11 @@ extension GameScene {
         combatNode.addChild(enemyCard)
         combatNode.addChild(playerCard)
 
-        // El medallón: brillo poseído detrás, retrato que respira con sus
-        // grietas encima, y el reloj de ataque como anillo alrededor. El
-        // anillo sustituye a la barra de ataque de la 0.3.0: un reloj
-        // alrededor de quien te va a pegar se lee de reojo y no pide una
-        // fila propia en una tarjeta que ya no tiene filas que regalar.
+        // El medallón: retrato que respira con sus grietas encima
+        // y el reloj de ataque como anillo alrededor. 0.9.6: sin
+        // brillo poseído ni halo violeta detrás/sobre el portrait;
+        // el aviso antes del ataque es temblor leve + texto.
         enemyPortraitWrap.zPosition = 2
-        possessedGlow.fillColor = HUDPalette.cristal.withAlphaComponent(0.20)
-        possessedGlow.strokeColor = .clear
-        possessedGlow.zPosition = -2
-        enemyPortraitWrap.addChild(possessedGlow)
-        // 0.8.8 (sugerencia 1 aprobada): aviso visual antes del
-        // ataque — brillo sobre el portrait (los ojos se
-        // encienden) y temblor leve, sin texto de segundos.
-        telegraphGlow.fillColor = HUDPalette.cristal
-            .withAlphaComponent(0.35)
-        telegraphGlow.strokeColor = .clear
-        telegraphGlow.blendMode = .add
-        telegraphGlow.zPosition = 2
-        telegraphGlow.alpha = 0
-        enemyPortraitWrap.addChild(telegraphGlow)
         attackRingTrack.fillColor = .clear
         attackRingTrack.strokeColor = UIColor.black.withAlphaComponent(0.75)
         attackRingTrack.lineWidth = 6
@@ -106,47 +91,29 @@ extension GameScene {
         enemyPortraitWrap.addChild(attackChip)
         enemyPortraitWrap.addChild(attackCountLabel)
         combatNode.addChild(enemyPortraitWrap)
-        // 0.5.0, HARD: marco violeta + cristal grande sobre el retrato
-        // enemigo cuando la pelea es Hard (hard-marco / hard-cristal).
-        setSpriteImage(hardMarcoNode, "hard-marco", fallback: UIColor(red: 0.5, green: 0.2, blue: 0.8, alpha: 1))
-        setSpriteImage(hardCristalNode, "hard-cristal", fallback: UIColor(red: 0.66, green: 0.42, blue: 0.95, alpha: 1))
-        hardMarcoNode.isHidden = true
-        hardMarcoNode.zPosition = 6
-        enemyPortraitWrap.addChild(hardMarcoNode)
-        hardCristalNode.isHidden = true
-        hardCristalNode.zPosition = 6
-        enemyPortraitWrap.addChild(hardCristalNode)
-        // 0.7.0, CAOS: remolino violeta (caos-marca) en la esquina del
-        // retrato, solo en peleas Caos. No tapa la cara: asoma arriba a
-        // la derecha del medallón, como un sello.
-        setSpriteImage(chaosMarkNode, "caos-marca", fallback: UIColor(red: 0.66, green: 0.42, blue: 0.95, alpha: 1))
-        chaosMarkNode.isHidden = true
-        chaosMarkNode.zPosition = 7
-        enemyPortraitWrap.addChild(chaosMarkNode)
-        // 0.8.0: marco elemental sobre el retrato (bajo el anillo de
-        // ataque, que sigue leyéndose como reloj alrededor).
+        // 0.9.6: fuera marco Hard cuadrado, cristal y marca Caos
+        // violetas sobre el portrait enemigo, en toda dificultad.
+        // 0.8.0: marco elemental solo en jefes (bajo el anillo de
+        // ataque, que sigue leyéndose como reloj alrededor); las
+        // Sombras llevan su marco pintado en el arte aprobado.
         enemyFrameNode.zPosition = 1
         enemyFrameNode.isHidden = true
         enemyPortraitWrap.addChild(enemyFrameNode)
-        // 0.9.5 dúo Hard / fusión Caos: retrato violeta con su
-        // anillo de ataque y su barra (solo Hard; en Caos la
-        // barra es una, la de la fusión).
-        violetWrap.zPosition = 2
-        violetWrap.isHidden = true
-        violetRingTrack.fillColor = .clear
-        violetRingTrack.strokeColor = UIColor.black.withAlphaComponent(0.75)
-        violetRingTrack.lineWidth = 5
-        violetRingTrack.zPosition = -1
-        violetWrap.addChild(violetRingTrack)
-        violetWrap.addChild(violetReactNode)
-        violetReactNode.addChild(violetPortrait)
-        violetRing.fillColor = .clear
-        violetRing.strokeColor = HUDPalette.cristal
-        violetRing.lineWidth = 4
-        violetRing.lineCap = .round
-        violetRing.zPosition = 3
-        violetWrap.addChild(violetRing)
-        combatNode.addChild(violetWrap)
+        enemyPowerBadge.zPosition = 6
+        enemyPowerBadge.isHidden = true
+        enemyPortraitWrap.addChild(enemyPowerBadge)
+        // 0.9.6 dúo Hard / fusión Caos: UN solo portrait y el
+        // segundo reloj (Violeta) como semicírculo inferior del
+        // mismo anillo, en crema (sin círculo ni halo violeta).
+        // La barra Violeta es propia solo en Hard; en Caos la
+        // barra es una, la de la fusión.
+        secondAttackRing.fillColor = .clear
+        secondAttackRing.strokeColor = HUDPalette.tinta
+        secondAttackRing.lineWidth = 5
+        secondAttackRing.lineCap = .round
+        secondAttackRing.zPosition = 3
+        secondAttackRing.isHidden = true
+        enemyPortraitWrap.addChild(secondAttackRing)
         violetHPPill.zPosition = 3
         violetHPPill.isHidden = true
         violetHPPill.label.fontSize = 12
@@ -203,29 +170,36 @@ extension GameScene {
         combatNode.isHidden = true
     }
 
-    /// Fila de 10 corazones: una fila en vertical, dos de 5 de lado.
-    /// `porFila` manda el salto de fila; el centro es el de la zona de vida.
+    /// 0.9.6: corazones CENTRADOS en su zona con espacio fijo
+    /// para 6 (HeartsRowLayout096): el paso se calcula para 6
+    /// huecos siempre y cada fila se centra con los que tenga
+    /// (vertical 5 o 6; lateral 3+2 o 3+3 centrados).
     func layoutHeartsRow(centerX: CGFloat, y: CGFloat, ancho: CGFloat,
                          size: CGFloat, porFila: Int, animated: Bool) {
         let visibles = max(1, min(heartsRow.count,
                                   combat?.playerMaxHP
                                       ?? CombatBalance.playerMaxHP))
-        let enFila = min(porFila, visibles)
-        let paso = min(size + 2, ancho / CGFloat(max(1, enFila)))
-        let total = paso * CGFloat(enFila - 1)
+        let paso = CGFloat(HeartsRowLayout096.paso(
+            size: Double(size), ancho: Double(ancho),
+            porFila: porFila))
         for (i, h) in heartsRow.enumerated() {
             h.isHidden = i >= visibles
             let fila = i / porFila
-            let col = i % porFila
             h.size = CGSize(width: size, height: size)
-            moveHUD(h, to: CGPoint(x: centerX - total / 2 + CGFloat(col) * paso,
-                                   y: y - CGFloat(fila) * (size + 2)),
+            moveHUD(h, to: CGPoint(
+                x: centerX + CGFloat(HeartsRowLayout096.centerX(
+                    index: i, visibles: visibles, porFila: porFila,
+                    paso: Double(paso))),
+                y: y - CGFloat(fila) * (size + 2)),
                     animated: animated)
         }
     }
 
     /// Corazón lleno por punto de vida, vacío por punto perdido.
     func refreshHeartsRow(vida: Int) {
+        // 0.9.6 giro: misma vida = mismas texturas, no se tocan.
+        if vida == lastHeartsShown { return }
+        lastHeartsShown = vida
         for (i, h) in heartsRow.enumerated() {
             let lleno = i < vida
             if let tex = lleno ? heartFullTexture : heartEmptyTexture {
@@ -295,6 +269,12 @@ extension GameScene {
     /// y pastilla de cuenta atrás. Un solo sitio, para que el anillo no
     /// pueda quedarse con el radio de la gravedad anterior.
     func layoutPortrait(_ lado: CGFloat) {
+        // 0.9.6 giro: mismo lado y mismo emblema = no se rehace
+        // el emblema (nodos nuevos) ni el path del anillo.
+        if lado == lastPortraitLayoutSide
+            && enemyPowerLevel == lastPortraitBadgeLevel { return }
+        lastPortraitLayoutSide = lado
+        lastPortraitBadgeLevel = enemyPowerLevel
         // Marco elemental: retrato D = 0,72*lado y marco
         // 1,694D x 1,506D = 1,22*lado x 1,08*lado, para que el marco
         // quepa en la tarjeta sin tapar al animal ni la columna.
@@ -302,33 +282,28 @@ extension GameScene {
         enemyPortrait.size = CGSize(width: d, height: d)
         cracksNode.size = CGSize(width: d, height: d)
         enemyFrameNode.size = CGSize(width: d * 1.694, height: d * 1.506)
+        // Emblema de poder como cresta centrada sobre el
+        // frame, sin tapar
+        // portrait, anillo de ataque ni columna de barras.
+        enemyPowerBadge.removeAllChildren()
+        if enemyPowerLevel > 0 {
+            enemyPowerBadge.addChild(powerBadgeNode(
+                level: enemyPowerLevel, portraitD: d))
+            enemyPowerBadge.isHidden = false
+        } else {
+            enemyPowerBadge.isHidden = true
+        }
         attackRingRadius = lado / 2 + 4
         attackRingTrack.path = CGPath(ellipseIn: CGRect(
             x: -attackRingRadius, y: -attackRingRadius,
             width: attackRingRadius * 2, height: attackRingRadius * 2), transform: nil)
-        let glowR = attackRingRadius + 5
-        possessedGlow.path = CGPath(ellipseIn: CGRect(x: -glowR, y: -glowR,
-                                                      width: glowR * 2, height: glowR * 2),
-                                    transform: nil)
-        let teleR = d / 2
-        telegraphGlow.path = CGPath(ellipseIn: CGRect(
-            x: -teleR, y: -teleR, width: teleR * 2,
-            height: teleR * 2), transform: nil)
         // Sobre el anillo pero hacia adentro: una pastilla centrada en el
         // anillo se saldría de la tarjeta vertical por abajo, y en esta
         // versión nada se sale de su tarjeta, ni la cuenta atrás.
         attackChip.position = CGPoint(x: 0, y: -(attackRingRadius - 5))
         attackCountLabel.position = attackChip.position
         attackRingShown = -1   // redibujar el arco con el radio nuevo
-        // Hard: el marco cubre el medallón y el cristal grande asoma
-        // detrás del retrato, violeta y legible.
-        hardMarcoNode.size = CGSize(width: lado + 18, height: lado + 18)
-        hardCristalNode.size = CGSize(width: lado * 0.55, height: lado * 0.55)
-        hardCristalNode.position = CGPoint(x: lado * 0.55, y: -lado * 0.45)
-        // Caos: la marca es un sello pequeño en la esquina superior del
-        // medallón, que no tapa la cara ni el anillo de ataque.
-        chaosMarkNode.size = CGSize(width: lado * 0.46, height: lado * 0.46)
-        chaosMarkNode.position = CGPoint(x: lado * 0.55, y: lado * 0.48)
+        // 0.9.6: sin marco Hard/cristal/marca Caos violetas.
     }
 
     func placeCombatHUD(animated: Bool) {
@@ -390,43 +365,33 @@ extension GameScene {
         // Próxima línea: etiqueta y píldora en la última fila de la
         // columna, dentro de la tarjeta. En la 0.3.0 era un rectángulo
         // suelto entre la tarjeta y el tablero.
-        // 0.9.5 dúo Hard / fusión Caos (vertical): dos retratos
-        // centrados como grupo a la izquierda (Hard separados sin
-        // tocarse; Caos solapados = fundidos), barras propias en
-        // Hard y una sola de fusión en Caos, todo centrado en la
-        // columna. Sin marco Hard encima: el color lo dice todo.
-        if hardDuoActive || chaosFusionActive {
-            let duo = hardDuoActive
+        // 0.9.6 Sombras (vertical): UN solo portrait centrado en
+        // su zona izquierda en las tres dificultades (Normal
+        // negra sola, Hard dúo, Caos fusión), a lado completo del
+        // medallón y sin marco elemental ni halo violeta. En Hard
+        // las barras Negra/Violeta van apiladas y centradas en la
+        // columna (x=colX), sin tapar portrait, nombre ni línea;
+        // en Caos una sola barra de fusión + fila de estado.
+        if shadowFight != nil {
             enemyFrameNode.isHidden = true
-            hardMarcoNode.isHidden = true
-            hardCristalNode.isHidden = true
-            chaosMarkNode.isHidden = true
-            // Fusión: mitad negra / mitad violeta, seam al centro.
-            let sep: CGFloat = duo ? 30 : 12
-            let centroX = -cardW / 2 + 12 + 62
-            let lado: CGFloat = 48
-            enemyPortrait.size = CGSize(width: lado, height: lado)
-            violetPortrait.size = CGSize(width: lado, height: lado)
-            attackRingRadius = 28
-            violetRingRadius = 28
-            attackRingTrack.path = ringPath(radius: 28, fraction: 1)
-            violetRingTrack.path = ringPath(radius: 28, fraction: 1)
-            moveHUD(enemyPortraitWrap,
-                    to: CGPoint(x: centroX - sep, y: cardY),
-                    animated: animated)
-            violetWrap.isHidden = false
-            moveHUD(violetWrap,
-                    to: CGPoint(x: centroX + sep, y: cardY),
-                    animated: animated)
-            if duo {
+            enemyPortrait.size = CGSize(width: retrato,
+                                        height: retrato)
+            cracksNode.size = CGSize(width: retrato * 0.72,
+                                     height: retrato * 0.72)
+            secondAttackRing.isHidden = !(hardDuoActive
+                                          || chaosFusionActive)
+            if hardDuoActive {
                 enemyHPPill.resize(width: colW, height: 20)
                 enemyHPPill.label.fontSize = 12
                 moveHUD(enemyHPPill,
-                        to: CGPoint(x: colX, y: cardY + cardH / 2 - 40),
+                        to: CGPoint(x: colX,
+                                    y: cardY + cardH / 2 - 40),
                         animated: animated)
                 violetHPPill.resize(width: colW, height: 20)
+                violetHPPill.label.fontSize = 12
                 moveHUD(violetHPPill,
-                        to: CGPoint(x: colX, y: cardY + cardH / 2 - 63),
+                        to: CGPoint(x: colX,
+                                    y: cardY + cardH / 2 - 63),
                         animated: animated)
                 violetHPPill.isHidden = false
                 enemyStatusLabel.isHidden = true
@@ -435,7 +400,7 @@ extension GameScene {
                 enemyStatusLabel.isHidden = false
             }
         } else {
-            violetWrap.isHidden = true
+            secondAttackRing.isHidden = true
             violetHPPill.isHidden = true
             enemyStatusLabel.isHidden = false
         }
@@ -459,20 +424,21 @@ extension GameScene {
         let fila1 = propiaY + propiaH / 2 - 28
         let fila2 = propiaY - propiaH / 2 + 24
         let x0 = -cardW / 2 + 12
-        // 0.9.5: anillos redondos alrededor de Caona (r=24) y
-        // Kukú (r=20), Kukú separado a la derecha de Caona; los
-        // corazones empiezan tras el anillo de Kukú y la pausa
-        // queda libre a la derecha. Sin barra ancha intermedia.
-        setCaonaPortraitSize(40)
-        layoutCaonaRing(portraitSide: 40)
-        moveHUD(caonaWrap, to: CGPoint(x: x0 + 25, y: fila1), animated: animated)
-        setKukuPortraitSize(32)
-        moveHUD(kukuWrap, to: CGPoint(x: x0 + 74, y: fila1),
+        // 0.9.6: Caona y Kukú majestuosos dentro de sus frames
+        // Ceiba, anillos redondos de progreso fuera del frame,
+        // separados y centrados en su hueco (Caona r=27 en
+        // x0+28, Kukú r=22 en x0+78: sin tocarse); los corazones
+        // empiezan tras el anillo de Kukú y la pausa queda libre.
+        setCaonaPortraitSize(31)
+        layoutCaonaRing(portraitSide: 31)
+        moveHUD(caonaWrap, to: CGPoint(x: x0 + 28, y: fila1), animated: animated)
+        setKukuPortraitSize(25)
+        moveHUD(kukuWrap, to: CGPoint(x: x0 + 78, y: fila1),
                 animated: animated)
         superBar.isHidden = true
         kukuBar.isHidden = true
         // Zona de corazones entre Kukú y la pausa, centrada en ella.
-        let zonaX0 = x0 + 100
+        let zonaX0 = x0 + 106
         let zonaX1 = cardW / 2 - 12 - 52 - 6
         let zonaW = max(90, zonaX1 - zonaX0)
         layoutHeartsRow(centerX: zonaX0 + zonaW / 2, y: fila1,
@@ -533,38 +499,29 @@ extension GameScene {
         enemyStatusLabel.preferredMaxLayoutWidth = enemyW - 16
         enemyStatusLabel.fontSize = 12.5
         moveHUD(enemyStatusLabel, to: CGPoint(x: enemyX, y: nombreY - 96), animated: animated)
-        // 0.9.5 dúo/fusión lateral: retratos centrados como grupo
-        // arriba (Hard separados; Caos fundidos), barras apiladas
-        // centradas bajo el nombre.
-        if hardDuoActive || chaosFusionActive {
-            let duo = hardDuoActive
+        // 0.9.6 Sombras (lateral): UN solo portrait centrado
+        // arriba en las tres dificultades, a lado completo y sin
+        // marco elemental ni halo violeta. En Hard las barras
+        // Negra/Violeta van apiladas y centradas bajo el nombre
+        // (x=enemyX), sin tapar portrait ni estado; en Caos una
+        // sola barra de fusión.
+        if shadowFight != nil {
             enemyFrameNode.isHidden = true
-            hardMarcoNode.isHidden = true
-            hardCristalNode.isHidden = true
-            chaosMarkNode.isHidden = true
-            let sep: CGFloat = duo ? min(30, enemyW / 4) : min(48, enemyW - 62) / 4
-            let lado: CGFloat = min(48, enemyW - 62)
-            enemyPortrait.size = CGSize(width: lado, height: lado)
-            violetPortrait.size = CGSize(width: lado, height: lado)
-            attackRingRadius = lado / 2 + 4
-            violetRingRadius = lado / 2 + 4
-            attackRingTrack.path = ringPath(
-                radius: attackRingRadius, fraction: 1)
-            violetRingTrack.path = ringPath(
-                radius: violetRingRadius, fraction: 1)
-            moveHUD(enemyPortraitWrap,
-                    to: CGPoint(x: enemyX - sep, y: retratoY),
-                    animated: animated)
-            violetWrap.isHidden = false
-            moveHUD(violetWrap,
-                    to: CGPoint(x: enemyX + sep, y: retratoY),
-                    animated: animated)
-            if duo {
+            enemyPortrait.size = CGSize(width: retrato,
+                                        height: retrato)
+            cracksNode.size = CGSize(width: retrato * 0.72,
+                                     height: retrato * 0.72)
+            secondAttackRing.isHidden = !(hardDuoActive
+                                          || chaosFusionActive)
+            if hardDuoActive {
+                let fuente: CGFloat = enemyW < 112 ? 10.5 : 12
                 enemyHPPill.resize(width: enemyW - 18, height: 20)
+                enemyHPPill.label.fontSize = fuente
                 moveHUD(enemyHPPill,
                         to: CGPoint(x: enemyX, y: nombreY - 34),
                         animated: animated)
                 violetHPPill.resize(width: enemyW - 18, height: 20)
+                violetHPPill.label.fontSize = fuente
                 moveHUD(violetHPPill,
                         to: CGPoint(x: enemyX, y: nombreY - 58),
                         animated: animated)
@@ -577,7 +534,7 @@ extension GameScene {
                 violetHPPill.isHidden = true
             }
         } else {
-            violetWrap.isHidden = true
+            secondAttackRing.isHidden = true
             violetHPPill.isHidden = true
         }
         moveHUD(lineLabel, to: CGPoint(x: enemyX, y: -cardH / 2 + 52), animated: animated)
@@ -593,12 +550,14 @@ extension GameScene {
         layoutHeartsRow(centerX: propiaX, y: cardH / 2 - 72,
                         ancho: propiaW - 14, size: 24, porFila: 3,
                         animated: animated)
-        setCaonaPortraitSize(42)
-        layoutCaonaRing(portraitSide: 42)
+        // 0.9.6 frames Ceiba laterales: anillos separados y
+        // centrados en cada mitad, sin tapar corazones ni chips.
+        setCaonaPortraitSize(28)
+        layoutCaonaRing(portraitSide: 28)
         moveHUD(caonaWrap, to: CGPoint(x: propiaX - propiaW / 4,
                                        y: cardH / 2 - 148),
                 animated: animated)
-        setKukuPortraitSize(36)
+        setKukuPortraitSize(22)
         moveHUD(kukuWrap, to: CGPoint(x: propiaX + propiaW / 4,
                                       y: cardH / 2 - 148),
                 animated: animated)
@@ -632,8 +591,14 @@ extension GameScene {
         guard let c = combat, let spec = levelSpec else { return }
         // 0.6.0: en grupo, el nombre lleva cuántas sombras quedan vivas.
         let vivas = c.shadowGroup?.aliveCount ?? 0
-        enemyNameLabel.text = spec.enemyName(in: language)
-            + (vivas > 1 && !hardDuoActive ? " ×\(vivas)" : "")
+        // 0.9.6: en Hard/Caos el nombre dice Dúo/Fusión de
+        // Sombras, centrado sobre su columna de barras (vertical
+        // x=colX, lateral x=enemyX; alineación centrada siempre).
+        setText(enemyNameLabel, hardDuoActive
+            ? tx(.shadowDuoName)
+            : chaosFusionActive ? tx(.shadowFusionName)
+            : spec.enemyName(in: language)
+                + (vivas > 1 ? " ×\(vivas)" : ""))
         let enemigo = max(0, shownEnemyHP ?? c.enemyHP)
         // 0.7.2: marcas en 75/50/25% de la barra del enemigo, los
         // mismos umbrales en que el cristal se agrieta (cracks1/2/3
@@ -660,8 +625,9 @@ extension GameScene {
                 CGFloat(violeta) / CGFloat(max(1, violetaMax)))
             violetHPPill.setText(
                 "\(tx(.shadowViolet)) \(violeta) / \(violetaMax)")
-            enemyPortrait.alpha = negra > 0 ? 1 : 0.30
-            violetPortrait.alpha = violeta > 0 ? 1 : 0.30
+            // 0.9.6: un solo portrait dúo; no se atenúa al caer
+            // la negra (su barra va a 0 y la Violeta sigue).
+            enemyPortrait.alpha = 1
         } else if chaosFusionActive {
             // 0.9.5 fusión Caos: UNA barra, la de la fusión.
             enemyHPPill.setText(
@@ -733,7 +699,7 @@ extension GameScene {
         let aviso = bossWindow <= 0 && left <= CombatBalance.telegraphSeconds
         if bossWindow > 0 {
             drawAttackRing(CGFloat(1 - bossWindow / CombatBalance.bossTurnWindowSeconds),
-                           color: HUDPalette.cristal, key: "jefe")
+                           color: HUDPalette.oroLuz, key: "jefe")
         } else {
             // 0.9.4: sin anillo rojo tapando el portrait; el
             // aviso es temblor + ojos brillando + ¡AHÍ VIENE!
@@ -741,18 +707,12 @@ extension GameScene {
                            color: UIColor(red: 1.0, green: 0.62, blue: 0.20, alpha: 1),
                            key: "reloj")
         }
-        // 0.8.8: telegrafiado sin segundos — en los últimos
-        // telegraphSeconds el portrait tiembla un poquito y
-        // brilla (ojos encendidos); al atacar o salir del aviso
-        // vuelve a su sitio. Sombras y los 5 bosses, 4
-        // gravedades (vive en el wrap del HUD).
+        // 0.9.6: telegrafiado sin segundos ni halo violeta — en
+        // los últimos telegraphSeconds el portrait tiembla un
+        // poquito; al atacar o salir del aviso vuelve a su
+        // sitio. Sombras y los 5 bosses, 4 gravedades.
         if aviso {
-            if telegraphGlow.action(forKey: "brilla") == nil {
-                telegraphGlow.run(SKAction.repeatForever(
-                    SKAction.sequence([
-                        SKAction.fadeAlpha(to: 0.55, duration: 0.16),
-                        SKAction.fadeAlpha(to: 0.25, duration: 0.16),
-                    ])), withKey: "brilla")
+            if enemyPortrait.action(forKey: "tiembla088") == nil {
                 enemyPortrait.run(SKAction.repeatForever(
                     SKAction.sequence([
                         SKAction.moveBy(x: 1.6, y: 0, duration: 0.05),
@@ -760,9 +720,7 @@ extension GameScene {
                         SKAction.moveBy(x: 1.6, y: 0, duration: 0.05),
                     ])), withKey: "tiembla088")
             }
-        } else if telegraphGlow.action(forKey: "brilla") != nil {
-            telegraphGlow.removeAction(forKey: "brilla")
-            telegraphGlow.alpha = 0
+        } else if enemyPortrait.action(forKey: "tiembla088") != nil {
             enemyPortrait.removeAction(forKey: "tiembla088")
             enemyPortrait.position = .zero
         }
@@ -877,6 +835,12 @@ extension GameScene {
             ? CombatState(shadow: sombra
                 ?? ShadowFight.forNode(level, difficulty: difficulty, groupSize: 1))
             : CombatState(spec: spec)
+        // 0.9.6 sugerencia 2: barras llenas dev (supers/Kukú).
+        if var c = combat {
+            DeveloperFullBars096.applyAtFightStart(
+                to: &c, enabled: devFullBars)
+            combat = c
+        }
         bossDirection = 1
         shownCrystalStage = .intact
         cracksNode.isHidden = true
@@ -889,43 +853,37 @@ extension GameScene {
         // spawn (cupo 1); el tablero se siembra aquí, en cada pelea.
         // 0.7.0: el sol usa el mismo cupo (2 en jefes, 1 en spawns).
         board.beginFight(isBoss: isBoss)
-        // 0.6.0: las sombras usan su arte nuevo (sombra-spawn), no el
-        // medallón viejo del Quebrantador.
+        // 0.9.6: Sombras con UN portrait según dificultad
+        // (Normal negra sola, Hard dúo, Caos fusión), sin tinte
+        // ni segundo círculo; jefes con su arte de siempre.
         setSpriteImage(enemyPortrait,
-                       spec.number > 100 ? "sombra-spawn" : spec.enemyImage,
+                       spec.number > 100
+                           ? ShadowPortrait096.imageName(
+                               difficulty: combatDifficulty)
+                           : spec.enemyImage,
                        fallback: UIColor(red: 0.25, green: 0.18, blue: 0.35, alpha: 1))
-        // Marco elemental del animal del tramo (jefe o sus sombras).
+        // Marco elemental solo en jefes: las Sombras llevan su
+        // marco pintado en el arte aprobado.
         setSpriteImage(enemyFrameNode,
                        frameImageName(level: AdventureLoop.segmentOf(node: level) + 1),
                        fallback: gold)
-        enemyFrameNode.isHidden = safeTexture(
+        enemyFrameNode.isHidden = spec.number > 100 || safeTexture(
             frameImageName(level: AdventureLoop.segmentOf(node: level) + 1)) == nil
+        enemyPowerLevel = spec.number > 100
+            ? 0 : AdventureLoop.segmentOf(node: level) + 1
+        enemyPowerBadge.isHidden = enemyPowerLevel == 0
         setCaonaHUDVisible(false)   // la intro es menú A: sin Caona
-        // Hard visible desde la intro: marco violeta + cristal grande.
-        // Caos: lo mismo, más la marca del remolino y el tinte violeta
-        // sobre el tablero (la pelea entera se ve negra/violeta).
-        hardMarcoNode.isHidden = !(combatHard || combatChaos)
-        hardCristalNode.isHidden = !(combatHard || combatChaos)
-        chaosMarkNode.isHidden = !combatChaos
+        // 0.9.6: sin marco Hard/cristal/marca Caos violetas sobre
+        // el portrait; en Caos queda el tinte del tablero.
         chaosTintNode?.isHidden = !combatChaos
         enemyReactNode.removeAllActions()
         enemyReactNode.setScale(1)
         enemyReactNode.position = .zero
         enemyPortrait.alpha = 1
         enemyPortrait.colorBlendFactor = 0
-        if hardDuoActive || chaosFusionActive {
-            setSpriteImage(violetPortrait, "sombra-spawn",
-                           fallback: HUDPalette.cristal)
-            violetPortrait.color = UIColor(red: 0.55, green: 0.30,
-                                           blue: 0.95, alpha: 1)
-            violetPortrait.colorBlendFactor = chaosFusionActive ? 0.70 : 0.55
-            violetPortrait.alpha = 1
-            violetReactNode.removeAllActions()
-            violetReactNode.setScale(1)
-            violetReactNode.position = .zero
-            enemyPortrait.color = .black
-            enemyPortrait.colorBlendFactor = chaosFusionActive ? 0.55 : 0.35
-        }
+        secondAttackRing.isHidden = !(hardDuoActive
+                                      || chaosFusionActive)
+        secondAttackRing.path = nil
         attackRingShown = -1
         // Barras clavadas sin animación: el fantasma de daño de la pelea
         // anterior no tiene por qué saludar en la intro de esta.
@@ -1230,7 +1188,7 @@ extension GameScene {
                    <= CombatBalance.telegraphSeconds {
                 shadowTelegraphed[i] = true
                 SoundEngine.shared.play("warning", volume: 0.65)
-                pulseReactNode(i == 0 ? enemyReactNode : violetReactNode)
+                pulseReactNode(enemyReactNode)   // un solo portrait
                 avisoDelJefe(i == 0 ? tx(.shadowBlack) : tx(.shadowViolet),
                              size: 15)
             }
@@ -1255,7 +1213,7 @@ extension GameScene {
         clearHint()
         shadowAttackTimers[i] = 0
         shadowTelegraphed[i] = false
-        lungeNode(i == 0 ? enemyReactNode : violetReactNode)
+        lungeNode(enemyReactNode)   // un solo portrait
         run(SKAction.sequence([SKAction.wait(forDuration: 0.36),
                                SKAction.run { [weak self] in
             guard let self = self, self.state == .playing else { return }
@@ -1319,27 +1277,62 @@ extension GameScene {
         }
     }
 
-    /// Anillos de ataque del dúo/fusión: negra naranja, violeta
-    /// violeta; la fila de estado dice quién viene y, en Caos,
-    /// con qué ataque. Centrado en su columna.
+    /// Semicírculo de reloj: arriba Negra, abajo Violeta. Los
+    /// dos relojes comparten UN anillo alrededor del único
+    /// portrait (0.9.6: sin segundo círculo ni halo violeta).
+    func halfRingPath(radius: CGFloat, fraction: CGFloat,
+                      top: Bool) -> CGPath? {
+        let f = max(0, min(1, fraction))
+        if f <= 0.002 { return nil }
+        let arco = CGMutablePath()
+        // Arriba: de izquierda a derecha por el techo. Abajo: de
+        // izquierda a derecha por el suelo. Ambos se llenan en
+        // el mismo sentido de lectura.
+        let inicio: CGFloat = .pi
+        let fin: CGFloat = top ? .pi - f * .pi : .pi + f * .pi
+        arco.addArc(center: .zero, radius: radius,
+                    startAngle: inicio, endAngle: fin,
+                    clockwise: top)
+        return arco
+    }
+
+    /// Relojes del dúo/fusión en semicírculos del mismo anillo:
+    /// arriba Negra naranja, abajo Violeta crema; la fila de
+    /// estado dice quién viene y, en Caos, con qué ataque.
+    /// Centrado en su columna.
     func refreshShadowDuoTimerBars() {
         guard let fight = shadowFight else { return }
         let fraccion = { (i: Int) -> CGFloat in
             CGFloat(self.shadowAttackTimers[i]
                     / max(0.1, fight.attackInterval(shadowIndex: i)))
         }
-        if shadowAlive(0) {
-            drawAttackRing(fraccion(0),
-                           color: UIColor(red: 1.0, green: 0.62,
-                                          blue: 0.20, alpha: 1),
-                           key: "negra")
-        } else {
-            drawAttackRing(0, color: .clear, key: "negra-caida")
+        attackRingShown = -1   // semicírculos: fuera la caché
+        attackRingColorKey = "duo"
+        // 0.9.6 giro: los semicírculos solo se redibujan si su
+        // fracción se movió 0,002, cambió el radio o cayó una
+        // sombra (antes: 2 paths nuevos cada frame, 240/s).
+        let vivas = [shadowAlive(0), shadowAlive(1)]
+        let fracciones = [fraccion(0), fraccion(1)]
+        if attackRingRadius != shownDuoRingRadius
+            || vivas != shownDuoAlive
+            || abs(fracciones[0] - shownDuoFractions[0]) >= 0.002
+            || abs(fracciones[1] - shownDuoFractions[1]) >= 0.002 {
+            shownDuoRingRadius = attackRingRadius
+            shownDuoAlive = vivas
+            shownDuoFractions = fracciones
+            attackRing.strokeColor = UIColor(red: 1.0, green: 0.62,
+                                             blue: 0.20, alpha: 1)
+            attackRing.path = vivas[0]
+                ? halfRingPath(radius: attackRingRadius,
+                               fraction: fracciones[0], top: true)
+                : nil
+            secondAttackRing.strokeColor = HUDPalette.tinta
+            secondAttackRing.path = vivas[1]
+                ? halfRingPath(radius: attackRingRadius,
+                               fraction: fracciones[1], top: false)
+                : nil
         }
-        violetRing.path = shadowAlive(1)
-            ? ringPath(radius: violetRingRadius, fraction: fraccion(1))
-            : nil
-        violetRing.strokeColor = HUDPalette.cristal
+        secondAttackRing.isHidden = false
         // Aviso claro: la que esté en telegrafiado manda; en Caos
         // sin aviso, la fila recuerda los dos ataques del tramo.
         var texto = ""

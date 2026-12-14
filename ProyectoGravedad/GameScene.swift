@@ -121,11 +121,45 @@ final class GameScene: SKScene {
     var devDotNodes: [SKShapeNode] = []
     /// 0.9.5: «Desbloquear todo» dev, overlay no destructivo.
     var devUnlockAll = false
-    /// Progreso que se ENSEÑA (con overlay dev si está encendido
-    /// y la sección dev abierta); `progress` sigue siendo el real.
+    /// 0.9.6 sugerencia 2: «Barras llenas» dev para probar
+    /// supers y Kukú (ver `DeveloperFullBars096`).
+    var devFullBars = false
+    /// Progreso que se ENSEÑA (con overlay dev si el interruptor
+    /// está encendido); `progress` sigue siendo el real. 0.9.6:
+    /// el interruptor manda aunque la sección dev se haya vuelto
+    /// a bloquear al pasar por el menú principal; si no, salir
+    /// de Ajustes a jugar lo apagaría.
     var visibleProgress: GameProgress {
-        progress.withDevUnlockAll(devUnlockAll && devLock.unlocked)
+        progress.withDevUnlockAll(devUnlockAll)
     }
+    /// 0.9.6: cierra la sección Desarrollador al volver al menú
+    /// principal: se pide el código otra vez. Los interruptores
+    /// guardados no se tocan (siguen mandando, ver arriba).
+    func relockDeveloper() {
+        devLock.lock()
+        devCodeMode = false
+        devWipeArmed = false
+        UserDefaults.standard.removeObject(
+            forKey: GameKeys.developerUnlocked)
+    }
+    // 0.9.6 rendimiento del giro: últimas medidas ya dibujadas.
+    // Recolocar el HUD al virar no reconstruye paths, máscaras ni
+    // emblemas que ya están a esa medida (ver placeCombatHUD).
+    var lastPortraitLayoutSide: CGFloat = -1
+    var lastPortraitBadgeLevel = -1
+    var lastKukuPortraitSide: CGFloat = -1
+    var lastCaonaRingSide: CGFloat = -1
+    var shownSuperCharge = -1
+    var shownSuperRingRadius: CGFloat = -1
+    var shownKukuCharge = -1
+    var shownKukuRingRadius: CGFloat = -1
+    var lastHeartsShown = -1
+    var shownDuoFractions: [CGFloat] = [-1, -1]
+    var shownDuoRingRadius: CGFloat = -1
+    var shownDuoAlive: [Bool] = [false, false]
+    /// Gema con anillo de selección puesto (solo una): sync no
+    /// busca el anillo en las 48 gemas, solo en esta.
+    var anilloGemID: Int?
     var devWipeArmed = false      // borrar TODO: primer toque arma, segundo borra
     // 0.7.0: el mapa ya no pagina por tramo (`mapSegment` se fue con las
     // pestañas TRAMO); el tramo EXPANDIDO es el estado (`nil` = ninguno
@@ -140,6 +174,10 @@ final class GameScene: SKScene {
     // 0.9.0
     var journalPage = 0
     var selectedAmulet: Amulet?
+    /// 0.9.6: amuleto sellado de ESTA pelea (solo 1). Se copia
+    /// de la selección de la previa al empezar y manda durante
+    /// toda la pelea; cambiar la selección a mitad no lo toca.
+    var fightAmulet: Amulet?
     var freezeTimer: TimeInterval = 0
     var fourSkiesActive = false
     var fourSkiesTurnsLeft = 0
@@ -167,7 +205,7 @@ final class GameScene: SKScene {
     var caonaRingRadius: CGFloat = 24
     // 0.9.3 Kukú junto a Caona: icono marrón sin collar + barrita.
     let kukuWrap = SKNode()
-    let kukuMarcoNode = SKNode()
+    var kukuMarcoNode = SKSpriteNode()   // 0.9.6 frame Ceiba
     let kukuCrop = SKCropNode()
     var kukuSprite = SKSpriteNode()
     let kukuBar = HUDPill(fill: UIColor(red: 0.25, green: 0.72, blue: 0.38, alpha: 1),
@@ -253,26 +291,23 @@ final class GameScene: SKScene {
     let enemyReactNode = SKNode()
     var enemyPortrait = SKSpriteNode()
     var cracksNode = SKSpriteNode()
-    // 0.5.0, HARD: overlay violeta + cristal grande sobre el retrato.
-    var hardMarcoNode = SKSpriteNode()
-    var hardCristalNode = SKSpriteNode()
-    /// 0.7.0, CAOS: remolino violeta (`caos-marca`) sobre el retrato
-    /// enemigo durante una pelea en Caos. Se construye en
-    /// `buildCombatHUD`, junto al marco Hard.
-    var chaosMarkNode = SKSpriteNode()
+    /// 0.9.6: sin bordes/halos violetas alrededor del portrait
+    /// enemigo (fuera marco Hard cuadrado, cristal, marca Caos y
+    /// glows circulares). El marco elemental del animal se queda
+    /// solo en jefes; las Sombras llevan su marco en el arte.
     /// 0.8.0, MARCO ELEMENTAL del animal en combate (marco-juey etc.):
     /// anillo con alfa sobre el retrato, composición de concepts/0.8.0
     /// (retrato D, marco 1,694D x 1,506D). Lo coloca layoutPortrait.
     var enemyFrameNode = SKSpriteNode()
-    /// 0.9.5, DÚO HARD: segunda sombra (violeta) con retrato,
-    /// anillo de ataque y barra de vida propios. La negra usa
-    /// los nodos enemy* de siempre. Solo visible en Hard Sombras.
-    let violetWrap = SKNode()
-    let violetReactNode = SKNode()
-    var violetPortrait = SKSpriteNode()
-    let violetRingTrack = SKShapeNode()
-    let violetRing = SKShapeNode()
-    var violetRingRadius: CGFloat = 26
+    /// 0.9.6 sugerencia 1: emblema del poder del animal en el
+    /// HUD (solo jefes), cresta centrada sobre su frame.
+    let enemyPowerBadge = SKNode()
+    var enemyPowerLevel = 0
+    /// 0.9.6, DÚO HARD / FUSIÓN CAOS: UN solo portrait (dúo o
+    /// fusión) y dos relojes en semicírculos del mismo anillo
+    /// (arriba Negra, abajo Violeta), sin segundo círculo ni
+    /// halo violeta. La barra Violeta sigue siendo propia.
+    let secondAttackRing = SKShapeNode()
     let violetHPPill = HUDPill(fill: UIColor(red: 0.62, green: 0.35, blue: 0.95, alpha: 1),
                                ghost: UIColor(red: 0.85, green: 0.65, blue: 1.0, alpha: 0.95))
     /// Temporizadores de ataque del dúo (negra, violeta).
@@ -286,18 +321,17 @@ final class GameScene: SKScene {
     /// reubicada de lado sin tapar el tablero. Tres niveles como el
     /// enemigo: wrap = layout, react = sacudida/saltito, sprite =
     /// expresión (normal/dolor/celebra). Vuelve a normal sola.
-    /// 0.8.3 (§6): un cuarto nivel quieto, `caonaMarcoNode`, la
-    /// tableta arqueada de piedra tallada DETRÁS del portrait: vive en
-    /// el wrap (no en el react), así las reacciones mueven solo a
-    /// Caona y el marco se queda. Lo dibuja `setCaonaPortraitSize`.
+    /// 0.9.6: `caonaMarcoNode` es el frame Ceiba aprobado,
+    /// quieto sobre el portrait (centro transparente): vive en
+    /// el wrap (no en el react), así las reacciones mueven solo
+    /// a Caona dentro de su frame majestuoso.
     let caonaWrap = SKNode()
-    let caonaMarcoNode = SKNode()
+    var caonaMarcoNode = SKSpriteNode()
     let caonaReactNode = SKNode()
     var caonaSprite = SKSpriteNode()
     var caonaDolorUntil: TimeInterval = 0
-    let possessedGlow = SKShapeNode()
-    // 0.8.8: brillo telegrafiado antes del ataque (sugerencia 1).
-    let telegraphGlow = SKShapeNode()
+    // 0.9.6: sin glow poseído ni brillo telegrafiado violeta
+    // alrededor del portrait; el aviso es temblor + texto.
     let attackRingTrack = SKShapeNode()
     let attackRing = SKShapeNode()
     let attackChip = SKShapeNode()
@@ -380,9 +414,9 @@ final class GameScene: SKScene {
         // 0.4.0: los números viven en la lógica (CombatBalance /
         // MinaBalance), no repetidos aquí con un x1.5 a mano.
         if let spec = levelSpec {
-            // Parte 2: amuleto de líneas lentas (intervalo x1.12).
+            // 0.9.6: manda el amuleto sellado de la pelea.
             let factor = Parte090.amuletsEnabled
-                && selectedAmulet == .slowLines
+                && fightAmulet == .slowLines
                 ? Amulet.lineIntervalFactor : 1.0
             return CombatBalance.lineInterval(
                 base: spec.lineInterval * factor,
@@ -437,9 +471,13 @@ final class GameScene: SKScene {
             nodesHardLiberated: Set(defaults.array(forKey: GameKeys.nodesHard) as? [Int] ?? []),
             nodesChaosLiberated: Set(defaults.array(forKey: GameKeys.nodesChaos) as? [Int] ?? []),
             shadowsLiberated: defaults.integer(forKey: GameKeys.shadows))
-        // 0.6.0: Desarrollador desbloqueado persiste en borikenDevUnlocked.
-        devLock.unlocked = defaults.bool(forKey: GameKeys.developerUnlocked)
+        // 0.9.6: Desarrollador nace BLOQUEADO siempre (se pide el
+        // código en cada sesión y al volver al menú principal).
+        // Los interruptores dev sí persisten.
+        devLock.lock()
+        defaults.removeObject(forKey: GameKeys.developerUnlocked)
         devUnlockAll = defaults.bool(forKey: GameKeys.developerUnlockAll)
+        devFullBars = defaults.bool(forKey: GameKeys.developerFullBars)
 
         // Tablero fijo al centro del aparato. El ancho manda: tienen que
         // quedar márgenes laterales para el HUD cuando la gravedad es de
@@ -456,7 +494,9 @@ final class GameScene: SKScene {
         buildCombatHUD()
 
         if motion.isDeviceMotionAvailable {
-            motion.deviceMotionUpdateInterval = 1.0 / 30.0
+            // 0.9.6: sensor a 60 Hz (antes 30): la muestra nueva
+            // llega cada 16,7 ms en vez de cada 33,3 ms.
+            motion.deviceMotionUpdateInterval = 1.0 / 60.0
             motion.startDeviceMotionUpdates()
         }
 
@@ -540,6 +580,7 @@ final class GameScene: SKScene {
             if let node = nodesByID[entry.gem.id] {
                 node.removeAllActions()
                 node.childNode(withName: "anillo")?.removeFromParent()
+                anilloGemID = nil
                 node.setScale(1)
                 node.alpha = 1
                 node.colorBlendFactor = 0
@@ -782,7 +823,9 @@ final class GameScene: SKScene {
         // tableta ni se entera. `placeHUD` de abajo le da su tamaño.
         caonaWrap.zPosition = 2
         caonaWrap.isHidden = true
-        caonaMarcoNode.zPosition = -1
+        setSpriteImage(caonaMarcoNode, "marco-ceiba-caona",
+                       fallback: piedra)
+        caonaMarcoNode.zPosition = 2   // sobre el portrait, bajo el anillo
         caonaWrap.addChild(caonaMarcoNode)
         caonaWrap.addChild(caonaReactNode)
         caonaReactNode.addChild(caonaSprite)
@@ -855,107 +898,16 @@ final class GameScene: SKScene {
         if visible { setCaonaMood(.normal) }
     }
 
-    /// 0.8.3 (§6, pedido de William): el portrait de Caona y su marco
-    /// de piedra se miden en un solo sitio. Sustituye a los 4 ajustes
-    /// directos de `caonaSprite.size` (44 combate vertical, 56
-    /// combate lateral, 52/56 Mina): el arte no se toca (misma cara,
-    /// mismo vestuario, 3 reacciones sobre `caonaReactNode`) y detrás,
-    /// en `caonaMarcoNode`, se redibuja la tableta arqueada de piedra
-    /// tallada a las proporciones de `CaonaFrame083` (1,22x1,24 del
-    /// portrait: crece ~5-6 pt por lado, sin tapar tablero ni
-    /// salirse de su hueco). Diseño geométrico original: arco de
-    /// piedra marrón con filo de oro grueso, hueco y anillo interior
-    /// tallados alrededor del arte circular, disco dorado pequeño en
-    /// lo alto del arco, dos rombitos de oro a los lados cosiendo el
-    /// anillo y plinto de piedra abajo, como base. Sin símbolos
-    /// sagrados copiados, sin soles con cara, sin texto. Se redibuja
-    /// en cada layout (gravedad/modo), nunca por frame: son 8 formas.
+    /// 0.9.6: Caona majestuosa dentro de su frame Ceiba. El
+    /// portrait mide `lado` (la abertura del frame) y el frame
+    /// `lado / 0,61`, centrado en el mismo punto; el anillo
+    /// redondo de progreso va fuera del frame (layoutCaonaRing).
     func setCaonaPortraitSize(_ lado: CGFloat) {
         caonaSprite.size = CGSize(width: lado, height: lado)
-        caonaMarcoNode.removeAllChildren()
-        let marco = CaonaFrame083.frameSize(portraitSize: Double(lado))
-        let hw = CGFloat(marco.width) / 2
-        let hh = CGFloat(marco.height) / 2
-        // Tableta arqueada: lados rectos y semicírculo arriba; el
-        // arranque del arco cae casi en el centro (hh - hw = 0,01x).
-        func arcoPath(semiancho: CGFloat, semialto: CGFloat) -> CGPath {
-            let p = CGMutablePath()
-            let arranque = semialto - semiancho
-            p.move(to: CGPoint(x: -semiancho, y: -semialto))
-            p.addLine(to: CGPoint(x: -semiancho, y: arranque))
-            p.addArc(center: CGPoint(x: 0, y: arranque),
-                     radius: semiancho,
-                     startAngle: .pi, endAngle: 0, clockwise: true)
-            p.addLine(to: CGPoint(x: semiancho, y: -semialto))
-            p.closeSubpath()
-            return p
-        }
-        let tableta = SKShapeNode(path: arcoPath(semiancho: hw, semialto: hh))
-        tableta.fillColor = piedra
-        // 0.9.4: sin borde dorado (William); filo de piedra oscura.
-        tableta.strokeColor = HUDPalette.piedraHondo
-        tableta.lineWidth = max(1.2, lado * 0.03)
-        caonaMarcoNode.addChild(tableta)
-        // Hueco tallado tras el arte circular y su anillo de filo
-        // tenue: el portrait (radio 0,50x) respira dentro del anillo
-        // (0,54x) sin tocarlo.
-        let radioAnillo = CGFloat(CaonaFrame083.innerRingRadiusRatio) * lado
-        let hueco = SKShapeNode(circleOfRadius: radioAnillo)
-        hueco.fillColor = HUDPalette.piedraHondo.withAlphaComponent(0.55)
-        hueco.strokeColor = .clear
-        caonaMarcoNode.addChild(hueco)
-        let anillo = SKShapeNode(circleOfRadius: radioAnillo)
-        anillo.fillColor = .clear
-        // 0.9.5: sin borde dorado permanente; filo de piedra. El
-        // color lo pone el anillo de carga (azul/violeta) al llenarse.
-        anillo.strokeColor = HUDPalette.piedraHondo.withAlphaComponent(0.85)
-        anillo.lineWidth = CGFloat(CaonaFrame085.innerRingWidthRatio) * lado
-        caonaMarcoNode.addChild(anillo)
-        // Plinto: losa oscura con filo de oro bajo el portrait; su
-        // techo (-0,50x) toca el borde inferior del arte y su fondo
-        // (-0,62x) coincide con el fondo de la tableta. Va tras el
-        // anillo: el anillo se mete detrás del plinto, no lo cruza.
-        let plintoAlto = CGFloat(CaonaFrame083.plinthHeightRatio) * lado
-        let plinto = SKShapeNode(
-            rectOf: CGSize(
-                width: CGFloat(CaonaFrame083.plinthWidthRatio) * lado,
-                height: plintoAlto),
-            cornerRadius: plintoAlto * 0.35)
-        plinto.fillColor = HUDPalette.piedra
-        plinto.strokeColor = HUDPalette.piedraHondo
-        plinto.lineWidth = max(1.2, lado * 0.03)
-        plinto.position = CGPoint(
-            x: 0, y: CGFloat(CaonaFrame083.plinthCenterYRatio) * lado)
-        caonaMarcoNode.addChild(plinto)
-        // Disco dorado en lo alto del arco, con el borde sombreado:
-        // remache de oro sobre la banda de piedra, sin cara ni rayos.
-        let disco = SKShapeNode(
-            circleOfRadius: CGFloat(CaonaFrame085.discRadiusRatio) * lado)
-        disco.fillColor = gold
-        disco.strokeColor = HUDPalette.oroSombra
-        disco.lineWidth = max(0.8, lado * 0.018)
-        disco.position = CGPoint(
-            x: 0, y: CGFloat(CaonaFrame083.discCenterYRatio) * lado)
-        caonaMarcoNode.addChild(disco)
-        // Rombitos de oro a los lados, sobre el anillo: la punta de
-        // dentro se mete tras el arte circular y la de fuera queda
-        // dentro del filo de la tableta (0,605x < 0,61x).
-        let romboLado = lado
-            * CGFloat(CaonaFrame083.diamondDiagonalRatio)
-            / CGFloat(2).squareRoot()
-        for signo in [-1, 1] {
-            let rombo = SKShapeNode(
-                rectOf: CGSize(width: romboLado, height: romboLado))
-            rombo.fillColor = gold
-            rombo.strokeColor = HUDPalette.oroSombra.withAlphaComponent(0.9)
-            rombo.lineWidth = max(0.7, lado * 0.015)
-            rombo.zRotation = .pi / 4
-            rombo.position = CGPoint(
-                x: CGFloat(signo)
-                    * CGFloat(CaonaFrame083.diamondCenterXRatio) * lado,
-                y: 0)
-            caonaMarcoNode.addChild(rombo)
-        }
+        let frame = CGFloat(CeibaFrame096.frameSide(
+            portraitSide: Double(lado)))
+        caonaMarcoNode.size = CGSize(width: frame, height: frame)
+        caonaMarcoNode.position = .zero
     }
 
     /// El HUD vive en "coordenadas del jugador" dentro de hudNode: arriba
@@ -1002,7 +954,7 @@ final class GameScene: SKScene {
             // franja de abajo (zonaAbajo), igual que el grupo.
             moveHUD(btnLine, to: CGPoint(x: -67, y: zonaAbajo), animated: animated)
             moveHUD(btnPause, to: CGPoint(x: 14, y: zonaAbajo), animated: animated)
-            setCaonaPortraitSize(52)
+            setCaonaPortraitSize(38)   // 0.9.6 frame Ceiba 62, centrado en su hueco
             moveHUD(caonaWrap, to: CGPoint(x: 81, y: zonaAbajo), animated: animated)
         } else {
             let izq = -playerW / 2 + margenSeguro(ins.left)
@@ -1025,7 +977,7 @@ final class GameScene: SKScene {
             moveHUD(btnPause, to: CGPoint(x: xDer, y: 84), animated: animated)
             moveHUD(btnLine, to: CGPoint(x: xDer, y: 18), animated: animated)
             // De lado, Caona baja a la franja del marcador, bajo la línea.
-            setCaonaPortraitSize(56)
+            setCaonaPortraitSize(38)   // 0.9.6 frame Ceiba 62
             moveHUD(caonaWrap, to: CGPoint(x: xIzq, y: -84), animated: animated)
         }
     }
@@ -1678,24 +1630,12 @@ final class GameScene: SKScene {
         node.zRotation = uprightAngle(gravity)   // nace derecha, siempre
         node.color = .white
         node.colorBlendFactor = 0
-        // 0.9.5: brillo suave pulsante tras Sol (dorado) y Cemí
-        // (violeta), sin tapar la gema: halo aditivo detrás.
+        // 0.9.6: Sol y Cemí SIN brillo añadido (fuera el halo
+        // pulsante de la 0.9.5 y fuera del destello de aterrizaje
+        // de `glow`): se leen por su arte, como las demás gemas.
+        // El nombre marca la especial para que `glow` la salte.
         if gem.type == Board.cemiType || gem.type == Board.sunType {
-            let halo = SKShapeNode(circleOfRadius: max(10, cell * 0.58))
-            halo.name = "brilloEspecial"
-            halo.fillColor = (gem.type == Board.sunType
-                ? UIColor(red: 1.0, green: 0.72, blue: 0.20, alpha: 1)
-                : UIColor(red: 0.66, green: 0.42, blue: 0.95, alpha: 1))
-                .withAlphaComponent(0.30)
-            halo.strokeColor = .clear
-            halo.blendMode = .add
-            halo.zPosition = -1
-            halo.alpha = 0.55
-            node.addChild(halo)
-            halo.run(SKAction.repeatForever(SKAction.sequence([
-                SKAction.fadeAlpha(to: 1.0, duration: 0.9),
-                SKAction.fadeAlpha(to: 0.45, duration: 0.9),
-            ])))
+            node.name = "especialSinBrillo"
         }
         gemLayer.addChild(node)
         nodesByID[gem.id] = node
@@ -1785,7 +1725,12 @@ final class GameScene: SKScene {
             node.removeAction(forKey: "pista")
             node.removeAction(forKey: "sacudida")
             node.removeAction(forKey: "seleccion")
-            node.childNode(withName: "anillo")?.removeFromParent()
+            // 0.9.6: el anillo solo puede estar en una gema; no
+            // se busca por nombre en las 48 en cada sincronización.
+            if entry.gem.id == anilloGemID {
+                node.childNode(withName: "anillo")?.removeFromParent()
+                anilloGemID = nil
+            }
             let giro = shortestAngleDelta(from: node.zRotation, to: objetivo)
             let dx = target.x - node.position.x
             let dy = target.y - node.position.y
@@ -1934,9 +1879,11 @@ final class GameScene: SKScene {
     }
 
     func glow(_ ids: Set<Int>) {
-        // Las que acaban de caer brillan un instante: telegrafía de cadena.
+        // Las que acaban de caer brillan un instante: telegrafía
+        // de cadena. 0.9.6: Sol y Cemí no, sin brillo añadido.
         for id in ids {
-            guard let node = nodesByID[id] else { continue }
+            guard let node = nodesByID[id],
+                  node.name != "especialSinBrillo" else { continue }
             node.color = .white
             node.colorBlendFactor = 0.45
             node.run(SKAction.colorize(withColorBlendFactor: 0, duration: 0.40),
@@ -2003,18 +1950,36 @@ final class GameScene: SKScene {
         haptic(.heavy)
     }
 
+    /// 0.9.6 sugerencia 3: número/texto flotante CENTRADO en
+    /// su punto y sin cortarse en ningún borde, en las 4
+    /// gravedades: inicio y subida se acotan al rectángulo
+    /// visible contando el tamaño real de la etiqueta.
     func floatingText(_ text: String, at point: CGPoint, size fontSize: CGFloat = 30,
                       color: UIColor? = nil) {
         let l = makeLabel(text, size: fontSize, color: color ?? gold)
         l.zPosition = 30
-        l.position = point
         // Ángulo objetivo, no el del HUD a mitad de su giro: derecho ya.
         l.zRotation = uprightAngle(gravity)
+        let marco = l.frame
+        func acotado(_ p: CGPoint) -> CGPoint {
+            let c = FloatingTextLayout096.clamped(
+                x: Double(p.x), y: Double(p.y),
+                labelWidth: Double(marco.width),
+                labelHeight: Double(marco.height),
+                sceneWidth: Double(size.width),
+                sceneHeight: Double(size.height),
+                lateral: !gravity.isVertical)
+            return CGPoint(x: c.x, y: c.y)
+        }
+        let inicio = acotado(point)
+        l.position = inicio
         l.setScale(0.55)
         effectsLayer.addChild(l)
-        // Sube en contra de la gravedad, como debe ser, frenando al final.
-        let rise = CGPoint(x: point.x - CGFloat(gravity.dx) * 48,
-                           y: point.y - CGFloat(gravity.dy) * 48)
+        // Sube en contra de la gravedad, como debe ser, frenando
+        // al final y sin salirse por el borde.
+        let rise = acotado(CGPoint(
+            x: inicio.x - CGFloat(gravity.dx) * 48,
+            y: inicio.y - CGFloat(gravity.dy) * 48))
         let sube = SKAction.move(to: rise, duration: 0.78)
         sube.timingMode = .easeOut
         l.run(SKAction.sequence([
@@ -2245,32 +2210,32 @@ final class GameScene: SKScene {
         let cascada = inCombat ? combat?.beginGravityCascade() : nil
         let moved = board.settle(gravity)
         glow(moved)
-        // Un instante de "se despegan" y luego la caída con peso.
-        run(SKAction.sequence([SKAction.wait(forDuration: 0.02), SKAction.run { [weak self] in
+        // 0.9.6: sin la espera de 0,02 s de antes: las gemas se
+        // mueven en el mismo frame del giro (el stagger por lane
+        // ya da el "se despegan") y el input se libera 20 ms antes.
+        syncGemNodes(duration: 0.24, stagger: true, landing: true) { [weak self] in
             guard let self = self else { return }
-            self.syncGemNodes(duration: 0.24, stagger: true, landing: true) { [weak self] in
+            if !moved.isEmpty {
+                SoundEngine.shared.play("thud")
+                self.haptic(.heavy)
+            }
+            // Y lo importante: si el giro creó matches, se cobran —
+            // en combate eso es el GOLPE DE GRAVEDAD, con el
+            // multiplicador apartado. Al cerrar se devuelve si no
+            // cobró y solo entonces salen los Corazones.
+            // Desafío diario, regla Golpes ×2: el multiplicador del
+            // Golpe se duplica (10 sin amatista = x2, con x1.5 = x3).
+            let mult = (cascada?.multiplierTenths ?? 10)
+                * (self.dailyChallenge?.rule == .doubleGravity ? 2 : 1)
+            self.resolveMatches(chain: 1, cause: .gravityTurn,
+                                multiplierTenths: mult) { [weak self] matched in
                 guard let self = self else { return }
-                if !moved.isEmpty {
-                    SoundEngine.shared.play("thud")
-                    self.haptic(.heavy)
-                }
-                // Y lo importante: si el giro creó matches, se cobran —
-                // en combate eso es el GOLPE DE GRAVEDAD, con el
-                // multiplicador apartado. Al cerrar se devuelve si no
-                // cobró y solo entonces salen los Corazones.
-                // Desafío diario, regla Golpes ×2: el multiplicador del
-                // Golpe se duplica (10 sin amatista = x2, con x1.5 = x3).
-                let mult = (cascada?.multiplierTenths ?? 10)
-                    * (self.dailyChallenge?.rule == .doubleGravity ? 2 : 1)
-                self.resolveMatches(chain: 1, cause: .gravityTurn,
-                                    multiplierTenths: mult) { [weak self] matched in
-                    guard let self = self else { return }
-                    self.cerrarCascada(matched: matched, gravityCascade: cascada) { [weak self] in
-                        self?.finishAction()
-                    }
+                self.cerrarCascada(matched: matched,
+                                   gravityCascade: cascada) { [weak self] in
+                    self?.finishAction()
                 }
             }
-        }]))
+        }
     }
 
     /// Lo que el sensor dice AHORA, con umbral e histéresis, o `nil` si el
@@ -2684,6 +2649,7 @@ final class GameScene: SKScene {
                     let anillo = SKShapeNode(rectOf: CGSize(width: lado, height: lado),
                                              cornerRadius: 11)
                     anillo.name = "anillo"
+                    anilloGemID = g.id
                     anillo.fillColor = gold.withAlphaComponent(0.14)
                     anillo.strokeColor = gold
                     anillo.lineWidth = 2.2
@@ -2736,6 +2702,7 @@ final class GameScene: SKScene {
     func endTouch() {
         if let id = selectedID, let node = nodesByID[id] {
             node.childNode(withName: "anillo")?.removeFromParent()
+            if anilloGemID == id { anilloGemID = nil }
             if !busy {
                 node.removeAction(forKey: "seleccion")
                 node.zPosition = 0
@@ -2777,6 +2744,7 @@ final class GameScene: SKScene {
                 node.removeAction(forKey: "seleccion")
                 node.removeAction(forKey: "sacudida")
                 node.childNode(withName: "anillo")?.removeFromParent()
+                if anilloGemID == g.id { anilloGemID = nil }
                 node.setScale(1.0)
                 node.zPosition = 0
                 node.position = cellCenter(from)

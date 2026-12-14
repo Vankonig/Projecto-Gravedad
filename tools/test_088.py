@@ -122,8 +122,8 @@ check("transición 0.42 -> 0.30 en Swift y espejo",
 check("confirmación sensor 0.11/0.07, histéresis intacta",
       "sensibilidadAlta ? 0.07 : 0.11" in escena
       and "dominant > other * ratio" in escena)
-check("asiento más rápido: espera 0.02, sync 0.24, rodada tope 0.30",
-      "wait(forDuration: 0.02)" in escena
+check("asiento más rápido: sin espera (0.9.6), sync 0.24, rodada tope 0.30",
+      "wait(forDuration: 0.02)" not in escena
       and "syncGemNodes(duration: 0.24" in escena
       and "min(0.30, 0.14 + 0.08" in escena)
 check("versión 0.8.8 build 20",

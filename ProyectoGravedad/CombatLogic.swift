@@ -2006,6 +2006,9 @@ enum GameKeys {
     /// 0.9.5: interruptor dev «desbloquear todo» (overlay no
     /// destructivo; el progreso real no se escribe).
     static let developerUnlockAll = "borikenDevUnlockAll"
+    /// 0.9.6 sugerencia 2: interruptor dev «barras llenas» para
+    /// probar supers y Kukú (ver `DeveloperFullBars096`).
+    static let developerFullBars = "borikenDevFullBars"
     /// 0.8.0, NUEVA: idioma elegido («es»/«en»). Ausente = primera
     /// apertura: se enseña el selector. Ver `LanguageStore`.
     static let language = "borikenIdioma"
@@ -2036,6 +2039,7 @@ enum GameKeys {
                           nodes, nodesHard, nodesChaos, shadows,
                           minaRecord, minaRecordChain,
                           sound, haptics, sensitivity, developerUnlocked, developerUnlockAll,
+                          developerFullBars,
                           language, reset080, amulet, tutorialSeen, tutorialReplay]
 }
 
@@ -2045,9 +2049,14 @@ enum GameKeys {
 /// Ajustes (la escena recoge los dígitos que se teclean y llama a
 /// `enterDigit`; aquí no hay UI, solo la regla). El código NO aparece en
 /// ningún texto visible del juego ni en el README: solo existe en este
-/// archivo, su espejo y sus pruebas. Al desbloquear, la escena guarda
-/// `borikenDevUnlocked = true` y muestra la sección; al borrar todo, esa
-/// clave también se borra y vuelve a bloquearse.
+/// archivo, su espejo y sus pruebas. 0.9.6: el desbloqueo es de SESIÓN:
+/// al volver al menú principal la sección se cierra y se pide el código
+/// otra vez (`lock()` desde `showMenu`); la clave vieja
+/// `borikenDevUnlocked` ya no se lee ni se escribe, solo se borra en el
+/// borrado total. Los interruptores ya escogidos (desbloquear todo,
+/// barras llenas) quedan guardados y siguen mandando con la sección
+/// cerrada: si no, salir de Ajustes a jugar los apagaría y no servirían
+/// para probar nada.
 struct DeveloperLock: Equatable {
     static let codeLength = 4
     /// El código, en un solo sitio. (No copiarlo a textos ni al README.)
@@ -2078,6 +2087,38 @@ struct DeveloperLock: Equatable {
         return ok
     }
     mutating func lock() { unlocked = false; buffer = "" }
+}
+
+/// 0.9.6 sugerencia 2, BARRAS LLENAS de desarrollador: con el
+/// interruptor encendido en la sección Desarrollador, cada pelea
+/// empieza con el anillo de Caona lleno (90: Cuatro Cielos listo
+/// manteniendo el retrato) y el de Kukú lleno (32: vuela solo al
+/// cerrar la primera cascada, como siempre al llenarse). Para
+/// poder probar TAMBIÉN El Tiempo Quieto en la misma pelea (con la
+/// barra llena el toque corto no gasta, a propósito), al gastar
+/// Cuatro Cielos la barra queda a mitad (45, toque = Tiempo
+/// Quieto) y al gastar Tiempo Quieto vuelve a llena: alterna
+/// entre los dos supers. Kukú NO se rellena tras volar: si se
+/// rellenara, el bucle de automáticos lo haría volar sin parar.
+/// Apagado (lo normal) no toca ninguna carga.
+enum DeveloperFullBars096 {
+    static func applyAtFightStart(to combat: inout CombatState,
+                                  enabled: Bool) {
+        guard enabled else { return }
+        combat.abilityCharge = SuperBalance.maxCharge
+        combat.kukuCharge = KukuBalance.maxCharge
+    }
+    /// Carga que deja el gasto de un super con el interruptor
+    /// encendido, o `nil` si apagado (manda el gasto normal).
+    static func chargeAfterSpend(spent: String,
+                                 enabled: Bool) -> Int? {
+        guard enabled else { return nil }
+        switch spent {
+        case "fourSkies": return SuperBalance.halfCharge
+        case "freeze": return SuperBalance.maxCharge
+        default: return nil
+        }
+    }
 }
 
 /// Borrado total de desarrollador: el ÚNICO borrado del juego
@@ -2442,9 +2483,12 @@ extension CombatState {
     }
 }
 
-/// Amuletos sencillos, uno por pelea, desbloqueados liberando
-/// animales (1/2/3). Se escogen en la previa al combate.
+/// Amuletos sencillos, SOLO 1 por pelea (0.9.6), desbloqueados
+/// liberando animales (1/2/3). Selección única en la previa:
+/// escoger otro sustituye al anterior y al empezar la pelea
+/// queda sellado, sin cambiar a mitad de pelea.
 enum Amulet: String, CaseIterable, Equatable {
+    static let maxPerFight = 1
     case heart, ability, slowLines
     var animalsNeeded: Int {
         switch self {
@@ -2559,17 +2603,17 @@ enum Tutorial090 {
 }
 
 /// Diario (Journal): héroes y villanos con arte existente e info solo
-/// establecida, más el área Historia que se desbloquea liberando
-/// animales reutilizando las líneas de misterio/pista existentes.
-/// Espacio preparado para la historia de 1.0.0; sin contenido nuevo.
+/// establecida. 0.9.6: Historia es UNA sola área vacía preparada para
+/// la historia futura de William: fuera las entradas Historia 1-5,
+/// sin páginas numeradas y sin desbloquear nada por animales.
 enum Journal090 {
-    /// 0.9.3: el Diario absorbe al Bestiario. Secciones en orden:
-    /// Héroes (4) / Animales (5) / Gemas (7) / Historia (5) = 21.
+    /// Secciones en orden: Héroes (4) / Animales (5) / Gemas (7) /
+    /// Historia (1 área vacía) = 17.
     static let characterPages = ["caona", "kuku", "quebrantador", "sombras"]
     static let animalPages = 5
     static let gemPages = ["red", "blue", "green", "gold", "violet",
                            "cemi", "sun"]
-    static let storyPages = 5
+    static let storyPages = 1
     static let sectionStarts = [0, 4, 9, 16]
     static var pageCount: Int {
         characterPages.count + animalPages + gemPages.count + storyPages
@@ -2584,10 +2628,6 @@ enum Journal090 {
     /// Página del animal 1...5 dentro de Animales (victoria -> aquí).
     static func animalPage(level: Int) -> Int {
         sectionStarts[1] + max(0, min(4, level - 1))
-    }
-    static func storyUnlocked(storyIndex: Int, animalsFreed: Int) -> Bool {
-        storyIndex >= 0 && storyIndex < storyPages
-            && animalsFreed > storyIndex
     }
 }
 

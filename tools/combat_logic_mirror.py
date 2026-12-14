@@ -36,9 +36,10 @@ CEMI_HEART_CHARGE = 2
 SUN_DAMAGE = 25
 SUN_HEAL = 1
 SUN_ABILITY_WHEN_FULL = 15  # 0.9.3: vida llena -> carga de supers
-KUKU_MAX_CHARGE = 30
-KUKU_CHARGE_PER_GEM = 3  # verdes y azules cobradas, cadena incluida
-KUKU_DELAY_SECONDS = 4.0
+KUKU_MAX_CHARGE = 32  # 0.9.5: 8 gemas (antes 30/3 = 10)
+KUKU_CHARGE_PER_GEM = 4  # verdes y azules cobradas, cadena incluida
+KUKU_GEMS_NEEDED = KUKU_MAX_CHARGE // KUKU_CHARGE_PER_GEM
+KUKU_FLIGHT_SECONDS = 0.55
 CHARGE_PER_GEM = 1              # guanín y amatista, 1 por gema
 
 GRAVITY_HIT_PER_GEM = 4         # extra por CADA gema en un Golpe
@@ -53,7 +54,12 @@ HEART_DAMAGE = 38               # atraviesa el cristal; rompe rocas y raíces
 GRAVITY_CHARGE_MAX = 9
 GRAVITY_MULTIPLIER_STEPS = ((9, 25), (6, 20), (3, 15))  # (cargas, décimas)
 
-EXPELLED_DAMAGE = 1             # 0.6.0: 1 CORAZÓN por gema expulsada (era 4 de 100)
+EXPELLED_DAMAGE = 1
+EXPELLED_CAP_PER_LINE = 2  # 0.9.5 sugerencia 1
+
+
+def expelled_hearts(gems_out):
+    return min(EXPELLED_CAP_PER_LINE, max(0, gems_out) * EXPELLED_DAMAGE)             # 0.6.0: 1 CORAZÓN por gema expulsada (era 4 de 100)
 LINE_GRACE_SECONDS = 3.0        # gracia Normal tras girar (era 3.5)
 HARD_LINE_GRACE_SECONDS = 2.5   # gracia Hard tras girar
 CHAOS_LINE_GRACE_SECONDS = 2.0  # 0.7.0, Caos: gracia tras giro de 2.0 s
@@ -241,22 +247,24 @@ class LevelSpec:
 # 0.5.0: líneas 5.5/5.0/4.5 s (eran 7.5/7.0/6.5); una sola línea de
 # misterio por nivel, sin párrafos; el truco se descubre jugando.
 LEVELS = [
-    LevelSpec(1, "La Vereda Mojada", "Juey Enredado", 225, 9.0, 1, 2, 0, 4.0, 0, False,
+    LevelSpec(1, "La Vereda Mojada", "Juey Enredado", 225, 8.5, 1, 2, 0, 4.0, 0, False,
               "normal", LINE_GRACE_SECONDS, ("Algo brilla bajo el agua.",)),
-    LevelSpec(2, "Las Raíces de la Ceiba", "Guabá de las Raíces", 300, 8.0, 1, 0, 4, 3.6, 0, False,
+    LevelSpec(2, "Las Raíces de la Ceiba", "Guabá de las Raíces", 300, 7.5, 1, 0, 4, 3.6, 0, False,
               "normal", LINE_GRACE_SECONDS, ("Las raíces se mueven solas.",)),
-    LevelSpec(3, "La Boca de la Cueva", "El Culebrón", 390, 8.0, 1, 0, 0, 3.2, 16.0, True,
+    LevelSpec(3, "La Boca de la Cueva", "El Culebrón", 390, 7.5, 1, 0, 0, 3.2, 16.0, True,
               "normal", LINE_GRACE_SECONDS, ("Algo respira dentro de la cueva.",)),
-    LevelSpec(4, "El Árbol Hueco", "Múcaro", 375, 7.0, 1, 0, 0, 3.2, 0, False,
+    LevelSpec(4, "El Árbol Hueco", "Múcaro", 375, 6.5, 1, 0, 0, 3.2, 0, False,
               "normal", LINE_GRACE_SECONDS, ("Algo parpadea en la oscuridad.",),
               BossTrick.darkness(20.0, 4.0)),
-    LevelSpec(5, "La Charca Escondida", "Sapo Concho", 300, 7.0, 1, 0, 0, 3.2, 0, False,
+    LevelSpec(5, "La Charca Escondida", "Sapo Concho", 300, 6.5, 1, 0, 0, 3.2, 0, False,
               "normal", LINE_GRACE_SECONDS, ("Algo se mueve bajo el lodo.",),
               BossTrick.mud(16.0, 3)),
 ]
 
-HARD_HP = {1: 660, 2: 555, 3: 690, 4: 525, 5: 480}  # 0.9.3: x3 literal
-CHAOS_HP = {1: 510, 2: 480, 3: 570, 4: 510, 5: 435}  # 0.9.3: x3 literal
+HARD_HP = {n: hp * 2 for n, hp in
+           ((1, 225), (2, 300), (3, 390), (4, 375), (5, 300))}  # 0.9.5 x2
+CHAOS_HP = {n: hp * 3 for n, hp in
+            ((1, 225), (2, 300), (3, 390), (4, 375), (5, 300))}  # 0.9.5 x3
 CHAOS_LINES = {1: 2.3, 2: 1.9, 3: 1.9, 4: 1.9, 5: 1.9}
 # 0.7.0: SIN ESTRELLAS. La victoria es "¡Completado!" con un check grande
 # (dorado en Normal/Hard, violeta en Caos). Las claves viejas de estrellas
@@ -392,6 +400,40 @@ class ShadowFight:
     HP_HARD_BY_SEGMENT = (330, 435, 540, 540, 540)  # Hard 0.9.3 x3
     HP_CHAOS_BY_SEGMENT = (360, 465, 555, 555, 555)  # Caos 0.9.3 x3
     LINE_BY_SEGMENT = (4.0, 3.8, 3.6, 3.4, 3.2)
+    # 0.9.5 dúo Hard: negra 9 s, violeta 11 s desfasada 4,5 s;
+    # HP total Hard intacto, repartido mitad/mitad.
+    HARD_BLACK_ATTACK = 9.0
+    HARD_VIOLET_ATTACK = 11.0
+    HARD_VIOLET_OFFSET = 4.5
+
+    @property
+    def is_hard_duo(self):
+        return self.hard and self.group_size == 2
+
+    def attack_interval_for(self, index):
+        if self.is_hard_duo:
+            return (self.HARD_VIOLET_ATTACK if index == 1
+                    else self.HARD_BLACK_ATTACK)
+        if self.is_chaos_fusion:
+            return (self.CHAOS_VIOLET_ATTACK if index == 1
+                    else self.CHAOS_BLACK_ATTACK)
+        return self.attack_interval
+
+    # 0.9.5 fusión Caos: HP total Caos intacto, dos ataques por
+    # tramo (negra 5,5 s con 1 corazón; violeta 8,5 s sin).
+    CHAOS_BLACK_ATTACK = 5.5
+    CHAOS_VIOLET_ATTACK = 8.5
+    CHAOS_VIOLET_OFFSET = 4.25
+    CHAOS_ATTACKS = (("rocks", "stealCharge"), ("roots", "darkness"),
+                     ("rocks", "turnGravity"), ("darkness", "stealCharge"),
+                     ("mud", "roots"))
+
+    @property
+    def is_chaos_fusion(self):
+        return self.chaos
+
+    def chaos_attacks(self):
+        return self.CHAOS_ATTACKS[max(0, min(4, self.segment))]
 
     @property
     def total_hp(self) -> int:
@@ -420,9 +462,9 @@ class ShadowFight:
         if not (1 <= node <= AdventureLoop.NODE_COUNT):
             return 1
         if difficulty == "chaos":
-            return 4 if roll < 0.35 else 3
+            return 1  # 0.9.5: fusión negra+violeta
         if difficulty == "hard":
-            return 3 if roll < 0.30 else 2 if roll < 0.65 else 1
+            return 2  # 0.9.5: dúo negra+violeta siempre
         return 2 if roll < 0.35 else 1
 
     @staticmethod
@@ -439,14 +481,14 @@ class ShadowFight:
                  "hard": ShadowFight.HP_HARD_BY_SEGMENT}.get(
                      difficulty, ShadowFight.HP_BY_SEGMENT)
         total = table[seg]
-        max_size = {"chaos": 4, "hard": 3}.get(difficulty, 2)
-        size = max(1, min(max_size, group_size))
+        max_size = {"chaos": 4, "hard": 2}.get(difficulty, 2)
+        size = 2 if difficulty == "hard" else 1 if difficulty == "chaos" else max(1, min(max_size, group_size))
         if difficulty == "chaos":
-            line, attack = 2.3, 6.0
+            line, attack = 2.3, 5.5
         elif difficulty == "hard":
-            line, attack = ShadowFight.LINE_BY_SEGMENT[seg] - 0.5, 7.5
+            line, attack = ShadowFight.LINE_BY_SEGMENT[seg] - 0.5, 7.0
         else:
-            line, attack = ShadowFight.LINE_BY_SEGMENT[seg], 9.0
+            line, attack = ShadowFight.LINE_BY_SEGMENT[seg], 8.5
         return ShadowFight(node, seg, difficulty == "hard",
                            difficulty == "chaos", size,
                            ShadowFight.split_hp(total, size),
@@ -1224,6 +1266,24 @@ class GameProgress:
     def all_nodes_liberated(self) -> bool:
         return len(self.nodes_liberated) >= self.NODE_COUNT
 
+    def with_dev_unlock_all(self, on: bool):
+        """0.9.5 overlay dev no destructivo: copia con todo abierto;
+        el progreso real no se toca."""
+        from copy import deepcopy
+        if not on:
+            return self
+        p = deepcopy(self)
+        nodos = set(range(1, self.NODE_COUNT + 1))
+        jefes = set(range(1, self.LEVEL_COUNT + 1))
+        p.nodes_liberated = set(nodos)
+        p.nodes_hard_liberated = set(nodos)
+        p.nodes_chaos_liberated = set(nodos)
+        p.liberated = set(jefes)
+        p.hard_liberated = set(jefes)
+        p.chaos_liberated = set(jefes)
+        p.shadows_liberated = 50
+        return p
+
 
 # --- Claves de UserDefaults y borrado (0.6.0) ---
 class GameKeys:
@@ -1244,6 +1304,11 @@ class GameKeys:
     HAPTICS = "vibracion"
     SENSITIVITY = "sensibilidadAlta"
     DEVELOPER_UNLOCKED = "borikenDevUnlocked"
+    DEVELOPER_UNLOCK_ALL = "borikenDevUnlockAll"  # 0.9.5 overlay
+    DEVELOPER_FULL_BARS = "borikenDevFullBars"  # 0.9.6 sugerencia 2
+    AMULET = "borikenAmuleto090"
+    TUTORIAL_SEEN = "borikenTutorial090"
+    TUTORIAL_REPLAY = "borikenTutorialRepetir090"
     LANGUAGE = "borikenIdioma"      # 0.8.0: idioma elegido (es/en)
     RESET_080 = "borikenReseteo080"  # 0.8.0: marca del reseteo único
     # Progreso (9 claves). 0.8.2: ya no hay borrado normal en Ajustes;
@@ -1258,7 +1323,9 @@ class GameKeys:
                 NODES, NODES_HARD, NODES_CHAOS, SHADOWS,
                 MINA_RECORD, MINA_RECORD_CHAIN,
                 SOUND, HAPTICS, SENSITIVITY, DEVELOPER_UNLOCKED,
-                LANGUAGE, RESET_080]
+                DEVELOPER_UNLOCK_ALL, DEVELOPER_FULL_BARS,
+                LANGUAGE, RESET_080, AMULET,
+                TUTORIAL_SEEN, TUTORIAL_REPLAY]
 
 
 @dataclass
@@ -1464,7 +1531,6 @@ PARTE090_JOURNAL = True        # Parte 3 (0.9.2)
 PARTE090_TUTORIAL = True       # Parte 3 (0.9.2)
 PARTE090_MUSIC = True          # Parte 3 (0.9.2)
 PARTE090_SHADOW_TRICKS = True  # Parte 3 (0.9.2)
-PARTE090_CEMI_SCREEN = True    # Parte 3 (0.9.2)
 SUPER_MAX_CHARGE = 90
 SUPER_HALF_CHARGE = 45
 SUPER_CHARGE_PER_GEM = 2
@@ -1490,6 +1556,25 @@ def super_spend_kind(charge: int, held: bool):
     return None
 
 
+# 0.9.6 sugerencia 2: barras llenas dev (DeveloperFullBars096).
+def dev_full_bars_at_fight_start(combat, enabled: bool):
+    if enabled:
+        combat.ability_charge = SUPER_MAX_CHARGE
+        combat.kuku_charge = KUKU_MAX_CHARGE
+    return combat
+
+
+def dev_charge_after_spend(spent: str, enabled: bool):
+    if not enabled:
+        return None
+    if spent == "fourSkies":
+        return SUPER_HALF_CHARGE
+    if spent == "freeze":
+        return SUPER_MAX_CHARGE
+    return None
+
+
+AMULET_MAX_PER_FIGHT = 1  # 0.9.6: solo 1 por pelea, sellado al empezar
 AMULET_ANIMALS_NEEDED = {"heart": 1, "ability": 2, "slowLines": 3}
 AMULET_START_HEART = 1
 AMULET_ABILITY_GAIN_PERCENT = 125
@@ -1498,12 +1583,10 @@ AMULET_LINE_FACTOR = 1.12
 SPECIAL_CHANCE_EACH = 0.18
 
 
-def special_roll(value: float):
-    if value < SPECIAL_CHANCE_EACH:
-        return "cemi"
-    if value < SPECIAL_CHANCE_EACH * 2:
-        return "sun"
-    return None
+def special_rolls(cemi_roll: float, sun_roll: float):
+    """0.9.5: 18% cada una, independientes; pueden coexistir."""
+    return (cemi_roll < SPECIAL_CHANCE_EACH,
+            sun_roll < SPECIAL_CHANCE_EACH)
 
 
 ANTI_VOID_THRESHOLD = 15
@@ -1543,14 +1626,6 @@ def music_is_intense(enemy_hp: int, max_hp: int, is_boss: bool) -> bool:
                 and enemy_hp / max_hp < 0.25)
 
 
-CEMI_SCREEN_IMAGE = "cemi-pantalla"
-CEMI_SCREEN_SECONDS = 2.8
-
-
-def cemi_lit_lines(animals_freed: int) -> int:
-    return max(0, min(5, animals_freed))
-
-
 TUTORIAL_STEPS = {
     1: ("swap", "rotate", "matchDamage", "lineWarning", "pause"),
     2: ("gemRed", "gemBlue", "gemGreen", "gemGold", "gemViolet",
@@ -1571,9 +1646,9 @@ def tutorial_eligible(node, difficulty, is_daily, animals_freed,
 JOURNAL_CHARACTERS = ("caona", "kuku", "quebrantador", "sombras")
 JOURNAL_ANIMAL_PAGES = 5
 JOURNAL_GEM_PAGES = ("red", "blue", "green", "gold", "violet", "cemi", "sun")
-JOURNAL_STORY_PAGES = 5
+JOURNAL_STORY_PAGES = 1  # 0.9.6: una sola area vacia
 JOURNAL_SECTION_STARTS = (0, 4, 9, 16)
-JOURNAL_PAGE_COUNT = 21
+JOURNAL_PAGE_COUNT = 17
 
 
 def journal_section(page: int) -> int:
@@ -1588,5 +1663,8 @@ def journal_animal_page(level: int) -> int:
     return JOURNAL_SECTION_STARTS[1] + max(0, min(4, level - 1))
 
 
+
 def journal_story_unlocked(index: int, animals_freed: int) -> bool:
-    return 0 <= index < JOURNAL_STORY_PAGES and animals_freed > index
+    # 0.9.6: Historia es una sola area vacia, siempre visible;
+    # ya no hay entradas 1-5 que desbloquear por animales.
+    return index == 0

@@ -88,9 +88,15 @@ final class HUDCard: SKNode {
 
     required init?(coder aDecoder: NSCoder) { fatalError("HUDCard va por código") }
 
+    private var lastRadius: CGFloat = -1
     func resize(width: CGFloat, height: CGFloat,
                 radius: CGFloat = HUDPalette.radioTarjeta) {
-        cardSize = CGSize(width: max(20, width), height: max(16, height))
+        // 0.9.6 giro: misma medida = mismos paths, no se rehacen.
+        let nueva = CGSize(width: max(20, width),
+                           height: max(16, height))
+        if nueva == cardSize && radius == lastRadius { return }
+        lastRadius = radius
+        cardSize = nueva
         cuerpo.path = hudRoundedPath(width: cardSize.width, height: cardSize.height,
                                      radius: radius)
         filo.path = hudRoundedPath(width: cardSize.width - 5, height: cardSize.height - 5,
@@ -127,6 +133,7 @@ final class HUDPill: SKNode {
     private let marco = SKShapeNode()
     let label = SKLabelNode(fontNamed: "AvenirNext-Heavy")
     private(set) var pillSize = CGSize(width: 120, height: 22)
+    private var didResize = false
     /// La fracción lógica que se pidió la última vez, ya acotada. El
     /// fantasma se compara contra esto y no contra la escala de mitad de
     /// una animación, así dos golpes seguidos no lo dejan corto.
@@ -184,7 +191,13 @@ final class HUDPill: SKNode {
     }
 
     func resize(width: CGFloat, height: CGFloat) {
-        pillSize = CGSize(width: max(24, width), height: max(8, height))
+        // 0.9.6 giro: misma medida = no se rehacen los 3 paths
+        // ni se corta la animación de la barra.
+        let nueva = CGSize(width: max(24, width),
+                           height: max(8, height))
+        if nueva == pillSize && didResize { return }
+        didResize = true
+        pillSize = nueva
         let w = pillSize.width, h = pillSize.height
         let radio = h / 2
         hueco.path = hudRoundedPath(width: w, height: h, radius: radio)
@@ -296,6 +309,11 @@ final class HUDPill: SKNode {
 
     func setFraction(_ raw: CGFloat, animated: Bool = true) {
         let f = HUDPill.clamp(raw)
+        // 0.9.6 giro: fracción ya dibujada = cero acciones nuevas
+        // (antes cada giro creaba una customAction de 0,22 s por
+        // barra aunque el valor no hubiera cambiado).
+        if f == fraction && displayedFraction == f
+            && ghostFraction == f { return }
         let antes = fraction
         fraction = f
         refreshQuarterMarks()
@@ -339,6 +357,12 @@ final class HUDPill: SKNode {
 
     func setClockFraction(_ raw: CGFloat) {
         let f = HUDPill.clamp(raw)
+        // 0.9.6: el reloj de línea se pide cada frame (120/s);
+        // solo se redibuja si se movió 0,002 (0,4 pt en 200) o
+        // llegó a un extremo. De ~120 a ~60 redibujos/s.
+        if abs(f - fraction) < 0.002 && f > 0.002 && f < 0.998 {
+            return
+        }
         fraction = f
         displayedFraction = f
         ghostFraction = f
@@ -380,7 +404,11 @@ final class HeartChip: SKNode {
 
     /// `stacked` es la versión de tarjeta lateral estrecha: corazón
     /// arriba, cuentas debajo. Mismas piezas, otro acomodo.
+    private var lastLayout: (CGFloat, CGFloat, Bool)?
     func layout(width: CGFloat, height: CGFloat, stacked: Bool) {
+        if let l = lastLayout, l.0 == width, l.1 == height,
+           l.2 == stacked { return }
+        lastLayout = (width, height, stacked)
         fondo.resize(width: width, height: height, radius: HUDPalette.radioChip)
         // 0.9.4: 10 cuentas; el paso se adapta al ancho para que
         // los puntos no se salgan del chip en lateral.
@@ -409,8 +437,11 @@ final class HeartChip: SKNode {
         }
     }
 
+    private var lastCharge = -1
     func setCharge(_ charge: Int) {
         let llenas = min(coste, max(0, charge))
+        if llenas == lastCharge { return }
+        lastCharge = llenas
         for (i, c) in cuentas.enumerated() {
             let encendida = i < llenas
             c.fillColor = encendida
@@ -482,7 +513,11 @@ final class GravityChip: SKNode {
 
     required init?(coder aDecoder: NSCoder) { fatalError("GravityChip va por código") }
 
+    private var lastLayout: (CGFloat, CGFloat, Bool)?
     func layout(width: CGFloat, height: CGFloat, stacked: Bool) {
+        if let l = lastLayout, l.0 == width, l.1 == height,
+           l.2 == stacked { return }
+        lastLayout = (width, height, stacked)
         fondo.resize(width: width, height: height, radius: HUDPalette.radioChip)
         if stacked {
             icono.size = CGSize(width: 26, height: 26)
@@ -529,7 +564,12 @@ final class GravityChip: SKNode {
         }
     }
 
+    private var lastCharge = -1
+    private var lastTenths = -1
     func setCharge(_ charge: Int, tenths: Int) {
+        if charge == lastCharge && tenths == lastTenths { return }
+        lastCharge = charge
+        lastTenths = tenths
         barra.setFraction(CGFloat(min(9, max(0, charge))) / 9)
         let listo = tenths > 10
         let texto = GravityChip.texto(tenths: tenths)
