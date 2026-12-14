@@ -6,3 +6,4 @@ Diario sin Historia; Historia en Ajustes al terminar. Splash liberado x10.
 Resistencias/debilidad doble, amuletos nuevos, Cuatro Cielos ultimate auto-match.
 Idiomas auditados (fragmentos, no shards en ES), todo centrado piedra.
 CI compila, no ejecuta: falta prueba iPhone de William.
+Poderes no abusables: cada super una vez por pelea; Tiempo Quieto solo primera mitad, Cuatro Cielos barra completa.
