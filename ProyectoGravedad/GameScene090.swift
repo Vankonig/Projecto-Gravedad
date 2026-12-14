@@ -153,7 +153,7 @@ extension GameScene {
     }
 
     func refreshKuku() {
-        guard inCombat, let c = combat, !caonaWrap.isHidden else {
+        guard let c = combat, !caonaWrap.isHidden else {
             kukuWrap.isHidden = true
             return
         }
@@ -334,7 +334,7 @@ extension GameScene {
     }
 
     func refreshSuperBar() {
-        guard Parte090.supersEnabled, inCombat, let c = combat else {
+        guard Parte090.supersEnabled, let c = combat else {
             superBar.isHidden = true
             superGlow.isHidden = true
             caonaRingTrack.isHidden = true
@@ -383,7 +383,7 @@ extension GameScene {
     /// Hit cómodo del portrait de Caona en coordenadas de escena.
     func caonaPortraitHit(_ point: CGPoint) -> Bool {
         guard Parte090.supersEnabled,
-              inCombat, state == .playing, !caonaWrap.isHidden else {
+              state == .playing, !caonaWrap.isHidden else {
             return false
         }
         let centro = scenePosition(of: caonaWrap)
@@ -543,7 +543,7 @@ extension GameScene {
 
     func startFourSkies() {
         guard Parte090.supersEnabled,
-              state == .playing, inCombat else { return }
+              state == .playing else { return }
         fourSkiesActive = true
         fourSkiesTurnsLeft = SuperBalance.fourSkiesTurns
         SoundEngine.shared.play("special")

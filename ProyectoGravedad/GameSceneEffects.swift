@@ -214,7 +214,14 @@ extension GameScene {
             combat?.endGravityCascade(cascada, matched: matched)
         }
         guard inCombat else {
-            completion()
+            // 0.9.7 Free: Kukú vuela solo al llenarse.
+            if combat?.kukuReady == true {
+                volarKuku(completion: completion)
+            } else {
+                refreshSuperBar()
+                refreshKuku()
+                completion()
+            }
             return
         }
         syncShownCombat()
