@@ -9,3 +9,7 @@ Atrás reacomodados sin solapar, texto dúo Hard acortado.
 Versión se mantiene 1.0.0 (build 30): la 1.0.1 QoL sigue
 guardada sin empezar. Test: tools/test_amuletos_grid.py.
 CI compila, no ejecuta: falta prueba iPhone de William.
+Añadido (William): Los 100 y Boss Rush, próximo enemigo corrido:
+no se resetean corazones ni barras de Kukú/Caona (ni carga de
+Corazón/multiplicador ni supers usados); todo queda como estaba.
+Los 100 ya no pone las barras a cero. Corrida nueva arranca fresca.

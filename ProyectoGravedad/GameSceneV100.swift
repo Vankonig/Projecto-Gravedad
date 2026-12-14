@@ -11,6 +11,12 @@ var v100GalleryPage = 0
 var v100WeakHit = false
 var v100GuerraHP = [300, 300]
 var v100GuerraTurn = 0
+/// 1.0.0 b30 (William): en Los 100 y Boss Rush el próximo
+/// enemigo va CORRIDO — no se resetean corazones ni barras
+/// de Kukú/Caona; todo queda como estaba al ganar.
+var v100Carry: (hp: Int, maxHP: Int, ability: Int, abilityGain: Int,
+                kuku: Int, heart: Int, gravity: Int,
+                usedFreeze: Bool, usedFourSkies: Bool)? = nil
 
 enum V100 {
     static let animals = ["Juey","Culebrón","Múcaro","Sapo Concho","Cotorra del Yunque","Murciélago","Manatí","Carey","Iguana de Mona","Guaraguao"]
@@ -134,9 +140,20 @@ extension GameScene {
         guard let node = v100Queue.first else { v100Mode = ""; showMenu(); return }
         startCombat(level: node, difficulty: v100Diff)
         beginCombat()
-        if v100Mode == "los100" {
-            // Vanilla: sin supers ni Kukú; +1 corazón por enemigo al ganar.
-            combat?.abilityCharge = 0; combat?.kukuCharge = 0
+        if (v100Mode == "los100" || v100Mode == "bossrush"),
+           let carry = v100Carry, var c = combat {
+            // Corrido: corazones y barras tal como quedaron
+            // (después de beginCombat, para que el amuleto no
+            // resetee la vida ni rellene barras cada enemigo).
+            c.playerHP = carry.hp; c.playerMaxHP = carry.maxHP
+            c.abilityCharge = carry.ability
+            c.abilityGainPercent = carry.abilityGain
+            c.kukuCharge = carry.kuku
+            c.heartCharge = carry.heart
+            c.gravityCharge = carry.gravity
+            c.usedFreeze = carry.usedFreeze
+            c.usedFourSkies = carry.usedFourSkies
+            combat = c; syncShownCombat(); updateHUD()
         }
         if v100Mode == "coop" {
             // Vida x3 contra las 3 etapas.
@@ -193,6 +210,7 @@ extension GameScene {
         case "btnVBossRush": playStone(); showDiffPicker(mode: "bossrush"); return true
         case "btnVDiffNormal","btnVDiffHard","btnVDiffChaos":
             v100Diff = name == "btnVDiffNormal" ? .normal : name == "btnVDiffHard" ? .hard : .chaos
+            v100Carry = nil   // corrida nueva: se arranca fresco
             playStone()
             if v100Mode == "los100" {
                 v100Queue = (0..<100).map { _ in [11,22,33,44,55,66,77,88,99,110,1,12,23,34,45,56,67,78,89,100].randomElement() ?? 1 }
@@ -250,12 +268,20 @@ extension GameScene {
                 d.set(max(d.integer(forKey:"v100Los100"), doneCount), forKey:"v100Los100")
                 if var c = combat { c.playerHP = min(c.playerMaxHP + 1, c.playerHP + 1); combat = c }
             }
+            if (v100Mode == "los100" || v100Mode == "bossrush"),
+               let c = combat {
+                // Guardar estado para el próximo enemigo corrido.
+                v100Carry = (c.playerHP, c.playerMaxHP, c.abilityCharge,
+                             c.abilityGainPercent, c.kukuCharge,
+                             c.heartCharge, c.gravityCharge,
+                             c.usedFreeze, c.usedFourSkies)
+            }
             state = .combatEnd
             run(SKAction.sequence([SKAction.wait(forDuration: 0.8), SKAction.run { [weak self] in
                 guard let self = self else { return }
                 if v100Queue.isEmpty {
                     if v100Mode == "bossrush" { d.set(true, forKey:"v100BossRush") }
-                    v100Mode = ""; self.showMenu()
+                    v100Mode = ""; v100Carry = nil; self.showMenu()
                 } else { self.startV100Queue() }
             }]))
             return true
