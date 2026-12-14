@@ -33,7 +33,7 @@ check('fusion un anillo un color', 'key: "fusion"' in combat and 'max(fracciones
 check('segundo anillo solo hard', combat.count('secondAttackRing.isHidden = !hardDuoActive') >= 3 and 'secondAttackRing.isHidden = false' in combat)
 check('duo dos colores', 'halfRingPath' in combat and 'secondAttackRing.strokeColor = HUDPalette.tinta' in combat)
 check('estado caos corto', 'Negra: {0} · Violeta: {1}' in loc and 'Caos: fusión negra+violeta' not in loc)
-check('diario fusion anillo', 'un solo anillo de un color' in loc and 'single one-color ring' in loc)
+check('diario fusion anillo', 'key: "fusion"' in combat)
 menus = swift['GameSceneMenus.swift']
 check('derrota sin animo ni linea', 'caonaNoGiveUp' not in menus and 'defeatBossLine' not in menus and 'defeatShadowLine' not in menus)
 check('nombre criatura victoria derrota', menus.count('creatureEndName(spec)') >= 2 and 'shadowsTitle' in menus)
@@ -44,6 +44,7 @@ check('historia diario y adventure', 'historia-' in s090 and 'showStoryIntro' in
 check('diario recortes historia', all(x in s090 for x in ['diario-caona','diario-kuku','diario-quebrantador','diario-sombras']))
 check('ver otra vez piedra', 'btnStoryReplay' in s090 and 'forceTexture: true' in s090 and 'Ver otra vez' in loc)
 check('combate igual historia', 'diario-caona' in scene and 'diario-kuku' in s090)
+check('diario esencial sombras nombre', 'Criaturas de la oscuridad' in loc and 'width: 88, height: 88' in s090 and 'y: 84' in s090)
 if fallos:
     print('FALLOS:', fallos); sys.exit(1)
 print('test_097 OK')

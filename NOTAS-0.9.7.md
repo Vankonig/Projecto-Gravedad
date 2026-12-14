@@ -62,3 +62,6 @@ Diario ES/EN actualizado. Sin assets nuevos.
   la foto 3; portraits de combate Caona/Kukú usan los
   mismos recortes que historia/Diario. Botones nuevos en
   estética piedra, centrados, sin texto tapado.
+- Diario personajes recortados a lo esencial de historia y
+  personalidad ES/EN; Sombras con portrait más arriba y
+  nombre visible centrado, nada tapado.

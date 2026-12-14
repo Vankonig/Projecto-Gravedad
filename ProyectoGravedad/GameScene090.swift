@@ -911,8 +911,8 @@ extension GameScene {
                 // iguales a la historia, centradas sin tapar
                 // el nombre.
                 let arte = safeSprite(imagen, fallback: gemColor(4))
-                arte.size = CGSize(width: 104, height: 104)
-                arte.position = CGPoint(x: 0, y: 72)
+                arte.size = CGSize(width: 88, height: 88)
+                arte.position = CGPoint(x: 0, y: 84)
                 node.addChild(arte)
             } else if journalPage == 0 || journalPage == 1 {
                 // 0.9.6: Caona/Kukú majestuosos dentro de su
