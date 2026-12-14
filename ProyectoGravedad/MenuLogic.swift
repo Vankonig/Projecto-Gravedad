@@ -677,15 +677,19 @@ enum VictoryLayout082 {
 /// en -120, ánimo -176.
 enum DefeatLayout082 {
     static let panelContentHeight = 510.0
-    static let titleY = 186.0  // 0.9.5: nivel común
+    // 0.9.7: sin línea «sigue/respira» ni «Caona no se
+    // rinde»; nombre de la criatura centrado bajo el portrait
+    // y bloque re-centrado (título a botones).
+    static let titleY = 162.0
     static let titleFontSize = 25.0
-    static let portraitY = 104.0  // 0.9.5: sin pisar el título
+    static let portraitY = 68.0
     static let portraitD = 84.0
-    static let lineY = 16.0
-    static let retryY = -56.0
+    static let nameY = -16.0
+    static let nameFontSize = 19.0
+    static let retryY = -80.0
     static let retryWidth = 248.0
     static let retryHeight = 52.0
-    static let mapY = -120.0
+    static let mapY = -144.0
     static let mapWidth = 160.0
     static let mapHeight = 48.0
     static let encouragementY = -176.0
@@ -1392,7 +1396,10 @@ enum VictoryLayout087 {
     static let heartCenterX = 80.0
     static let heartSize = 72.0
     /// Solo boss: «Fragmento X de 5» / «Fragment X of 5».
-    static let fragmentY = -78.0
+    // 0.9.7: nombre centrado bajo portrait+corazón.
+    static let nameY = -68.0
+    static let nameFontSize = 19.0
+    static let fragmentY = -96.0
     static let fragmentFontSize = 16.0
     static let hasFreedLine = false
     static let hasNodeCounterLine = false

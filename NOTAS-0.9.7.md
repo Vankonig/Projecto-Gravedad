@@ -35,3 +35,11 @@ y dos colores.
   Violeta: raíces» (antes se salía de la tarjeta).
 
 Diario ES/EN actualizado. Sin assets nuevos.
+
+## Victoria/derrota limpias y centradas
+- Derrota: fuera «Caona no se rinde» y fuera texto del
+  medio «la sombra/el fragmento sigue… Respira…».
+- Nombre de la criatura centrado bajo el portrait en
+  victoria y derrota, todas: jefes por su nombre, Sombras
+  / Dúo de Sombras / Fusión de Sombras según dificultad.
+- Bloque de derrota re-centrado; opciones centradas.

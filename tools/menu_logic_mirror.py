@@ -483,15 +483,16 @@ class VictoryLayout082:
 
 class DefeatLayout082:
     PANEL_CONTENT_HEIGHT = 510.0
-    TITLE_Y = 186.0
+    TITLE_Y = 162.0
     TITLE_FONT_SIZE = 25.0
-    PORTRAIT_Y = 104.0
+    PORTRAIT_Y = 68.0
     PORTRAIT_D = 84.0
-    LINE_Y = 16.0
-    RETRY_Y = -56.0
+    NAME_Y = -16.0
+    NAME_FONT_SIZE = 19.0
+    RETRY_Y = -80.0
     RETRY_WIDTH = 248.0
     RETRY_HEIGHT = 52.0
-    MAP_Y = -120.0
+    MAP_Y = -144.0
     MAP_WIDTH = 160.0
     MAP_HEIGHT = 48.0
     ENCOURAGEMENT_Y = -176.0
@@ -943,7 +944,9 @@ class VictoryLayout087:
     PORTRAIT_CENTER_X = -45.0
     HEART_CENTER_X = 80.0
     HEART_SIZE = 72.0
-    FRAGMENT_Y = -78.0
+    NAME_Y = -68.0
+    NAME_FONT_SIZE = 19.0
+    FRAGMENT_Y = -96.0
     FRAGMENT_FONT_SIZE = 16.0
     HAS_FREED_LINE = False
     HAS_NODE_COUNTER_LINE = False

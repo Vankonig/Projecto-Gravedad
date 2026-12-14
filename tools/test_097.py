@@ -34,6 +34,10 @@ check('segundo anillo solo hard', combat.count('secondAttackRing.isHidden = !har
 check('duo dos colores', 'halfRingPath' in combat and 'secondAttackRing.strokeColor = HUDPalette.tinta' in combat)
 check('estado caos corto', 'Negra: {0} · Violeta: {1}' in loc and 'Caos: fusión negra+violeta' not in loc)
 check('diario fusion anillo', 'un solo anillo de un color' in loc and 'single one-color ring' in loc)
+menus = swift['GameSceneMenus.swift']
+check('derrota sin animo ni linea', 'caonaNoGiveUp' not in menus and 'defeatBossLine' not in menus and 'defeatShadowLine' not in menus)
+check('nombre criatura victoria derrota', menus.count('creatureEndName(spec)') >= 2 and 'shadowsTitle' in menus)
+check('layouts nombre centrado', 'nameY = -16.0' in menu and 'nameY = -68.0' in menu)
 if fallos:
     print('FALLOS:', fallos); sys.exit(1)
 print('test_097 OK')

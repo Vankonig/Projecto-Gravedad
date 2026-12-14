@@ -1464,6 +1464,18 @@ extension GameScene {
 
     // MARK: - Liberado / derrota (0.7.0: "¡Completado!", checks, reintento rápido)
 
+    /// 0.9.7: nombre de la criatura centrado en victoria y
+    /// derrota, todas: jefes por su nombre, Sombras según
+    /// dificultad (Sombras / Dúo / Fusión).
+    func creatureEndName(_ spec: LevelSpec) -> String {
+        if spec.number <= 100 { return spec.enemyName(in: language) }
+        switch combatDifficulty {
+        case .normal: return tx(.shadowsTitle)
+        case .hard: return tx(.shadowDuoName)
+        case .chaos: return tx(.shadowFusionName)
+        }
+    }
+
     func showCombatVictory(_ spec: LevelSpec, newFragment: Bool) {
         // 0.8.7, VICTORIA LIMPIA (feedback de William): solo lo
         // esencial, centrado dentro del recuadro
@@ -1535,6 +1547,13 @@ extension GameScene {
             x: CGFloat(VictoryLayout087.heartCenterX),
             y: CGFloat(VictoryLayout087.portraitY))
         node.addChild(heart)
+        let creatureName = makeLabel(
+            creatureEndName(spec),
+            size: CGFloat(VictoryLayout087.nameFontSize),
+            color: gold, wrapWidth: MenuStyle.contentWidth)
+        creatureName.position = CGPoint(
+            x: 0, y: CGFloat(VictoryLayout087.nameY))
+        node.addChild(creatureName)
         // Solo boss: el dato esencial del fragmento, sin novela.
         // En sombra ese hueco queda como aire y los botones no
         // se mueven entre pantallas.
@@ -1641,10 +1660,13 @@ extension GameScene {
                 image: spec.enemyImage,
                 level: seg + 1,
                 portraitD: CGFloat(DefeatLayout082.portraitD))
-        let line = makeLabel(isBoss
-            ? tx(.defeatBossLine, [spec.placeName(in: language)])
-            : tx(.defeatShadowLine, ["\(currentNode())"]),
-            size: 16, heavy: false, wrapWidth: MenuStyle.contentWidth)
+        // 0.9.7: fuera texto del medio «sigue/respira» y fuera
+        // «Caona no se rinde» (foto de William); solo título,
+        // portrait, nombre centrado y opciones centradas.
+        let creatureName = makeLabel(
+            creatureEndName(spec),
+            size: CGFloat(DefeatLayout082.nameFontSize),
+            color: gold, wrapWidth: MenuStyle.contentWidth)
         let retry = makeButton(
             name: "btnRetry", text: tx(.retryNow),
             width: CGFloat(DefeatLayout082.retryWidth),
@@ -1662,18 +1684,13 @@ extension GameScene {
         node.addChild(title)
         portrait.position = CGPoint(x: 0, y: CGFloat(DefeatLayout082.portraitY))
         node.addChild(portrait)
-        // 0.9.6: sin marca Caos violeta sobre el portrait.
-        line.position = CGPoint(x: 0, y: CGFloat(DefeatLayout082.lineY))
-        node.addChild(line)
+        creatureName.position = CGPoint(
+            x: 0, y: CGFloat(DefeatLayout082.nameY))
+        node.addChild(creatureName)
         retry.position = CGPoint(x: 0, y: CGFloat(DefeatLayout082.retryY))
         node.addChild(retry)
         map.position = CGPoint(x: 0, y: CGFloat(DefeatLayout082.mapY))
         node.addChild(map)
-        let animo = makeLabel(tx(.caonaNoGiveUp), size: 15.5,
-                              color: ink.withAlphaComponent(0.85), heavy: false)
-        animo.position = CGPoint(
-            x: 0, y: CGFloat(DefeatLayout082.encouragementY))
-        node.addChild(animo)
     }
 
     // MARK: - Botones de menú
