@@ -2488,11 +2488,12 @@ enum SuperBalance {
         difficulty == .normal ? 7.0 : 5.0
     }
     /// Qué gasto toca según carga y gesto: "freeze", "fourSkies" o nil.
-    /// Toque corto con barra llena NO gasta (evita accidentes): hay que
-    /// mantener para Cuatro Cielos.
+    /// Toque = Tiempo Quieto y gasta SOLO la primera mitad (45),
+    /// también con la barra llena (queda la otra mitad). Mantener
+    /// con barra llena = Cuatro Cielos y gasta la barra completa.
     static func spendKind(charge: Int, held: Bool) -> String? {
         if held { return charge >= maxCharge ? "fourSkies" : nil }
-        if charge >= halfCharge && charge < maxCharge { return "freeze" }
+        if charge >= halfCharge { return "freeze" }
         return nil
     }
 }
@@ -2501,7 +2502,7 @@ extension CombatState {
     var canFreeze: Bool {
         Parte090.supersEnabled
             && abilityCharge >= SuperBalance.halfCharge
-            && abilityCharge < SuperBalance.maxCharge && !enemyLiberated && !usedFreeze
+            && !enemyLiberated && !usedFreeze
     }
     var canFourSkies: Bool {
         Parte090.supersEnabled

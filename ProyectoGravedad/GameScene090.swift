@@ -614,17 +614,12 @@ extension GameScene {
         if inCombat, var c = combat {
             _ = c.hurtEnemy(15, kind: .heart); combat = c; syncShownCombat()
         }
-        outer: for y in 0..<Board.rows {
-            for x in 0..<Board.cols {
-                let a = Pos(x: x, y: y)
-                for b in [Pos(x: x + 1, y: y), Pos(x: x, y: y + 1)] {
-                    guard board.canSwap(a, b, gravity: gravity) else { continue }
-                    var copia = board; copia.swap(a, b)
-                    if !copia.findMatches().isEmpty {
-                        attemptSwap(from: a, to: b); break outer
-                    }
-                }
-            }
+        // Auto-match de verdad: findHint prueba en COPIA del
+        // tablero (antes `var copia = board` era la misma
+        // referencia, el swap de prueba mutaba el real y
+        // attemptSwap lo deshacía: no hacía match).
+        if let hint = board.findHint(gravity: gravity) {
+            attemptSwap(from: hint.a, to: hint.b)
         }
         let siguiente = gravity.rotated(by: 1)
         run(SKAction.sequence([

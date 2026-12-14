@@ -36,3 +36,9 @@ Estado: **LANZADA 2026-12-14** por William (1.0.1 build 31), con todos los fixes
 - Fixes 1.0.0 b30 incluidos: amuletos grid, Los100/BossRush
   corrido, Contra el Reloj timer/HUD/gema reloj, récord fuera
   del menú y dentro de Free Mode, contadores derrotados.
+Verificación poderes: barra Caona 90/mitad45, Kukú 8 gemas,
+Tiempo Quieto toque gasta solo mitad (también llena),
+Cuatro Cielos mantener gasta completa, cada super 1 vez/pelea,
+auto-match Cuatro Cielos arreglado (copia por referencia lo
+deshacía; ahora findHint en copia), multiplicador gravedad
+3/6/9 cargas = x1.5/x2/x2.5, solo se gasta si el golpe cobra.
