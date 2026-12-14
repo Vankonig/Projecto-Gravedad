@@ -237,7 +237,7 @@ for lateral in (False, True):
 check('dano centrado se queda',
       FloatingTextLayout096.clamped(0, 0, 60, 30, 390, 844, False)
       == (0, 0)
-      and 'FloatingTextLayout096.clamped' in scene
+      and 'FloatingTextLayout097.clamped' in scene
       and 'let rise = acotado' in scene)
 
 # Sugerencia 5: auditoria portraits HUD/previa/Diario, nada

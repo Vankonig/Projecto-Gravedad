@@ -1962,7 +1962,7 @@ final class GameScene: SKScene {
         l.zRotation = uprightAngle(gravity)
         let marco = l.frame
         func acotado(_ p: CGPoint) -> CGPoint {
-            let c = FloatingTextLayout096.clamped(
+            let c = FloatingTextLayout097.clamped(
                 x: Double(p.x), y: Double(p.y),
                 labelWidth: Double(marco.width),
                 labelHeight: Double(marco.height),
@@ -2673,6 +2673,9 @@ final class GameScene: SKScene {
     }
 
     override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent?) {
+        // 0.9.7: con el dedo en el portrait de Caona, moverlo un
+        // poco no cancela el hold de Cuatro Cielos.
+        if portraitTouchActive { checkPortraitHold(); return }
         guard state == .playing, !busy, !didSwipe,
               let touch = touches.first, let start = touchStart, let from = touchCell else { return }
         let point = touch.location(in: self)

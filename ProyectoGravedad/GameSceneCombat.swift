@@ -119,18 +119,11 @@ extension GameScene {
         violetHPPill.label.fontSize = 12
         combatNode.addChild(violetHPPill)
 
-        // Idle: respira. Solo escala Y un 2.5% y X un 1%, lento; vive en
-        // el retrato para no pelear con el layout ni con los golpes.
-        let inhala = SKAction.group([
-            SKAction.scaleY(to: 1.025, duration: 1.5),
-            SKAction.scaleX(to: 1.01, duration: 1.5),
-        ])
-        let exhala = SKAction.group([
-            SKAction.scaleY(to: 1.0, duration: 1.7),
-            SKAction.scaleX(to: 1.0, duration: 1.7),
-        ])
-        enemyPortrait.run(SKAction.repeatForever(SKAction.sequence([inhala, exhala])),
-                          withKey: "respira")
+        // 0.9.7: el portrait enemigo NO respira ni vibra en
+        // reposo (foto de William); solo un aviso breve antes
+        // de atacar y la embestida del ataque.
+        enemyPortrait.setScale(1)
+        enemyPortrait.position = .zero
 
         configCombatLabel(enemyNameLabel, size: 18, color: HUDPalette.oroLuz)
         configCombatLabel(enemyStatusLabel, size: 13, color: ink.withAlphaComponent(0.85))
@@ -378,8 +371,8 @@ extension GameScene {
                                         height: retrato)
             cracksNode.size = CGSize(width: retrato * 0.72,
                                      height: retrato * 0.72)
-            secondAttackRing.isHidden = !(hardDuoActive
-                                          || chaosFusionActive)
+            // 0.9.7: segundo semicírculo SOLO en Hard dúo.
+            secondAttackRing.isHidden = !hardDuoActive
             if hardDuoActive {
                 enemyHPPill.resize(width: colW, height: 20)
                 enemyHPPill.label.fontSize = 12
@@ -511,8 +504,8 @@ extension GameScene {
                                         height: retrato)
             cracksNode.size = CGSize(width: retrato * 0.72,
                                      height: retrato * 0.72)
-            secondAttackRing.isHidden = !(hardDuoActive
-                                          || chaosFusionActive)
+            // 0.9.7: segundo semicírculo SOLO en Hard dúo.
+            secondAttackRing.isHidden = !hardDuoActive
             if hardDuoActive {
                 let fuente: CGFloat = enemyW < 112 ? 10.5 : 12
                 enemyHPPill.resize(width: enemyW - 18, height: 20)
@@ -707,23 +700,9 @@ extension GameScene {
                            color: UIColor(red: 1.0, green: 0.62, blue: 0.20, alpha: 1),
                            key: "reloj")
         }
-        // 0.9.6: telegrafiado sin segundos ni halo violeta — en
-        // los últimos telegraphSeconds el portrait tiembla un
-        // poquito; al atacar o salir del aviso vuelve a su
-        // sitio. Sombras y los 5 bosses, 4 gravedades.
-        if aviso {
-            if enemyPortrait.action(forKey: "tiembla088") == nil {
-                enemyPortrait.run(SKAction.repeatForever(
-                    SKAction.sequence([
-                        SKAction.moveBy(x: 1.6, y: 0, duration: 0.05),
-                        SKAction.moveBy(x: -3.2, y: 0, duration: 0.10),
-                        SKAction.moveBy(x: 1.6, y: 0, duration: 0.05),
-                    ])), withKey: "tiembla088")
-            }
-        } else if enemyPortrait.action(forKey: "tiembla088") != nil {
-            enemyPortrait.removeAction(forKey: "tiembla088")
-            enemyPortrait.position = .zero
-        }
+        // 0.9.7: sin temblor constante del portrait en el
+        // aviso; el aviso breve es el pulso único al entrar en
+        // telegrafiado + texto + anillo de un solo color.
 
         // 0.8.8: sin texto de segundos ni de velocidad de
         // ataque; la fila de estado solo avisa (viene, se
@@ -881,8 +860,7 @@ extension GameScene {
         enemyReactNode.position = .zero
         enemyPortrait.alpha = 1
         enemyPortrait.colorBlendFactor = 0
-        secondAttackRing.isHidden = !(hardDuoActive
-                                      || chaosFusionActive)
+        secondAttackRing.isHidden = !hardDuoActive
         secondAttackRing.path = nil
         attackRingShown = -1
         // Barras clavadas sin animación: el fantasma de daño de la pelea
@@ -1051,11 +1029,12 @@ extension GameScene {
         react.removeAction(forKey: "aviso")
         react.setScale(1)
         react.position = .zero
+        // 0.9.7: aviso BREVE, dos pulsos y quieto (antes 5
+        // pulsos ~2 s que se leían como vibración constante).
         var pasos: [SKAction] = []
-        for i in 0..<5 {
-            let t = 0.24 - Double(i) * 0.025
-            pasos.append(SKAction.scale(to: 1.07 + CGFloat(i) * 0.012, duration: t))
-            pasos.append(SKAction.scale(to: 1.0, duration: t))
+        for _ in 0..<2 {
+            pasos.append(SKAction.scale(to: 1.06, duration: 0.11))
+            pasos.append(SKAction.scale(to: 1.0, duration: 0.11))
         }
         react.run(SKAction.sequence(pasos), withKey: "aviso")
     }
@@ -1296,45 +1275,55 @@ extension GameScene {
         return arco
     }
 
-    /// Relojes del dúo/fusión en semicírculos del mismo anillo:
-    /// arriba Negra naranja, abajo Violeta crema; la fila de
-    /// estado dice quién viene y, en Caos, con qué ataque.
-    /// Centrado en su columna.
+    /// 0.9.7 relojes de ataque (pedido de William):
+    /// - Hard dúo: DOS semicírculos, arriba Negra naranja y
+    ///   abajo Violeta crema, porque son 2 criaturas con 2
+    ///   ataques distintos.
+    /// - Caos fusión: UN solo anillo de UN color que se llena
+    ///   por un solo lado, como cualquier enemigo; marca el
+    ///   próximo ataque de la fusión (la fracción mayor).
+    /// - Normal/jefes ya iban así en refreshCombatTimerBars.
     func refreshShadowDuoTimerBars() {
         guard let fight = shadowFight else { return }
         let fraccion = { (i: Int) -> CGFloat in
             CGFloat(self.shadowAttackTimers[i]
                     / max(0.1, fight.attackInterval(shadowIndex: i)))
         }
-        attackRingShown = -1   // semicírculos: fuera la caché
-        attackRingColorKey = "duo"
-        // 0.9.6 giro: los semicírculos solo se redibujan si su
-        // fracción se movió 0,002, cambió el radio o cayó una
-        // sombra (antes: 2 paths nuevos cada frame, 240/s).
-        let vivas = [shadowAlive(0), shadowAlive(1)]
         let fracciones = [fraccion(0), fraccion(1)]
-        if attackRingRadius != shownDuoRingRadius
-            || vivas != shownDuoAlive
-            || abs(fracciones[0] - shownDuoFractions[0]) >= 0.002
-            || abs(fracciones[1] - shownDuoFractions[1]) >= 0.002 {
-            shownDuoRingRadius = attackRingRadius
-            shownDuoAlive = vivas
-            shownDuoFractions = fracciones
-            attackRing.strokeColor = UIColor(red: 1.0, green: 0.62,
-                                             blue: 0.20, alpha: 1)
-            attackRing.path = vivas[0]
-                ? halfRingPath(radius: attackRingRadius,
-                               fraction: fracciones[0], top: true)
-                : nil
-            secondAttackRing.strokeColor = HUDPalette.tinta
-            secondAttackRing.path = vivas[1]
-                ? halfRingPath(radius: attackRingRadius,
-                               fraction: fracciones[1], top: false)
-                : nil
+        if chaosFusionActive {
+            secondAttackRing.isHidden = true
+            secondAttackRing.path = nil
+            drawAttackRing(max(fracciones[0], fracciones[1]),
+                           color: UIColor(red: 1.0, green: 0.62,
+                                          blue: 0.20, alpha: 1),
+                           key: "fusion")
+        } else {
+            attackRingShown = -1   // semicírculos: fuera la caché
+            attackRingColorKey = "duo"
+            let vivas = [shadowAlive(0), shadowAlive(1)]
+            if attackRingRadius != shownDuoRingRadius
+                || vivas != shownDuoAlive
+                || abs(fracciones[0] - shownDuoFractions[0]) >= 0.002
+                || abs(fracciones[1] - shownDuoFractions[1]) >= 0.002 {
+                shownDuoRingRadius = attackRingRadius
+                shownDuoAlive = vivas
+                shownDuoFractions = fracciones
+                attackRing.strokeColor = UIColor(red: 1.0, green: 0.62,
+                                                 blue: 0.20, alpha: 1)
+                attackRing.path = vivas[0]
+                    ? halfRingPath(radius: attackRingRadius,
+                                   fraction: fracciones[0], top: true)
+                    : nil
+                secondAttackRing.strokeColor = HUDPalette.tinta
+                secondAttackRing.path = vivas[1]
+                    ? halfRingPath(radius: attackRingRadius,
+                                   fraction: fracciones[1], top: false)
+                    : nil
+            }
+            secondAttackRing.isHidden = false
         }
-        secondAttackRing.isHidden = false
         // Aviso claro: la que esté en telegrafiado manda; en Caos
-        // sin aviso, la fila recuerda los dos ataques del tramo.
+        // sin aviso, la fila corta recuerda los dos ataques.
         var texto = ""
         if chaosFusionActive {
             let a = fight.chaosAttacks
@@ -1348,9 +1337,6 @@ extension GameScene {
         }
         setText(enemyStatusLabel, texto)
         enemyStatusLabel.fontColor = HUDPalette.cristal
-        // En vertical Hard la fila pisaría la barra violeta: el
-        // aviso va flotante sobre la tarjeta; en lateral y en
-        // Caos la fila centrada sí se enseña.
         enemyStatusLabel.isHidden = texto.isEmpty
             || (hardDuoActive && gravity.isVertical)
     }

@@ -1689,14 +1689,17 @@ enum CeibaFrame096 {
 /// centrados sin cortarse. El punto se acota al rectángulo
 /// visible de la escena con margen, contando el tamaño real de
 /// la etiqueta y el giro lateral (ancho/alto se intercambian).
-enum FloatingTextLayout096 {
-    static let margin = 6.0
+enum FloatingTextLayout097 {
+    static let margin = 10.0
     static func clamped(x: Double, y: Double,
                         labelWidth: Double, labelHeight: Double,
                         sceneWidth: Double, sceneHeight: Double,
                         lateral: Bool) -> (x: Double, y: Double) {
-        let w = lateral ? labelHeight : labelWidth
-        let h = lateral ? labelWidth : labelHeight
+        // 0.9.7: el frame de SKLabelNode subestima el texto real
+        // (foto de William: «Mantén…» se cortaba a la izquierda);
+        // se acota con el tamaño inflado y margen de sobra.
+        let w = (lateral ? labelHeight : labelWidth) * 1.22 + 10
+        let h = (lateral ? labelWidth : labelHeight) * 1.25 + 6
         let maxX = max(0, sceneWidth / 2 - w / 2 - margin)
         let maxY = max(0, sceneHeight / 2 - h / 2 - margin)
         return (min(maxX, max(-maxX, x)),
@@ -1744,7 +1747,7 @@ enum AmuletLayout090 {
 /// Barra de habilidades junto al portrait de Caona, con marca de
 /// mitad. Hit del portrait cómodo (mínimo 64) sin tapar el tablero.
 enum SuperBarLayout090 {
-    static let portraitHitMin = 64.0
+    static let portraitHitMin = 88.0
     static let barHeight = 12.0
     static let halfMarkFraction = 0.5
 }

@@ -1169,20 +1169,23 @@ class CeibaFrame096:
         return CeibaFrame096.frame_side(portrait_side) / 2 + 2
 
 
-class FloatingTextLayout096:
-    MARGIN = 6.0
+class FloatingTextLayout097:
+    MARGIN = 10.0
 
     @staticmethod
     def clamped(x, y, label_width, label_height,
                 scene_width, scene_height, lateral):
-        w = label_height if lateral else label_width
-        h = label_width if lateral else label_height
+        w = (label_height if lateral else label_width) * 1.22 + 10
+        h = (label_width if lateral else label_height) * 1.25 + 6
         max_x = max(0, scene_width / 2 - w / 2
-                    - FloatingTextLayout096.MARGIN)
+                    - FloatingTextLayout097.MARGIN)
         max_y = max(0, scene_height / 2 - h / 2
-                    - FloatingTextLayout096.MARGIN)
+                    - FloatingTextLayout097.MARGIN)
         return (min(max_x, max(-max_x, x)),
                 min(max_y, max(-max_y, y)))
+
+
+FloatingTextLayout096 = FloatingTextLayout097
 
 
 class AnimalPowerFrame096:

@@ -1,0 +1,37 @@
+# Borikén 0.9.7 build 28
+
+Feedback de William con foto (Fusión de Sombras, Caos):
+Cuatro Cielos no dejaba usarse y el texto salía cortado;
+portrait enemigo vibrando; barra de ataque por dos lados
+y dos colores.
+
+## Causa y arreglo Cuatro Cielos
+- El aviso «Mantén apretado el retrato: Cuatro Cielos» se
+  centraba en el portrait de Caona (pegado a la izquierda)
+  y el clamp de texto flotante subestimaba el ancho real de
+  la etiqueta: se cortaba por la izquierda.
+- Ahora: texto corto «Mantén: Cuatro Cielos» / «Hold: Four
+  Skies», centrado en la pantalla sobre la tarjeta, y el
+  clamp infla el tamaño medido (x1,22 + margen 10).
+- Hold: 0,55 -> 0,35 s, hit sobre todo el frame Ceiba +
+  anillo (mínimo 88, antes 64 sobre portrait de 31),
+  mover el dedo no cancela y al soltar se cobra el hold
+  si ya aguantó el tiempo (respaldo si update no lo vio).
+
+## Portrait enemigo sin vibración constante
+- Fuera respiración idle y fuera temblor repetido en el
+  aviso de ataque. Solo un pulso breve (2 pulsos, 0,44 s)
+  al entrar en telegrafiado + embestida al atacar.
+
+## Barra/anillo de ataque
+- Normal, jefes y Caos fusión: UN anillo de UN color que
+  se llena por un solo lado. En fusión marca el próximo
+  ataque (fracción mayor de sus dos relojes; la mecánica
+  de 2 ataques no cambia).
+- Hard dúo: se quedan los dos semicírculos de dos colores
+  (Negra naranja arriba, Violeta crema abajo), porque son
+  2 criaturas con 2 ataques distintos.
+- Fila de estado Caos corta y centrada: «Negra: lodo ·
+  Violeta: raíces» (antes se salía de la tarjeta).
+
+Diario ES/EN actualizado. Sin assets nuevos.

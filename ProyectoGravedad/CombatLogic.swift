@@ -2442,7 +2442,7 @@ enum SuperBalance {
     static let heartBlastCharge = 12
     static let chainBonus = 6
     static let gravityHitBonus = 8
-    static let holdSeconds = 0.55
+    static let holdSeconds = 0.35
     static let fourSkiesTurns = 4
     static let fourSkiesIntervalSeconds = 0.95
     static func freezeSeconds(difficulty: Difficulty) -> Double {

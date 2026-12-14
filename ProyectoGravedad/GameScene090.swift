@@ -387,8 +387,11 @@ extension GameScene {
             return false
         }
         let centro = scenePosition(of: caonaWrap)
+        // 0.9.7: hit sobre TODO el frame Ceiba + anillo, no solo
+        // el portrait interior (31 pt): mantener no fallaba por
+        // puntería. Mínimo 88, sin robar el tablero.
         let lado = max(CGFloat(SuperBarLayout090.portraitHitMin),
-                       caonaSprite.size.width + 28)
+                       caonaMarcoNode.size.width + 36)
         return abs(point.x - centro.x) <= lado / 2
             && abs(point.y - centro.y) <= lado / 2
     }
@@ -402,6 +405,11 @@ extension GameScene {
 
     func portraitTouchEnded() {
         guard Parte090.supersEnabled, portraitTouchActive else { return }
+        // 0.9.7: respaldo al soltar — si el dedo aguantó el
+        // tiempo del hold aunque update no lo hubiera cobrado
+        // (foto de William: no dejaba usar Cuatro Cielos), se
+        // cobra aquí antes de tratarlo como toque corto.
+        checkPortraitHold()
         portraitTouchActive = false
         if portraitHoldFired { return }
         guard var c = combat else { return }
@@ -419,9 +427,15 @@ extension GameScene {
             }
         default:
             if c.canFourSkies {
-                floatingText(tx(.superHoldHint),
-                             at: offsetPoint(scenePosition(of: caonaWrap), up: 44),
-                             size: 16, color: gold)
+                // 0.9.7: texto corto CENTRADO en la pantalla, sobre
+                // la tarjeta de Caona, legible y sin cortarse en
+                // ningún borde (antes centrado en el portrait, a
+                // la izquierda, se salía por la izquierda).
+                var punto = offsetPoint(scenePosition(of: caonaWrap), up: 48)
+                if gravity.isVertical { punto.x = boardCenter.x }
+                else { punto.y = boardCenter.y }
+                floatingText(tx(.superHoldHint), at: punto,
+                             size: 17, color: gold)
             }
         }
         refreshSuperBar()
