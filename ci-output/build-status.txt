@@ -1,4 +1,4 @@
 result=failure
-commit=53261eaf048a218c9e67afdbbb8ec13164b35983
+commit=25675d70bcedf75463493eaec483c116b416d8a4
 xcodebuild_exit_code=65
 error_log=ci-output/error-log.txt
