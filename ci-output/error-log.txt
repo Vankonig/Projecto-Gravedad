@@ -1,0 +1,293 @@
+Command line invocation:
+    /Applications/Xcode_26.6.app/Contents/Developer/usr/bin/xcodebuild -project ProyectoGravedad.xcodeproj -scheme ProyectoGravedad -configuration Release -destination generic/platform=iOS -derivedDataPath build CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY= DEVELOPMENT_TEAM= build
+
+Build settings from command line:
+    CODE_SIGN_IDENTITY = 
+    CODE_SIGNING_ALLOWED = NO
+    CODE_SIGNING_REQUIRED = NO
+    DEVELOPMENT_TEAM = 
+
+note: Using codesigning identity override: 
+ComputePackagePrebuildTargetDependencyGraph
+
+Prepare packages
+
+CreateBuildRequest
+
+SendProjectDescription
+
+CreateBuildOperation
+
+ComputeTargetDependencyGraph
+note: Building targets in dependency order
+note: Target dependency graph (1 target)
+    Target 'ProyectoGravedad' in project 'ProyectoGravedad' (no dependencies)
+
+GatherProvisioningInputs
+
+CreateBuildDescription
+
+ExecuteExternalTool /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang -v -E -dM -isysroot /Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS26.5.sdk -x c -c /dev/null
+
+ExecuteExternalTool /Applications/Xcode_26.6.app/Contents/Developer/usr/bin/actool --print-asset-tag-combinations --output-format xml1 /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/ProyectoGravedad/Assets.xcassets
+
+ExecuteExternalTool /Applications/Xcode_26.6.app/Contents/Developer/usr/bin/actool --version --output-format xml1
+
+ExecuteExternalTool /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc --version
+
+ExecuteExternalTool /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/ld -version_details
+
+Build description signature: 82a1ab79ba000c72fb2e8d1b5d1b0a8e
+Build description path: /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/build/Build/Intermediates.noindex/XCBuildData/82a1ab79ba000c72fb2e8d1b5d1b0a8e.xcbuilddata
+CreateBuildDirectory /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/build/Build/Products
+    cd /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/ProyectoGravedad.xcodeproj
+    builtin-create-build-directory /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/build/Build/Products
+
+CreateBuildDirectory /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/build/Build/Intermediates.noindex
+    cd /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/ProyectoGravedad.xcodeproj
+    builtin-create-build-directory /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/build/Build/Intermediates.noindex
+
+ClangStatCache /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang-stat-cache /Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS26.5.sdk /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/build/SDKStatCaches.noindex/iphoneos26.5-23F81a-688ef53f1462e2c8f657fdc38a81448fee66e23052a0157c865c76b268046726.sdkstatcache
+    cd /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/ProyectoGravedad.xcodeproj
+    /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang-stat-cache /Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS26.5.sdk -o /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/build/SDKStatCaches.noindex/iphoneos26.5-23F81a-688ef53f1462e2c8f657fdc38a81448fee66e23052a0157c865c76b268046726.sdkstatcache
+
+WriteAuxiliaryFile /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/build/Build/Intermediates.noindex/ProyectoGravedad.build/Release-iphoneos/ProyectoGravedad-fa83a4e320790701aed6ee4b47c3f900-VFS-iphoneos/all-product-headers.yaml
+    cd /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/ProyectoGravedad.xcodeproj
+    write-file /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/build/Build/Intermediates.noindex/ProyectoGravedad.build/Release-iphoneos/ProyectoGravedad-fa83a4e320790701aed6ee4b47c3f900-VFS-iphoneos/all-product-headers.yaml
+
+CreateBuildDirectory /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/build/Build/Products/Release-iphoneos
+    cd /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/ProyectoGravedad.xcodeproj
+    builtin-create-build-directory /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/build/Build/Products/Release-iphoneos
+
+CreateBuildDirectory /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/build/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules
+    cd /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/ProyectoGravedad.xcodeproj
+    builtin-create-build-directory /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/build/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules
+
+CreateBuildDirectory /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/build/Build/Intermediates.noindex/ExplicitPrecompiledModules
+    cd /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/ProyectoGravedad.xcodeproj
+    builtin-create-build-directory /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/build/Build/Intermediates.noindex/ExplicitPrecompiledModules
+
+CreateBuildDirectory /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/build/Build/Intermediates.noindex/EagerLinkingTBDs/Release-iphoneos
+    cd /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/ProyectoGravedad.xcodeproj
+    builtin-create-build-directory /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/build/Build/Intermediates.noindex/EagerLinkingTBDs/Release-iphoneos
+
+WriteAuxiliaryFile /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/build/Build/Intermediates.noindex/ProyectoGravedad.build/Release-iphoneos/ProyectoGravedad.build/ProyectoGravedad.DependencyStaticMetadataFileList (in target 'ProyectoGravedad' from project 'ProyectoGravedad')
+    cd /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad
+    write-file /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/build/Build/Intermediates.noindex/ProyectoGravedad.build/Release-iphoneos/ProyectoGravedad.build/ProyectoGravedad.DependencyStaticMetadataFileList
+
+WriteAuxiliaryFile /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/build/Build/Intermediates.noindex/ProyectoGravedad.build/Release-iphoneos/ProyectoGravedad.build/ProyectoGravedad.hmap (in target 'ProyectoGravedad' from project 'ProyectoGravedad')
+    cd /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad
+    write-file /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/build/Build/Intermediates.noindex/ProyectoGravedad.build/Release-iphoneos/ProyectoGravedad.build/ProyectoGravedad.hmap
+
+WriteAuxiliaryFile /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/build/Build/Intermediates.noindex/ProyectoGravedad.build/Release-iphoneos/ProyectoGravedad.build/ProyectoGravedad.DependencyMetadataFileList (in target 'ProyectoGravedad' from project 'ProyectoGravedad')
+    cd /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad
+    write-file /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/build/Build/Intermediates.noindex/ProyectoGravedad.build/Release-iphoneos/ProyectoGravedad.build/ProyectoGravedad.DependencyMetadataFileList
+
+WriteAuxiliaryFile /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/build/Build/Intermediates.noindex/ProyectoGravedad.build/Release-iphoneos/ProyectoGravedad.build/ProyectoGravedad-project-headers.hmap (in target 'ProyectoGravedad' from project 'ProyectoGravedad')
+    cd /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad
+    write-file /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/build/Build/Intermediates.noindex/ProyectoGravedad.build/Release-iphoneos/ProyectoGravedad.build/ProyectoGravedad-project-headers.hmap
+
+WriteAuxiliaryFile /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/build/Build/Intermediates.noindex/ProyectoGravedad.build/Release-iphoneos/ProyectoGravedad.build/ProyectoGravedad-own-target-headers.hmap (in target 'ProyectoGravedad' from project 'ProyectoGravedad')
+    cd /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad
+    write-file /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/build/Build/Intermediates.noindex/ProyectoGravedad.build/Release-iphoneos/ProyectoGravedad.build/ProyectoGravedad-own-target-headers.hmap
+
+WriteAuxiliaryFile /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/build/Build/Intermediates.noindex/ProyectoGravedad.build/Release-iphoneos/ProyectoGravedad.build/ProyectoGravedad-generated-files.hmap (in target 'ProyectoGravedad' from project 'ProyectoGravedad')
+    cd /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad
+    write-file /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/build/Build/Intermediates.noindex/ProyectoGravedad.build/Release-iphoneos/ProyectoGravedad.build/ProyectoGravedad-generated-files.hmap
+
+WriteAuxiliaryFile /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/build/Build/Intermediates.noindex/ProyectoGravedad.build/Release-iphoneos/ProyectoGravedad.build/ProyectoGravedad-all-target-headers.hmap (in target 'ProyectoGravedad' from project 'ProyectoGravedad')
+    cd /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad
+    write-file /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/build/Build/Intermediates.noindex/ProyectoGravedad.build/Release-iphoneos/ProyectoGravedad.build/ProyectoGravedad-all-target-headers.hmap
+
+WriteAuxiliaryFile /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/build/Build/Intermediates.noindex/ProyectoGravedad.build/Release-iphoneos/ProyectoGravedad.build/ProyectoGravedad-all-non-framework-target-headers.hmap (in target 'ProyectoGravedad' from project 'ProyectoGravedad')
+    cd /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad
+    write-file /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/build/Build/Intermediates.noindex/ProyectoGravedad.build/Release-iphoneos/ProyectoGravedad.build/ProyectoGravedad-all-non-framework-target-headers.hmap
+
+WriteAuxiliaryFile /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/build/Build/Intermediates.noindex/ProyectoGravedad.build/Release-iphoneos/ProyectoGravedad.build/Objects-normal/arm64/ProyectoGravedad_const_extract_protocols.json (in target 'ProyectoGravedad' from project 'ProyectoGravedad')
+    cd /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad
+    write-file /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/build/Build/Intermediates.noindex/ProyectoGravedad.build/Release-iphoneos/ProyectoGravedad.build/Objects-normal/arm64/ProyectoGravedad_const_extract_protocols.json
+
+WriteAuxiliaryFile /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/build/Build/Intermediates.noindex/ProyectoGravedad.build/Release-iphoneos/ProyectoGravedad.build/Objects-normal/arm64/ProyectoGravedad.SwiftFileList (in target 'ProyectoGravedad' from project 'ProyectoGravedad')
+    cd /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad
+    write-file /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/build/Build/Intermediates.noindex/ProyectoGravedad.build/Release-iphoneos/ProyectoGravedad.build/Objects-normal/arm64/ProyectoGravedad.SwiftFileList
+
+WriteAuxiliaryFile /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/build/Build/Intermediates.noindex/ProyectoGravedad.build/Release-iphoneos/ProyectoGravedad.build/Objects-normal/arm64/ProyectoGravedad.SwiftConstValuesFileList (in target 'ProyectoGravedad' from project 'ProyectoGravedad')
+    cd /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad
+    write-file /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/build/Build/Intermediates.noindex/ProyectoGravedad.build/Release-iphoneos/ProyectoGravedad.build/Objects-normal/arm64/ProyectoGravedad.SwiftConstValuesFileList
+
+WriteAuxiliaryFile /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/build/Build/Intermediates.noindex/ProyectoGravedad.build/Release-iphoneos/ProyectoGravedad.build/Objects-normal/arm64/ProyectoGravedad.LinkFileList (in target 'ProyectoGravedad' from project 'ProyectoGravedad')
+    cd /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad
+    write-file /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/build/Build/Intermediates.noindex/ProyectoGravedad.build/Release-iphoneos/ProyectoGravedad.build/Objects-normal/arm64/ProyectoGravedad.LinkFileList
+
+WriteAuxiliaryFile /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/build/Build/Intermediates.noindex/ProyectoGravedad.build/Release-iphoneos/ProyectoGravedad.build/Objects-normal/arm64/ProyectoGravedad-OutputFileMap.json (in target 'ProyectoGravedad' from project 'ProyectoGravedad')
+    cd /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad
+    write-file /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/build/Build/Intermediates.noindex/ProyectoGravedad.build/Release-iphoneos/ProyectoGravedad.build/Objects-normal/arm64/ProyectoGravedad-OutputFileMap.json
+
+MkDir /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/build/Build/Products/Release-iphoneos/ProyectoGravedad.app (in target 'ProyectoGravedad' from project 'ProyectoGravedad')
+    cd /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad
+    /bin/mkdir -p /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/build/Build/Products/Release-iphoneos/ProyectoGravedad.app
+
+MkDir /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/build/Build/Intermediates.noindex/ProyectoGravedad.build/Release-iphoneos/ProyectoGravedad.build/assetcatalog_output/unthinned (in target 'ProyectoGravedad' from project 'ProyectoGravedad')
+    cd /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad
+    /bin/mkdir -p /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/build/Build/Intermediates.noindex/ProyectoGravedad.build/Release-iphoneos/ProyectoGravedad.build/assetcatalog_output/unthinned
+
+GenerateAssetSymbols /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/ProyectoGravedad/Assets.xcassets (in target 'ProyectoGravedad' from project 'ProyectoGravedad')
+    cd /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad
+    /Applications/Xcode_26.6.app/Contents/Developer/usr/bin/actool /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/ProyectoGravedad/Assets.xcassets --compile /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/build/Build/Products/Release-iphoneos/ProyectoGravedad.app --output-format human-readable-text --notices --warnings --export-dependency-info /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/build/Build/Intermediates.noindex/ProyectoGravedad.build/Release-iphoneos/ProyectoGravedad.build/assetcatalog_dependencies --output-partial-info-plist /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/build/Build/Intermediates.noindex/ProyectoGravedad.build/Release-iphoneos/ProyectoGravedad.build/assetcatalog_generated_info.plist --app-icon AppIcon --compress-pngs --enable-on-demand-resources YES --development-region en --target-device iphone --minimum-deployment-target 16.0 --platform iphoneos --bundle-identifier com.vankonig.proyectogravedad --generate-swift-asset-symbol-extensions NO --generate-swift-asset-symbols /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/build/Build/Intermediates.noindex/ProyectoGravedad.build/Release-iphoneos/ProyectoGravedad.build/DerivedSources/GeneratedAssetSymbols.swift --generate-objc-asset-symbols /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/build/Build/Intermediates.noindex/ProyectoGravedad.build/Release-iphoneos/ProyectoGravedad.build/DerivedSources/GeneratedAssetSymbols.h --generate-asset-symbol-index /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/build/Build/Intermediates.noindex/ProyectoGravedad.build/Release-iphoneos/ProyectoGravedad.build/DerivedSources/GeneratedAssetSymbols-Index.plist
+/* com.apple.actool.compilation-results */
+/Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/build/Build/Intermediates.noindex/ProyectoGravedad.build/Release-iphoneos/ProyectoGravedad.build/DerivedSources/GeneratedAssetSymbols-Index.plist
+/Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/build/Build/Intermediates.noindex/ProyectoGravedad.build/Release-iphoneos/ProyectoGravedad.build/DerivedSources/GeneratedAssetSymbols.h
+/Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/build/Build/Intermediates.noindex/ProyectoGravedad.build/Release-iphoneos/ProyectoGravedad.build/DerivedSources/GeneratedAssetSymbols.swift
+
+
+MkDir /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/build/Build/Intermediates.noindex/ProyectoGravedad.build/Release-iphoneos/ProyectoGravedad.build/assetcatalog_output/thinned (in target 'ProyectoGravedad' from project 'ProyectoGravedad')
+    cd /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad
+    /bin/mkdir -p /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/build/Build/Intermediates.noindex/ProyectoGravedad.build/Release-iphoneos/ProyectoGravedad.build/assetcatalog_output/thinned
+
+CpResource /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/build/Build/Products/Release-iphoneos/ProyectoGravedad.app/warning.wav /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/ProyectoGravedad/Sounds/warning.wav (in target 'ProyectoGravedad' from project 'ProyectoGravedad')
+    cd /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/ProyectoGravedad/Sounds/warning.wav /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/build/Build/Products/Release-iphoneos/ProyectoGravedad.app
+
+CpResource /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/build/Build/Products/Release-iphoneos/ProyectoGravedad.app/victory.wav /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/ProyectoGravedad/Sounds/victory.wav (in target 'ProyectoGravedad' from project 'ProyectoGravedad')
+    cd /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/ProyectoGravedad/Sounds/victory.wav /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/build/Build/Products/Release-iphoneos/ProyectoGravedad.app
+
+CpResource /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/build/Build/Products/Release-iphoneos/ProyectoGravedad.app/thud.wav /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/ProyectoGravedad/Sounds/thud.wav (in target 'ProyectoGravedad' from project 'ProyectoGravedad')
+    cd /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/ProyectoGravedad/Sounds/thud.wav /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/build/Build/Products/Release-iphoneos/ProyectoGravedad.app
+
+CpResource /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/build/Build/Products/Release-iphoneos/ProyectoGravedad.app/swap.wav /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/ProyectoGravedad/Sounds/swap.wav (in target 'ProyectoGravedad' from project 'ProyectoGravedad')
+    cd /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/ProyectoGravedad/Sounds/swap.wav /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/build/Build/Products/Release-iphoneos/ProyectoGravedad.app
+
+CpResource /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/build/Build/Products/Release-iphoneos/ProyectoGravedad.app/special.wav /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/ProyectoGravedad/Sounds/special.wav (in target 'ProyectoGravedad' from project 'ProyectoGravedad')
+    cd /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/ProyectoGravedad/Sounds/special.wav /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/build/Build/Products/Release-iphoneos/ProyectoGravedad.app
+
+CpResource /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/build/Build/Products/Release-iphoneos/ProyectoGravedad.app/shield.wav /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/ProyectoGravedad/Sounds/shield.wav (in target 'ProyectoGravedad' from project 'ProyectoGravedad')
+    cd /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/ProyectoGravedad/Sounds/shield.wav /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/build/Build/Products/Release-iphoneos/ProyectoGravedad.app
+
+CpResource /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/build/Build/Products/Release-iphoneos/ProyectoGravedad.app/rotate.wav /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/ProyectoGravedad/Sounds/rotate.wav (in target 'ProyectoGravedad' from project 'ProyectoGravedad')
+    cd /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/ProyectoGravedad/Sounds/rotate.wav /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/build/Build/Products/Release-iphoneos/ProyectoGravedad.app
+
+CpResource /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/build/Build/Products/Release-iphoneos/ProyectoGravedad.app/roots.wav /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/ProyectoGravedad/Sounds/roots.wav (in target 'ProyectoGravedad' from project 'ProyectoGravedad')
+    cd /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/ProyectoGravedad/Sounds/roots.wav /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/build/Build/Products/Release-iphoneos/ProyectoGravedad.app
+
+CpResource /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/build/Build/Products/Release-iphoneos/ProyectoGravedad.app/rock.wav /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/ProyectoGravedad/Sounds/rock.wav (in target 'ProyectoGravedad' from project 'ProyectoGravedad')
+    cd /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/ProyectoGravedad/Sounds/rock.wav /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/build/Build/Products/Release-iphoneos/ProyectoGravedad.app
+
+CpResource /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/build/Build/Products/Release-iphoneos/ProyectoGravedad.app/musica-vereda.wav /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/ProyectoGravedad/Sounds/musica-vereda.wav (in target 'ProyectoGravedad' from project 'ProyectoGravedad')
+    cd /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/ProyectoGravedad/Sounds/musica-vereda.wav /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/build/Build/Products/Release-iphoneos/ProyectoGravedad.app
+
+CpResource /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/build/Build/Products/Release-iphoneos/ProyectoGravedad.app/musica-sapo.wav /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/ProyectoGravedad/Sounds/musica-sapo.wav (in target 'ProyectoGravedad' from project 'ProyectoGravedad')
+    cd /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/ProyectoGravedad/Sounds/musica-sapo.wav /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/build/Build/Products/Release-iphoneos/ProyectoGravedad.app
+
+CpResource /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/build/Build/Products/Release-iphoneos/ProyectoGravedad.app/musica-mucaro.wav /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/ProyectoGravedad/Sounds/musica-mucaro.wav (in target 'ProyectoGravedad' from project 'ProyectoGravedad')
+    cd /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/ProyectoGravedad/Sounds/musica-mucaro.wav /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/build/Build/Products/Release-iphoneos/ProyectoGravedad.app
+
+CpResource /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/build/Build/Products/Release-iphoneos/ProyectoGravedad.app/musica-cueva.wav /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/ProyectoGravedad/Sounds/musica-cueva.wav (in target 'ProyectoGravedad' from project 'ProyectoGravedad')
+    cd /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/ProyectoGravedad/Sounds/musica-cueva.wav /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/build/Build/Products/Release-iphoneos/ProyectoGravedad.app
+
+CpResource /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/build/Build/Products/Release-iphoneos/ProyectoGravedad.app/musica-ceiba.wav /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/ProyectoGravedad/Sounds/musica-ceiba.wav (in target 'ProyectoGravedad' from project 'ProyectoGravedad')
+    cd /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/ProyectoGravedad/Sounds/musica-ceiba.wav /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/build/Build/Products/Release-iphoneos/ProyectoGravedad.app
+
+CpResource /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/build/Build/Products/Release-iphoneos/ProyectoGravedad.app/match5.wav /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/ProyectoGravedad/Sounds/match5.wav (in target 'ProyectoGravedad' from project 'ProyectoGravedad')
+    cd /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/ProyectoGravedad/Sounds/match5.wav /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/build/Build/Products/Release-iphoneos/ProyectoGravedad.app
+
+CpResource /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/build/Build/Products/Release-iphoneos/ProyectoGravedad.app/match4.wav /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/ProyectoGravedad/Sounds/match4.wav (in target 'ProyectoGravedad' from project 'ProyectoGravedad')
+    cd /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/ProyectoGravedad/Sounds/match4.wav /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/build/Build/Products/Release-iphoneos/ProyectoGravedad.app
+
+CpResource /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/build/Build/Products/Release-iphoneos/ProyectoGravedad.app/match3.wav /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/ProyectoGravedad/Sounds/match3.wav (in target 'ProyectoGravedad' from project 'ProyectoGravedad')
+    cd /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/ProyectoGravedad/Sounds/match3.wav /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/build/Build/Products/Release-iphoneos/ProyectoGravedad.app
+
+CpResource /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/build/Build/Products/Release-iphoneos/ProyectoGravedad.app/match2.wav /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/ProyectoGravedad/Sounds/match2.wav (in target 'ProyectoGravedad' from project 'ProyectoGravedad')
+    cd /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/ProyectoGravedad/Sounds/match2.wav /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/build/Build/Products/Release-iphoneos/ProyectoGravedad.app
+
+CpResource /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/build/Build/Products/Release-iphoneos/ProyectoGravedad.app/match1.wav /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/ProyectoGravedad/Sounds/match1.wav (in target 'ProyectoGravedad' from project 'ProyectoGravedad')
+    cd /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/ProyectoGravedad/Sounds/match1.wav /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/build/Build/Products/Release-iphoneos/ProyectoGravedad.app
+
+CpResource /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/build/Build/Products/Release-iphoneos/ProyectoGravedad.app/locked-stone.wav /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/ProyectoGravedad/Sounds/locked-stone.wav (in target 'ProyectoGravedad' from project 'ProyectoGravedad')
+    cd /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/ProyectoGravedad/Sounds/locked-stone.wav /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/build/Build/Products/Release-iphoneos/ProyectoGravedad.app
+
+CpResource /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/build/Build/Products/Release-iphoneos/ProyectoGravedad.app/line.wav /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/ProyectoGravedad/Sounds/line.wav (in target 'ProyectoGravedad' from project 'ProyectoGravedad')
+    cd /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/ProyectoGravedad/Sounds/line.wav /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/build/Build/Products/Release-iphoneos/ProyectoGravedad.app
+
+CpResource /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/build/Build/Products/Release-iphoneos/ProyectoGravedad.app/hit.wav /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/ProyectoGravedad/Sounds/hit.wav (in target 'ProyectoGravedad' from project 'ProyectoGravedad')
+    cd /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/ProyectoGravedad/Sounds/hit.wav /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/build/Build/Products/Release-iphoneos/ProyectoGravedad.app
+
+CpResource /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/build/Build/Products/Release-iphoneos/ProyectoGravedad.app/heal.wav /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/ProyectoGravedad/Sounds/heal.wav (in target 'ProyectoGravedad' from project 'ProyectoGravedad')
+    cd /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/ProyectoGravedad/Sounds/heal.wav /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/build/Build/Products/Release-iphoneos/ProyectoGravedad.app
+
+CpResource /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/build/Build/Products/Release-iphoneos/ProyectoGravedad.app/gameover.wav /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/ProyectoGravedad/Sounds/gameover.wav (in target 'ProyectoGravedad' from project 'ProyectoGravedad')
+    cd /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/ProyectoGravedad/Sounds/gameover.wav /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/build/Build/Products/Release-iphoneos/ProyectoGravedad.app
+
+CpResource /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/build/Build/Products/Release-iphoneos/ProyectoGravedad.app/denied.wav /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/ProyectoGravedad/Sounds/denied.wav (in target 'ProyectoGravedad' from project 'ProyectoGravedad')
+    cd /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/ProyectoGravedad/Sounds/denied.wav /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/build/Build/Products/Release-iphoneos/ProyectoGravedad.app
+
+CpResource /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/build/Build/Products/Release-iphoneos/ProyectoGravedad.app/coqui.wav /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/ProyectoGravedad/Sounds/coqui.wav (in target 'ProyectoGravedad' from project 'ProyectoGravedad')
+    cd /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/ProyectoGravedad/Sounds/coqui.wav /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/build/Build/Products/Release-iphoneos/ProyectoGravedad.app
+
+CpResource /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/build/Build/Products/Release-iphoneos/ProyectoGravedad.app/click.wav /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/ProyectoGravedad/Sounds/click.wav (in target 'ProyectoGravedad' from project 'ProyectoGravedad')
+    cd /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/ProyectoGravedad/Sounds/click.wav /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/build/Build/Products/Release-iphoneos/ProyectoGravedad.app
+
+CpResource /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/build/Build/Products/Release-iphoneos/ProyectoGravedad.app/button-stone.wav /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/ProyectoGravedad/Sounds/button-stone.wav (in target 'ProyectoGravedad' from project 'ProyectoGravedad')
+    cd /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/ProyectoGravedad/Sounds/button-stone.wav /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/build/Build/Products/Release-iphoneos/ProyectoGravedad.app
+
+CpResource /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/build/Build/Products/Release-iphoneos/ProyectoGravedad.app/boss_turn.wav /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/ProyectoGravedad/Sounds/boss_turn.wav (in target 'ProyectoGravedad' from project 'ProyectoGravedad')
+    cd /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/ProyectoGravedad/Sounds/boss_turn.wav /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/build/Build/Products/Release-iphoneos/ProyectoGravedad.app
+
+CpResource /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/build/Build/Products/Release-iphoneos/ProyectoGravedad.app/ambience.wav /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/ProyectoGravedad/Sounds/ambience.wav (in target 'ProyectoGravedad' from project 'ProyectoGravedad')
+    cd /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/ProyectoGravedad/Sounds/ambience.wav /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/build/Build/Products/Release-iphoneos/ProyectoGravedad.app
+
+CompileAssetCatalogVariant thinned /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/build/Build/Products/Release-iphoneos/ProyectoGravedad.app /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/ProyectoGravedad/Assets.xcassets (in target 'ProyectoGravedad' from project 'ProyectoGravedad')
+    cd /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad
+    /Applications/Xcode_26.6.app/Contents/Developer/usr/bin/actool /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/ProyectoGravedad/Assets.xcassets --compile /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/build/Build/Intermediates.noindex/ProyectoGravedad.build/Release-iphoneos/ProyectoGravedad.build/assetcatalog_output/thinned --output-format human-readable-text --notices --warnings --export-dependency-info /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/build/Build/Intermediates.noindex/ProyectoGravedad.build/Release-iphoneos/ProyectoGravedad.build/assetcatalog_dependencies_thinned --output-partial-info-plist /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/build/Build/Intermediates.noindex/ProyectoGravedad.build/Release-iphoneos/ProyectoGravedad.build/assetcatalog_generated_info.plist_thinned --app-icon AppIcon --compress-pngs --enable-on-demand-resources YES --development-region en --target-device iphone --minimum-deployment-target 16.0 --platform iphoneos
+/Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/ProyectoGravedad/GameScene090.swift:1202:1: error: expected '}' at end of extension
+
+^
+/Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/ProyectoGravedad/GameScene090.swift:10:21: note: to match this opening '{'
+extension GameScene {
+                    ^
+
+SwiftDriver ProyectoGravedad normal arm64 com.apple.xcode.tools.swift.compiler (in target 'ProyectoGravedad' from project 'ProyectoGravedad')
+    cd /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad
+    builtin-SwiftDriver -- /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc -module-name ProyectoGravedad -O -whole-module-optimization @/Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/build/Build/Intermediates.noindex/ProyectoGravedad.build/Release-iphoneos/ProyectoGravedad.build/Objects-normal/arm64/ProyectoGravedad.SwiftFileList -enable-bare-slash-regex -enable-experimental-feature DebugDescriptionMacro -sdk /Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS26.5.sdk -target arm64-apple-ios16.0 -g -module-cache-path /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/build/ModuleCache.noindex -Xfrontend -serialize-debugging-options -swift-version 5 -I /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/build/Build/Products/Release-iphoneos -F /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/build/Build/Products/Release-iphoneos -c -num-threads 5 -Xcc -ivfsstatcache -Xcc /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/build/SDKStatCaches.noindex/iphoneos26.5-23F81a-688ef53f1462e2c8f657fdc38a81448fee66e23052a0157c865c76b268046726.sdkstatcache -output-file-map /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/build/Build/Intermediates.noindex/ProyectoGravedad.build/Release-iphoneos/ProyectoGravedad.build/Objects-normal/arm64/ProyectoGravedad-OutputFileMap.json -use-frontend-parseable-output -save-temps -no-color-diagnostics -explicit-module-build -module-cache-path /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/build/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules -clang-scanner-module-cache-path /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/build/ModuleCache.noindex -sdk-module-cache-path /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/build/ModuleCache.noindex -serialize-diagnostics -emit-dependencies -emit-module -emit-module-path /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/build/Build/Intermediates.noindex/ProyectoGravedad.build/Release-iphoneos/ProyectoGravedad.build/Objects-normal/arm64/ProyectoGravedad.swiftmodule -validate-clang-modules-once -clang-build-session-file /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/build/ModuleCache.noindex/Session.modulevalidation -Xcc -I/Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/build/Build/Intermediates.noindex/ProyectoGravedad.build/Release-iphoneos/ProyectoGravedad.build/swift-overrides.hmap -emit-const-values -Xfrontend -const-gather-protocols-file -Xfrontend /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/build/Build/Intermediates.noindex/ProyectoGravedad.build/Release-iphoneos/ProyectoGravedad.build/Objects-normal/arm64/ProyectoGravedad_const_extract_protocols.json -Xcc -iquote -Xcc /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/build/Build/Intermediates.noindex/ProyectoGravedad.build/Release-iphoneos/ProyectoGravedad.build/ProyectoGravedad-generated-files.hmap -Xcc -I/Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/build/Build/Intermediates.noindex/ProyectoGravedad.build/Release-iphoneos/ProyectoGravedad.build/ProyectoGravedad-own-target-headers.hmap -Xcc -I/Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/build/Build/Intermediates.noindex/ProyectoGravedad.build/Release-iphoneos/ProyectoGravedad.build/ProyectoGravedad-all-target-headers.hmap -Xcc -iquote -Xcc /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/build/Build/Intermediates.noindex/ProyectoGravedad.build/Release-iphoneos/ProyectoGravedad.build/ProyectoGravedad-project-headers.hmap -Xcc -I/Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/build/Build/Products/Release-iphoneos/include -Xcc -I/Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/build/Build/Intermediates.noindex/ProyectoGravedad.build/Release-iphoneos/ProyectoGravedad.build/DerivedSources-normal/arm64 -Xcc -I/Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/build/Build/Intermediates.noindex/ProyectoGravedad.build/Release-iphoneos/ProyectoGravedad.build/DerivedSources/arm64 -Xcc -I/Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/build/Build/Intermediates.noindex/ProyectoGravedad.build/Release-iphoneos/ProyectoGravedad.build/DerivedSources -emit-objc-header -emit-objc-header-path /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/build/Build/Intermediates.noindex/ProyectoGravedad.build/Release-iphoneos/ProyectoGravedad.build/Objects-normal/arm64/ProyectoGravedad-Swift.h -working-directory /Users/runner/work/Projecto-Gravedad/Projecto-Gravedad -no-emit-module-separately-wmo
+/Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/ProyectoGravedad/GameScene090.swift:1202:1: error: Expected '}' at end of extension
+
+^ (in target 'ProyectoGravedad' from project 'ProyectoGravedad')
+/Users/runner/work/Projecto-Gravedad/Projecto-Gravedad/ProyectoGravedad/GameScene090.swift:10:21: note: To match this opening '{'
+extension GameScene {
+                    ^ (in target 'ProyectoGravedad' from project 'ProyectoGravedad')
+
+** BUILD FAILED **
+
+
+The following build commands failed:
+	SwiftDriver ProyectoGravedad normal arm64 com.apple.xcode.tools.swift.compiler (in target 'ProyectoGravedad' from project 'ProyectoGravedad')
+	Building project ProyectoGravedad with scheme ProyectoGravedad and configuration Release
+(2 failures)
