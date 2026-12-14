@@ -65,3 +65,6 @@ Diario ES/EN actualizado. Sin assets nuevos.
 - Diario personajes recortados a lo esencial de historia y
   personalidad ES/EN; Sombras con portrait más arriba y
   nombre visible centrado, nada tapado.
+
+- Free Mode completo sin enemigos: Kukú automático, barra y 2 habilidades Caona, líneas automáticas lento→rápido, puntos/tiempo, botón Línea piedra, HUD centrado.
+- Diario personajes 4 líneas centradas ES/EN.

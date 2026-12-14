@@ -700,7 +700,10 @@ extension GameScene {
             chip.position = CGPoint(
                 x: CGFloat(AmuletLayout090.chipX(index: i)),
                 y: CGFloat(AmuletLayout090.chipY))
-            chip.alpha = abierto ? 1 : CGFloat(AmuletLayout090.lockedAlpha)
+            // 0.9.7: solo 1 amuleto; todos oscuros y solo
+            // alumbra el seleccionado.
+            chip.alpha = escogido ? 1
+                : (abierto ? 0.45 : CGFloat(AmuletLayout090.lockedAlpha))
             node.addChild(chip)
         }
         // 0.9.4: sin texto inferior de amuletos bloqueados.
