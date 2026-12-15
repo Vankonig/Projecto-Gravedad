@@ -82,7 +82,7 @@ extension GameScene {
         let frame = SKShapeNode(rectOf: CGSize(width: mpCell * 6 + 14, height: mpCell * 6 + 14),
                                 cornerRadius: 14)
         frame.position = CGPoint(x: size.width / 2, y: mpCenterY(p))
-        frame.fillColor = UIColor(red: 0.10, green: 0.08, blue: 0.16, alpha: 0.85)
+        frame.fillColor = piedra.withAlphaComponent(0.92)
         frame.strokeColor = p == 0 ? UIColor(red: 0.55, green: 0.48, blue: 0.38, alpha: 1)
                                    : UIColor(red: 0.62, green: 0.42, blue: 0.95, alpha: 1)
         frame.lineWidth = 3
@@ -389,10 +389,14 @@ extension GameScene {
         guard !mpOver else { return }
         mpOver = true
         SoundEngine.shared.play("victory", volume: 0.8)
-        let panel = SKShapeNode(rectOf: CGSize(width: 300, height: 262), cornerRadius: 18)
+        // Panel de piedra como todos los menús (textura panel).
+        let panel = SKNode()
         panel.position = CGPoint(x: size.width / 2, y: size.height / 2)
-        panel.fillColor = UIColor(red: 0.13, green: 0.10, blue: 0.20, alpha: 0.96)
-        panel.strokeColor = gold; panel.lineWidth = 3; panel.zPosition = 40
+        panel.zPosition = 40
+        let fondo = safeSprite(MenuStyle.panelTexture, fallback: piedra)
+        fondo.size = CGSize(width: 320, height: 330)
+        fondo.centerRect = MenuStyle.panelCenterRect
+        panel.addChild(fondo)
         mpRoot?.addChild(panel)
         let ttl = makeLabel(title, size: 23, color: gold, wrapWidth: 270, display: true)
         ttl.position = CGPoint(x: 0, y: 94); panel.addChild(ttl)

@@ -11,3 +11,5 @@
 - Reloj NO comodín: solo match entre relojes; aparición
   80% por línea, máx. 3, para juntar match de 3 (+15s).
 - Reloj/cemí/sol entran en la línea entrante como gemas.
+- Todos los menús piedra: panel fin multijugador con
+  textura panel-piedra; X y flechas ya son botones piedra.
