@@ -19,3 +19,5 @@
 - Niveles pasados: círculo verde/rojo/dorado según mejor
   dificultad; Kukú marca nodo actual; sonido piedra al
   tocar nodo; Diario fondo Ceiba premium centrado piedra.
+- Galería premium fondo Ceiba; no disponible hasta
+  terminar el juego, oscura sin candado.

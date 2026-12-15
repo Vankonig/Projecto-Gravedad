@@ -48,7 +48,7 @@ extension GameScene {
     func t100(_ es: String, _ en: String) -> String { language == .es ? es : en }
     func v100Screen(title: String, items: [(String,String,Bool)]) {
         state = .menu; hudNode.isHidden = true; setCaonaHUDVisible(false)
-        clearGems(); setBoardVisible(false); setBackground("fondo-menu-noche")
+        clearGems(); setBoardVisible(false); setBackground("fondo-mapa-ceiba")
         let node = makeContainedMenu(panelHeight: 510, dim: 0.0)
         let ttl = makeLabel(title, size: title.count > 12 ? 21 : 26, color: gold, wrapWidth: 260, display: true)
         ttl.position = CGPoint(x: 0, y: 205); node.addChild(ttl)
