@@ -573,6 +573,33 @@ enum PauseLayout082 {
     }
 }
 
+/// Pausa multijugador 1.0.4 (feedback de William): sin Música,
+/// Giro, Ayuda/Tutorial ni Vibración. Quedan 5 botones — Seguir,
+/// Reiniciar, Salir, Efectos y Centrar sensor — en un panel
+/// contenido 430 (visual 510, interior ±191) con el bloque
+/// simétrico [169, -169] centrado exacto en y=0: título 154,
+/// primarios 248x52 en 88/28/-32, secundarios 248x46 en
+/// -92/-146. Nada se sale del recuadro.
+enum MultiPauseLayout104 {
+    static let panelContentHeight = 430.0
+    static let titleY = 154.0
+    static let titleFontSize = 30.0
+    static let primaryWidth = 248.0
+    static let primaryHeight = 52.0
+    static let primaryStep = 60.0
+    static let primaryFirstY = 88.0
+    static let secondaryWidth = 248.0
+    static let secondaryHeight = 46.0
+    static let secondaryStep = 54.0
+    static let secondaryFirstY = -92.0
+    static func primaryY(index: Int) -> Double {
+        primaryFirstY - Double(index) * primaryStep
+    }
+    static func secondaryY(index: Int) -> Double {
+        secondaryFirstY - Double(index) * secondaryStep
+    }
+}
+
 /// Selector de idioma 082: bloque [106, -106] centrado, panel
 /// contenido 340 (visual 420, interior ±146). Títulos ES/EN a
 /// 24 pt en 91/55, botones 248x58 a 24 pt en -3/-77.

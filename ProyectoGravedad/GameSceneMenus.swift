@@ -1503,13 +1503,20 @@ extension GameScene {
         // (PauseLayout082, panel 510, interior ±231; tablero
         // visible alrededor — cambiar no es agrandar). Sin
         // fragmentos/piedritas abajo.
+        // 1.0.4: pausa multijugador corta y centrada (sin Música,
+        // Giro, Ayuda/Tutorial ni Vibración); la normal no cambia.
         let node = makeContainedMenu(
-            panelHeight: CGFloat(PauseLayout082.panelContentHeight), dim: 0.45)
+            panelHeight: CGFloat(mpActive
+                ? MultiPauseLayout104.panelContentHeight
+                : PauseLayout082.panelContentHeight), dim: 0.45)
         let title = makeLabel(
             tx(.pauseTitle),
-            size: CGFloat(PauseLayout082.titleFontSize),
+            size: CGFloat(mpActive
+                ? MultiPauseLayout104.titleFontSize
+                : PauseLayout082.titleFontSize),
             color: gold, display: true)
-        title.position = CGPoint(x: 0, y: CGFloat(PauseLayout082.titleY))
+        title.position = CGPoint(x: 0, y: CGFloat(mpActive
+            ? MultiPauseLayout104.titleY : PauseLayout082.titleY))
         node.addChild(title)
 
         let primarios: [(String, String)] = [
@@ -1518,7 +1525,10 @@ extension GameScene {
             ("btnExit", tx(inCombat ? .exitToMap : .exitToTitle)),
         ]
         let siNo = { (v: Bool) in self.tx(v ? .yes : .no) }
-        let secundarios: [(String, String)] = [
+        let secundarios: [(String, String)] = mpActive ? [
+            ("btnSound", t100("Efectos: ", "Effects: ") + siNo(SoundEngine.shared.enabled)),
+            ("btnCenter", tx(.centerSensor)),
+        ] : [
             ("btnHelpTutorial", t100("Ayuda / Tutorial", "Help / Tutorial")),
             ("btnSens", tx(.turnSetting,
                            [tx(sensibilidadAlta ? .sensitivityHigh : .sensitivityNormal)])),
@@ -1529,19 +1539,31 @@ extension GameScene {
         ]
         for (i, item) in primarios.enumerated() {
             let b = makeButton(name: item.0, text: item.1,
-                               width: CGFloat(PauseLayout082.primaryWidth),
-                               height: CGFloat(PauseLayout082.primaryHeight),
+                               width: CGFloat(mpActive
+                                   ? MultiPauseLayout104.primaryWidth
+                                   : PauseLayout082.primaryWidth),
+                               height: CGFloat(mpActive
+                                   ? MultiPauseLayout104.primaryHeight
+                                   : PauseLayout082.primaryHeight),
                                fontSize: 17,
                                active: i == 0)
-            b.position = CGPoint(x: 0, y: CGFloat(PauseLayout082.primaryY(index: i)))
+            b.position = CGPoint(x: 0, y: CGFloat(mpActive
+                ? MultiPauseLayout104.primaryY(index: i)
+                : PauseLayout082.primaryY(index: i)))
             node.addChild(b)
         }
         for (i, item) in secundarios.enumerated() {
             let b = makeButton(name: item.0, text: item.1,
-                               width: CGFloat(PauseLayout082.secondaryWidth),
-                               height: CGFloat(PauseLayout082.secondaryHeight),
+                               width: CGFloat(mpActive
+                                   ? MultiPauseLayout104.secondaryWidth
+                                   : PauseLayout082.secondaryWidth),
+                               height: CGFloat(mpActive
+                                   ? MultiPauseLayout104.secondaryHeight
+                                   : PauseLayout082.secondaryHeight),
                                fontSize: 15)
-            b.position = CGPoint(x: 0, y: CGFloat(PauseLayout082.secondaryY(index: i)))
+            b.position = CGPoint(x: 0, y: CGFloat(mpActive
+                ? MultiPauseLayout104.secondaryY(index: i)
+                : PauseLayout082.secondaryY(index: i)))
             node.addChild(b)
         }
     }
@@ -2147,10 +2169,21 @@ extension GameScene {
             showTitle()
         case "btnExit":
             playStone()
-            if inCombat { showExitConfirm101() } else { showTitle() }
+            if mpActive { mpExit() }
+            else if inCombat { showExitConfirm101() } else { showTitle() }
         case "btnResume":
             playStone()
             clearOverlay()
+            if mpActive {
+                // 1.0.4: volver a los dos tableros, sin HUD de Caona
+                // ni sincronizar sensor (multijugador no gira).
+                hudNode.isHidden = true
+                setCaonaHUDVisible(false)
+                state = .playing
+                candidate = nil
+                centerRequestedInPause = false
+                break
+            }
             setCaonaHUDVisible(true)
             state = .playing
             candidate = nil
@@ -2161,7 +2194,9 @@ extension GameScene {
             syncGravityWithSensor(atStart: false)
         case "btnRestart":
             playStone()
-            if inCombat {
+            if mpActive {
+                startMulti(mpMode)
+            } else if inCombat {
                 // 0.7.0: mismo reintento rápido que en derrota.
                 if let ctx = retryContext {
                     startCombat(level: ctx.node, difficulty: ctx.difficulty,
