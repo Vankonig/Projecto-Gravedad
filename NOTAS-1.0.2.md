@@ -13,3 +13,6 @@
 - Reloj/cemí/sol entran en la línea entrante como gemas.
 - Todos los menús piedra: panel fin multijugador con
   textura panel-piedra; X y flechas ya son botones piedra.
+- Level selection: fondo pasadizo Ceiba raíces/cristales
+  violetas-negros (imagen aprobada, oscurecida sin texto
+  duplicado), menús centrados premium.

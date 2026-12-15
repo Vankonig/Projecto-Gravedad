@@ -1145,7 +1145,7 @@ extension GameScene {
         clearGems()
         resetOrientation()
         setBoardVisible(false)
-        setBackground("fondo-menu-noche")
+        setBackground("fondo-mapa-ceiba")  // 1.0.2 pasadizo Ceiba aprobado
         let node = makeContainedMenu(
             panelHeight: CGFloat(MapLayout085.panelContentHeight), dim: 0.0)
         node.zRotation = 0
