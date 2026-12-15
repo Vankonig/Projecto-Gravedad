@@ -50,13 +50,19 @@ extension GameScene {
         state = .menu; hudNode.isHidden = true; setCaonaHUDVisible(false)
         clearGems(); setBoardVisible(false); setBackground("fondo-mapa-ceiba")
         let node = makeContainedMenu(panelHeight: 510, dim: 0.0)
+        // 1.0.3: TODOS los títulos (Retos/Los 100/Boss Rush/Logros/
+        // Multijugador/Galería/Créditos) bajan dentro del recuadro,
+        // centrados y sin tocar el marco ni el primer botón.
         let ttl = makeLabel(title, size: title.count > 12 ? 21 : 26, color: gold, wrapWidth: 260, display: true)
-        ttl.position = CGPoint(x: 0, y: 205); node.addChild(ttl)
-        let step: CGFloat = items.count > 6 ? 50 : 58
-        let y0 = CGFloat(items.count - 1) * step / 2
+        ttl.position = CGPoint(x: 0, y: title.count > 12 ? 168 : 182); node.addChild(ttl)
+        let many = items.count > 6
+        let step: CGFloat = many ? 40 : 58
+        let y0 = CGFloat(items.count - 1) * step / 2 - 45
         for (i, it) in items.enumerated() {
-            let b = makeButton(name: it.0, text: it.1, width: 248, height: 46, fontSize: 17, active: it.2)
-            b.position = CGPoint(x: 0, y: y0 - CGFloat(i) * step - 10)
+            let b = makeButton(name: it.0, text: it.1, width: 248,
+                               height: many ? 36 : 46,
+                               fontSize: many ? 15 : 17, active: it.2)
+            b.position = CGPoint(x: 0, y: y0 - CGFloat(i) * step)
             if !it.2 { b.alpha = 0.45 }
             node.addChild(b)
         }
@@ -123,18 +129,18 @@ extension GameScene {
         clearGems(); setBoardVisible(false); setBackground("fondo-menu-noche")
         let node = makeContainedMenu(panelHeight: 510, dim: 0.0)
         let ttl = makeLabel(t100("GALERÍA","GALLERY"), size: 28, color: gold, display: true)
-        ttl.position = CGPoint(x: 0, y: 205); node.addChild(ttl)
+        ttl.position = CGPoint(x: 0, y: 182); node.addChild(ttl)
         let foto = safeSprite(g.0); foto.size = CGSize(width: 190, height: 250)
-        foto.position = CGPoint(x: 0, y: 55); foto.name = "btnVFoto"; registerHit(foto, width: 190, height: 250)
+        foto.position = CGPoint(x: 0, y: 32); foto.name = "btnVFoto"; registerHit(foto, width: 190, height: 250)
         node.addChild(foto)
         let cap = makeLabel("\(g.1) · \(g.2)", size: 16, color: gold, wrapWidth: 240)
-        cap.position = CGPoint(x: 0, y: -95); node.addChild(cap)
+        cap.position = CGPoint(x: 0, y: -112); node.addChild(cap)
         for (name, text, x) in [("btnVGalPrev","‹",-90.0),("btnMenu",tx(.back),0.0),("btnVGalNext","›",90.0)] {
             let b = makeButton(name: name, text: text, width: name=="btnMenu" ? 120 : 64, height: 46, fontSize: 17)
-            b.position = CGPoint(x: x, y: -160); node.addChild(b)
+            b.position = CGPoint(x: x, y: -168); node.addChild(b)
         }
         let log = makeButton(name: "btnVLogros", text: t100("Logros","Achievements"), width: 180, height: 42, fontSize: 16)
-        log.position = CGPoint(x: 0, y: -215); node.addChild(log)
+        log.position = CGPoint(x: 0, y: -220); node.addChild(log)
     }
     func showAchievements() {
         let done = v100AchievementStates()

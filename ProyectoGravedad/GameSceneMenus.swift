@@ -1531,17 +1531,17 @@ extension GameScene {
             let b = makeButton(name: item.0, text: item.1,
                                width: CGFloat(PauseLayout082.primaryWidth),
                                height: CGFloat(PauseLayout082.primaryHeight),
-                               fontSize: MenuStyle.pausePrimarySize,
+                               fontSize: 17,
                                active: i == 0)
-            b.position = CGPoint(x: 0, y: CGFloat(142 - i * 56))
+            b.position = CGPoint(x: 0, y: CGFloat(PauseLayout082.primaryY(index: i)))
             node.addChild(b)
         }
         for (i, item) in secundarios.enumerated() {
             let b = makeButton(name: item.0, text: item.1,
                                width: CGFloat(PauseLayout082.secondaryWidth),
-                               height: 38,
-                               fontSize: MenuStyle.pauseSecondarySize)
-            b.position = CGPoint(x: 0, y: CGFloat(-42 - i * 42))
+                               height: CGFloat(PauseLayout082.secondaryHeight),
+                               fontSize: 15)
+            b.position = CGPoint(x: 0, y: CGFloat(PauseLayout082.secondaryY(index: i)))
             node.addChild(b)
         }
     }

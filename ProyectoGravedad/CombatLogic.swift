@@ -1945,15 +1945,6 @@ struct BestiaryEntry: Equatable {
         }
     }
 
-    /// 0.7.0, PIEDRA DEL SOL: una sola línea para el tutorial y el
-    /// Bestiario: "El sol viejo de la isla limpia la oscuridad."
-    /// (Sin cara, sin historia larga: el sol limpia, punto.)
-    static let sunLine = "El sol viejo de la isla limpia la oscuridad."
-    /// 0.8.0: la línea del sol en el idioma elegido.
-    static func sunLine(in language: GameLanguage) -> String {
-        L10n.t(.sunLine, language)
-    }
-
     /// 0.7.0, EL BOSS TE MIRA (sugerencia 3, la ÚNICA elegida por
     /// William; la 1 y la 2 NO van): en cada nodo grande del mapa el
     /// animal corrupto se ve EN SOMBRA con sus ojos violetas brillando

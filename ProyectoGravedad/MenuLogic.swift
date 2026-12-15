@@ -223,14 +223,14 @@ enum PauseLayout081 {
     static let titleY = 222.0
     static let primaryNames = ["btnResume", "btnRestart", "btnExit"]
     static let primaryWidth = 248.0
-    static let primaryHeight = 52.0
-    static let primaryStep = 58.0
+    static let primaryHeight = 46.0
+    static let primaryStep = 52.0
     static let primaryFirstY = 160.0
     static let secondaryNames = ["btnSens", "btnSound",
                                  "btnHaptics", "btnCenter"]
     static let secondaryWidth = 248.0
-    static let secondaryHeight = 44.0
-    static let secondaryStep = 48.0
+    static let secondaryHeight = 34.0
+    static let secondaryStep = 38.0
     static let secondaryFirstY = -18.0
     static func primaryY(index: Int) -> Double {
         primaryFirstY - Double(index) * primaryStep
@@ -540,8 +540,8 @@ enum BestiaryLayout082 {
 /// 17 pt en -46/-94/-142/-190, bloque [211, -212] centrado.
 enum PauseLayout082 {
     static let panelContentHeight = 510.0
-    static let titleY = 186.0  // 0.9.5: nivel común de títulos
-    static let titleFontSize = 34.0
+    static let titleY = 190.0  // 1.0.3 dentro del cuadro
+    static let titleFontSize = 30.0
     static let primaryNames = PauseLayout081.primaryNames
     static let primaryWidth = 248.0
     static let primaryHeight = 52.0
@@ -551,7 +551,7 @@ enum PauseLayout082 {
     static let secondaryWidth = 248.0
     static let secondaryHeight = 44.0
     static let secondaryStep = 48.0
-    static let secondaryFirstY = -46.0
+    static let secondaryFirstY = -24.0
     static func primaryY(index: Int) -> Double {
         primaryFirstY - Double(index) * primaryStep
     }

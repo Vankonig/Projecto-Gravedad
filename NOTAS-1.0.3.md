@@ -1,0 +1,12 @@
+# Borikén 1.0.3 build 33
+- Controles violeta: dx ya no se invierte contra el dedo; umbral 12; toque-toque con anillo dorado.
+- Co-op: portrait Quebrantador redondo marco piedra/oro, anillo naranja de ataque que se vacía, fase/corazones y HP centrados sin solape.
+- Cemí y Sol en Sombra VS y Co-op: comodines, máx. 1 de cada una por tablero, entran con el relleno; cemí 40, sol 25 + cura.
+- Quebrantador Co-op vida x4: 1200/1600/2000.
+- Intro Ceiba e icono corazón guardados por William.
+- Menú fin multijugador compacto centrado, banner más bajo, X oculta sin solape.
+- Diario: fuera texto sol viejo ES/EN en cemí/sol, sin solape.
+- Repo público gratis. CI compila, no ejecuta; prueba iPhone pendiente.
+- Retos y todos los títulos v100 bajan dentro del recuadro (y182), botones sin solape.
+- ¡Se acabó el tiempo! título largo baja a y168 dentro del recuadro.
+- Pausa: título y 9 botones dentro del cuadro, centrados, último ya no sale.

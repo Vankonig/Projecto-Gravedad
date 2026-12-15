@@ -1069,11 +1069,6 @@ extension GameScene {
             centrado(tx(nombres[idx]), JournalLayout090.nameY, size: 23,
                      color: gold, display: true)
             centrado(tx(infos[idx]), JournalLayout090.infoY - 12)
-            if idx >= 5 {
-                centrado(BestiaryEntry.sunLine(in: language),
-                         JournalLayout090.extraY - 12,
-                         size: 13.5, color: gold)
-            }
         default:
             // 0.9.7 HISTORIA de William: 4 fotos finales, solo
             // el título, sin capítulos ni números. Foto arriba,

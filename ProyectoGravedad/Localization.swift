@@ -131,7 +131,7 @@ enum L10nKey: String, CaseIterable {
     // Volver de todos los menús secundarios (0.8.3: clave única)
     case back
     // Bestiario
-    case animalLockedInfo, sunLine
+    case animalLockedInfo
     case animalInfo1, animalInfo2, animalInfo3, animalInfo4, animalInfo5
     case animalTrick1, animalTrick2, animalTrick3, animalTrick4, animalTrick5
     case animalHint1, animalHint2, animalHint3, animalHint4, animalHint5
@@ -270,7 +270,6 @@ enum L10n {
         .atkSteal: ("roba carga", "steals charge"),
         .back: ("Atrás", "Back"),
         .animalLockedInfo: ("Libera al animal para verlo.", "Free the animal to see it."),
-        .sunLine: ("El sol viejo de la isla limpia la oscuridad.", "The island's old sun cleans the darkness."),
         .animalInfo1: ("Cangrejo de tierra que vive en cuevas que excava en la costa y sale de noche a comer.", "A land crab that lives in burrows it digs on the coast and comes out at night to eat."),
         .animalInfo2: ("Araña látigo inofensiva, sin veneno, que vive en cuevas y palpa la oscuridad con sus patas largas.", "A harmless whip spider, with no venom, that lives in caves and feels the darkness with its long legs."),
         .animalInfo3: ("Boa endémica de Puerto Rico que crece hasta casi 2 metros y caza por constricción, sin veneno.", "A boa found only in Puerto Rico that grows to almost 2 meters and hunts by constriction, with no venom."),

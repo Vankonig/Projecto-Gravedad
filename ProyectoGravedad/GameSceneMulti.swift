@@ -5,7 +5,7 @@ import UIKit
 // Guerra de Sombras: sombra negra (abajo) vs violeta (arriba),
 // cada quien su tablero, sin gravedad ni giro; los matches
 // atacan a la sombra contraria. Cooperativo: dos tableros
-// contra El Quebrantador, 3 fases con vida x3 compartida y
+// contra El Quebrantador, 3 fases con vida x4 compartida y
 // corazones de equipo. Nada de free mode ni 1P: dos dedos,
 // dos tableros, al mismo tiempo.
 var mpActive = false
@@ -24,6 +24,10 @@ var mpTouch: [ObjectIdentifier: (p: Int, start: CGPoint, r: Int, c: Int, swiped:
 var mpBarFill: [SKSpriteNode?] = [nil, nil]
 var mpHPLabel: [SKLabelNode?] = [nil, nil]
 var mpCenterLabel: SKLabelNode? = nil
+var mpAttackRing: SKShapeNode? = nil
+var mpAttackInterval = 14.0
+var mpSelected: [(r: Int, c: Int)?] = [nil, nil]
+var mpSelectRing: [SKShapeNode?] = [nil, nil]
 
 extension GameScene {
     var mpCols: Int { 6 }
@@ -48,10 +52,10 @@ extension GameScene {
         playStone()
         clearOverlay()   // 1.0.2: el menú NO se queda en el medio
         mpMode = mode; v100Mode = mode; mpActive = true; mpOver = false
-        mpHearts = 10; mpBusy = [false, false]; mpTouch = [:]
-        mpAttackTimer = 14
+        mpHearts = 10; mpBusy = [false, false]; mpTouch = [:]; mpSelected = [nil, nil]
+        mpAttackTimer = 14; mpAttackInterval = 14
         if mode == "guerra" { mpHP = [300, 300]; mpMaxHP = [300, 300] }
-        else { mpHP = [900, 1]; mpMaxHP = [900, 3] }   // fase 1: 300 x3
+        else { mpHP = [1200, 1]; mpMaxHP = [1200, 3] }   // 1.0.3 fase 1: 300 x4
         state = .playing; combat = nil; levelSpec = nil; gravity = .down
         hudNode.isHidden = true; setCaonaHUDVisible(false)
         clearGems(); setBoardVisible(false)
@@ -66,15 +70,22 @@ extension GameScene {
         root.addChild(div)
         for p in 0...1 { mpBuildBoard(p, root) }
         mpBuildHeaders(root)
+        for p in 0...1 {
+            let ring = SKShapeNode(rectOf: CGSize(width: mpCell * 0.98, height: mpCell * 0.98),
+                                   cornerRadius: 10)
+            ring.fillColor = .clear; ring.strokeColor = gold; ring.lineWidth = 3
+            ring.zPosition = 5; ring.isHidden = true
+            root.addChild(ring); mpSelectRing[p] = ring
+        }
         // Salir (esquina del divisor, alcanzable por ambos).
         let exit = makeButton(name: "btnMPExit", text: "✕", width: 46, height: 40, fontSize: 18)
         exit.position = CGPoint(x: size.width - 30, y: size.height / 2)
         exit.name = "btnMPExit"; root.addChild(exit)
         mpRefreshBars()
-        floatingText(mode == "guerra"
-            ? t100("Sombra VS · ¡a jugar los dos!", "Sombra VS · both play!")
-            : t100("Co-op · Quebrantador fase 1/3", "Co-op · Quebrantador phase 1/3"),
-            at: CGPoint(x: size.width / 2, y: size.height / 2 + 34), size: 17, color: gold)
+        if mode == "guerra" {
+            floatingText(t100("Sombra VS · ¡a jugar los dos!", "Sombra VS · both play!"),
+                at: CGPoint(x: size.width / 2, y: size.height / 2 + 34), size: 17, color: gold)
+        }
     }
 
     func mpBuildBoard(_ p: Int, _ root: SKNode) {
@@ -107,7 +118,9 @@ extension GameScene {
     }
 
     func mpGemNode(_ type: Int, _ p: Int) -> SKSpriteNode {
-        let n = safeSprite("gem\(type)", fallback: gemColor(type))
+        let n = safeSprite(type == Board.cemiType ? "gema-cemi"
+                           : type == Board.sunType ? "gema-sol" : "gem\(type)",
+                           fallback: gemColor(type))
         n.size = CGSize(width: mpCell * 0.94, height: mpCell * 0.94)
         n.zRotation = p == 0 ? 0 : .pi   // derechas para su jugador
         n.zPosition = 2
@@ -120,25 +133,57 @@ extension GameScene {
         box.position = CGPoint(x: size.width / 2, y: y)
         box.zRotation = rotated ? .pi : 0
         root.addChild(box)
+        // 1.0.3: portrait redondo premium, marco piedra/oro centrado.
+        let ringBack = SKShapeNode(circleOfRadius: 31)
+        ringBack.position = CGPoint(x: -132, y: 0)
+        ringBack.fillColor = piedra
+        ringBack.strokeColor = gold.withAlphaComponent(0.85)
+        ringBack.lineWidth = 3
+        box.addChild(ringBack)
+        let crop = SKCropNode()
+        crop.position = CGPoint(x: -132, y: 0)
+        let mask = SKShapeNode(circleOfRadius: 27)
+        mask.fillColor = .white; mask.strokeColor = .white
+        crop.maskNode = mask
         let face = safeSprite(art)
-        face.size = CGSize(width: 54, height: 54)
-        face.position = CGPoint(x: -118, y: 0)
+        face.size = CGSize(width: 58, height: 58)
         if let tint { face.color = tint; face.colorBlendFactor = 0.55 }
-        box.addChild(face)
-        let ttl = makeLabel(title, size: 16, color: gold, display: true)
-        ttl.position = CGPoint(x: 18, y: 20); box.addChild(ttl)
+        crop.addChild(face); box.addChild(crop)
+        if mpMode == "coop" {
+            // Barra de ataque: anillo naranja alrededor del portrait.
+            let track = SKShapeNode(circleOfRadius: 34)
+            track.position = CGPoint(x: -132, y: 0)
+            track.fillColor = .clear
+            track.strokeColor = UIColor.black.withAlphaComponent(0.55)
+            track.lineWidth = 4
+            box.addChild(track)
+            let ring = SKShapeNode()
+            ring.position = CGPoint(x: -132, y: 0)
+            ring.fillColor = .clear
+            ring.strokeColor = UIColor(red: 1, green: 0.55, blue: 0.15, alpha: 1)
+            ring.lineWidth = 4; ring.lineCap = .round
+            box.addChild(ring); mpAttackRing = ring
+        }
+        let coop = mpMode == "coop"
+        let ttl = makeLabel(title, size: coop ? 18 : 16, color: gold, display: true)
+        ttl.position = CGPoint(x: 20, y: coop ? 30 : 20); box.addChild(ttl)
+        if coop {
+            let info = makeLabel("", size: 14, color: gold)
+            info.position = CGPoint(x: 20, y: 9); box.addChild(info)
+            mpCenterLabel = info
+        }
         let back = SKSpriteNode(color: UIColor.black.withAlphaComponent(0.65),
                                 size: CGSize(width: 190, height: 15))
-        back.position = CGPoint(x: 18, y: -6); box.addChild(back)
+        back.position = CGPoint(x: 20, y: coop ? -12 : -6); box.addChild(back)
         let fill = SKSpriteNode(color: bar == 0 && mpMode == "guerra"
             ? UIColor(red: 0.75, green: 0.72, blue: 0.68, alpha: 1)
             : UIColor(red: 0.66, green: 0.42, blue: 0.95, alpha: 1),
             size: CGSize(width: 186, height: 11))
         fill.anchorPoint = CGPoint(x: 0, y: 0.5)
-        fill.position = CGPoint(x: 18 - 93, y: -6); box.addChild(fill)
+        fill.position = CGPoint(x: 20 - 93, y: coop ? -12 : -6); box.addChild(fill)
         mpBarFill[bar] = fill
         let hp = makeLabel("", size: 14, color: ink)
-        hp.position = CGPoint(x: 18, y: -27); box.addChild(hp)
+        hp.position = CGPoint(x: 20, y: coop ? -32 : -27); box.addChild(hp)
         mpHPLabel[bar] = hp
     }
 
@@ -156,9 +201,6 @@ extension GameScene {
             mpHeader(root, y: size.height / 2, rotated: false,
                      art: "diario-quebrantador", tint: nil,
                      title: "EL QUEBRANTADOR", bar: 0)
-            let info = makeLabel("", size: 15, color: gold)
-            info.position = CGPoint(x: size.width / 2, y: size.height / 2 + 48)
-            root.addChild(info); mpCenterLabel = info
             for p in 0...1 {
                 let l = makeLabel(p == 0 ? t100("JUGADOR 1", "PLAYER 1")
                                          : t100("JUGADOR 2", "PLAYER 2"),
@@ -184,20 +226,34 @@ extension GameScene {
             mpHPLabel[0]?.text = "\(max(0, mpHP[0])) / \(mpMaxHP[0])"
             mpCenterLabel?.text = t100("Fase \(mpHP[1])/3 · ♥ \(mpHearts)",
                                        "Phase \(mpHP[1])/3 · ♥ \(mpHearts)")
+            mpRefreshAttackRing()
         }
+    }
+
+    func mpRefreshAttackRing() {
+        guard let ring = mpAttackRing else { return }
+        let f = max(0.001, min(1, mpAttackTimer / max(0.001, mpAttackInterval)))
+        // Se vacía según se acerca el ataque: lleno = falta mucho.
+        let path = CGMutablePath()
+        path.addArc(center: .zero, radius: 34, startAngle: .pi / 2,
+                    endAngle: .pi / 2 + CGFloat(f) * 2 * .pi, clockwise: false)
+        ring.path = path
+        ring.strokeColor = f < 0.25
+            ? UIColor(red: 1, green: 0.3, blue: 0.2, alpha: 1)
+            : UIColor(red: 1, green: 0.55, blue: 0.15, alpha: 1)
     }
 
     // MARK: - Toques (dos dedos a la vez)
     func mpTouchesBegan(_ touches: Set<UITouch>) {
         for touch in touches {
             let point = touch.location(in: self)
-            if abs(point.x - (size.width - 30)) < 30,
+            if !mpOver, abs(point.x - (size.width - 30)) < 30,
                abs(point.y - size.height / 2) < 28 { mpExit(); return }
             if mpOver {
                 if abs(point.x - size.width / 2) < 90,
-                   abs(point.y - (size.height / 2 - 52)) < 26 { startMulti(mpMode); return }
+                   abs(point.y - (size.height / 2 - 8)) < 26 { startMulti(mpMode); return }
                 if abs(point.x - size.width / 2) < 90,
-                   abs(point.y - (size.height / 2 - 108)) < 26 { mpExit(); return }
+                   abs(point.y - (size.height / 2 - 68)) < 26 { mpExit(); return }
                 continue
             }
             guard let cell = mpCellAt(point), !mpBusy[cell.p] else { continue }
@@ -210,18 +266,44 @@ extension GameScene {
             let id = ObjectIdentifier(touch)
             guard var t = mpTouch[id], !t.swiped, !mpBusy[t.p], !mpOver else { continue }
             let point = touch.location(in: self)
-            var dx = point.x - t.start.x, dy = point.y - t.start.y
-            if t.p == 1 { dx = -dx; dy = -dy }   // su arriba es nuestro abajo
-            guard max(abs(dx), abs(dy)) > 18 else { continue }
-            t.swiped = true; mpTouch[id] = t
+            // 1.0.3: el dedo manda en pantalla para AMBOS. Violeta está
+            // frente a frente: su fila crece hacia el centro (dy se
+            // invierte), pero las columnas NO se invierten — invertir dx
+            // hacía que la gema se moviera contra su dedo.
+            let dx = point.x - t.start.x
+            var dy = point.y - t.start.y
+            if t.p == 1 { dy = -dy }
+            guard max(abs(dx), abs(dy)) > 12 else { continue }
             let r2 = abs(dx) > abs(dy) ? t.r : t.r + (dy > 0 ? 1 : -1)
             let c2 = abs(dx) > abs(dy) ? t.c + (dx > 0 ? 1 : -1) : t.c
             guard (0..<mpRows).contains(r2), (0..<mpCols).contains(c2) else { continue }
+            t.swiped = true; mpTouch[id] = t
+            mpClearSelection(t.p)
             mpSwap(t.p, t.r, t.c, r2, c2)
         }
     }
+    func mpClearSelection(_ p: Int) {
+        mpSelected[p] = nil; mpSelectRing[p]?.isHidden = true
+    }
     func mpTouchesEnded(_ touches: Set<UITouch>) {
-        for touch in touches { mpTouch[ObjectIdentifier(touch)] = nil }
+        for touch in touches {
+            let id = ObjectIdentifier(touch)
+            defer { mpTouch[id] = nil }
+            guard let t = mpTouch[id], !t.swiped, !mpBusy[t.p], !mpOver,
+                  let cell = mpCellAt(touch.location(in: self)),
+                  cell.p == t.p, cell.r == t.r, cell.c == t.c else { continue }
+            // Toque-toque como alternativa al swipe, igual para violeta.
+            if let sel = mpSelected[t.p],
+               abs(sel.r - t.r) + abs(sel.c - t.c) == 1 {
+                mpClearSelection(t.p)
+                mpSwap(t.p, sel.r, sel.c, t.r, t.c)
+            } else {
+                mpSelected[t.p] = (t.r, t.c)
+                mpSelectRing[t.p]?.position = mpPos(t.p, t.r, t.c)
+                mpSelectRing[t.p]?.isHidden = false
+                playStone()
+            }
+        }
     }
 
     func mpSwap(_ p: Int, _ r: Int, _ c: Int, _ r2: Int, _ c2: Int) {
@@ -256,16 +338,19 @@ extension GameScene {
     }
 
     func mpMatches(_ p: Int) -> Set<Int> {
+        // Cemí/sol comodines como en Adventure: ventana de 3 con al
+        // menos 2 gemas normales iguales; la especial completa.
         var out = Set<Int>()
         let g = mpGrid[p]
-        for r in 0..<mpRows { for c in 0..<mpCols {
-            let t = g[r * 6 + c]; guard t >= 0 else { continue }
-            if c + 2 < mpCols, g[r * 6 + c + 1] == t, g[r * 6 + c + 2] == t {
-                out.formUnion([r * 6 + c, r * 6 + c + 1, r * 6 + c + 2])
-            }
-            if r + 2 < mpRows, g[(r + 1) * 6 + c] == t, g[(r + 2) * 6 + c] == t {
-                out.formUnion([r * 6 + c, (r + 1) * 6 + c, (r + 2) * 6 + c])
-            }
+        func window(_ idx: [Int]) {
+            let normals = idx.map { g[$0] }.filter { (0...4).contains($0) }
+            if normals.count >= 2, Set(normals).count == 1 { out.formUnion(idx) }
+        }
+        for r in 0..<mpRows { for c in 0..<(mpCols - 2) {
+            window([r * 6 + c, r * 6 + c + 1, r * 6 + c + 2])
+        } }
+        for r in 0..<(mpRows - 2) { for c in 0..<mpCols {
+            window([r * 6 + c, (r + 1) * 6 + c, (r + 2) * 6 + c])
         } }
         return out
     }
@@ -274,16 +359,23 @@ extension GameScene {
         let hits = mpMatches(p)
         if hits.isEmpty || mpOver { mpBusy[p] = false; return }
         let perGem = [5, 3, 3, 3, 3]
-        var dmg = 0, greens = 0
+        var dmg = 0, greens = 0, cemis = 0, suns = 0
         for i in hits {
             let t = mpGrid[p][i]
-            dmg += perGem[max(0, min(4, t))]
+            if t == Board.cemiType { cemis += 1; dmg += 40 }
+            else if t == Board.sunType { suns += 1; dmg += 25 }
+            else if (0...4).contains(t) { dmg += perGem[t] }
             if t == 2 { greens += 1 }
         }
         dmg *= chain
+        if cemis > 0 || suns > 0 {
+            SoundEngine.shared.play("special", volume: 0.85)
+            floatingText(cemis > 0 ? t100("¡CEMÍ!", "CEMÍ!") : t100("¡SOL!", "SUN!"),
+                at: CGPoint(x: size.width / 2, y: mpCenterY(p)), size: 26, color: gold)
+        }
         SoundEngine.shared.play(chain > 1 ? "chain" : "match", volume: 0.8)
         haptic(.light)
-        mpDamage(from: p, amount: dmg, greens: greens, chain: chain)
+        mpDamage(from: p, amount: dmg, greens: greens, chain: chain, suns: suns)
         for i in hits {
             mpGrid[p][i] = -1
             if let n = mpNodes[p][i] {
@@ -298,6 +390,7 @@ extension GameScene {
             guard let self, mpActive, !mpOver else { mpBusy[p] = false; return }
             // Caen hacia su jugador y entra relleno por el borde contrario.
             var moved: [Int] = []
+            var refill: [Int] = []
             for c in 0..<self.mpCols {
                 var write = 0
                 for r in 0..<self.mpRows where mpGrid[p][r * 6 + c] >= 0 {
@@ -309,6 +402,7 @@ extension GameScene {
                     write += 1
                 }
                 for r in write..<self.mpRows {
+                    refill.append(r * 6 + c)
                     let t = Int.random(in: 0...4)
                     mpGrid[p][r * 6 + c] = t
                     let n = self.mpGemNode(t, p)
@@ -319,17 +413,37 @@ extension GameScene {
                 }
                 for r in 0..<self.mpRows { moved.append(r * 6 + c) }
             }
+            // 1.0.3: cemí/sol entran con el relleno (máx. 1 de cada
+            // una por tablero, 18% por relleno como en Adventure).
+            if !refill.isEmpty, Double.random(in: 0...1) < 0.18 {
+                let hasCemi = mpGrid[p].contains(Board.cemiType)
+                let hasSun = mpGrid[p].contains(Board.sunType)
+                var options: [Int] = []
+                if !hasCemi { options.append(Board.cemiType) }
+                if !hasSun { options.append(Board.sunType) }
+                if let special = options.randomElement(),
+                   let slot = refill.randomElement() {
+                    mpGrid[p][slot] = special
+                    mpNodes[p][slot]?.removeFromParent()
+                    let n = self.mpGemNode(special, p)
+                    let target = self.mpPos(p, slot / 6, slot % 6)
+                    n.position = CGPoint(x: target.x,
+                        y: target.y + (p == 0 ? mpCell * 2 : -mpCell * 2))
+                    mpRoot?.addChild(n); mpNodes[p][slot] = n
+                }
+            }
             self.mpAnimate(p, moved, 0.20) { [weak self] in
                 self?.mpResolve(p, chain: chain + 1)
             }
         }]))
     }
 
-    func mpDamage(from p: Int, amount: Int, greens: Int, chain: Int) {
+    func mpDamage(from p: Int, amount: Int, greens: Int, chain: Int, suns: Int = 0) {
         if mpMode == "guerra" {
             let foe = 1 - p
             mpHP[foe] -= amount
             if greens >= 4 { mpHP[p] = min(mpMaxHP[p], mpHP[p] + 10) }
+            if suns > 0 { mpHP[p] = min(mpMaxHP[p], mpHP[p] + 15 * suns) }
             floatingText("-\(amount)" + (chain > 1 ? " x\(chain)" : ""),
                 at: CGPoint(x: size.width / 2,
                             y: mpCenterY(foe) + (foe == 0 ? -mpCell * 3 - 52
@@ -343,8 +457,9 @@ extension GameScene {
         } else {
             mpHP[0] -= amount
             if greens >= 4 { mpHearts = min(10, mpHearts + 1) }
+            if suns > 0 { mpHearts = min(10, mpHearts + suns) }
             floatingText("-\(amount)" + (chain > 1 ? " x\(chain)" : ""),
-                at: CGPoint(x: size.width / 2, y: size.height / 2 + 74),
+                at: CGPoint(x: size.width / 2 - 132, y: size.height / 2 - 48),
                 size: 22, color: gold)
             mpRefreshBars()
             if mpHP[0] <= 0 {
@@ -354,12 +469,12 @@ extension GameScene {
                 } else {
                     mpHP[1] += 1
                     let base = [0, 300, 400, 500][mpHP[1]]
-                    mpMaxHP[0] = base * 3; mpHP[0] = mpMaxHP[0]
+                    mpMaxHP[0] = base * 4; mpHP[0] = mpMaxHP[0]
                     mpHearts = min(10, mpHearts + 2)
-                    mpAttackTimer = [0, 14, 12, 10][mpHP[1]]
+                    mpAttackInterval = [0, 14, 12, 10][mpHP[1]]; mpAttackTimer = mpAttackInterval
                     SoundEngine.shared.play("warning", volume: 0.8)
                     floatingText(t100("¡Fase \(mpHP[1])/3!", "Phase \(mpHP[1])/3!"),
-                        at: CGPoint(x: size.width / 2, y: size.height / 2 + 74),
+                        at: CGPoint(x: size.width / 2 + 20, y: size.height / 2 - 52),
                         size: 24, color: gold)
                     mpRefreshBars()
                 }
@@ -370,13 +485,15 @@ extension GameScene {
     func mpTick(_ dt: TimeInterval) {
         guard mpActive, mpMode == "coop", !mpOver else { return }
         mpAttackTimer -= dt
+        mpRefreshAttackRing()
         if mpAttackTimer <= 0 {
-            mpAttackTimer = [0, 14, 12, 10][max(1, min(3, mpHP[1]))]
+            mpAttackInterval = [0, 14, 12, 10][max(1, min(3, mpHP[1]))]
+            mpAttackTimer = mpAttackInterval
             mpHearts -= 1
             SoundEngine.shared.play("hurt", volume: 0.8); haptic(.rigid)
             floatingText(t100("¡El Quebrantador ataca! ♥ \(mpHearts)",
                               "Quebrantador attacks! ♥ \(mpHearts)"),
-                at: CGPoint(x: size.width / 2, y: size.height / 2 - 74),
+                at: CGPoint(x: size.width / 2 + 20, y: size.height / 2 - 52),
                 size: 18, color: UIColor(red: 1, green: 0.45, blue: 0.4, alpha: 1))
             mpRefreshBars()
             if mpHearts <= 0 {
@@ -389,23 +506,27 @@ extension GameScene {
         guard !mpOver else { return }
         mpOver = true
         SoundEngine.shared.play("victory", volume: 0.8)
-        // Panel de piedra como todos los menús (textura panel).
+        // La X de salir/pausa no compite con el menú final.
+        mpRoot?.childNode(withName: "btnMPExit")?.isHidden = true
+        for p in 0...1 { mpClearSelection(p) }
+        // Panel piedra compacto y centrado; banner más bajo, sin
+        // hueco arriba ni solape con tableros/X.
         let panel = SKNode()
         panel.position = CGPoint(x: size.width / 2, y: size.height / 2)
         panel.zPosition = 40
         let fondo = safeSprite(MenuStyle.panelTexture, fallback: piedra)
-        fondo.size = CGSize(width: 320, height: 330)
+        fondo.size = CGSize(width: 300, height: 252)
         fondo.centerRect = MenuStyle.panelCenterRect
         panel.addChild(fondo)
         mpRoot?.addChild(panel)
-        let ttl = makeLabel(title, size: 23, color: gold, wrapWidth: 270, display: true)
-        ttl.position = CGPoint(x: 0, y: 94); panel.addChild(ttl)
+        let ttl = makeLabel(title, size: 23, color: gold, wrapWidth: 260, display: true)
+        ttl.position = CGPoint(x: 0, y: 62); panel.addChild(ttl)
         let again = makeButton(name: "btnMPAgain", text: t100("Rejugar", "Play again"),
                                width: 180, height: 46, fontSize: 17, active: true)
-        again.position = CGPoint(x: 0, y: -52); panel.addChild(again)
+        again.position = CGPoint(x: 0, y: -8); panel.addChild(again)
         let menu = makeButton(name: "btnMPMenu", text: tx(.back),
                               width: 180, height: 46, fontSize: 17)
-        menu.position = CGPoint(x: 0, y: -108); panel.addChild(menu)
+        menu.position = CGPoint(x: 0, y: -68); panel.addChild(menu)
     }
 
     func mpExit() {
