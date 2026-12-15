@@ -73,8 +73,10 @@ extension GameScene {
             mpPower = [Int.random(in: 0...9), Int.random(in: 0...9)]
             mpPowerTimer = [12, 12]
             mpCareyShield = [mpPower[0] == 7, mpPower[1] == 7]
-        } else { mpStarted = true }
-        else { mpHP = [1200, 1]; mpMaxHP = [1200, 3] }   // 1.0.3 fase 1: 300 x4
+        } else {
+            mpStarted = true
+            mpHP = [1200, 1]; mpMaxHP = [1200, 3]   // 1.0.3 fase 1: 300 x4
+        }
         state = .playing; combat = nil; levelSpec = nil; gravity = .down
         hudNode.isHidden = true; setCaonaHUDVisible(false)
         clearGems(); setBoardVisible(false)
