@@ -1047,9 +1047,26 @@ extension GameScene {
                 y: CGFloat(MapLayout085.tabletNumberY))
             inner.addChild(lock)
         }
-        // 0.8.5: sin bolitas en la tableta; los checks se ven
-        // solo al escoger el nivel (pantalla de dificultad).
-        if available { pulseNode(node) }
+        // 1.0.2: nivel pasado = círculo del color de su mejor
+        // dificultad (Normal verde, Hard rojo, Caos dorado),
+        // centrado tras el número.
+        if mejor != "none" {
+            let circulo = SKShapeNode(circleOfRadius: 15)
+            circulo.fillColor = borde.withAlphaComponent(0.28)
+            circulo.strokeColor = borde
+            circulo.lineWidth = 2.5
+            circulo.zPosition = 0
+            inner.addChild(circulo)
+        }
+        // 1.0.2: Kukú marca el nodo actual disponible.
+        if available {
+            let kuku = safeSprite("diario-kuku", fallback: gemColor(2))
+            kuku.size = CGSize(width: 22, height: 22)
+            kuku.position = CGPoint(x: 17, y: 15)
+            kuku.zPosition = 4
+            inner.addChild(kuku)
+            pulseNode(node)
+        }
         return node
     }
 

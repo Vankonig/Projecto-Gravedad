@@ -849,6 +849,7 @@ extension GameScene {
     func showJournal() {
         guard Parte090.journalEnabled else { return }
         state = .journal
+        setBackground("fondo-mapa-ceiba")  // Diario premium piedra/Ceiba
         journalPage = max(0, min(Journal090.pageCount - 1, journalPage))
         let seccion = Journal090.section(ofPage: journalPage)
         let node = makeContainedMenu(
