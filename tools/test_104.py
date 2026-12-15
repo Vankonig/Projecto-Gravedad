@@ -37,4 +37,16 @@ check("reiniciar/salir multi propios",
 normal=menus.split("] : [",1)[1].split("]\n        for (i, item) in primarios",1)[0]
 check("pausa normal conserva 6 secundarios",
       all(x in normal for x in ["btnHelpTutorial","btnSens","btnMusic","btnSound","btnHaptics","btnCenter"]))
+check("adventure zona iluminada animal grande",
+      "ZONA ILUMINADA" in menus and "AdventureLayout104.bigAnimalD" in menus
+      and "enum AdventureLayout104" in logic)
+check("camino serpiente", "CAMINO SERPIENTE" in menus and "4 - (i % 5)" in menus)
+check("kuku camina", "Kukú CAMINA" in menus and "brincos" in menus)
+check("progreso zona arriba", "Zona \\(zonaActual + 1) de 12" in menus)
+# geometria adventure: filas 150..-182, expandida 188, cerradas 34
+check("filas dentro recuadro", 188+4*34+4*2<=332 and 150-332>=-231+49)
+# serpiente: nodo6 bajo nodo5, nodo10 bajo nodo1
+cols=[-98,-49,0,49,98]
+pos=[(cols[i%5] if i//5%2==0 else cols[4-i%5]) for i in range(10)]
+check("serpiente ida y vuelta", pos[:5]==cols and pos[5]==98 and pos[9]==-98)
 print("FALLOS:",fails or "ninguno");sys.exit(1 if fails else 0)

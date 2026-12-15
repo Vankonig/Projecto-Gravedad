@@ -1058,15 +1058,9 @@ extension GameScene {
             circulo.zPosition = 0
             inner.addChild(circulo)
         }
-        // 1.0.2: Kukú marca el nodo actual disponible.
-        if available {
-            let kuku = safeSprite("diario-kuku", fallback: gemColor(2))
-            kuku.size = CGSize(width: 22, height: 22)
-            kuku.position = CGPoint(x: 17, y: 15)
-            kuku.zPosition = 4
-            inner.addChild(kuku)
-            pulseNode(node)
-        }
+        // 1.0.4: Kukú ya no va pegado a la tableta; camina por
+        // el camino serpiente hasta este nodo (showMap).
+        if available { pulseNode(node) }
         return node
     }
 
@@ -1175,17 +1169,42 @@ extension GameScene {
             size: CGFloat(MapLayout085.titleFontSize),
             color: gold, display: true)
         title.position = CGPoint(
-            x: CGFloat(MapLayout085.titleCenterX),
-            y: CGFloat(MapLayout085.titleY) + 10)
+            x: 0, y: CGFloat(AdventureLayout104.titleY))
         node.addChild(title)
         // 1.0.1: mapa por PÁGINAS de 5 animales; última página
         // Sombras finales + El Quebrantador. Flechas junto a Atrás.
         let pagina = expandedSegment.map { min(2, max(0, $0) / 5) }
             ?? (v101MapPage >= 0 ? min(2, v101MapPage) : 0)
         v101MapPage = pagina
-        let pageLabel = makeLabel("\(pagina + 1) / 3", size: 15, color: gold)
-        pageLabel.position = CGPoint(x: 0, y: 172)
+        // 1.0.4: progreso de zona centrado arriba (sugerencia
+        // aprobada) con barra piedra/oro del pasadizo.
+        let zonaActual = max(0, min(11, expandedSegment ?? 0))
+        let pageLabel = makeLabel(
+            t100("Zona \(zonaActual + 1) de 12 · página \(pagina + 1) de 3",
+                 "Zone \(zonaActual + 1) of 12 · page \(pagina + 1) of 3"),
+            size: 14, color: gold)
+        pageLabel.position = CGPoint(
+            x: 0, y: CGFloat(AdventureLayout104.zoneY))
         node.addChild(pageLabel)
+        let barraFondo = SKShapeNode(
+            rectOf: CGSize(width: 184, height: 8), cornerRadius: 4)
+        barraFondo.fillColor = UIColor(red: 0.16, green: 0.12,
+                                       blue: 0.08, alpha: 0.95)
+        barraFondo.strokeColor = gold.withAlphaComponent(0.55)
+        barraFondo.lineWidth = 1.2
+        barraFondo.position = CGPoint(
+            x: 0, y: CGFloat(AdventureLayout104.progressBarY))
+        node.addChild(barraFondo)
+        let avance = CGFloat(zonaActual + 1) / 12
+        let barra = SKShapeNode(
+            rectOf: CGSize(width: max(8, 180 * avance), height: 5),
+            cornerRadius: 2.5)
+        barra.fillColor = gold
+        barra.strokeColor = .clear
+        barra.position = CGPoint(
+            x: -90 + max(8, 180 * avance) / 2,
+            y: CGFloat(AdventureLayout104.progressBarY))
+        node.addChild(barra)
         // 0.8.4: sin ningún contador de sombras en el mapa.
 
         // 5 filas dentro del marco: la expandida (180) enseña sus
@@ -1195,11 +1214,14 @@ extension GameScene {
             : pagina == 1 ? Array(5..<10) : [10, 11]
         func alturaFila(_ seg: Int) -> CGFloat {
             expandedSegment == seg
-                ? (seg == 10 ? 292 : CGFloat(MapLayout085.expandedRowHeight))
-                : CGFloat(MapLayout085.closedRowHeight)
+                ? (seg == 10
+                    ? CGFloat(AdventureLayout104.finalShadowsHeight)
+                    : CGFloat(AdventureLayout104.expandedHeight))
+                : CGFloat(AdventureLayout104.closedHeight)
         }
         let totalFilas = segsPagina.reduce(CGFloat(0)) { $0 + alturaFila($1) + 2 } - 2
-        var y: CGFloat = 162 - max(0, (340 - totalFilas) / 2)
+        var y: CGFloat = CGFloat(AdventureLayout104.rowsTopY)
+            - max(0, (CGFloat(AdventureLayout104.rowsAreaHeight) - totalFilas) / 2)
         for seg in segsPagina {
             let st = visibleProgress.segmentState(seg)
             let level = seg + 1
@@ -1230,7 +1252,39 @@ extension GameScene {
             fila.position = CGPoint(x: 0, y: cy)
             node.addChild(fila)
             if expandido {
-                // Medallón con marco elemental (D=36 -> marco
+                // 1.0.4 ZONA ILUMINADA del pasadizo: losa de piedra
+                // con resplandor dorado y cristales violetas/negros
+                // en las esquinas, centrada tras todo el tramo.
+                let zona = SKShapeNode(
+                    rectOf: CGSize(width: 248, height: h), cornerRadius: 18)
+                zona.fillColor = UIColor(red: 0.23, green: 0.17,
+                                         blue: 0.10, alpha: 0.88)
+                zona.strokeColor = gold.withAlphaComponent(0.85)
+                zona.lineWidth = 2.4
+                zona.zPosition = -3
+                fila.addChild(zona)
+                let resplandor = SKShapeNode(
+                    rectOf: CGSize(width: 254, height: h + 6),
+                    cornerRadius: 20)
+                resplandor.fillColor = gold.withAlphaComponent(0.14)
+                resplandor.strokeColor = .clear
+                resplandor.blendMode = .add
+                resplandor.zPosition = -4
+                fila.addChild(resplandor)
+                for (cx, cy) in [(-116.0, h / 2 - 12), (116.0, h / 2 - 12),
+                                 (-116.0, -h / 2 + 12), (116.0, -h / 2 + 12)] {
+                    let cristal = SKShapeNode(
+                        rectOf: CGSize(width: 9, height: 9))
+                    cristal.fillColor = UIColor(
+                        red: 0.55, green: 0.30, blue: 0.95, alpha: 0.9)
+                    cristal.strokeColor = UIColor.black.withAlphaComponent(0.7)
+                    cristal.lineWidth = 1
+                    cristal.zRotation = .pi / 4
+                    cristal.position = CGPoint(x: CGFloat(cx), y: cy)
+                    cristal.zPosition = -2
+                    fila.addChild(cristal)
+                }
+                // Animal GRANDE con marco elemental (D=48)
                 // 61x54) en x=-81, y=58, grupo de cabecera
                 // centrado -111,5..111,5 sin montar la tableta 1.
                 // Sin checks bajo el nombre (0.8.5): el nombre se
@@ -1247,12 +1301,13 @@ extension GameScene {
                 let med = framedPortrait(
                     image: bigNodeImageName(level: level),
                     level: level,
-                    portraitD: CGFloat(MapLayout085.expandedMedallionD),
+                    portraitD: CGFloat(AdventureLayout104.bigAnimalD),
                     alpha: st.locked
                         ? CGFloat(MapLayout085.expandedLockedAlpha) : 1)
-                let headerY: CGFloat = seg == 10 ? 118 : CGFloat(MapLayout085.expandedMedallionY)
+                let headerY: CGFloat = seg == 10 ? 92
+                    : CGFloat(AdventureLayout104.bigAnimalY)
                 med.position = CGPoint(
-                    x: CGFloat(MapLayout085.expandedMedallionX),
+                    x: CGFloat(AdventureLayout104.bigAnimalX),
                     y: headerY)
                 fila.addChild(med)
                 if st.locked {
@@ -1264,23 +1319,20 @@ extension GameScene {
                 }
                 let nombre = makeLabel(
                     bossName(level: level),
-                    size: CGFloat(MapLayout085.expandedNameFontSize),
+                    size: 18,
                     color: st.bossDone
                         ? UIColor(red: 1.0, green: 0.90, blue: 0.45, alpha: 1)
                         : gold, display: true)
-                let anchoNombre = CGFloat(MapLayout085.expandedNameMaxWidth)
+                let anchoNombre: CGFloat = 150
                 if nombre.frame.width > anchoNombre {
                     nombre.xScale = anchoNombre / nombre.frame.width
                 }
-                nombre.position = CGPoint(
-                    x: CGFloat(MapLayout085.expandedNameCenterX),
-                    y: headerY + 11)
+                nombre.position = CGPoint(x: 32, y: headerY + 13)
                 fila.addChild(nombre)
                 let dif = makeLabel(difTexto, size: 12.5,
                                     color: ink.withAlphaComponent(0.9), heavy: false)
                 if dif.frame.width > 165 { dif.xScale = 165 / dif.frame.width }
-                dif.position = CGPoint(
-                    x: CGFloat(MapLayout085.expandedNameCenterX), y: headerY - 13)
+                dif.position = CGPoint(x: 32, y: headerY - 12)
                 fila.addChild(dif)
                 // 0.8.5: sin bolitas junto al nombre del boss.
                 // 10 tabletas 46x40: columnas -98/-49/0/49/98,
@@ -1288,27 +1340,101 @@ extension GameScene {
                 // candado centrado y sin bolitas.
                 let nodosGrid = seg == 11 ? [131, 132, 133]
                     : AdventureLoop.spawnNodes(inSegment: seg)
+                // 1.0.4 CAMINO SERPIENTE: las tabletas se recorren
+                // en S por el pasadizo (fila ida, fila vuelta),
+                // unidas por un sendero de piedra; lo ya caminado
+                // va en oro y lo que falta en violeta tenue.
+                func posSerpiente(_ i: Int) -> CGPoint {
+                    if seg == 11 {
+                        return CGPoint(x: CGFloat(i - 1) * 56, y: -2)
+                    }
+                    let filaIdx = i / 5
+                    let col = filaIdx % 2 == 0 ? i % 5 : 4 - (i % 5)
+                    let yPos: CGFloat = seg == 10
+                        ? CGFloat(46 - filaIdx * 37)
+                        : CGFloat(AdventureLayout104.tabletRowYs[min(1, filaIdx)])
+                    return CGPoint(
+                        x: CGFloat(MapLayout085.tabletColumnXs[col]),
+                        y: yPos)
+                }
+                let posiciones = nodosGrid.indices.map(posSerpiente)
+                let indiceActual = st.availableNode.flatMap {
+                    nodosGrid.firstIndex(of: $0)
+                } ?? (nodosGrid.count - 1)
+                func sendero(_ puntos: [CGPoint], color: UIColor,
+                             ancho: CGFloat, z: CGFloat) {
+                    guard puntos.count > 1 else { return }
+                    let camino = CGMutablePath()
+                    camino.move(to: puntos[0])
+                    for punto in puntos.dropFirst() {
+                        camino.addLine(to: punto)
+                    }
+                    let linea = SKShapeNode(path: camino)
+                    linea.strokeColor = color
+                    linea.lineWidth = ancho
+                    linea.lineCap = .round
+                    linea.lineJoin = .round
+                    linea.fillColor = .clear
+                    linea.zPosition = z
+                    fila.addChild(linea)
+                }
+                sendero(posiciones,
+                        color: UIColor(red: 0.30, green: 0.23,
+                                       blue: 0.15, alpha: 0.9),
+                        ancho: 11, z: -2)
+                sendero(Array(posiciones.dropFirst(indiceActual)),
+                        color: UIColor(red: 0.55, green: 0.30,
+                                       blue: 0.95, alpha: 0.45),
+                        ancho: 3.5, z: -1)
+                sendero(Array(posiciones.prefix(indiceActual + 1)),
+                        color: gold.withAlphaComponent(0.95),
+                        ancho: 3.5, z: -1)
                 for (i, n) in nodosGrid.enumerated() {
                     let sn = mapShadowNode(n, available: st.availableNode == n)
-                    if seg == 10 {
-                        // 20 sombras finales: grid 5x4 centrado.
-                        sn.setScale(0.85)
-                        sn.position = CGPoint(
-                            x: CGFloat(MapLayout085.tabletColumnXs[i % 5]),
-                            y: CGFloat(72 - (i / 5) * 37))
-                    } else if seg == 11 {
-                        sn.position = CGPoint(x: CGFloat(i - 1) * 56, y: 6)
-                    } else {
-                        sn.position = CGPoint(
-                            x: CGFloat(MapLayout085.tabletColumnXs[i % 5]),
-                            y: CGFloat(MapLayout085.tabletRowYs[min(1, i / 5)]))
-                    }
+                    if seg == 10 { sn.setScale(0.85) }
+                    sn.position = posiciones[i]
                     fila.addChild(sn)
                 }
+                // 1.0.4: Kukú CAMINA brincando por el sendero
+                // desde la primera tableta hasta el nodo actual
+                // (o hasta el final si el boss ya espera) y ahí
+                // se queda respirando. Co-quí, nunca croa.
+                let destinoKuku = st.availableNode == nil
+                    ? CGPoint(x: 0, y: (seg == 10 ? -102
+                        : CGFloat(AdventureLayout104.bottomY)) + 26)
+                    : CGPoint(x: posiciones[indiceActual].x + 18,
+                              y: posiciones[indiceActual].y + 16)
+                let kuku = safeSprite("diario-kuku", fallback: gemColor(2))
+                kuku.size = CGSize(width: 27, height: 27)
+                kuku.zPosition = 6
+                kuku.position = CGPoint(x: posiciones[0].x + 18,
+                                        y: posiciones[0].y + 16)
+                fila.addChild(kuku)
+                var brincos: [SKAction] = []
+                for i in stride(from: 1, through: indiceActual, by: 1) {
+                    let punto = CGPoint(x: posiciones[i].x + 18,
+                                        y: posiciones[i].y + 16)
+                    brincos.append(SKAction.group([
+                        SKAction.move(to: punto, duration: 0.20),
+                        SKAction.sequence([
+                            SKAction.scale(to: 1.18, duration: 0.10),
+                            SKAction.scale(to: 1.0, duration: 0.10),
+                        ]),
+                    ]))
+                }
+                if st.availableNode == nil {
+                    brincos.append(SKAction.move(to: destinoKuku,
+                                                 duration: 0.35))
+                }
+                brincos.append(SKAction.repeatForever(SKAction.sequence([
+                    SKAction.moveBy(x: 0, y: 3, duration: 0.55),
+                    SKAction.moveBy(x: 0, y: -3, duration: 0.55),
+                ])))
+                kuku.run(SKAction.sequence(brincos))
                 if st.bossDone {
                     let done = makeLabel(tx(.bossFreed), size: 15, color: gold)
                     done.position = CGPoint(
-                        x: 0, y: seg == 10 ? -92 : CGFloat(MapLayout085.expandedBottomY))
+                        x: 0, y: seg == 10 ? -102 : CGFloat(AdventureLayout104.bottomY))
                     fila.addChild(done)
                 } else if st.bossReady {
                     let retar = makeButton(
@@ -1319,26 +1445,36 @@ extension GameScene {
                         accent: HUDPalette.cristal,
                         textColor: HUDPalette.cristal)
                     retar.position = CGPoint(
-                        x: 0, y: seg == 10 ? -92 : CGFloat(MapLayout085.challengeY))
+                        x: 0, y: seg == 10 ? -102 : CGFloat(AdventureLayout104.bottomY))
                     fila.addChild(retar)
                     pulseNode(med)
                 }
                 // 0.8.4: sin texto «boss opens at 10/10»: el boss
                 // despierta a 10/10 con pulso y RETAR, y ya.
             } else {
-                // Cerrado (38 de alto): medallón D=24 (marco
+                // 1.0.4 cerrado premium: losa de piedra centrada,
+                // oscura si bloqueada, filo dorado si liberada.
+                let losa = drawnSlab(
+                    width: 248, height: CGFloat(AdventureLayout104.closedHeight),
+                    accent: st.bossDone ? gold
+                        : UIColor(red: 0.45, green: 0.36,
+                                  blue: 0.16, alpha: 1),
+                    sinRombos: true)
+                losa.name = nil
+                losa.zPosition = -2
+                if st.locked { losa.alpha = 0.65 }
+                fila.addChild(losa)
+                // Cerrado (34 de alto): medallón D=24 (marco
                 // 41x36) en x=-91, grupo medallón+nombre centrado
                 // como grupo sin checks, candado de 16 sobre el
                 // medallón si bloqueado.
                 let med = framedPortrait(
                     image: bigNodeImageName(level: level),
                     level: level,
-                    portraitD: CGFloat(MapLayout085.closedMedallionD),
+                    portraitD: 19,
                     alpha: st.locked
                         ? CGFloat(MapLayout085.expandedLockedAlpha) : 1)
-                med.position = CGPoint(
-                    x: CGFloat(MapLayout085.closedMedallionX),
-                    y: CGFloat(MapLayout085.closedMedallionY))
+                med.position = CGPoint(x: -98, y: 0)
                 fila.addChild(med)
                 if st.locked {
                     let lock = makeLockIcon(
@@ -1354,23 +1490,20 @@ extension GameScene {
                 // grupo (-111,5..111,5).
                 let nombre = makeLabel(
                     bossName(level: level),
-                    size: CGFloat(MapLayout085.closedNameFontSize),
+                    size: 14.5,
                     color: st.bossDone
                         ? UIColor(red: 1.0, green: 0.90, blue: 0.45, alpha: 1)
                         : gold, display: true)
-                let anchoMax = CGFloat(MapLayout085.closedNameMaxWidth)
+                let anchoMax: CGFloat = 165
                 if nombre.frame.width > anchoMax {
                     nombre.xScale = anchoMax / nombre.frame.width
                 }
-                nombre.position = CGPoint(
-                    x: CGFloat(MapLayout085.closedNameCenterX),
-                    y: 9)
+                nombre.position = CGPoint(x: 18, y: 8)
                 fila.addChild(nombre)
-                let dif = makeLabel(difTexto, size: 11,
+                let dif = makeLabel(difTexto, size: 10,
                                     color: ink.withAlphaComponent(0.85), heavy: false)
                 if dif.frame.width > 170 { dif.xScale = 170 / dif.frame.width }
-                dif.position = CGPoint(
-                    x: CGFloat(MapLayout085.closedNameCenterX), y: -10)
+                dif.position = CGPoint(x: 18, y: -9)
                 fila.addChild(dif)
                 // 0.8.5: sin bolitas junto al nombre del boss;
                 // checks solo al escoger el nivel.

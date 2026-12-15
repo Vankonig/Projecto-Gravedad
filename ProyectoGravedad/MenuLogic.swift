@@ -600,6 +600,29 @@ enum MultiPauseLayout104 {
     }
 }
 
+/// Adventure 1.0.4 rework pasadizo premium: título centrado,
+/// progreso de zona arriba, animal grande en la zona expandida
+/// iluminada, camino serpiente entre tabletas y Kukú caminando
+/// hasta el nodo actual. Panel 510 interior ±231 x ±124;
+/// filas 150..-182, expandida 188 (Sombras finales 248),
+/// cerradas 34, todo dentro del recuadro.
+enum AdventureLayout104 {
+    static let titleY = 196.0
+    static let zoneY = 172.0
+    static let progressBarY = 159.0
+    static let rowsTopY = 150.0
+    static let rowsAreaHeight = 332.0
+    static let expandedHeight = 188.0
+    static let finalShadowsHeight = 248.0
+    static let closedHeight = 34.0
+    static let rowGap = 2.0
+    static let bigAnimalD = 48.0
+    static let bigAnimalX = -76.0
+    static let bigAnimalY = 56.0
+    static let tabletRowYs = [-2.0, -44.0]
+    static let bottomY = -80.0
+}
+
 /// Selector de idioma 082: bloque [106, -106] centrado, panel
 /// contenido 340 (visual 420, interior ±146). Títulos ES/EN a
 /// 24 pt en 91/55, botones 248x58 a 24 pt en -3/-77.
