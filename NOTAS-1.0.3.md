@@ -10,3 +10,4 @@
 - Retos y todos los títulos v100 bajan dentro del recuadro (y182), botones sin solape.
 - ¡Se acabó el tiempo! título largo baja a y168 dentro del recuadro.
 - Pausa: título y 9 botones dentro del cuadro, centrados, último ya no sale.
+- Reloj: salida x3 en la línea y comodín otra vez con cualquier gema.

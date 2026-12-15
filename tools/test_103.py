@@ -25,4 +25,6 @@ def target(dx,dy,p=1):
  return (0+(dy>0)-(dy<0) if abs(dy)>=abs(dx) else 0, (dx>0)-(dx<0) if abs(dx)>abs(dy) else 0)
 check("sim violeta derecha/arriba",target(20,0)==(0,1) and target(0,20)==(-1,0))
 check("pausa dentro cuadro",190+15<=231 and -24-5*38-17>=-231 and 128+23<=190-15)
+b=r("ProyectoGravedad/BoardLogic.swift");g=r("ProyectoGravedad/GameScene.swift")
+check("reloj comodin x3",b.count("g.type == Board.clockType")>=2 and "min(3, Board.maxClockOnBoard" in g)
 print("FALLOS:",fails or "ninguno");sys.exit(1 if fails else 0)

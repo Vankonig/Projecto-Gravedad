@@ -2034,12 +2034,15 @@ final class GameScene: SKScene {
                 enLinea(Board.sunType); tutorialEvent("cemiSun")
             }
         }
-        // Reloj: solo Contra el Reloj, aparición alta (80% por
-        // línea, máx. 3) para poder juntar match de 3 relojes.
+        // Reloj 1.0.3: salida x3 — hasta 3 relojes en la misma
+        // línea (80% por línea, máx. 3 en tablero), comodín con
+        // cualquier gema.
         if v100Mode == "reloj", fightLines + 1 >= 2,
            board.clockCount < Board.maxClockOnBoard,
            Double.random(in: 0...1) < Board.clockSpawnChance {
-            enLinea(Board.clockType)
+            for _ in 0..<min(3, Board.maxClockOnBoard - board.clockCount) {
+                enLinea(Board.clockType)
+            }
         }
         let result = board.insertLine(gravity: gravity, types: lineTypes)
         fightLines += 1

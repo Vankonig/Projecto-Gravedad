@@ -202,9 +202,9 @@ final class Board {
     static let sunType = 6
     static let maxSunOnBoard = 1
     /// 1.0.0 b30, RELOJ DE PIEDRA: tipo 7, EXCLUSIVO de Contra
-    /// el Reloj. NO comodín: solo match entre relojes; al romperlo añade
-    /// tiempo. Aparición mediana (la escena tira 35% por línea
-    /// desde la 2ª), máx. 1 en tablero, persiste entre líneas.
+    /// el Reloj. 1.0.3: comodín otra vez — se destruye con
+    /// cualquier gema (pareja + reloj) y añade tiempo. Salida x3:
+    /// hasta 3 relojes entran en la misma línea (máx. 3 tablero).
     static let clockType = 7
     static let maxClockOnBoard = 3
     static let clockSpawnChance = 0.80
@@ -471,7 +471,7 @@ final class Board {
                 // Una roca rompe la racha igual que un hueco: nunca hace
                 // match, ni siquiera con otras dos rocas.
                 if let g = gem(at: p), !g.isRock {
-                    if g.type == Board.cemiType || g.type == Board.sunType {
+                    if g.type == Board.cemiType || g.type == Board.sunType || g.type == Board.clockType {
                         run.append(p)
                     } else if runType == nil || g.type == runType {
                         runType = g.type
@@ -546,7 +546,7 @@ final class Board {
             }
             for p in line {
                 if let g = gem(at: p), !g.isRock {
-                    if g.type == Board.cemiType || g.type == Board.sunType {
+                    if g.type == Board.cemiType || g.type == Board.sunType || g.type == Board.clockType {
                         run.append(p)
                     } else if runType == nil || g.type == runType {
                         runType = g.type
