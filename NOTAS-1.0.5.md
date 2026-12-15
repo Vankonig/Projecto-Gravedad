@@ -6,3 +6,5 @@
 - Intro Ceiba e icono corazón se quedan como están.
 - Adventure rework completo desde cero: pasadizo vertical una zona a la vez, progreso total, Continuar, dificultad visible, animal a color si liberado, Sombras finales y Quebrantador al fondo, cristales se apagan al liberar, nombre de zona centrado, flechas piedra entre zonas.
 - Repo público gratis. CI compila, no ejecuta; prueba iPhone pendiente.
+- Sombra VS: Ready de ambos antes de jugar, 10 corazones por sombra, 1 poder random de los 10 animales por sombra (visible bajo el nombre).
+- Aventura: escoge 1 amuleto en la previa.

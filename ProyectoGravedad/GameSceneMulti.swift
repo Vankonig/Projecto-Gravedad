@@ -27,6 +27,18 @@ var mpCenterLabel: SKLabelNode? = nil
 var mpAttackRing: SKShapeNode? = nil
 var mpAttackInterval = 14.0
 var mpSelected: [(r: Int, c: Int)?] = [nil, nil]
+// 1.0.5 Sombra VS: Ready de ambos, 10 corazones por sombra y
+// 1 poder random de los 10 animales por sombra.
+var mpReady = [false, false]
+var mpStarted = true
+var mpReadyNodes: [SKNode?] = [nil, nil]
+var mpHeartsVS = [10, 10]
+var mpDamagePool = [0, 0]
+var mpPower = [0, 1]
+var mpPowerTimer = [12.0, 12.0]
+var mpCareyShield = [false, false]
+let mpPowerNamesES = ["Juey · Rocas","Culebrón · Escudo","Múcaro · Oscuridad","Sapo Concho · Lodo","Cotorra · Viento","Murciélago · Eco","Manatí · Calma","Carey · Caparazón","Iguana · Sol","Guaraguao · Garra"]
+let mpPowerNamesEN = ["Juey · Rocks","Culebrón · Shield","Múcaro · Darkness","Sapo Concho · Mud","Cotorra · Wind","Murciélago · Echo","Manatí · Calm","Carey · Shell","Iguana · Sun","Guaraguao · Talon"]
 var mpSelectRing: [SKShapeNode?] = [nil, nil]
 
 extension GameScene {
@@ -54,7 +66,14 @@ extension GameScene {
         mpMode = mode; v100Mode = mode; mpActive = true; mpOver = false
         mpHearts = 10; mpBusy = [false, false]; mpTouch = [:]; mpSelected = [nil, nil]
         mpAttackTimer = 14; mpAttackInterval = 14
-        if mode == "guerra" { mpHP = [300, 300]; mpMaxHP = [300, 300] }
+        if mode == "guerra" {
+            mpHP = [300, 300]; mpMaxHP = [300, 300]
+            mpHeartsVS = [10, 10]; mpDamagePool = [0, 0]
+            mpReady = [false, false]; mpStarted = false
+            mpPower = [Int.random(in: 0...9), Int.random(in: 0...9)]
+            mpPowerTimer = [12, 12]
+            mpCareyShield = [mpPower[0] == 7, mpPower[1] == 7]
+        } else { mpStarted = true }
         else { mpHP = [1200, 1]; mpMaxHP = [1200, 3] }   // 1.0.3 fase 1: 300 x4
         state = .playing; combat = nil; levelSpec = nil; gravity = .down
         hudNode.isHidden = true; setCaonaHUDVisible(false)
@@ -84,8 +103,20 @@ extension GameScene {
         exit.name = "btnMPPause"; root.addChild(exit)
         mpRefreshBars()
         if mode == "guerra" {
-            floatingText(t100("Sombra VS · ¡a jugar los dos!", "Sombra VS · both play!"),
-                at: CGPoint(x: size.width / 2, y: size.height / 2 + 34), size: 17, color: gold)
+            // Ready de AMBOS: cada jugador toca su botón en su lado;
+            // nadie mueve gemas hasta que los dos estén listos.
+            for p in 0...1 {
+                let b = makeButton(name: "btnMPReady\(p)",
+                    text: t100("¡LISTO!", "READY!"),
+                    width: 170, height: 52, fontSize: 19, active: true)
+                b.position = CGPoint(x: size.width / 2,
+                    y: mpCenterY(p) + (p == 0 ? -mpCell * 3 - 96 : mpCell * 3 + 96))
+                b.zRotation = p == 0 ? 0 : .pi
+                b.zPosition = 30
+                root.addChild(b); mpReadyNodes[p] = b
+            }
+            floatingText(t100("Sombra VS · toquen ¡LISTO! los dos", "Sombra VS · both tap READY!"),
+                at: CGPoint(x: size.width / 2, y: size.height / 2 + 34), size: 16, color: gold)
         }
     }
 
@@ -167,7 +198,13 @@ extension GameScene {
         }
         let coop = mpMode == "coop"
         let ttl = makeLabel(title, size: coop ? 18 : 16, color: gold, display: true)
-        ttl.position = CGPoint(x: 20, y: coop ? 30 : 20); box.addChild(ttl)
+        ttl.position = CGPoint(x: 20, y: coop ? 30 : 24); box.addChild(ttl)
+        if !coop {
+            let nombres = language == .es ? mpPowerNamesES : mpPowerNamesEN
+            let sub = makeLabel(nombres[max(0, min(9, mpPower[bar]))],
+                                size: 12.5, color: ink.withAlphaComponent(0.92), heavy: false)
+            sub.position = CGPoint(x: 20, y: 8); box.addChild(sub)
+        }
         if coop {
             let info = makeLabel("", size: 14, color: gold)
             info.position = CGPoint(x: 20, y: 9); box.addChild(info)
@@ -217,9 +254,9 @@ extension GameScene {
     func mpRefreshBars() {
         if mpMode == "guerra" {
             for p in 0...1 {
-                let f = max(0, CGFloat(mpHP[p]) / CGFloat(max(1, mpMaxHP[p])))
+                let f = CGFloat(max(0, mpHeartsVS[p])) / 10
                 mpBarFill[p]?.size.width = 186 * f
-                mpHPLabel[p]?.text = "\(max(0, mpHP[p])) / \(mpMaxHP[p])"
+                mpHPLabel[p]?.text = "♥ \(max(0, mpHeartsVS[p])) / 10"
             }
         } else {
             let f = max(0, CGFloat(mpHP[0]) / CGFloat(max(1, mpMaxHP[0])))
@@ -250,6 +287,26 @@ extension GameScene {
             let point = touch.location(in: self)
             if !mpOver, abs(point.x - (size.width - 32)) < 32,
                abs(point.y - size.height / 2) < 28 { playStone(); showPause(); return }
+            if mpMode == "guerra", !mpStarted {
+                let p = point.y < size.height / 2 ? 0 : 1
+                let ry = mpCenterY(p) + (p == 0 ? -mpCell * 3 - 96 : mpCell * 3 + 96)
+                if abs(point.x - size.width / 2) < 95, abs(point.y - ry) < 34,
+                   !mpReady[p] {
+                    mpReady[p] = true
+                    playStone(); haptic(.medium)
+                    mpReadyNodes[p]?.alpha = 0.45
+                    if mpReady[0] && mpReady[1] {
+                        mpStarted = true
+                        for n in mpReadyNodes { n?.removeFromParent() }
+                        mpReadyNodes = [nil, nil]
+                        SoundEngine.shared.play("victory", volume: 0.7)
+                        floatingText(t100("¡A JUGAR!", "PLAY!"),
+                            at: CGPoint(x: size.width / 2, y: size.height / 2 + 34),
+                            size: 24, color: gold)
+                    }
+                }
+                continue
+            }
             if mpOver {
                 if abs(point.x - size.width / 2) < 90,
                    abs(point.y - (size.height / 2 - 8)) < 26 { startMulti(mpMode); return }
@@ -442,16 +499,36 @@ extension GameScene {
     func mpDamage(from p: Int, amount: Int, greens: Int, chain: Int, suns: Int = 0) {
         if mpMode == "guerra" {
             let foe = 1 - p
-            mpHP[foe] -= amount
-            if greens >= 4 { mpHP[p] = min(mpMaxHP[p], mpHP[p] + 10) }
-            if suns > 0 { mpHP[p] = min(mpMaxHP[p], mpHP[p] + 15 * suns) }
-            floatingText("-\(amount)" + (chain > 1 ? " x\(chain)" : ""),
+            var dmg = amount
+            // Poderes de animales (1 random por sombra).
+            if mpPower[p] == 0 { dmg += 5 }                    // Juey rocas
+            if mpPower[p] == 5, chain > 1 { dmg += 5 * chain } // Murciélago eco
+            if mpPower[p] == 9 { dmg += 3 }                    // Guaraguao garra
+            if mpPower[foe] == 1 { dmg = max(1, dmg - 5) }     // Culebrón escudo
+            mpDamagePool[foe] += dmg
+            while mpDamagePool[foe] >= 30, mpHeartsVS[foe] > 0 {
+                mpDamagePool[foe] -= 30
+                if mpCareyShield[foe] {
+                    mpCareyShield[foe] = false
+                    floatingText(t100("¡Caparazón!", "Shell!"),
+                        at: CGPoint(x: size.width / 2, y: mpCenterY(foe)),
+                        size: 18, color: gold)
+                } else {
+                    mpHeartsVS[foe] -= 1
+                }
+            }
+            mpHP[foe] = mpHeartsVS[foe] * 30 - mpDamagePool[foe]
+            if greens >= 4 || (mpPower[p] == 4 && greens >= 3) {
+                mpHeartsVS[p] = min(10, mpHeartsVS[p] + 1)     // verde / Cotorra
+            }
+            if suns > 0 { mpHeartsVS[p] = min(10, mpHeartsVS[p] + suns) }
+            floatingText("-\(dmg)" + (chain > 1 ? " x\(chain)" : ""),
                 at: CGPoint(x: size.width / 2,
                             y: mpCenterY(foe) + (foe == 0 ? -mpCell * 3 - 52
                                                          : mpCell * 3 + 52)),
                 size: 22, color: gold)
             mpRefreshBars()
-            if mpHP[foe] <= 0 {
+            if mpHeartsVS[foe] <= 0 {
                 mpEnd(title: p == 0 ? t100("¡GANA LA NEGRA!", "BLACK WINS!")
                                     : t100("¡GANA LA VIOLETA!", "VIOLET WINS!"))
             }
@@ -484,7 +561,35 @@ extension GameScene {
     }
 
     func mpTick(_ dt: TimeInterval) {
-        guard mpActive, mpMode == "coop", !mpOver else { return }
+        guard mpActive, !mpOver else { return }
+        if mpMode == "guerra" {
+            guard mpStarted else { return }
+            for p in 0...1 {
+                mpPowerTimer[p] -= dt
+                guard mpPowerTimer[p] <= 0 else { continue }
+                mpPowerTimer[p] = 14
+                let foe = 1 - p
+                switch mpPower[p] {
+                case 2: // Múcaro oscuridad: tablero rival se oscurece
+                    for n in mpNodes[foe] {
+                        n?.run(SKAction.sequence([
+                            SKAction.fadeAlpha(to: 0.25, duration: 0.2),
+                            SKAction.wait(forDuration: 2.6),
+                            SKAction.fadeAlpha(to: 1, duration: 0.2)]))
+                    }
+                case 3: // Sapo lodo: rival se atasca un momento
+                    mpBusy[foe] = true
+                    run(SKAction.sequence([SKAction.wait(forDuration: 1.2),
+                        SKAction.run { mpBusy[foe] = false }]))
+                case 6: // Manatí calma: recupera 1 corazón
+                    mpHeartsVS[p] = min(10, mpHeartsVS[p] + 1)
+                    mpRefreshBars()
+                default: break
+                }
+            }
+            return
+        }
+        guard mpMode == "coop" else { return }
         mpAttackTimer -= dt
         mpRefreshAttackRing()
         if mpAttackTimer <= 0 {
@@ -508,7 +613,7 @@ extension GameScene {
         mpOver = true
         SoundEngine.shared.play("victory", volume: 0.8)
         // La X de salir/pausa no compite con el menú final.
-        mpRoot?.childNode(withName: "btnMPExit")?.isHidden = true
+        mpRoot?.childNode(withName: "btnMPPause")?.isHidden = true
         for p in 0...1 { mpClearSelection(p) }
         // Panel piedra compacto y centrado; banner más bajo, sin
         // hueco arriba ni solape con tableros/X.
