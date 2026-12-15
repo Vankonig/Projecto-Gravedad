@@ -77,10 +77,11 @@ extension GameScene {
             ring.zPosition = 5; ring.isHidden = true
             root.addChild(ring); mpSelectRing[p] = ring
         }
-        // Salir (esquina del divisor, alcanzable por ambos).
-        let exit = makeButton(name: "btnMPExit", text: "✕", width: 46, height: 40, fontSize: 18)
-        exit.position = CGPoint(x: size.width - 30, y: size.height / 2)
-        exit.name = "btnMPExit"; root.addChild(exit)
+        // 1.0.5: botón de PAUSA piedra en vez de la X (William),
+        // en el divisor, alcanzable por ambos jugadores.
+        let exit = makeButton(name: "btnMPPause", text: "❚❚", width: 52, height: 42, fontSize: 16)
+        exit.position = CGPoint(x: size.width - 32, y: size.height / 2)
+        exit.name = "btnMPPause"; root.addChild(exit)
         mpRefreshBars()
         if mode == "guerra" {
             floatingText(t100("Sombra VS · ¡a jugar los dos!", "Sombra VS · both play!"),
@@ -247,8 +248,8 @@ extension GameScene {
     func mpTouchesBegan(_ touches: Set<UITouch>) {
         for touch in touches {
             let point = touch.location(in: self)
-            if !mpOver, abs(point.x - (size.width - 30)) < 30,
-               abs(point.y - size.height / 2) < 28 { mpExit(); return }
+            if !mpOver, abs(point.x - (size.width - 32)) < 32,
+               abs(point.y - size.height / 2) < 28 { playStone(); showPause(); return }
             if mpOver {
                 if abs(point.x - size.width / 2) < 90,
                    abs(point.y - (size.height / 2 - 8)) < 26 { startMulti(mpMode); return }

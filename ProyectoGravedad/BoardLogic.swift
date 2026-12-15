@@ -208,7 +208,7 @@ final class Board {
     static let clockType = 7
     static let maxClockOnBoard = 3
     static let clockSpawnChance = 0.80
-    static let clockBonusSeconds = 5.0
+    static let clockBonusSeconds = 15.0  // 1.0.5: +15 s por reloj destruido (William)
     static let maxMuddied = 8
     static let minFreeGemsMud = 8
 
@@ -450,46 +450,31 @@ final class Board {
     /// unión de posiciones: una L o una T cuentan todas sus gemas una vez.
     func findMatches() -> Set<Pos> {
         var matched: Set<Pos> = []
-
+        // 1.0.5 (William): el comodín (cemí/sol/reloj) explota con
+        // 2 gemas del mismo color AUNQUE sea el último en moverse y
+        // aunque quede entre dos colores: [roja, reloj, azul, azul]
+        // es match azul. Antes el comodín se pegaba al color anterior
+        // y ese match se perdía. Ahora cada color busca su racha
+        // (color o comodín) con 2+ gemas reales del color.
         func scan(_ line: [Pos]) {
-            // 0.6.0, CEMÍ COMODÍN: la cemí (tipo 5) adopta el tipo de la
-            // racha que toca: [X, X, cemí] y [cemí, X, X] son match de X
-            // con la cemí dentro. Una racha vale si tiene 3+ celdas, al
-            // menos 2 gemas de verdad del mismo tipo, y la cemí no pone
-            // el tipo (una racha de solo cemís no existe: hay 1 máximo).
-            // 0.7.0: el SOL (tipo 6) es comodín igual que la cemí.
-            var run: [Pos] = []
-            var runType: Int? = nil
-            var runReal = 0
-            func flush() {
-                if run.count >= 3 && runReal >= 2 { matched.formUnion(run) }
-                run = []
-                runType = nil
-                runReal = 0
-            }
-            for p in line {
-                // Una roca rompe la racha igual que un hueco: nunca hace
-                // match, ni siquiera con otras dos rocas.
-                if let g = gem(at: p), !g.isRock {
-                    if g.type == Board.cemiType || g.type == Board.sunType || g.type == Board.clockType {
-                        run.append(p)
-                    } else if runType == nil || g.type == runType {
-                        runType = g.type
-                        run.append(p)
-                        runReal += 1
-                    } else {
-                        flush()
-                        run = [p]
-                        runType = g.type
-                        runReal = 1
-                    }
-                } else {
-                    flush()
+            for tipo in 0..<Board.gemTypes {
+                var run: [Pos] = []
+                var real = 0
+                func flush() {
+                    if run.count >= 3 && real >= 2 { matched.formUnion(run) }
+                    run = []; real = 0
                 }
+                for p in line {
+                    if let g = gem(at: p), !g.isRock,
+                       g.type == tipo || g.type == Board.cemiType
+                        || g.type == Board.sunType || g.type == Board.clockType {
+                        run.append(p)
+                        if g.type == tipo { real += 1 }
+                    } else { flush() }
+                }
+                flush()
             }
-            flush()
         }
-
         for y in 0..<Board.rows { scan((0..<Board.cols).map { Pos(x: $0, y: y) }) }
         for x in 0..<Board.cols { scan((0..<Board.rows).map { Pos(x: x, y: $0) }) }
         return matched
@@ -526,45 +511,31 @@ final class Board {
     /// (x ascendente). Una roca o un hueco rompen la racha.
     func findRuns() -> [MatchRun] {
         var runs: [MatchRun] = []
-
+        // 1.0.5: mismo arreglo comodín que findMatches — cada color
+        // busca su racha (color o comodín) con 2+ reales; el reloj
+        // entre dos colores cobra con el par que complete.
         func scan(_ line: [Pos], horizontal: Bool) {
-            // Como en findMatches: la cemí adopta el tipo de la racha.
-            // El MatchRun lleva el tipo ADOPTADO (la cemí cobra como X,
-            // y su daño perforante lo cobra CombatLogic por tipo 5).
-            // 0.7.0: el sol (tipo 6) es comodín igual que la cemí.
-            var run: [Pos] = []
-            var runType: Int? = nil
-            var runReal = 0
-            func flush() {
-                if run.count >= 3, runReal >= 2, let t = runType {
-                    runs.append(MatchRun(type: t, cells: run,
-                                         isHorizontal: horizontal))
-                }
-                run = []
-                runType = nil
-                runReal = 0
-            }
-            for p in line {
-                if let g = gem(at: p), !g.isRock {
-                    if g.type == Board.cemiType || g.type == Board.sunType || g.type == Board.clockType {
-                        run.append(p)
-                    } else if runType == nil || g.type == runType {
-                        runType = g.type
-                        run.append(p)
-                        runReal += 1
-                    } else {
-                        flush()
-                        run = [p]
-                        runType = g.type
-                        runReal = 1
+            for tipo in 0..<Board.gemTypes {
+                var run: [Pos] = []
+                var real = 0
+                func flush() {
+                    if run.count >= 3, real >= 2 {
+                        runs.append(MatchRun(type: tipo, cells: run,
+                                             isHorizontal: horizontal))
                     }
-                } else {
-                    flush()
+                    run = []; real = 0
                 }
+                for p in line {
+                    if let g = gem(at: p), !g.isRock,
+                       g.type == tipo || g.type == Board.cemiType
+                        || g.type == Board.sunType || g.type == Board.clockType {
+                        run.append(p)
+                        if g.type == tipo { real += 1 }
+                    } else { flush() }
+                }
+                flush()
             }
-            flush()
         }
-
         for y in 0..<Board.rows {
             scan((0..<Board.cols).map { Pos(x: $0, y: y) }, horizontal: true)
         }

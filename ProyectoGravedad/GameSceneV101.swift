@@ -89,11 +89,16 @@ extension GameScene {
         case "btnHelpTutorial":
             playStone(); v101TutPage = 0; showTutorial101(returnTo: "pause"); return true
         case "btnMapPrev", "btnMapNext":
+            // 1.0.5: flechas piedra entre ZONAS del pasadizo.
             playStone()
-            let cur = v101MapPage >= 0 ? v101MapPage : min(2, (expandedSegment ?? 0) / 5)
-            v101MapPage = max(0, min(2, cur + (name == "btnMapNext" ? 1 : -1)))
-            expandedSegment = [0, 5, 10][v101MapPage]
+            let cur = max(0, min(11, expandedSegment ?? 0))
+            expandedSegment = max(0, min(11, cur + (name == "btnMapNext" ? 1 : -1)))
             showMap(); return true
+        case "btnContinue105":
+            // 1.0.5: Continuar donde quedaste (primer nodo sin liberar).
+            playStone()
+            showDifficulty(level: visibleProgress.firstIncompleteNode())
+            return true
         case "btnExitConfirm":
             playStone(); v100Mode = ""; v100Carry = nil; showMap(); return true
         case "btnExitCancel":

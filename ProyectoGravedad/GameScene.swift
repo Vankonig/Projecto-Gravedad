@@ -965,25 +965,16 @@ final class GameScene: SKScene {
             // franja de abajo (zonaAbajo), igual que el grupo.
             // 0.9.7 grupo centrado: Línea piedra + pausa +
             // Caona + Kukú, todo en su hueco sin taparse.
-            if v100Mode == "reloj" {
-                // Abajo acomodado y centrado: +LÍNEA izquierda,
-                // Caona/Kukú pareja centrada, pausa derecha.
-                moveHUD(btnLine, to: CGPoint(x: -128, y: zonaAbajo), animated: animated)
-                moveHUD(btnPause, to: CGPoint(x: 128, y: zonaAbajo), animated: animated)
-                setCaonaPortraitSize(34)
-                layoutCaonaRing(portraitSide: 34)
-                moveHUD(caonaWrap, to: CGPoint(x: -42, y: zonaAbajo), animated: animated)
-                setKukuPortraitSize(27)
-                moveHUD(kukuWrap, to: CGPoint(x: 42, y: zonaAbajo), animated: animated)
-            } else {
-                moveHUD(btnLine, to: CGPoint(x: -110, y: zonaAbajo), animated: animated)
-                moveHUD(btnPause, to: CGPoint(x: -38, y: zonaAbajo), animated: animated)
-                setCaonaPortraitSize(34)
-                layoutCaonaRing(portraitSide: 34)
-                moveHUD(caonaWrap, to: CGPoint(x: 12, y: zonaAbajo), animated: animated)
-                setKukuPortraitSize(27)
-                moveHUD(kukuWrap, to: CGPoint(x: 92, y: zonaAbajo), animated: animated)
-            }
+            // 1.0.5 Free Mode y Reloj: abajo simétrico y centrado,
+            // usando todo el espacio: +LÍNEA | Caona | Kukú | pausa,
+            // pareja de portraits centrada sin taparse.
+            moveHUD(btnLine, to: CGPoint(x: -132, y: zonaAbajo), animated: animated)
+            moveHUD(btnPause, to: CGPoint(x: 132, y: zonaAbajo), animated: animated)
+            setCaonaPortraitSize(38)
+            layoutCaonaRing(portraitSide: 38)
+            moveHUD(caonaWrap, to: CGPoint(x: -44, y: zonaAbajo), animated: animated)
+            setKukuPortraitSize(30)
+            moveHUD(kukuWrap, to: CGPoint(x: 44, y: zonaAbajo), animated: animated)
         } else {
             let izq = -playerW / 2 + margenSeguro(ins.left)
             let izqPanel = -panelW / 2 - 7
@@ -1005,12 +996,13 @@ final class GameScene: SKScene {
             // hueco sobre +LÍNEA (y=84).
             moveHUD(btnPause, to: CGPoint(x: xDer, y: 84), animated: animated)
             moveHUD(btnLine, to: CGPoint(x: xDer, y: 18), animated: animated)
-            // De lado, Caona baja a la franja del marcador, bajo la línea.
-            setCaonaPortraitSize(34)
-            layoutCaonaRing(portraitSide: 34)
-            moveHUD(caonaWrap, to: CGPoint(x: xIzq, y: -76), animated: animated)
-            setKukuPortraitSize(27)
-            moveHUD(kukuWrap, to: CGPoint(x: xIzq, y: -132), animated: animated)
+            // 1.0.5 de lado: Caona/Kukú centrados en la franja
+            // derecha, bajo pausa y +LÍNEA, sin amontonarse.
+            setCaonaPortraitSize(36)
+            layoutCaonaRing(portraitSide: 36)
+            moveHUD(caonaWrap, to: CGPoint(x: xDer, y: -52), animated: animated)
+            setKukuPortraitSize(29)
+            moveHUD(kukuWrap, to: CGPoint(x: xDer, y: -122), animated: animated)
         }
     }
 
@@ -1681,6 +1673,15 @@ final class GameScene: SKScene {
             c.abilityCharge = min(SuperBalance.maxCharge,
                                   c.abilityCharge + carga)
             combat = c
+        }
+        // 1.0.5: en Contra el Reloj (ruta Mina) cada reloj destruido
+        // suma +15 s, también si cayó último y completó el par.
+        let relojes = matches.filter { board.gem(at: $0)?.type == Board.clockType }.count
+        if relojes > 0, v100Mode == "reloj" {
+            v100TimeLeft += Board.clockBonusSeconds * Double(relojes)
+            SoundEngine.shared.play("reloj", volume: 0.8)
+            floatingText("+\(Int(Board.clockBonusSeconds * Double(relojes)))s",
+                         at: center, size: 24, color: gold)
         }
         if chain >= 2 { hearts = min(CombatBalance.playerMaxHP, hearts + 1) }   // la cadena paga un corazón
         let gained = matches.count * 100 * chain + max(0, matches.count - 3) * 150 * chain
