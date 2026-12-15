@@ -1050,7 +1050,7 @@ extension GameScene {
         // 1.0.2: nivel pasado = círculo del color de su mejor
         // dificultad (Normal verde, Hard rojo, Caos dorado),
         // centrado tras el número.
-        if mejor != "none" {
+        if mejor != nil {
             let circulo = SKShapeNode(circleOfRadius: 15)
             circulo.fillColor = borde.withAlphaComponent(0.28)
             circulo.strokeColor = borde
