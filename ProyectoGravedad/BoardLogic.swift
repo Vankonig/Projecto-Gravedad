@@ -202,12 +202,12 @@ final class Board {
     static let sunType = 6
     static let maxSunOnBoard = 1
     /// 1.0.0 b30, RELOJ DE PIEDRA: tipo 7, EXCLUSIVO de Contra
-    /// el Reloj. Comodín como Cemí/Sol; al romperlo añade
+    /// el Reloj. NO comodín: solo match entre relojes; al romperlo añade
     /// tiempo. Aparición mediana (la escena tira 35% por línea
     /// desde la 2ª), máx. 1 en tablero, persiste entre líneas.
     static let clockType = 7
-    static let maxClockOnBoard = 1
-    static let clockSpawnChance = 0.35
+    static let maxClockOnBoard = 3
+    static let clockSpawnChance = 0.80
     static let clockBonusSeconds = 5.0
     static let maxMuddied = 8
     static let minFreeGemsMud = 8
@@ -353,6 +353,13 @@ final class Board {
 
     func makeSun() -> Gem { makeGem(type: Board.sunType) }
 
+    /// 1.0.2: la especial entra EN la línea entrante (como una
+    /// gema más, empujando); esto solo cobra el cupo de pelea.
+    func noteLineSpecial(type: Int) {
+        if type == Board.cemiType { cemiSpawnedThisFight += 1 }
+        if type == Board.sunType { sunSpawnedThisFight += 1 }
+    }
+
     /// Siembra UN reloj de piedra (solo lo llama la escena en
     /// Contra el Reloj): nunca en la primera línea ni si ya
     /// hay uno; sin cupo por pelea, la mediana aparición la
@@ -464,7 +471,7 @@ final class Board {
                 // Una roca rompe la racha igual que un hueco: nunca hace
                 // match, ni siquiera con otras dos rocas.
                 if let g = gem(at: p), !g.isRock {
-                    if g.type == Board.cemiType || g.type == Board.sunType || g.type == Board.clockType {
+                    if g.type == Board.cemiType || g.type == Board.sunType {
                         run.append(p)
                     } else if runType == nil || g.type == runType {
                         runType = g.type
@@ -539,7 +546,7 @@ final class Board {
             }
             for p in line {
                 if let g = gem(at: p), !g.isRock {
-                    if g.type == Board.cemiType || g.type == Board.sunType || g.type == Board.clockType {
+                    if g.type == Board.cemiType || g.type == Board.sunType {
                         run.append(p)
                     } else if runType == nil || g.type == runType {
                         runType = g.type

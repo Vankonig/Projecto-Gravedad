@@ -6,3 +6,8 @@
 - Título de pantalla centrado y más pequeño si es largo.
 - Repo público: Actions gratis. CI compila, no ejecuta;
   prueba en iPhone de William pendiente.
+- Contra el Reloj fin: menú centrado puntuación/récord/
+  Reintentar/Menú.
+- Reloj NO comodín: solo match entre relojes; aparición
+  80% por línea, máx. 3, para juntar match de 3 (+15s).
+- Reloj/cemí/sol entran en la línea entrante como gemas.

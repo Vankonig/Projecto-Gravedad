@@ -355,10 +355,16 @@ extension GameScene {
             if v100TimeLeft <= 0 {
                 v100Mode = ""; v100TimerLabel?.isHidden = true
                 let d = UserDefaults.standard
-                d.set(max(d.integer(forKey:"v100RelojRecord"), score), forKey:"v100RelojRecord")
-                floatingText(t100("¡Se acabó el tiempo!","Time's up!"), at: boardCenter, size: 24, color: gold)
+                let record = max(d.integer(forKey:"v100RelojRecord"), score)
+                d.set(record, forKey:"v100RelojRecord")
                 SoundEngine.shared.play("reloj", volume: 0.8)
-                run(SKAction.sequence([SKAction.wait(forDuration: 1.2), SKAction.run { [weak self] in self?.showMenu() }]))
+                // 1.0.2: menú de fin centrado con puntuación,
+                // récord y reintentar (no vuelta directa al menú).
+                v100Screen(title: t100("¡SE ACABÓ EL TIEMPO!","TIME'S UP!"), items: [
+                    ("btnVLocked", t100("Puntuación: \(score)","Score: \(score)"), true),
+                    ("btnVLocked", t100("Récord: \(record)","Record: \(record)"), true),
+                    ("btnVReloj", t100("Reintentar","Retry"), true),
+                    ("btnMenu", tx(.back), true)])
             }
         }
     }

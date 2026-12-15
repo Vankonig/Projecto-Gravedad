@@ -2009,55 +2009,41 @@ final class GameScene: SKScene {
         lineTimer = 0
         graceUsed = false
         let count = board.lanes(gravity).count
-        let result = board.insertLine(gravity: gravity, types: randomLineTypes(count: count))
-        // 0.9.5: Sol y Cemí PERSISTEN con la línea nueva (se
-        // desplazan como cualquier gema; solo salen por match o
-        // expulsadas, y expulsadas cuestan 1 corazón como toda
-        // gema). Tope por pelea: 1 en Sombras, 2 en jefe.
-        fightLines += 1
-        refreshMudOverlays()
-        // 0.9.5: tiradas INDEPENDIENTES 18% Cemí y 18% Sol desde
-        // la 2ª línea; pueden coexistir, máx 1 de cada una.
-        if inCombat, fightLines >= 2 {
+        var lineTypes = randomLineTypes(count: count)
+        // 1.0.2: reloj/cemí/sol entran SUBIENDO CON LA LÍNEA,
+        // como gemas normales empujando desde el borde; nada
+        // aparece mágicamente en el tablero. Desde la 2ª línea.
+        var lanesUsadas = Set<Int>()
+        func enLinea(_ type: Int) {
+            let libres = (0..<count).filter { !lanesUsadas.contains($0) }
+            guard let lane = libres.randomElement() else { return }
+            lanesUsadas.insert(lane)
+            lineTypes[lane] = type
+            board.noteLineSpecial(type: type)
+        }
+        if inCombat, fightLines + 1 >= 2 {
             let tiradas = SpecialGem090.rolls(
                 cemiRoll: Double.random(in: 0...1),
                 sunRoll: Double.random(in: 0...1))
-            var lanesUsadas = Set<Int>()
-            func sembrar(_ esCemi: Bool) {
-                let libres = (0..<count).filter { !lanesUsadas.contains($0) }
-                guard let lane = libres.randomElement() else { return }
-                let placed = esCemi
-                    ? board.spawnCemi(gravity: gravity, laneIndex: lane,
-                                      firstLine: false)
-                    : board.spawnSun(gravity: gravity, laneIndex: lane,
-                                     firstLine: false)
-                if let placed = placed {
-                    lanesUsadas.insert(lane)
-                    let target = cellCenter(placed.pos)
-                    let spawn = CGPoint(
-                        x: target.x + CGFloat(gravity.dx) * cell * 1.25,
-                        y: target.y + CGFloat(gravity.dy) * cell * 1.25)
-                    _ = ensureNode(for: placed.gem, spawn: spawn)
-                    tutorialEvent("cemiSun")
-                }
+            if tiradas.cemi, board.cemiCount < Board.maxCemiOnBoard,
+               board.cemiSpawnedThisFight < board.cemiSpawnLimitThisFight {
+                enLinea(Board.cemiType); tutorialEvent("cemiSun")
             }
-            if tiradas.cemi { sembrar(true) }
-            if tiradas.sun { sembrar(false) }
+            if tiradas.sun, board.sunCount < Board.maxSunOnBoard,
+               board.sunSpawnedThisFight < board.sunSpawnLimitThisFight {
+                enLinea(Board.sunType); tutorialEvent("cemiSun")
+            }
         }
-        // 1.0.0 b30: reloj de piedra EXCLUSIVO de Contra el
-        // Reloj, aparición mediana (35% por línea desde la 2ª,
-        // máx. 1 en tablero; persiste hasta romperse/salir).
-        if v100Mode == "reloj", fightLines >= 2,
-           Double.random(in: 0...1) < Board.clockSpawnChance,
-           let lane = (0..<count).randomElement(),
-           let placed = board.spawnClock(gravity: gravity, laneIndex: lane,
-                                         firstLine: false) {
-            let target = cellCenter(placed.pos)
-            let spawn = CGPoint(
-                x: target.x + CGFloat(gravity.dx) * cell * 1.25,
-                y: target.y + CGFloat(gravity.dy) * cell * 1.25)
-            _ = ensureNode(for: placed.gem, spawn: spawn)
+        // Reloj: solo Contra el Reloj, aparición alta (80% por
+        // línea, máx. 3) para poder juntar match de 3 relojes.
+        if v100Mode == "reloj", fightLines + 1 >= 2,
+           board.clockCount < Board.maxClockOnBoard,
+           Double.random(in: 0...1) < Board.clockSpawnChance {
+            enLinea(Board.clockType)
         }
+        let result = board.insertLine(gravity: gravity, types: lineTypes)
+        fightLines += 1
+        refreshMudOverlays()
         if manual {
             score += 75
             floatingText("+75", at: boardCenter, size: 19)
