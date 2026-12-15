@@ -50,7 +50,7 @@ extension GameScene {
         state = .menu; hudNode.isHidden = true; setCaonaHUDVisible(false)
         clearGems(); setBoardVisible(false); setBackground("fondo-menu-noche")
         let node = makeContainedMenu(panelHeight: 510, dim: 0.0)
-        let ttl = makeLabel(title, size: 28, color: gold, display: true)
+        let ttl = makeLabel(title, size: title.count > 12 ? 21 : 26, color: gold, wrapWidth: 260, display: true)
         ttl.position = CGPoint(x: 0, y: 205); node.addChild(ttl)
         let step: CGFloat = items.count > 6 ? 50 : 58
         let y0 = CGFloat(items.count - 1) * step / 2
@@ -104,9 +104,9 @@ extension GameScene {
             UserDefaults.standard.set(true, forKey: "v101MiniMultiSeen")
             v101TutPage = 6; showTutorial101(returnTo: "menu"); return
         }
-        v100Screen(title: t100("GUERRA DE SOMBRAS","SHADOW WAR"), items: [
-            ("btnVGuerra", t100("Negra vs Violeta (2P)","Black vs Violet (2P)"), true),
-            ("btnVCoop", t100("Cooperativo (2P)","Cooperative (2P)"), true),
+        v100Screen(title: t100("MULTIJUGADOR","MULTIPLAYER"), items: [
+            ("btnVGuerra", "Sombra VS", true),
+            ("btnVCoop", "Co-op", true),
             ("btnMenu", tx(.back), true)])
     }
     func showGallery() {

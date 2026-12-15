@@ -689,7 +689,7 @@ extension GameScene {
         ]
         for (i, item) in items.enumerated() {
             let b = makeButton(
-                name: item.0, text: item.0 == "btnVGuerraMenu" ? t100("Guerra de Sombras","Shadow War") : item.0 == "btnVGallery" ? t100("Galería","Gallery") : tx(item.1),
+                name: item.0, text: item.0 == "btnVGuerraMenu" ? t100("Multijugador","Multiplayer") : item.0 == "btnVGallery" ? t100("Galería","Gallery") : tx(item.1),
                 width: CGFloat(MainMenuLayout090.buttonWidth),
                 height: CGFloat(MainMenuLayout090.buttonHeight),
                 fontSize: CGFloat(MainMenuLayout090.buttonFontSize),

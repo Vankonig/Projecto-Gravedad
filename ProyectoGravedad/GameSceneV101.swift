@@ -31,7 +31,7 @@ extension GameScene {
              t100("Cada animal y sombra tiene una gema débil: ese color pega doble. El Quebrantador no tiene debilidad. Libera, no mates.",
                   "Every animal and shadow has a weak gem: that color hits double. El Quebrantador has no weakness. Free them, don't kill them.")),
             ("reloj-piedra-gema", t100("Retos y 2 jugadores", "Challenges and 2 players"),
-             t100("En Contra el Reloj rompe el reloj de piedra para ganar tiempo. En Guerra y Cooperativo juegan dos en la misma pantalla, sin girar.",
+             t100("En Contra el Reloj rompe el reloj de piedra para ganar tiempo. En Sombra VS y Co-op juegan dos en la misma pantalla, sin girar.",
                   "In Against the Clock break the stone clock to gain time. In War and Cooperative two play on one screen, no tilting.")),
         ]
     }

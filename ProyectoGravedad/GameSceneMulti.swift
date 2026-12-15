@@ -46,6 +46,7 @@ extension GameScene {
 
     func startMulti(_ mode: String) {
         playStone()
+        clearOverlay()   // 1.0.2: el menú NO se queda en el medio
         mpMode = mode; v100Mode = mode; mpActive = true; mpOver = false
         mpHearts = 10; mpBusy = [false, false]; mpTouch = [:]
         mpAttackTimer = 14
@@ -71,8 +72,8 @@ extension GameScene {
         exit.name = "btnMPExit"; root.addChild(exit)
         mpRefreshBars()
         floatingText(mode == "guerra"
-            ? t100("Negra vs Violeta · ¡a jugar los dos!", "Black vs Violet · both play!")
-            : t100("Cooperativo · Quebrantador fase 1/3", "Cooperative · Quebrantador phase 1/3"),
+            ? t100("Sombra VS · ¡a jugar los dos!", "Sombra VS · both play!")
+            : t100("Co-op · Quebrantador fase 1/3", "Co-op · Quebrantador phase 1/3"),
             at: CGPoint(x: size.width / 2, y: size.height / 2 + 34), size: 17, color: gold)
     }
 
