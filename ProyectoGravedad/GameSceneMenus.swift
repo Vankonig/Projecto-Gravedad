@@ -131,6 +131,9 @@ extension GameScene {
     /// dinámica. De lado el overlay gira con la gravedad, así que las
     /// fracciones son las mismas en coordenadas del jugador.
     func makeContainedMenu(panelHeight: CGFloat, dim: CGFloat = 0.35) -> SKNode {
+        // 1.0.8 (William): música de fondo en TODOS los menús
+        // (en pausa de combate sigue la pista de la pelea).
+        if !inCombat { SoundEngine.shared.startMusic("musica-ceiba") }
         // Menú A: ningún menú enseña a Caona del HUD (ni coquí).
         setCaonaHUDVisible(false)
         let node = makeOverlay(dim: dim)
@@ -669,7 +672,6 @@ extension GameScene {
         // Diario aún no se desbloqueó, su botón se ve MÁS OSCURO
         // (alfa MainMenuLayout084.dailyLockedAlpha) en vez de
         // candado; al tocarlo, golpe sordo de piedra sin entrar.
-        SoundEngine.shared.stopMusic()
         let node = makeContainedMenu(
             panelHeight: CGFloat(MainMenuLayout090.panelContentHeight),
             dim: 0.0)
@@ -1145,7 +1147,6 @@ extension GameScene {
     // últimas zonas, cristales que se apagan al liberar la zona,
     // flechas piedra entre zonas y Continuar donde quedaste.
     func showMap() {
-        SoundEngine.shared.stopMusic()
         state = .map
         mode = .mina
         combat = nil

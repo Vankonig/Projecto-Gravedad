@@ -229,25 +229,43 @@ extension GameScene {
         }
     }
     func showSplashArt(_ art: String, title: String, text: String, button: String) {
+        // 1.0.8 (William): animal liberado GRANDE, pantalla completa.
         state = .menu; hudNode.isHidden = true; setCaonaHUDVisible(false)
         clearGems(); setBoardVisible(false)
-        let node = makeContainedMenu(panelHeight: 510, dim: 0.55)
-        let foto = safeSprite(art); foto.size = CGSize(width: 230, height: 300)
-        foto.position = CGPoint(x: 0, y: 80); node.addChild(foto)
-        let ttl = makeLabel(title, size: 24, color: gold, wrapWidth: 250, display: true)
-        ttl.position = CGPoint(x: 0, y: -95); node.addChild(ttl)
-        let txt = makeLabel(text, size: 15, color: ink, wrapWidth: 250)
-        txt.position = CGPoint(x: 0, y: -145); node.addChild(txt)
-        let b = makeButton(name: button, text: tx(.back), width: 160, height: 46, fontSize: 17, active: true)
-        b.position = CGPoint(x: 0, y: -215); node.addChild(b)
+        SoundEngine.shared.startMusic("musica-ceiba")
+        let node = makeOverlay(dim: 0)
+        node.zRotation = 0
+        let foto = safeSprite(art)
+        if let tex = foto.texture, tex.size().width > 0 {
+            let s = max(size.width / tex.size().width,
+                        size.height / tex.size().height)
+            foto.size = CGSize(width: tex.size().width * s,
+                               height: tex.size().height * s)
+        } else {
+            foto.size = size
+        }
+        foto.position = .zero; foto.zPosition = -2
+        node.addChild(foto)
+        let shade = SKSpriteNode(color: UIColor.black.withAlphaComponent(0.45),
+                                 size: CGSize(width: size.width, height: 240))
+        shade.position = CGPoint(x: 0, y: -size.height / 2 + 120)
+        shade.zPosition = -1
+        node.addChild(shade)
+        let ttl = makeLabel(title, size: 30, color: gold,
+                            wrapWidth: size.width - 48, display: true)
+        ttl.position = CGPoint(x: 0, y: -size.height / 2 + 176); node.addChild(ttl)
+        let txt = makeLabel(text, size: 16, color: ink, wrapWidth: size.width - 64)
+        txt.position = CGPoint(x: 0, y: -size.height / 2 + 128); node.addChild(txt)
+        let b = makeButton(name: button, text: tx(.back), width: 180, height: 50, fontSize: 18, active: true)
+        b.position = CGPoint(x: 0, y: -size.height / 2 + 62); node.addChild(b)
     }
     func showFin() {
-        SoundEngine.shared.stopMusic(); SoundEngine.shared.play("fin", volume: 0.8)
-        SoundEngine.shared.startMusic("musica-fin")
+        SoundEngine.shared.play("fin", volume: 0.8)
         showSplashArt("fin", title: "FIN",
             text: t100("Los animales quedaron libres y el gran corazón de la isla volvió a latir.",
                        "The animals were free and the island's great heart beat again."),
             button: "btnVFinTap")
+        SoundEngine.shared.startMusic("musica-fin")
     }
     func showCredits() {
         v100Screen(title: t100("CRÉDITOS","CREDITS"), items: [

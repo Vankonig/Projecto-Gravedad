@@ -7,3 +7,5 @@
 - Balance y menús centralizados y en orden.
 - CI compila, no ejecuta; prueba iPhone pendiente.
 - Sonido nuevo gem-pop: las gemas explotan/matchean con pop cristalino en todos los modos.
+- Animal liberado: imagen grande a pantalla completa, título y botón centrados abajo.
+- Música de fondo (Ceiba) en todos los menús.

@@ -1529,7 +1529,6 @@ extension GameScene {
             // completo): victoria directa, y de ahí al Diario.
             run(SKAction.sequence([SKAction.wait(forDuration: 0.85), SKAction.run { [weak self] in
                 guard let self = self, self.state == .combatEnd else { return }
-                SoundEngine.shared.stopMusic()
                 self.showCombatVictory(spec, newFragment: isNew)
             }]))
             return true
@@ -1540,7 +1539,6 @@ extension GameScene {
             pendingGravity = nil
             clearHint()
             endTutorial()
-            SoundEngine.shared.stopMusic()
             SoundEngine.shared.play("gameover")
             haptic(.heavy)
             shakeBoard()
