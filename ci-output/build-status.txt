@@ -1,11 +1,11 @@
 result=success
-run_number=98
-run_id=49573029904
-commit=b1e589f69d489975b18e08b54248ea5baef70e2d
+run_number=103
+run_id=49851962493
+commit=d503cd4e8c0125faa838c154d4da6d3ed34e3d11
 branch=main
 ipa_file=ProyectoGravedad.ipa
-ipa_bytes=67520491
-ipa_sha256=54bc96c60cc350fdf974cc7b3f1a7ac349b2dfa1444b8c1ad75fc69e007a3f87
+ipa_bytes=67525565
+ipa_sha256=debc2f49df99e517349b5bad739758710b7e33b7ea2f944d4fe4b108b4da6b38
 chunks=501
 chunk_pattern=ci-output/ipa-chunk-*.b64
 rebuild=cat ci-output/ipa-chunk-*.b64 | base64 -d > ProyectoGravedad.ipa
