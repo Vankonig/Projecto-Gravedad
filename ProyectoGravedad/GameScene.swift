@@ -433,7 +433,7 @@ final class GameScene: SKScene {
     /// si se quedara, el HUD nunca volvería a leerse derecho por mucho
     /// que viraras el teléfono, y eso sería pelear con el sensor.
     var effectiveGravity: Gravity {
-        physicalGravity.rotated(by: bossOffset)
+        physicalGravity  // 1.0.8: sin viraje forzado de enemigos
     }
 
     // MARK: - Arranque
@@ -1620,6 +1620,7 @@ final class GameScene: SKScene {
         }
         let matches = board.findMatches()
         if matches.isEmpty {
+            _ = board.settle(gravity)  // 1.0.8: nada flotando
             completion(matched)
             return
         }
@@ -1737,6 +1738,10 @@ final class GameScene: SKScene {
     /// Cierre de cualquier acción: se suelta el input, se revisa el peligro
     /// y si había un giro encolado, se aplica ahora.
     func finishAction() {
+        // 1.0.8 anti-flotantes: al cerrar acción todo asienta y
+        // los nodos se pegan a su celda; nada queda en el aire.
+        _ = board.settle(gravity)
+        syncGemNodes(duration: 0.12, stagger: false, landing: true) {}
         busy = false
         // Tablero quieto nuevo: la pista de antes ya no vale y el reloj de
         // inactividad empieza de cero.

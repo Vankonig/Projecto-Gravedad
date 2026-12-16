@@ -468,7 +468,7 @@ struct LevelSpec {
             rocksPerAttack: 0,
             rootsPerAttack: 0,
             lineInterval: 3.2,
-            bossTurnInterval: 16.0,
+            bossTurnInterval: 0,
             bossShield: true,
             trick: .none,
             difficulty: .normal,
@@ -536,10 +536,10 @@ struct LevelSpec {
         LevelSpec(number: 7, place: "El Río Tranquilo", enemy: "Manatí", enemyImage: "liberado-manati", backgroundImage: "bg_n5", enemyHP: 480, attackInterval: 11.0, attackDamage: 1, rocksPerAttack: 0, rootsPerAttack: 2, lineInterval: 3.0, bossTurnInterval: 0, bossShield: false, trick: .mud(interval: 18.0, count: 2), difficulty: .normal, graceSeconds: CombatBalance.lineGraceSeconds, tutorial: ["El agua se mueve despacio."]),
         LevelSpec(number: 8, place: "El Arrecife", enemy: "Carey", enemyImage: "liberado-carey", backgroundImage: "bg_n1", enemyHP: 450, attackInterval: 10.5, attackDamage: 1, rocksPerAttack: 2, rootsPerAttack: 0, lineInterval: 3.1, bossTurnInterval: 0, bossShield: true, trick: .none, difficulty: .normal, graceSeconds: CombatBalance.lineGraceSeconds, tutorial: ["Algo nada bajo la superficie."]),
         LevelSpec(number: 9, place: "La Isla de Mona", enemy: "Iguana de Mona", enemyImage: "liberado-iguana", backgroundImage: "bg_n2", enemyHP: 510, attackInterval: 10.0, attackDamage: 1, rocksPerAttack: 3, rootsPerAttack: 0, lineInterval: 3.0, bossTurnInterval: 0, bossShield: false, trick: .none, difficulty: .normal, graceSeconds: CombatBalance.lineGraceSeconds, tutorial: ["Piedras calientes al sol."]),
-        LevelSpec(number: 10, place: "El Pico Alto", enemy: "Guaraguao", enemyImage: "liberado-guaraguao", backgroundImage: "bg_n4", enemyHP: 540, attackInterval: 10.0, attackDamage: 1, rocksPerAttack: 0, rootsPerAttack: 0, lineInterval: 3.0, bossTurnInterval: 16.0, bossShield: false, trick: .darkness(interval: 18.0, duration: 3.0), difficulty: .normal, graceSeconds: CombatBalance.lineGraceSeconds, tutorial: ["Una sombra cruza el cielo."]),
-        LevelSpec(number: 11, place: "El Corazón Roto", enemy: "El Quebrantador", enemyImage: "diario-quebrantador", backgroundImage: "bg_map", enemyHP: 600, attackInterval: 11.0, attackDamage: 1, rocksPerAttack: 3, rootsPerAttack: 2, lineInterval: 3.0, bossTurnInterval: 16.0, bossShield: true, trick: .darkness(interval: 20.0, duration: 4.0), difficulty: .normal, graceSeconds: CombatBalance.lineGraceSeconds, tutorial: ["La oscuridad respira."]),
-        LevelSpec(number: 12, place: "El Corazón Roto", enemy: "El Quebrantador", enemyImage: "diario-quebrantador", backgroundImage: "bg_map", enemyHP: 700, attackInterval: 10.5, attackDamage: 1, rocksPerAttack: 3, rootsPerAttack: 4, lineInterval: 2.9, bossTurnInterval: 15.0, bossShield: true, trick: .mud(interval: 18.0, count: 3), difficulty: .normal, graceSeconds: CombatBalance.lineGraceSeconds, tutorial: ["La oscuridad se hunde."]),
-        LevelSpec(number: 13, place: "El Corazón Roto", enemy: "El Quebrantador", enemyImage: "diario-quebrantador", backgroundImage: "bg_map", enemyHP: 800, attackInterval: 10.0, attackDamage: 1, rocksPerAttack: 3, rootsPerAttack: 3, lineInterval: 2.8, bossTurnInterval: 14.0, bossShield: true, trick: .darkness(interval: 16.0, duration: 4.0), difficulty: .normal, graceSeconds: CombatBalance.lineGraceSeconds, tutorial: ["La última sombra."]),
+        LevelSpec(number: 10, place: "El Pico Alto", enemy: "Guaraguao", enemyImage: "liberado-guaraguao", backgroundImage: "bg_n4", enemyHP: 540, attackInterval: 10.0, attackDamage: 1, rocksPerAttack: 0, rootsPerAttack: 0, lineInterval: 3.0, bossTurnInterval: 0, bossShield: false, trick: .darkness(interval: 18.0, duration: 3.0), difficulty: .normal, graceSeconds: CombatBalance.lineGraceSeconds, tutorial: ["Una sombra cruza el cielo."]),
+        LevelSpec(number: 11, place: "El Corazón Roto", enemy: "El Quebrantador", enemyImage: "diario-quebrantador", backgroundImage: "bg_map", enemyHP: 600, attackInterval: 11.0, attackDamage: 1, rocksPerAttack: 3, rootsPerAttack: 2, lineInterval: 3.0, bossTurnInterval: 0, bossShield: true, trick: .darkness(interval: 20.0, duration: 4.0), difficulty: .normal, graceSeconds: CombatBalance.lineGraceSeconds, tutorial: ["La oscuridad respira."]),
+        LevelSpec(number: 12, place: "El Corazón Roto", enemy: "El Quebrantador", enemyImage: "diario-quebrantador", backgroundImage: "bg_map", enemyHP: 700, attackInterval: 10.5, attackDamage: 1, rocksPerAttack: 3, rootsPerAttack: 4, lineInterval: 2.9, bossTurnInterval: 0, bossShield: true, trick: .mud(interval: 18.0, count: 3), difficulty: .normal, graceSeconds: CombatBalance.lineGraceSeconds, tutorial: ["La oscuridad se hunde."]),
+        LevelSpec(number: 13, place: "El Corazón Roto", enemy: "El Quebrantador", enemyImage: "diario-quebrantador", backgroundImage: "bg_map", enemyHP: 800, attackInterval: 10.0, attackDamage: 1, rocksPerAttack: 3, rootsPerAttack: 3, lineInterval: 2.8, bossTurnInterval: 0, bossShield: true, trick: .darkness(interval: 16.0, duration: 4.0), difficulty: .normal, graceSeconds: CombatBalance.lineGraceSeconds, tutorial: ["La última sombra."]),
     ]
 
     static func spec(_ number: Int) -> LevelSpec? {
@@ -586,7 +586,7 @@ struct LevelSpec {
             rocksPerAttack: base.rocksPerAttack + 1,
             rootsPerAttack: base.rootsPerAttack + 2,
             lineInterval: hardLine,
-            bossTurnInterval: base.bossTurnInterval > 0 ? 12.0 : 0,
+            bossTurnInterval: 0,
             bossShield: base.bossShield,
             trick: hardTrick,
             difficulty: .hard,
@@ -631,7 +631,7 @@ struct LevelSpec {
             rocksPerAttack: hard?.rocksPerAttack ?? base.rocksPerAttack,
             rootsPerAttack: hard?.rootsPerAttack ?? base.rootsPerAttack,
             lineInterval: max(2.4, base.lineInterval - 0.9),
-            bossTurnInterval: base.bossTurnInterval > 0 ? 12.0 : 0,
+            bossTurnInterval: 0,
             bossShield: base.bossShield,
             trick: chaosTrick,
             difficulty: .chaos,
@@ -858,7 +858,7 @@ struct ShadowFight: Equatable {
         switch max(0, min(11, segment)) % 5 {
         case 0: return (.rocks, .stealCharge)
         case 1: return (.roots, .darkness)
-        case 2: return (.rocks, .turnGravity)
+        case 2: return (.rocks, .roots)  // 1.0.8: sin viraje forzado
         case 3: return (.darkness, .stealCharge)
         default: return (.mud, .roots)
         }

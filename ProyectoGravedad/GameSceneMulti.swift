@@ -34,19 +34,12 @@ var mpStarted = true
 var mpReadyNodes: [SKNode?] = [nil, nil]
 var mpHeartsVS = [10, 10]
 var mpDamagePool = [0, 0]
-var mpPower = [0, 1]
-var mpPowerTimer = [12.0, 12.0]
-var mpCareyShield = [false, false]
-let mpPowerNamesES = ["Juey · Rocas","Culebrón · Escudo","Múcaro · Oscuridad","Sapo Concho · Lodo","Cotorra · Viento","Murciélago · Eco","Manatí · Calma","Carey · Caparazón","Iguana · Sol","Guaraguao · Garra"]
-let mpPowerNamesEN = ["Juey · Rocks","Culebrón · Shield","Múcaro · Darkness","Sapo Concho · Mud","Cotorra · Wind","Murciélago · Echo","Manatí · Calm","Carey · Shell","Iguana · Sun","Guaraguao · Talon"]
 var mpSelectRing: [SKShapeNode?] = [nil, nil]
 // 1.0.6 Sombra VS: 1 amuleto de Aventura por jugador, escogido
 // antes de Ready, en panel piedra centrado sobre su tablero.
-var mpAmulet: [Amulet?] = [nil, nil]
 var mpMaxHeartsVS = [10, 10]
-var mpKukuStrike = [false, false]
+var mpCounting = false  // 1.0.8 cuenta 3-2-1
 var mpReadyPanels: [SKNode?] = [nil, nil]
-var mpAmuletChips: [[SKNode]] = [[], []]
 // 1.0.7 Sombra VS: vida = 10 corazones VISIBLES por sombra (sin
 // barra), cada corazón aguanta 60 de daño (antes 30: se ganaba en
 // 2 movimientos). Centros de tablero calculados para que el
@@ -88,11 +81,7 @@ extension GameScene {
             mpHP = [300, 300]; mpMaxHP = [300, 300]
             mpHeartsVS = [10, 10]; mpDamagePool = [0, 0]
             mpReady = [false, false]; mpStarted = false
-            mpPower = [Int.random(in: 0...9), Int.random(in: 0...9)]
-            mpPowerTimer = [12, 12]
-            mpCareyShield = [mpPower[0] == 7, mpPower[1] == 7]
-            mpAmulet = [nil, nil]; mpMaxHeartsVS = [10, 10]
-            mpKukuStrike = [false, false]
+            mpMaxHeartsVS = [10, 10]; mpCounting = false  // 1.0.8 simple
         } else {
             mpStarted = true
             mpHP = [1200, 1]; mpMaxHP = [1200, 3]   // 1.0.3 fase 1: 300 x4
@@ -147,85 +136,65 @@ extension GameScene {
     // 5 chips 3+2, Ready abajo. Todo dentro, nada fuera de pantalla.
     // 1.0.7: chips DENTRO del marco interior del panel (±118),
     // grandes y legibles: 76x44 en grid 3+2 centrado.
-    func mpAmuletChipPos(_ i: Int) -> CGPoint {
-        i < 3 ? CGPoint(x: CGFloat(i - 1) * 80, y: 44)
-              : CGPoint(x: CGFloat(i - 3) * 80 - 40, y: -4)
-    }
     func mpBuildReadyPanel(_ p: Int, _ root: SKNode) {
+        // 1.0.8 (William): fuera amuletos/habilidades; panel simple
+        // centrado: nombre, 10 corazones y ¡LISTO! grande.
         let panel = SKNode()
         panel.position = CGPoint(x: size.width / 2, y: mpCenterY(p))
-        panel.zRotation = p == 0 ? 0 : .pi   // legible para su jugador
-        // Panel contenido en su mitad: nunca cruza el centro ni
-        // sale de pantalla, en ningún tamaño de iPhone.
-        let panelSize = min(330, mpCell * 6 + 14, size.height / 2 - 16)
-        mpReadyScale = panelSize / 308
+        panel.zRotation = p == 0 ? 0 : .pi
+        let panelSize = min(300, mpCell * 6 + 14, size.height / 2 - 16)
+        mpReadyScale = panelSize / 280
         panel.setScale(mpReadyScale)
         panel.zPosition = 30
         root.addChild(panel); mpReadyPanels[p] = panel
         let fondo = safeSprite(MenuStyle.panelTexture, fallback: piedra)
-        fondo.size = CGSize(width: 308, height: 308)
+        fondo.size = CGSize(width: 280, height: 280)
         fondo.centerRect = MenuStyle.panelCenterRect
         panel.addChild(fondo)
-        let ttl = makeLabel(t100("Escoge 1 amuleto", "Choose 1 amulet"),
-                            size: 19, color: gold, display: true)
-        ttl.position = CGPoint(x: 0, y: 104); panel.addChild(ttl)
-        let nombres = language == .es ? mpPowerNamesES : mpPowerNamesEN
-        let sub = makeLabel(nombres[max(0, min(9, mpPower[p]))],
-                            size: 13, color: ink.withAlphaComponent(0.92), heavy: false)
-        sub.position = CGPoint(x: 0, y: 80); panel.addChild(sub)
-        mpAmuletChips[p] = []
-        for (i, amulet) in Amulet.allCases.enumerated() {
-            let abierto = amulet.unlocked(
-                animalsFreed: visibleProgress.liberated.count)
-            let chip = makeButton(name: "btnMPAmulet\(p)\(amulet.rawValue)",
-                text: amuletName(amulet), width: 76, height: 44,
-                fontSize: 12, active: false, forceDrawnSlab: true,
-                smallText: true)
-            chip.position = mpAmuletChipPos(i)
-            chip.alpha = abierto ? 0.88 : 0.45   // visible; bloqueado oscuro, sin candado
-            panel.addChild(chip); mpAmuletChips[p].append(chip)
-        }
+        let ttl = makeLabel(p == 0 ? t100("SOMBRA NEGRA", "BLACK SHADOW")
+                                   : t100("SOMBRA VIOLETA", "VIOLET SHADOW"),
+                            size: 20, color: gold, display: true)
+        ttl.position = CGPoint(x: 0, y: 82); panel.addChild(ttl)
+        let sub = makeLabel(t100("10 corazones", "10 hearts"),
+                            size: 16, color: ink.withAlphaComponent(0.95), heavy: false)
+        sub.position = CGPoint(x: 0, y: 48); panel.addChild(sub)
         let b = makeButton(name: "btnMPReady\(p)",
             text: t100("¡LISTO!", "READY!"),
-            width: 200, height: 54, fontSize: 21, active: true)
-        b.position = CGPoint(x: 0, y: -58)
-        // Sin amuleto desbloqueado escogido, Ready espera (si hay
-        // alguno abierto); con todos bloqueados, Ready va directo.
-        let hayAbierto = Amulet.allCases.contains {
-            $0.unlocked(animalsFreed: visibleProgress.liberated.count) }
-        b.alpha = hayAbierto ? 0.55 : 1
+            width: 200, height: 58, fontSize: 22, active: true)
+        b.position = CGPoint(x: 0, y: -8)
         panel.addChild(b); mpReadyNodes[p] = b
         let nota = makeLabel(t100("Ambos ¡LISTO! y empieza", "Both READY and it starts"),
-                             size: 12.5, color: ink.withAlphaComponent(0.85), heavy: false)
-        nota.position = CGPoint(x: 0, y: -100); panel.addChild(nota)
+                             size: 13, color: ink.withAlphaComponent(0.88), heavy: false)
+        nota.position = CGPoint(x: 0, y: -66); panel.addChild(nota)
     }
     func mpRefreshReadyPanel(_ p: Int) {
-        for (i, amulet) in Amulet.allCases.enumerated() {
-            let abierto = amulet.unlocked(
-                animalsFreed: visibleProgress.liberated.count)
-            mpAmuletChips[p][i].alpha = mpAmulet[p] == amulet ? 1
-                : (abierto ? 0.88 : 0.45)
-            mpAmuletChips[p][i].setScale(mpAmulet[p] == amulet ? 1.07 : 1)
-        }
-        let hayAbierto = Amulet.allCases.contains {
-            $0.unlocked(animalsFreed: visibleProgress.liberated.count) }
-        mpReadyNodes[p]?.alpha = mpReady[p] ? 0.55
-            : ((hayAbierto && mpAmulet[p] == nil) ? 0.55 : 1)
+        mpReadyNodes[p]?.alpha = mpReady[p] ? 0.45 : 1
     }
-    func mpApplyAmulets() {
-        // Efectos Aventura adaptados a Sombra VS, sellados al empezar.
-        for p in 0...1 {
-            switch mpAmulet[p] {
-            case .heart:
-                mpMaxHeartsVS[p] = 11; mpHeartsVS[p] = 11
-            case .kuku:
-                mpKukuStrike[p] = true
-            case .corazon:
-                mpDamagePool[1 - p] += mpHeartDamage / 2   // media corazón
-            default: break
-            }
+    func mpCountdown() {
+        // 1.0.8: cuenta 3-2-1 centrada antes de jugar.
+        mpCounting = true
+        for n in mpReadyPanels { n?.removeFromParent() }
+        mpReadyPanels = [nil, nil]; mpReadyNodes = [nil, nil]
+        let label = makeLabel("3", size: 64, color: gold, display: true)
+        label.position = CGPoint(x: size.width / 2, y: size.height / 2)
+        label.zPosition = 45
+        mpRoot?.addChild(label)
+        var seq: [SKAction] = []
+        for n in ["3", "2", "1"] {
+            seq.append(SKAction.run { label.text = n; label.setScale(1.25) })
+            seq.append(SKAction.scale(to: 1.0, duration: 0.55))
+            seq.append(SKAction.wait(forDuration: 0.15))
         }
-        mpRefreshBars()
+        seq.append(SKAction.run { [weak self] in
+            label.text = t100("¡A JUGAR!", "PLAY!")
+            label.fontSize = 30
+            mpCounting = false; mpStarted = true
+            SoundEngine.shared.play("victory", volume: 0.7)
+            self?.haptic(.medium)
+        })
+        seq.append(SKAction.wait(forDuration: 0.6))
+        seq.append(SKAction.removeFromParent())
+        label.run(SKAction.sequence(seq))
     }
 
     func mpBuildBoard(_ p: Int, _ root: SKNode) {
@@ -305,14 +274,8 @@ extension GameScene {
             box.addChild(ring); mpAttackRing = ring
         }
         let coop = mpMode == "coop"
-        let ttl = makeLabel(title, size: coop ? 18 : 16, color: gold, display: true)
-        ttl.position = CGPoint(x: 20, y: coop ? 30 : 26); box.addChild(ttl)
-        if !coop {
-            let nombres = language == .es ? mpPowerNamesES : mpPowerNamesEN
-            let sub = makeLabel(nombres[max(0, min(9, mpPower[bar]))],
-                                size: 12.5, color: ink.withAlphaComponent(0.92), heavy: false)
-            sub.position = CGPoint(x: 20, y: 8); box.addChild(sub)
-        }
+        let ttl = makeLabel(title, size: coop ? 18 : 17, color: gold, display: true)
+        ttl.position = CGPoint(x: 20, y: coop ? 30 : 16); box.addChild(ttl)
         if coop {
             let info = makeLabel("", size: 14, color: gold)
             info.position = CGPoint(x: 20, y: 9); box.addChild(info)
@@ -334,7 +297,7 @@ extension GameScene {
             // 1.0.7: 10 corazones visibles (11 con amuleto), fila
             // centrada en x=20, sin barra de vida.
             mpHeartIcons[bar] = []
-            for _ in 0..<11 {
+            for _ in 0..<10 {  // 1.0.8: 10 exactos
                 let h = safeSprite("corazon-rojo",
                     fallback: UIColor(red: 0.85, green: 0.15, blue: 0.20, alpha: 1))
                 h.size = CGSize(width: 17, height: 17)
@@ -420,59 +383,28 @@ extension GameScene {
             if !mpOver, abs(point.x - (size.width - 32)) < 32,
                abs(point.y - size.height / 2) < 28 { playStone(); showPause(); return }
             if mpMode == "guerra", !mpStarted {
+                if mpCounting { continue }
                 let p = point.y < size.height / 2 ? 0 : 1
-                // Local al panel centrado de su tablero (violeta girado).
                 var lx = (point.x - size.width / 2) / mpReadyScale
                 var ly = (point.y - mpCenterY(p)) / mpReadyScale
                 if p == 1 { lx = -lx; ly = -ly }
-                if abs(lx) <= 154, abs(ly) <= 154, !mpReady[p] {
-                    // Chips de amuleto: escoger 1 sustituye al anterior.
-                    for (i, amulet) in Amulet.allCases.enumerated() {
-                        let pos = mpAmuletChipPos(i)
-                        guard abs(lx - pos.x) < 40, abs(ly - pos.y) < 26 else { continue }
-                        if amulet.unlocked(animalsFreed: visibleProgress.liberated.count) {
-                            mpAmulet[p] = amulet
-                            playStone(); haptic(.light)
-                            mpRefreshReadyPanel(p)
-                        } else {
-                            SoundEngine.shared.play("locked-stone",
-                                volume: Float(LockedStoneSound.volume))
-                            haptic(.rigid)
-                        }
-                        return
-                    }
-                    // Ready dentro del panel, centrado en su lado.
-                    if abs(lx) < 105, abs(ly + 58) < 32 {
-                        let hayAbierto = Amulet.allCases.contains {
-                            $0.unlocked(animalsFreed: visibleProgress.liberated.count) }
-                        guard !hayAbierto || mpAmulet[p] != nil else {
-                            SoundEngine.shared.play("denied", volume: 0.6)
-                            floatingText(t100("Escoge 1 amuleto primero", "Pick 1 amulet first"),
-                                at: CGPoint(x: size.width / 2, y: mpCenterY(p)),
-                                size: 16, color: gold)
-                            return
-                        }
-                        mpReady[p] = true
-                        playStone(); haptic(.medium)
-                        mpRefreshReadyPanel(p)
-                        if mpReady[0] && mpReady[1] {
-                            mpStarted = true
-                            for n in mpReadyPanels { n?.removeFromParent() }
-                            mpReadyPanels = [nil, nil]
-                            mpReadyNodes = [nil, nil]
-                            mpApplyAmulets()
-                            SoundEngine.shared.play("victory", volume: 0.7)
-                            floatingText(t100("¡A JUGAR!", "PLAY!"),
-                                at: CGPoint(x: size.width / 2, y: size.height / 2 + 34),
-                                size: 24, color: gold)
-                        }
-                    }
+                if abs(lx) < 105, abs(ly + 8) < 34, !mpReady[p] {
+                    mpReady[p] = true
+                    playStone(); haptic(.medium)
+                    mpRefreshReadyPanel(p)
+                    if mpReady[0] && mpReady[1] { mpCountdown() }
                 }
                 continue
             }
             if mpOver {
                 if abs(point.x - size.width / 2) < 105,
-                   abs(point.y - (size.height / 2 - 6)) < 28 { startMulti(mpMode); return }
+                   abs(point.y - (size.height / 2 - 6)) < 28 {
+                    let m = mpMode; startMulti(m)
+                    if m == "guerra" {  // revancha rápida: directo a la cuenta
+                        mpReady = [true, true]; mpCountdown()
+                    }
+                    return
+                }
                 if abs(point.x - size.width / 2) < 105,
                    abs(point.y - (size.height / 2 - 62)) < 28 { mpExit(); return }
                 continue
@@ -666,26 +598,13 @@ extension GameScene {
             let foe = 1 - p
             var dmg = amount
             // Poderes de animales (1 random por sombra).
-            if mpPower[p] == 0, chain == 1 { dmg += 5 }        // Juey rocas
-            if mpPower[p] == 5, chain > 1 { dmg += 5 * min(chain, 3) } // Murciélago eco
-            if mpPower[p] == 9, chain == 1 { dmg += 3 }        // Guaraguao garra
-            if mpAmulet[p] == .ability { dmg = dmg * 125 / 100 }  // Anillo +25%
-            if mpKukuStrike[p] { mpKukuStrike[p] = false; dmg += 15 }  // Kukú listo
-            if mpPower[foe] == 1 { dmg = max(1, dmg - 3) }     // Culebrón escudo
             mpDamagePool[foe] += dmg
             while mpDamagePool[foe] >= mpHeartDamage, mpHeartsVS[foe] > 0 {
                 mpDamagePool[foe] -= mpHeartDamage
-                if mpCareyShield[foe] {
-                    mpCareyShield[foe] = false
-                    floatingText(t100("¡Caparazón!", "Shell!"),
-                        at: CGPoint(x: size.width / 2, y: mpCenterY(foe)),
-                        size: 18, color: gold)
-                } else {
-                    mpHeartsVS[foe] -= 1
-                }
+                mpHeartsVS[foe] -= 1
             }
             mpHP[foe] = mpHeartsVS[foe] * mpHeartDamage - mpDamagePool[foe]
-            if greens >= 4 || (mpPower[p] == 4 && greens >= 3) {
+            if greens >= 4 {
                 mpHeartsVS[p] = min(mpMaxHeartsVS[p], mpHeartsVS[p] + 1)  // verde / Cotorra
             }
             if suns > 0 { mpHeartsVS[p] = min(mpMaxHeartsVS[p], mpHeartsVS[p] + suns) }
@@ -696,8 +615,19 @@ extension GameScene {
                 size: 22, color: gold)
             mpRefreshBars()
             if mpHeartsVS[foe] <= 0 {
-                mpEnd(title: p == 0 ? t100("¡GANA LA NEGRA!", "BLACK WINS!")
-                                    : t100("¡GANA LA VIOLETA!", "VIOLET WINS!"))
+                // 1.0.8 empate: breve espera por si la otra sombra
+                // también cae en el mismo intercambio.
+                run(SKAction.sequence([SKAction.wait(forDuration: 0.45),
+                    SKAction.run { [weak self] in
+                        guard let self, mpActive, !mpOver else { return }
+                        if mpHeartsVS[0] <= 0 && mpHeartsVS[1] <= 0 {
+                            self.mpEnd(title: t100("¡EMPATE!", "DRAW!"))
+                        } else if mpHeartsVS[1] <= 0 {
+                            self.mpEnd(title: t100("¡GANA LA NEGRA!", "BLACK WINS!"))
+                        } else if mpHeartsVS[0] <= 0 {
+                            self.mpEnd(title: t100("¡GANA LA VIOLETA!", "VIOLET WINS!"))
+                        }
+                    }]))
             }
         } else {
             mpHP[0] -= amount
@@ -729,33 +659,7 @@ extension GameScene {
 
     func mpTick(_ dt: TimeInterval) {
         guard mpActive, !mpOver else { return }
-        if mpMode == "guerra" {
-            guard mpStarted else { return }
-            for p in 0...1 {
-                mpPowerTimer[p] -= dt
-                guard mpPowerTimer[p] <= 0 else { continue }
-                mpPowerTimer[p] = 14 * (mpAmulet[1 - p] == .slowLines ? 1.12 : 1)
-                let foe = 1 - p
-                switch mpPower[p] {
-                case 2: // Múcaro oscuridad: tablero rival se oscurece
-                    for n in mpNodes[foe] {
-                        n?.run(SKAction.sequence([
-                            SKAction.fadeAlpha(to: 0.25, duration: 0.2),
-                            SKAction.wait(forDuration: 2.6),
-                            SKAction.fadeAlpha(to: 1, duration: 0.2)]))
-                    }
-                case 3: // Sapo lodo: rival se atasca un momento
-                    mpBusy[foe] = true
-                    run(SKAction.sequence([SKAction.wait(forDuration: 1.2),
-                        SKAction.run { mpBusy[foe] = false }]))
-                case 6: // Manatí calma: recupera 1 corazón
-                    mpHeartsVS[p] = min(mpMaxHeartsVS[p], mpHeartsVS[p] + 1)
-                    mpRefreshBars()
-                default: break
-                }
-            }
-            return
-        }
+        if mpMode == "guerra" { return }  // 1.0.8 sin habilidades
         guard mpMode == "coop" else { return }
         mpAttackTimer -= dt
         mpRefreshAttackRing()
@@ -805,7 +709,7 @@ extension GameScene {
             : t100("Fase \(mpHP[1])/3 · ♥ \(mpHearts)", "Phase \(mpHP[1])/3 · ♥ \(mpHearts)")
         let sub = makeLabel(subText, size: 16, color: ink)
         sub.position = CGPoint(x: 0, y: 38); panel.addChild(sub)
-        let again = makeButton(name: "btnMPAgain", text: t100("Rejugar", "Play again"),
+        let again = makeButton(name: "btnMPAgain", text: mpMode == "guerra" ? t100("Revancha", "Rematch") : t100("Rejugar", "Play again"),
                                width: 200, height: 48, fontSize: 18, active: true)
         again.position = CGPoint(x: 0, y: -6); panel.addChild(again)
         let menu = makeButton(name: "btnMPMenu", text: tx(.back),

@@ -1118,18 +1118,10 @@ extension GameScene {
     /// multiplicador de amatista incluido si lo tenías cargado: el
     /// culebrón se puede pegar a sí mismo con tu propio x2.
     func startBossTurn() {
-        bossTimer = 0
-        bossTelegraphed = false
-        let direction = bossDirection
-        bossDirection = -bossDirection
-        bossOffset = direction
-        bossWindow = CombatBalance.bossTurnWindowSeconds
-        SoundEngine.shared.play("boss_turn")
-        haptic(.heavy)
-        lungePortrait()
-        avisoDelJefe(tx(direction > 0 ? .gravityTurnCW : .gravityTurnCCW),
-                     size: 21)
-        applyGravity(effectiveGravity)
+        // 1.0.8 (William): fuera el viraje forzado de gravedad de
+        // Quebrantador/animales/sombras: confuso y nada divertido.
+        bossTimer = 0; bossTelegraphed = false
+        bossOffset = 0; bossWindow = 0
     }
 
     func endBossTurn() {
@@ -1269,7 +1261,7 @@ extension GameScene {
             finishAction()
         case .turnGravity:
             busy = false
-            startBossTurn()   // viraje temporal como el Culebrón
+            finishAction()   // 1.0.8: sin viraje forzado
         }
     }
 

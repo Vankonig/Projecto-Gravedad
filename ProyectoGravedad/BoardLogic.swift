@@ -474,6 +474,19 @@ final class Board {
                 }
                 flush()
             }
+            // 1.0.8 (William): 3+ relojes hacen match entre ellos
+            // (además de 1 reloj + 2 gemas del mismo color arriba).
+            var clockRun: [Pos] = []
+            func flushClocks() {
+                if clockRun.count >= 3 { matched.formUnion(clockRun) }
+                clockRun = []
+            }
+            for p in line {
+                if let g = gem(at: p), !g.isRock, g.type == Board.clockType {
+                    clockRun.append(p)
+                } else { flushClocks() }
+            }
+            flushClocks()
         }
         for y in 0..<Board.rows { scan((0..<Board.cols).map { Pos(x: $0, y: y) }) }
         for x in 0..<Board.cols { scan((0..<Board.rows).map { Pos(x: x, y: $0) }) }
@@ -535,6 +548,21 @@ final class Board {
                 }
                 flush()
             }
+            // 1.0.8: racha de 3+ relojes = match propio.
+            var clockRun: [Pos] = []
+            func flushClocks() {
+                if clockRun.count >= 3 {
+                    runs.append(MatchRun(type: Board.clockType, cells: clockRun,
+                                         isHorizontal: horizontal))
+                }
+                clockRun = []
+            }
+            for p in line {
+                if let g = gem(at: p), !g.isRock, g.type == Board.clockType {
+                    clockRun.append(p)
+                } else { flushClocks() }
+            }
+            flushClocks()
         }
         for y in 0..<Board.rows {
             scan((0..<Board.cols).map { Pos(x: $0, y: y) }, horizontal: true)
