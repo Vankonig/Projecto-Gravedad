@@ -346,7 +346,7 @@ extension GameScene {
         superGlow.isHidden = false
         caonaRingTrack.isHidden = false
         caonaRingArc.isHidden = false
-        caonaRingHalf.isHidden = false
+        caonaRingHalf.isHidden = true  // 1.0.8 sin marca de mitad
         // 0.9.6: arco solo si cambió carga o radio.
         if c.abilityCharge != shownSuperCharge
             || caonaRingRadius != shownSuperRingRadius {
@@ -413,34 +413,17 @@ extension GameScene {
         portraitTouchActive = false
         if portraitHoldFired { return }
         guard var c = combat else { return }
-        switch SuperBalance.spendKind(charge: c.abilityCharge, held: false) {
-        case "freeze":
-            if c.spendFreeze() {
-                // 0.9.6 dev barras llenas: tras Tiempo Quieto la
-                // barra vuelve a llena (probar Cuatro Cielos).
-                if let carga = DeveloperFullBars096.chargeAfterSpend(
-                    spent: "freeze", enabled: devFullBars) {
-                    c.abilityCharge = carga
-                }
-                combat = c
-                activateFreeze()
-            }
-        default:
-            if c.canFourSkies {
-                // 0.9.7: texto corto CENTRADO en la pantalla, sobre
-                // la tarjeta de Caona, legible y sin cortarse en
-                // ningún borde (antes centrado en el portrait, a
-                // la izquierda, se salía por la izquierda).
-                var punto = offsetPoint(scenePosition(of: caonaWrap), up: 48)
-                if gravity.isVertical { punto.x = boardCenter.x }
-                else { punto.y = boardCenter.y }
-                floatingText(tx(.superHoldHint), at: punto,
-                             size: 17, color: gold)
-            }
+        if c.canFourSkies {
+            // 1.0.8: toque con barra llena también lanza Cuatro Cielos.
+            checkPortraitHoldForce()
         }
         refreshSuperBar()
     }
 
+    func checkPortraitHoldForce() {
+        portraitTouchStart = 0
+        checkPortraitHold()
+    }
     func checkPortraitHold() {
         guard Parte090.supersEnabled,
               portraitTouchActive, !portraitHoldFired,
@@ -473,72 +456,6 @@ extension GameScene {
         return CGPath(roundedRect: CGRect(x: -w / 2, y: -h / 2,
                                           width: w, height: h),
                       cornerWidth: 22, cornerHeight: 22, transform: nil)
-    }
-
-    func activateFreeze() {
-        guard Parte090.supersEnabled else { return }
-        freezeTimer = SuperBalance.freezeSeconds(difficulty: combatDifficulty)
-        // Sonido existente en capas: campana de especial + giro
-        // suave, como hielo que se asienta.
-        SoundEngine.shared.play("special", volume: 0.85)
-        SoundEngine.shared.play("shield", volume: 0.5)
-        haptic(.heavy)
-        setCaonaMood(.celebra)
-        let hielo = UIColor(red: 0.45, green: 0.80, blue: 1.0, alpha: 1)
-        floatingText(tx(.superFreeze), at: boardCenter, size: 27, color: hielo)
-        // Grupo del Tiempo Quieto: velo azul hielo muy tenue,
-        // anillo de luz detenida alrededor del panel y 24 motas
-        // suspendidas en el borde que apenas respiran (la luz se
-        // paró). Se va entero al acabar el freeze.
-        childNode(withName: "tiempoQuieto")?.removeFromParent()
-        let grupo = SKNode()
-        grupo.name = "tiempoQuieto"
-        grupo.position = boardCenter
-        grupo.zPosition = 14
-        addChild(grupo)
-        let velo = SKShapeNode(rectOf: CGSize(width: 1600, height: 1600))
-        velo.fillColor = hielo.withAlphaComponent(0.07)
-        velo.strokeColor = .clear
-        velo.blendMode = .add
-        grupo.addChild(velo)
-        for (inset, alfa, grosor) in [(CGFloat(6), CGFloat(0.85), CGFloat(3)),
-                                      (CGFloat(14), CGFloat(0.35), CGFloat(7))] {
-            let anillo = SKShapeNode(path: boardFramePath(inset: inset))
-            anillo.fillColor = .clear
-            anillo.strokeColor = hielo.withAlphaComponent(alfa)
-            anillo.lineWidth = grosor
-            anillo.blendMode = .add
-            grupo.addChild(anillo)
-            anillo.run(SKAction.repeatForever(SKAction.sequence([
-                SKAction.fadeAlpha(to: 0.55, duration: 1.1),
-                SKAction.fadeAlpha(to: 1.0, duration: 1.1),
-            ])))
-        }
-        let semiW = cell * CGFloat(Board.cols) / 2 + 20
-        let semiH = cell * CGFloat(Board.rows) / 2 + 20
-        for i in 0..<24 {
-            let t = CGFloat(i) / 24 * 2 * .pi
-            let mota = SKShapeNode(circleOfRadius: i % 3 == 0 ? 3.2 : 2.0)
-            mota.fillColor = (i % 4 == 0 ? UIColor.white : hielo)
-                .withAlphaComponent(0.8)
-            mota.strokeColor = .clear
-            mota.blendMode = .add
-            mota.position = CGPoint(x: cos(t) * semiW, y: sin(t) * semiH)
-            grupo.addChild(mota)
-            // Suspendida: sube y baja 3 pt muy despacio.
-            mota.run(SKAction.repeatForever(SKAction.sequence([
-                SKAction.moveBy(x: 0, y: 3, duration: 1.6),
-                SKAction.moveBy(x: 0, y: -3, duration: 1.6),
-            ])))
-        }
-        grupo.alpha = 0
-        grupo.run(SKAction.sequence([
-            SKAction.fadeIn(withDuration: 0.35),
-            SKAction.wait(forDuration: max(0.5, freezeTimer - 0.95)),
-            SKAction.fadeOut(withDuration: 0.6),
-            SKAction.removeFromParent(),
-        ]))
-        tutorialEvent("superHalf")
     }
 
     func startFourSkies() {

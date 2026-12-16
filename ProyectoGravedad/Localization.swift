@@ -434,7 +434,7 @@ enum L10n {
         .journalQuebrantadorInfo: ("Figura oscura y malvada. Corrompió a los animales y a la Ceiba para beberse la luz del corazón de la isla.", "A dark, evil figure. He corrupted the animals and the Ceiba to drink the light of the island's heart."),
         .journalSombras: ("Sombras", "Shadows"),
         .journalSombrasInfo: ("Criaturas de la oscuridad del Quebrantador. No se les mata: se les libera.", "Creatures of the Breaker's darkness. They are not killed: they are freed."),
-        .superFreeze: ("¡EL TIEMPO QUIETO!", "THE STILL TIME!"),
+        .superFreeze: ("¡CUATRO CIELOS!", "FOUR SKIES!"),
         .superFourSkies: ("¡CUATRO CIELOS!", "FOUR SKIES!"),
         .superHoldHint: ("Mantén: Cuatro Cielos", "Hold: Four Skies"),
         .amuletTitle: ("Escoge 1 amuleto", "Choose 1 amulet"),
@@ -465,8 +465,8 @@ enum L10n {
         .tutCemiSun: ("Cemí y Sol pueden estar juntos y se quedan hasta cobrarlos o salir expulsados.", "Cemí and Sun can appear together and stay until collected or pushed out."),
         .tutAmulet: ("Escoge solo un amuleto por pelea antes de pelear; no se puede cambiar durante la pelea. Se desbloquean liberando animales.", "Choose only one amulet per fight before fighting; it cannot be changed during the fight. They unlock by freeing animals."),
         .tutLives: ("5 corazones. Cada gema que sale quita 1, máximo 2 por línea.", "5 hearts. Every gem pushed out takes 1, at most 2 per line."),
-        .tutSuperHalf: ("Anillo a mitad y brillo azul: toca a Caona, El Tiempo Quieto.", "Ring at half with a blue glow: tap Caona, The Still Time."),
-        .tutSuperFull: ("Anillo lleno y brillo violeta: mantén a Caona, Cuatro Cielos.", "Ring full with a violet glow: hold Caona, Four Skies."),
+        .tutSuperHalf: ("La barra de Caona se llena con matches; las azules cargan más.", "Caona's bar fills with matches; blue gems charge more."),
+        .tutSuperFull: ("Anillo lleno y brillo violeta: toca o mantén a Caona, Cuatro Cielos.", "Ring full with a violet glow: tap or hold Caona, Four Skies."),
         .tutKuku: ("Kukú se llena con verdes y azules y vuela solo por una fila: «co-quí».", "Kukú fills with greens and blues and flies across a row on his own: 'co-quí'."),
     ]
 }

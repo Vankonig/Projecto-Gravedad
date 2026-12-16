@@ -9,3 +9,5 @@
 - Sonido nuevo gem-pop: las gemas explotan/matchean con pop cristalino en todos los modos.
 - Animal liberado: imagen grande a pantalla completa, título y botón centrados abajo.
 - Música de fondo (Ceiba) en todos los menús.
+- Fuera El Tiempo Quieto/freeze completo: solo Cuatro Cielos (toque o mantener con barra llena).
+- Barra más fácil: 72 (antes 90) y carga 3/gema; gasta la barra completa, reutilizable al rellenarla sin abusar.

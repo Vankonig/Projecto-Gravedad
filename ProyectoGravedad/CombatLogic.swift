@@ -2469,9 +2469,9 @@ enum Parte090 {
 // Balance: barra 90, un match típico da 6-9 (azul 12), así que el
 // gasto grande llega tras ~11-14 matches: ~1 por pelea larga.
 enum SuperBalance {
-    static let maxCharge = 90
+    static let maxCharge = 72  // 1.0.8: barra más fácil de llenar
     static let halfCharge = 45
-    static let chargePerGem = 2
+    static let chargePerGem = 3  // 1.0.8
     static let blueExtraPerGem = 2
     static let laneClearCharge = 6
     static let heartBlastCharge = 12
@@ -2480,43 +2480,26 @@ enum SuperBalance {
     static let holdSeconds = 0.35
     static let fourSkiesTurns = 4
     static let fourSkiesIntervalSeconds = 0.95
-    static func freezeSeconds(difficulty: Difficulty) -> Double {
-        difficulty == .normal ? 7.0 : 5.0
-    }
-    /// Qué gasto toca según carga y gesto: "freeze", "fourSkies" o nil.
-    /// Toque = Tiempo Quieto y gasta SOLO la primera mitad (45),
-    /// también con la barra llena (queda la otra mitad). Mantener
-    /// con barra llena = Cuatro Cielos y gasta la barra completa.
+    /// 1.0.8: solo Cuatro Cielos (fuera Tiempo Quieto).
+    /// Toque o mantener con barra llena; gasta la barra completa,
+    /// así no se abusa pero vuelve a estar usable al rellenarla.
     static func spendKind(charge: Int, held: Bool) -> String? {
-        if held { return charge >= maxCharge ? "fourSkies" : nil }
-        if charge >= halfCharge { return "freeze" }
-        return nil
+        charge >= maxCharge ? "fourSkies" : nil
     }
 }
 
 extension CombatState {
-    var canFreeze: Bool {
-        Parte090.supersEnabled
-            && abilityCharge >= SuperBalance.halfCharge
-            && !enemyLiberated && !usedFreeze
-    }
+    var canFreeze: Bool { false }  // 1.0.8 fuera
     var canFourSkies: Bool {
         Parte090.supersEnabled
-            && abilityCharge >= SuperBalance.maxCharge && !enemyLiberated && !usedFourSkies
+            && abilityCharge >= SuperBalance.maxCharge && !enemyLiberated  // 1.0.8 reutilizable al rellenar
     }
     var superReady: Bool { canFreeze || canFourSkies }
-    @discardableResult
-    mutating func spendFreeze() -> Bool {
-        guard canFreeze else { return false }
-        abilityCharge -= SuperBalance.halfCharge
-        usedFreeze = true
-        return true
-    }
     @discardableResult
     mutating func spendFourSkies() -> Bool {
         guard canFourSkies else { return false }
         abilityCharge -= SuperBalance.maxCharge
-        usedFourSkies = true
+        usedFourSkies = true  // registro; no bloquea reuso
         return true
     }
 }
