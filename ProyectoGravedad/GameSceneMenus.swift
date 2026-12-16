@@ -1047,17 +1047,8 @@ extension GameScene {
                 y: CGFloat(MapLayout085.tabletNumberY))
             inner.addChild(lock)
         }
-        // 1.0.2: nivel pasado = círculo del color de su mejor
-        // dificultad (Normal verde, Hard rojo, Caos dorado),
-        // centrado tras el número.
-        if mejor != nil {
-            let circulo = SKShapeNode(circleOfRadius: 15)
-            circulo.fillColor = borde.withAlphaComponent(0.28)
-            circulo.strokeColor = borde
-            circulo.lineWidth = 2.5
-            circulo.zPosition = 0
-            inner.addChild(circulo)
-        }
+        // 1.0.7: niveles SIN círculo interno (William); la mejor
+        // dificultad solo tiñe el borde de la tableta.
         // 1.0.4: Kukú ya no va pegado a la tableta; camina por
         // el camino serpiente hasta este nodo (showMap).
         if available { pulseNode(node) }
@@ -1217,8 +1208,8 @@ extension GameScene {
 
         // Cristales violetas/negros del pasadizo: encendidos si la
         // zona sigue corrupta, apagados al liberarla.
-        for (cx, cy) in [(-112.0, 118.0), (112.0, 118.0),
-                         (-112.0, -138.0), (112.0, -138.0)] {
+        for (cx, cy) in [(-112.0, 146.0), (112.0, 146.0),
+                         (-116.0, -138.0), (116.0, -138.0)] {
             let cristal = SKShapeNode(rectOf: CGSize(width: 11, height: 11))
             cristal.fillColor = liberada
                 ? UIColor(red: 0.25, green: 0.22, blue: 0.28, alpha: 0.55)
@@ -1234,11 +1225,11 @@ extension GameScene {
         // Tocarlo abre dificultad si el boss está disponible.
         let med = framedPortrait(
             image: bigNodeImageName(level: level), level: level,
-            portraitD: 52,
+            portraitD: 44,
             alpha: st.locked ? 0.45 : (liberada ? 1 : 0.82))
         med.name = "btnBigSeg\(seg)"
         registerHit(med, width: 84, height: 76)
-        med.position = CGPoint(x: -76, y: 104)
+        med.position = CGPoint(x: -82, y: 102)
         node.addChild(med)
         if st.locked {
             let lock = makeLockIcon(size: 16)
@@ -1251,32 +1242,12 @@ extension GameScene {
             color: liberada
                 ? UIColor(red: 1.0, green: 0.90, blue: 0.45, alpha: 1)
                 : gold, display: true)
-        if nombre.frame.width > 160 {
-            nombre.xScale = 160 / nombre.frame.width
+        if nombre.frame.width > 150 {
+            nombre.xScale = 150 / nombre.frame.width
         }
-        nombre.position = CGPoint(x: 34, y: 118)
+        nombre.position = CGPoint(x: 36, y: 112)
         node.addChild(nombre)
-        func marca(_ ok: Bool) -> String { ok ? " ✓" : "" }
-        let difTexto: String = {
-            if seg == 10 {
-                return "Normal" + marca(visibleProgress.segmentSpawnCount(10, difficulty: .normal) >= 20)
-                    + " · Hard" + marca(visibleProgress.segmentSpawnCount(10, difficulty: .hard) >= 20)
-                    + " · Caos" + marca(visibleProgress.segmentSpawnCount(10, difficulty: .chaos) >= 20)
-            }
-            if seg == 11 {
-                return "Normal" + marca(visibleProgress.nodesLiberated.contains(133))
-                    + " · Hard" + marca(visibleProgress.nodesHardLiberated.contains(133))
-                    + " · Caos" + marca(visibleProgress.nodesChaosLiberated.contains(133))
-            }
-            return "Normal" + marca(visibleProgress.isLiberated(level))
-                + " · Hard" + marca(visibleProgress.isHardLiberated(level))
-                + " · Caos" + marca(visibleProgress.isChaosLiberated(level))
-        }()
-        let dif = makeLabel(difTexto, size: 13,
-                            color: ink.withAlphaComponent(0.92), heavy: false)
-        if dif.frame.width > 165 { dif.xScale = 165 / dif.frame.width }
-        dif.position = CGPoint(x: 34, y: 96)
-        node.addChild(dif)
+        // 1.0.7: sin checks ni Normal/Hard/Caos en Adventure.
         let estado = makeLabel(
             st.locked ? t100("Zona bloqueada", "Zone locked")
                 : liberada ? t100("¡Liberada!", "Freed!")
@@ -1284,7 +1255,7 @@ extension GameScene {
                 : seg == 10 ? t100("Las 20 sombras finales", "The 20 final shadows")
                 : t100("Baja por el pasadizo", "Descend the passage"),
             size: 13, color: gold.withAlphaComponent(0.9), heavy: false)
-        estado.position = CGPoint(x: 34, y: 76)
+        estado.position = CGPoint(x: 36, y: 84)
         node.addChild(estado)
 
         // Camino serpiente bajando: sombras en S y el animal /
@@ -1340,19 +1311,7 @@ extension GameScene {
             sn.position = posiciones[i]
             node.addChild(sn)
         }
-        // Kukú en el nodo actual, respirando (co-quí, nunca croa).
-        if !st.locked, !posiciones.isEmpty {
-            let kuku = safeSprite("diario-kuku", fallback: gemColor(2))
-            kuku.size = CGSize(width: 27, height: 27)
-            kuku.zPosition = 6
-            kuku.position = CGPoint(x: posiciones[indiceActual].x + 20,
-                                    y: posiciones[indiceActual].y + 18)
-            node.addChild(kuku)
-            kuku.run(SKAction.repeatForever(SKAction.sequence([
-                SKAction.moveBy(x: 0, y: 3, duration: 0.55),
-                SKAction.moveBy(x: 0, y: -3, duration: 0.55),
-            ])))
-        }
+        // 1.0.7: sin Kukú en Adventure (William).
         // Al fondo: retar al animal / Quebrantador, o liberado.
         if seg != 10 {
             if st.bossDone {

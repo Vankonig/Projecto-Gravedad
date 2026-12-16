@@ -37,7 +37,7 @@ enum V100 {
     // multijugador). Nombres cortos: caben DENTRO del botón.
     static let achievementsES = ["Libera al Juey","Libera 5 animales","Libera los 10 animales","Termina en Normal","Termina en Hard","Termina en Caos","Gana Boss Rush","Reloj: 1,000 puntos","Los 100: llega a 50","Los 100: llega a 100","Cadena x5","Boss sin perder corazón","20 sombras finales","Derrota las 3 fases","Galería completa","Reloj: 2,500 puntos","Reloj: 5,000 puntos","Cadena x7","Cadena x10","Boss Rush en Hard","Boss Rush en Caos","Los 100 Caos: 50","10 animales en Caos","Caos: 133 nodos"]
     static let achievementsEN = ["Free the Juey","Free 5 animals","Free all 10 animals","Finish on Normal","Finish on Hard","Finish on Chaos","Win Boss Rush","Clock: 1,000 points","The 100: reach 50","The 100: reach 100","Chain x5","Boss, no heart lost","20 final shadows","Defeat the 3 phases","Full Gallery","Clock: 2,500 points","Clock: 5,000 points","Chain x7","Chain x10","Boss Rush on Hard","Boss Rush on Chaos","The 100 Chaos: 50","10 animals on Chaos","Chaos: 133 nodes"]
-    static func weakGem(level: Int) -> Int { level >= 11 ? -1 : (max(1,level)-1) % 5 }
+    static func weakGem(level: Int) -> Int { level >= 11 ? Board.sunType : (max(1,level)-1) % 5 }  // 1.0.7: Quebrantador débil al Sol
     static func finished(_ d: Difficulty, _ p: GameProgress) -> Bool {
         switch d { case .normal: return p.nodesLiberated.contains(133)
         case .hard: return p.nodesHardLiberated.contains(133)

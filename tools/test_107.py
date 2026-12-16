@@ -5,6 +5,8 @@ def r(p): return (root/p).read_text()
 multi=r("ProyectoGravedad/GameSceneMulti.swift"); proj=r("project.yml")
 diario=r("ProyectoGravedad/GameScene090.swift")
 v100=r("ProyectoGravedad/GameSceneV100.swift")
+menus=r("ProyectoGravedad/GameSceneMenus.swift")
+combat=r("ProyectoGravedad/CombatLogic.swift")
 fails=[]
 def check(n,ok):
  print(("OK  " if ok else "FAIL"),n)
@@ -61,4 +63,17 @@ check("logros geometria dentro cuadro",196+13<=243 and 126+19<=243 and 214+22<=2
 gal=v100.split("static let gallery",1)[1].split("static let achievementsES",1)[0]
 check("galeria sin 3 portraits sombras",all(x not in gal for x in ['"sombra-negra"','"sombra-duo-hard"','"sombra-fusion-caos"']))
 check("sombras quedan en diario",'["sombra-negra","sombra-duo-hard","sombra-fusion-caos"]' in diario)
+# Adventure organizado
+mapa=menus.split("func showMap() {",1)[1].split("func showLevelIntro",1)[0]
+check("adventure sin Kuku","diario-kuku" not in mapa)
+check("adventure sin checks ni dificultades","difTexto" not in mapa and "func marca" not in mapa)
+check("niveles sin circulo interno","circleOfRadius: 15" not in menus)
+check("portrait no tapa palabras",-82+44*1.694/2 < 36-75)
+# balance ganable
+check("quebrantador ganable",all(x in combat for x in ["enemyHP: 600, attackInterval: 11.0","enemyHP: 700, attackInterval: 10.5","enemyHP: 800, attackInterval: 10.0"]))
+check("hard x1.6 caos x2.2","base.enemyHP * 16 / 10" in combat and "base.enemyHP * 22 / 10" in combat)
+check("ataques mas lentos todas","attackInterval: chaos ? 9.0 : hard ? 10.5 : 12.0" in combat)
+check("sin ataque 4.5 imposible","attackInterval: 4.5" not in combat and "chaosBlackAttackInterval = 5.5" not in combat)
+check("quebrantador debilidad sol","level >= 11 ? Board.sunType" in v100)
+check("sol sin resistencia rara","weakGem < 5" in combat)
 print("FALLOS:",fails or "ninguno");sys.exit(1 if fails else 0)

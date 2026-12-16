@@ -6,4 +6,7 @@
 - Diario: fuera el borde dorado de los 3 portraits de sombras (Normal/Hard/Caos).
 - Logros: 24 en total (9 nuevos challenging, ninguno de multijugador): Reloj 2,500/5,000, Cadena x7/x10, Boss Rush Hard/Caos, Los 100 Caos 50, 10 animales en Caos, Caos 133 nodos. Pantalla de logros centrada dentro del cuadro (título, cuenta X/24, 8 por página, Siguiente/Atrás en fila) y nombres cortos que caben dentro del botón, incluido Contra el Reloj.
 - Galería: fuera los 3 portraits redondos de sombras (negra/dúo/fusión); quedan en el Diario.
+- Adventure organizado: sin Kukú, portrait sin tapar palabras, todo centrado dentro del cuadro, niveles sin círculo interno, fuera checks y Normal/Hard/Caos.
+- Balance todas las batallas: ataques enemigos más lentos en todas las dificultades, Hard HP x1.6, Caos x2.2, sombras con menos HP y ataques/líneas más lentos, Quebrantador ganable (600/700/800 HP, ataque cada 11/10.5/10 s). Challenge sin ser imposible ni frustrante.
+- El Quebrantador es débil a la Piedra del Sol (daño doble, texto ¡Débil!).
 - Repo público gratis. CI compila, no ejecuta; prueba iPhone pendiente.

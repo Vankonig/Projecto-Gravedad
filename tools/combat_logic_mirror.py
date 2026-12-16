@@ -261,9 +261,9 @@ LEVELS = [
               BossTrick.mud(16.0, 3)),
 ]
 
-HARD_HP = {n: hp * 2 for n, hp in
+HARD_HP = {n: hp * 16 // 10 for n, hp in
            ((1, 225), (2, 300), (3, 390), (4, 375), (5, 300))}  # 0.9.5 x2
-CHAOS_HP = {n: hp * 3 for n, hp in
+CHAOS_HP = {n: hp * 22 // 10 for n, hp in
             ((1, 225), (2, 300), (3, 390), (4, 375), (5, 300))}  # 0.9.5 x3
 CHAOS_LINES = {1: 2.3, 2: 1.9, 3: 1.9, 4: 1.9, 5: 1.9}
 # 0.7.0: SIN ESTRELLAS. La victoria es "¡Completado!" con un check grande
@@ -281,14 +281,14 @@ def hard_spec(number: int):
     if base is None:
         return None
     if base.trick.kind == "darkness":
-        hard_trick = BossTrick.darkness(15.0, base.trick.duration)
+        hard_trick = BossTrick.darkness(18.0, base.trick.duration)
     elif base.trick.kind == "mud":
-        hard_trick = BossTrick.mud(11.0, base.trick.count)
+        hard_trick = BossTrick.mud(14.0, base.trick.count)
     else:
         hard_trick = BossTrick.none()
     hard_line = {4: 2.7, 5: 2.4}.get(number, base.line_interval - 0.8)
     return replace(base, enemy_hp=HARD_HP[number],
-                   attack_interval=base.attack_interval - 1.5,
+                   attack_interval=base.attack_interval - 1.0,
                    attack_damage=1,
                    rocks_per_attack=base.rocks_per_attack + 1,
                    roots_per_attack=base.roots_per_attack + 2,
@@ -310,13 +310,13 @@ def chaos_spec(number: int):
         return None
     hard = hard_spec(number)
     if base.trick.kind == "darkness":
-        chaos_trick = BossTrick.darkness(8.0, base.trick.duration)
+        chaos_trick = BossTrick.darkness(14.0, base.trick.duration)
     elif base.trick.kind == "mud":
-        chaos_trick = BossTrick.mud(8.0, base.trick.count)
+        chaos_trick = BossTrick.mud(12.0, base.trick.count)
     else:
         chaos_trick = BossTrick.none()
     return replace(base, enemy_hp=CHAOS_HP[number],
-                   attack_interval=base.attack_interval - 2.5,
+                   attack_interval=base.attack_interval - 1.8,
                    attack_damage=1,
                    rocks_per_attack=hard.rocks_per_attack,
                    roots_per_attack=hard.roots_per_attack,
@@ -396,14 +396,14 @@ class ShadowFight:
     attack_interval: float
     attack_damage: int = 1
 
-    HP_BY_SEGMENT = (195, 255, 315, 315, 315)      # Normal 0.9.3 x3
-    HP_HARD_BY_SEGMENT = (330, 435, 540, 540, 540)  # Hard 0.9.3 x3
-    HP_CHAOS_BY_SEGMENT = (360, 465, 555, 555, 555)  # Caos 0.9.3 x3
-    LINE_BY_SEGMENT = (4.0, 3.8, 3.6, 3.4, 3.2)
+    HP_BY_SEGMENT = (160, 210, 260, 260, 260)      # Normal 0.9.3 x3
+    HP_HARD_BY_SEGMENT = (270, 360, 445, 445, 445)  # Hard 0.9.3 x3
+    HP_CHAOS_BY_SEGMENT = (300, 385, 460, 460, 460)  # Caos 0.9.3 x3
+    LINE_BY_SEGMENT = (4.2, 4.0, 3.8, 3.6, 3.4)
     # 0.9.5 dúo Hard: negra 9 s, violeta 11 s desfasada 4,5 s;
     # HP total Hard intacto, repartido mitad/mitad.
-    HARD_BLACK_ATTACK = 9.0
-    HARD_VIOLET_ATTACK = 11.0
+    HARD_BLACK_ATTACK = 11.0
+    HARD_VIOLET_ATTACK = 13.0
     HARD_VIOLET_OFFSET = 4.5
 
     @property
@@ -421,8 +421,8 @@ class ShadowFight:
 
     # 0.9.5 fusión Caos: HP total Caos intacto, dos ataques por
     # tramo (negra 5,5 s con 1 corazón; violeta 8,5 s sin).
-    CHAOS_BLACK_ATTACK = 5.5
-    CHAOS_VIOLET_ATTACK = 8.5
+    CHAOS_BLACK_ATTACK = 9.0
+    CHAOS_VIOLET_ATTACK = 12.0
     CHAOS_VIOLET_OFFSET = 4.25
     CHAOS_ATTACKS = (("rocks", "stealCharge"), ("roots", "darkness"),
                      ("rocks", "turnGravity"), ("darkness", "stealCharge"),
@@ -484,11 +484,11 @@ class ShadowFight:
         max_size = {"chaos": 4, "hard": 2}.get(difficulty, 2)
         size = 2 if difficulty == "hard" else 1 if difficulty == "chaos" else max(1, min(max_size, group_size))
         if difficulty == "chaos":
-            line, attack = 2.3, 5.5
+            line, attack = 2.6, 9.0
         elif difficulty == "hard":
-            line, attack = ShadowFight.LINE_BY_SEGMENT[seg] - 0.5, 7.0
+            line, attack = ShadowFight.LINE_BY_SEGMENT[seg] - 0.4, 10.5
         else:
-            line, attack = ShadowFight.LINE_BY_SEGMENT[seg], 8.5
+            line, attack = ShadowFight.LINE_BY_SEGMENT[seg], 12.0
         return ShadowFight(node, seg, difficulty == "hard",
                            difficulty == "chaos", size,
                            ShadowFight.split_hp(total, size),

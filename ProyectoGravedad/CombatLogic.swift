@@ -99,6 +99,11 @@ import Foundation
 
 // MARK: - Balance (TODOS los números de combate viven aquí)
 
+// 1.0.7 BALANCE (William): todas las batallas pasables y
+// divertidas, challenge sin ser imposibles/frustrantes. Ataques
+// enemigos mas lentos en TODAS las dificultades, Hard HP x1.6 y
+// Caos x2.2 (antes x2/x3 con ataques/líneas mucho mas rápidos),
+// Quebrantador 600/700/800 HP y ataque cada 11/10.5/10 s.
 enum CombatBalance {
     /// 0.6.0: Caona tiene 10 CORAZONES ROJOS, no 100 de vida. El nombre
     /// `playerMaxHP` se queda para no romper la escena: ahora vale
@@ -439,7 +444,7 @@ struct LevelSpec {
             enemyImage: "enemy1",
             backgroundImage: "bg_n1",
             enemyHP: 225,
-            attackInterval: 8.5,
+            attackInterval: 13.0,
             attackDamage: 1,
             rocksPerAttack: 2,
             rootsPerAttack: 0,
@@ -458,7 +463,7 @@ struct LevelSpec {
             enemyImage: "enemy3",
             backgroundImage: "bg_n3",
             enemyHP: 390,
-            attackInterval: 7.5,
+            attackInterval: 12.0,
             attackDamage: 1,
             rocksPerAttack: 0,
             rootsPerAttack: 0,
@@ -477,7 +482,7 @@ struct LevelSpec {
             enemyImage: "enemy4",
             backgroundImage: "bg_n4",
             enemyHP: 375,
-            attackInterval: 7.5,
+            attackInterval: 12.0,
             attackDamage: 1,
             rocksPerAttack: 0,
             rootsPerAttack: 0,
@@ -496,7 +501,7 @@ struct LevelSpec {
             enemyImage: "enemy5",
             backgroundImage: "bg_n5",
             enemyHP: 300,
-            attackInterval: 6.5,
+            attackInterval: 11.0,
             attackDamage: 1,
             rocksPerAttack: 0,
             rootsPerAttack: 0,
@@ -515,7 +520,7 @@ struct LevelSpec {
             enemyImage: "liberado-cotorra",
             backgroundImage: "bg_n1",
             enemyHP: 360,
-            attackInterval: 6.5,
+            attackInterval: 11.0,
             attackDamage: 1,
             rocksPerAttack: 0,
             rootsPerAttack: 0,
@@ -527,14 +532,14 @@ struct LevelSpec {
             graceSeconds: CombatBalance.lineGraceSeconds,
             tutorial: ["Un canto se oye entre las hojas."]
         ),
-        LevelSpec(number: 6, place: "La Cueva Alta", enemy: "Murciélago", enemyImage: "liberado-murcielago", backgroundImage: "bg_n3", enemyHP: 390, attackInterval: 6.0, attackDamage: 1, rocksPerAttack: 0, rootsPerAttack: 0, lineInterval: 3.0, bossTurnInterval: 0, bossShield: false, trick: .darkness(interval: 16.0, duration: 4.0), difficulty: .normal, graceSeconds: CombatBalance.lineGraceSeconds, tutorial: ["Alas en la oscuridad."]),
-        LevelSpec(number: 7, place: "El Río Tranquilo", enemy: "Manatí", enemyImage: "liberado-manati", backgroundImage: "bg_n5", enemyHP: 480, attackInterval: 6.5, attackDamage: 1, rocksPerAttack: 0, rootsPerAttack: 2, lineInterval: 3.0, bossTurnInterval: 0, bossShield: false, trick: .mud(interval: 18.0, count: 2), difficulty: .normal, graceSeconds: CombatBalance.lineGraceSeconds, tutorial: ["El agua se mueve despacio."]),
-        LevelSpec(number: 8, place: "El Arrecife", enemy: "Carey", enemyImage: "liberado-carey", backgroundImage: "bg_n1", enemyHP: 450, attackInterval: 6.0, attackDamage: 1, rocksPerAttack: 2, rootsPerAttack: 0, lineInterval: 2.9, bossTurnInterval: 0, bossShield: true, trick: .none, difficulty: .normal, graceSeconds: CombatBalance.lineGraceSeconds, tutorial: ["Algo nada bajo la superficie."]),
-        LevelSpec(number: 9, place: "La Isla de Mona", enemy: "Iguana de Mona", enemyImage: "liberado-iguana", backgroundImage: "bg_n2", enemyHP: 510, attackInterval: 5.5, attackDamage: 1, rocksPerAttack: 3, rootsPerAttack: 0, lineInterval: 2.8, bossTurnInterval: 0, bossShield: false, trick: .none, difficulty: .normal, graceSeconds: CombatBalance.lineGraceSeconds, tutorial: ["Piedras calientes al sol."]),
-        LevelSpec(number: 10, place: "El Pico Alto", enemy: "Guaraguao", enemyImage: "liberado-guaraguao", backgroundImage: "bg_n4", enemyHP: 540, attackInterval: 5.5, attackDamage: 1, rocksPerAttack: 0, rootsPerAttack: 0, lineInterval: 2.7, bossTurnInterval: 14.0, bossShield: false, trick: .darkness(interval: 18.0, duration: 3.0), difficulty: .normal, graceSeconds: CombatBalance.lineGraceSeconds, tutorial: ["Una sombra cruza el cielo."]),
-        LevelSpec(number: 11, place: "El Corazón Roto", enemy: "El Quebrantador", enemyImage: "diario-quebrantador", backgroundImage: "bg_map", enemyHP: 750, attackInterval: 5.5, attackDamage: 1, rocksPerAttack: 3, rootsPerAttack: 2, lineInterval: 2.6, bossTurnInterval: 14.0, bossShield: true, trick: .darkness(interval: 16.0, duration: 4.0), difficulty: .normal, graceSeconds: CombatBalance.lineGraceSeconds, tutorial: ["La oscuridad respira."]),
-        LevelSpec(number: 12, place: "El Corazón Roto", enemy: "El Quebrantador", enemyImage: "diario-quebrantador", backgroundImage: "bg_map", enemyHP: 900, attackInterval: 5.0, attackDamage: 1, rocksPerAttack: 3, rootsPerAttack: 4, lineInterval: 2.5, bossTurnInterval: 12.0, bossShield: true, trick: .mud(interval: 12.0, count: 4), difficulty: .normal, graceSeconds: CombatBalance.lineGraceSeconds, tutorial: ["La oscuridad se hunde."]),
-        LevelSpec(number: 13, place: "El Corazón Roto", enemy: "El Quebrantador", enemyImage: "diario-quebrantador", backgroundImage: "bg_map", enemyHP: 1050, attackInterval: 4.5, attackDamage: 1, rocksPerAttack: 4, rootsPerAttack: 4, lineInterval: 2.4, bossTurnInterval: 10.0, bossShield: true, trick: .darkness(interval: 12.0, duration: 5.0), difficulty: .normal, graceSeconds: CombatBalance.lineGraceSeconds, tutorial: ["La última sombra."]),
+        LevelSpec(number: 6, place: "La Cueva Alta", enemy: "Murciélago", enemyImage: "liberado-murcielago", backgroundImage: "bg_n3", enemyHP: 390, attackInterval: 10.5, attackDamage: 1, rocksPerAttack: 0, rootsPerAttack: 0, lineInterval: 3.0, bossTurnInterval: 0, bossShield: false, trick: .darkness(interval: 16.0, duration: 4.0), difficulty: .normal, graceSeconds: CombatBalance.lineGraceSeconds, tutorial: ["Alas en la oscuridad."]),
+        LevelSpec(number: 7, place: "El Río Tranquilo", enemy: "Manatí", enemyImage: "liberado-manati", backgroundImage: "bg_n5", enemyHP: 480, attackInterval: 11.0, attackDamage: 1, rocksPerAttack: 0, rootsPerAttack: 2, lineInterval: 3.0, bossTurnInterval: 0, bossShield: false, trick: .mud(interval: 18.0, count: 2), difficulty: .normal, graceSeconds: CombatBalance.lineGraceSeconds, tutorial: ["El agua se mueve despacio."]),
+        LevelSpec(number: 8, place: "El Arrecife", enemy: "Carey", enemyImage: "liberado-carey", backgroundImage: "bg_n1", enemyHP: 450, attackInterval: 10.5, attackDamage: 1, rocksPerAttack: 2, rootsPerAttack: 0, lineInterval: 3.1, bossTurnInterval: 0, bossShield: true, trick: .none, difficulty: .normal, graceSeconds: CombatBalance.lineGraceSeconds, tutorial: ["Algo nada bajo la superficie."]),
+        LevelSpec(number: 9, place: "La Isla de Mona", enemy: "Iguana de Mona", enemyImage: "liberado-iguana", backgroundImage: "bg_n2", enemyHP: 510, attackInterval: 10.0, attackDamage: 1, rocksPerAttack: 3, rootsPerAttack: 0, lineInterval: 3.0, bossTurnInterval: 0, bossShield: false, trick: .none, difficulty: .normal, graceSeconds: CombatBalance.lineGraceSeconds, tutorial: ["Piedras calientes al sol."]),
+        LevelSpec(number: 10, place: "El Pico Alto", enemy: "Guaraguao", enemyImage: "liberado-guaraguao", backgroundImage: "bg_n4", enemyHP: 540, attackInterval: 10.0, attackDamage: 1, rocksPerAttack: 0, rootsPerAttack: 0, lineInterval: 3.0, bossTurnInterval: 16.0, bossShield: false, trick: .darkness(interval: 18.0, duration: 3.0), difficulty: .normal, graceSeconds: CombatBalance.lineGraceSeconds, tutorial: ["Una sombra cruza el cielo."]),
+        LevelSpec(number: 11, place: "El Corazón Roto", enemy: "El Quebrantador", enemyImage: "diario-quebrantador", backgroundImage: "bg_map", enemyHP: 600, attackInterval: 11.0, attackDamage: 1, rocksPerAttack: 3, rootsPerAttack: 2, lineInterval: 3.0, bossTurnInterval: 16.0, bossShield: true, trick: .darkness(interval: 20.0, duration: 4.0), difficulty: .normal, graceSeconds: CombatBalance.lineGraceSeconds, tutorial: ["La oscuridad respira."]),
+        LevelSpec(number: 12, place: "El Corazón Roto", enemy: "El Quebrantador", enemyImage: "diario-quebrantador", backgroundImage: "bg_map", enemyHP: 700, attackInterval: 10.5, attackDamage: 1, rocksPerAttack: 3, rootsPerAttack: 4, lineInterval: 2.9, bossTurnInterval: 15.0, bossShield: true, trick: .mud(interval: 18.0, count: 3), difficulty: .normal, graceSeconds: CombatBalance.lineGraceSeconds, tutorial: ["La oscuridad se hunde."]),
+        LevelSpec(number: 13, place: "El Corazón Roto", enemy: "El Quebrantador", enemyImage: "diario-quebrantador", backgroundImage: "bg_map", enemyHP: 800, attackInterval: 10.0, attackDamage: 1, rocksPerAttack: 3, rootsPerAttack: 3, lineInterval: 2.8, bossTurnInterval: 14.0, bossShield: true, trick: .darkness(interval: 16.0, duration: 4.0), difficulty: .normal, graceSeconds: CombatBalance.lineGraceSeconds, tutorial: ["La última sombra."]),
     ]
 
     static func spec(_ number: Int) -> LevelSpec? {
@@ -560,23 +565,23 @@ struct LevelSpec {
         guard let base = spec(number) else { return nil }
         let hardTrick: BossTrick
         switch base.trick {
-        case .darkness(_, let d): hardTrick = .darkness(interval: 15.0, duration: d)
-        case .mud(_, let c): hardTrick = .mud(interval: 11.0, count: c)
+        case .darkness(_, let d): hardTrick = .darkness(interval: 18.0, duration: d)
+        case .mud(_, let c): hardTrick = .mud(interval: 14.0, count: c)
         case .none: hardTrick = .none
         }
         let hardLine: Double
         switch number {
-        case 4: hardLine = 2.7
-        case 5: hardLine = 2.4
-        default: hardLine = base.lineInterval - 0.8
+        case 4: hardLine = 2.8
+        case 5: hardLine = 2.8
+        default: hardLine = base.lineInterval - 0.5
         }
         return LevelSpec(
             number: base.number, place: base.place, enemy: base.enemy,
             enemyImage: base.enemyImage, backgroundImage: base.backgroundImage,
             // 0.9.5: Hard = Normal x2 exacto (450/600/780/750/600;
             // antes 660/555/690/525/480).
-            enemyHP: base.enemyHP * 2,
-            attackInterval: base.attackInterval - 1.5,
+            enemyHP: base.enemyHP * 16 / 10,   // 1.0.7: x1.6 ganable
+            attackInterval: base.attackInterval - 1.0,
             attackDamage: 1,
             rocksPerAttack: base.rocksPerAttack + 1,
             rootsPerAttack: base.rootsPerAttack + 2,
@@ -610,8 +615,8 @@ struct LevelSpec {
         guard let base = spec(number) else { return nil }
         let chaosTrick: BossTrick
         switch base.trick {
-        case .darkness(_, let d): chaosTrick = .darkness(interval: 8.0, duration: d)
-        case .mud(_, let c): chaosTrick = .mud(interval: 8.0, count: c)
+        case .darkness(_, let d): chaosTrick = .darkness(interval: 14.0, duration: d)
+        case .mud(_, let c): chaosTrick = .mud(interval: 12.0, count: c)
         case .none: chaosTrick = .none
         }
         let hard = hardSpec(number)
@@ -620,13 +625,13 @@ struct LevelSpec {
             enemyImage: base.enemyImage, backgroundImage: base.backgroundImage,
             // 0.9.5: Caos = Normal x3 exacto (675/900/1170/1125/900;
             // antes 510/480/570/510/435, por debajo de Hard).
-            enemyHP: base.enemyHP * 3,
-            attackInterval: base.attackInterval - 2.5,
+            enemyHP: base.enemyHP * 22 / 10,   // 1.0.7: x2.2 ganable
+            attackInterval: base.attackInterval - 1.8,
             attackDamage: 1,
             rocksPerAttack: hard?.rocksPerAttack ?? base.rocksPerAttack,
             rootsPerAttack: hard?.rootsPerAttack ?? base.rootsPerAttack,
-            lineInterval: [1: 2.3, 2: 1.9, 3: 1.9, 4: 1.9, 5: 1.9][number] ?? base.lineInterval,
-            bossTurnInterval: base.bossTurnInterval > 0 ? 10.0 : 0,
+            lineInterval: max(2.4, base.lineInterval - 0.9),
+            bossTurnInterval: base.bossTurnInterval > 0 ? 12.0 : 0,
             bossShield: base.bossShield,
             trick: chaosTrick,
             difficulty: .chaos,
@@ -812,8 +817,8 @@ struct ShadowFight: Equatable {
     /// el truco de nodos pares. El daño entra primero a la
     /// negra y, al caer, a la violeta.
     var isHardDuo: Bool { hard && groupSize == 2 }
-    static let hardBlackAttackInterval = 9.0
-    static let hardVioletAttackInterval = 11.0
+    static let hardBlackAttackInterval = 11.0
+    static let hardVioletAttackInterval = 13.0
     static let hardVioletAttackOffset = 4.5
     /// Intervalo de ataque de cada sombra del dúo (índice 0
     /// negra, 1 violeta); fuera del dúo, el del grupo.
@@ -842,8 +847,8 @@ struct ShadowFight: Equatable {
     ///  5 Charca:  negra lodo          · violeta raíces x4
     /// Sin compensar: ni HP ni daño bajan por tener dos ataques.
     var isChaosFusion: Bool { chaos }
-    static let chaosBlackAttackInterval = 5.5
-    static let chaosVioletAttackInterval = 8.5
+    static let chaosBlackAttackInterval = 9.0
+    static let chaosVioletAttackInterval = 12.0
     static let chaosVioletAttackOffset = 4.25
     var chaosAttacks: (black: ChaosFusionAttack, violet: ChaosFusionAttack) {
         ShadowFight.chaosAttacks(segment: segment)
@@ -863,10 +868,10 @@ struct ShadowFight: Equatable {
 
     /// HP total Normal por tramo (0.7.2). `hpBySegment` se queda como
     /// nombre del Normal para no romper lectores viejos.
-    static let hpBySegment = [195,255,315,315,315,345,375,405,435,465,495,525]
-    static let hpHardBySegment = [330,435,540,540,540,570,600,630,660,690,720,750]
-    static let hpChaosBySegment = [360,465,555,555,555,585,615,645,675,705,735,765]
-    static let lineBySegment = [4.0,3.8,3.6,3.4,3.2,3.1,3.0,2.9,2.8,2.7,2.6,2.5]
+    static let hpBySegment = [160,210,260,260,260,285,310,335,360,385,410,435]
+    static let hpHardBySegment = [270,360,445,445,445,470,495,520,545,570,595,620]
+    static let hpChaosBySegment = [300,385,460,460,460,485,510,535,560,585,610,635]
+    static let lineBySegment = [4.2,4.0,3.8,3.6,3.4,3.3,3.2,3.1,3.0,2.9,2.8,2.7]
 
     /// Reparte el HP total entre las sombras, lo más parejo posible: el
     /// resto va a la primera (100 en 3 = 34/33/33).
@@ -910,11 +915,11 @@ struct ShadowFight: Equatable {
         let chaos = difficulty == .chaos
         let total = (chaos ? hpChaosBySegment : hard ? hpHardBySegment : hpBySegment)[seg]
         let size = hard ? 2 : chaos ? 1 : max(1, min(2, groupSize))
-        let line = chaos ? 2.3 : lineBySegment[seg] - (hard ? 0.5 : 0)
+        let line = chaos ? 2.6 : lineBySegment[seg] - (hard ? 0.4 : 0)
         return ShadowFight(node: node, segment: seg, hard: hard, chaos: chaos,
             groupSize: size, hpPerShadow: splitHP(total: total, count: size),
             lineInterval: line,
-            attackInterval: chaos ? 5.5 : hard ? 7.0 : 8.5, attackDamage: 1)
+            attackInterval: chaos ? 9.0 : hard ? 10.5 : 12.0, attackDamage: 1)
     }
 
     /// Como `LevelSpec` para la escena (número 100+nodo).
@@ -1254,7 +1259,7 @@ struct CombatState {
             var rawV = packet.raw
             if let gt = packet.gemType, weakGem >= 0 {
                 if gt == weakGem { rawV *= 2; v100WeakHit = true }
-                else if gt == (weakGem + 2) % 5 { rawV = max(1, rawV / 2) }
+                else if weakGem < 5, gt == (weakGem + 2) % 5 { rawV = max(1, rawV / 2) }
             }
             done.damage.append(AppliedDamage(
                 packet: packet,
