@@ -16,4 +16,6 @@ check("wav audible",w.getframerate()==44100 and max(abs(x) for x in v)/32768>0.9
 b64=r("AssetsBase64/gem-pop.wav.b64").splitlines();decoded=base64.b64decode(''.join(b64[1:]))
 check("asset b64 = wav",hashlib.sha256(decoded).hexdigest()==hashlib.sha256((root/"ProyectoGravedad/Sounds/gem-pop.wav").read_bytes()).hexdigest())
 check("chunk-000 solo ruta",r("assets-b64/gem-pop.wav/chunk-000").strip()==b64[0].strip() and len(r("assets-b64/gem-pop.wav/chunk-000").splitlines())==1)
+w2=wave.open(str(root/"ProyectoGravedad/Sounds/swap.wav"));d2=w2.readframes(w2.getnframes());v2=struct.unpack('<'+'h'*(len(d2)//2),d2)
+check("swap desliza audible",max(abs(x) for x in v2)/32768>0.85)
 print("FALLOS",fails or "ninguno");raise SystemExit(1 if fails else 0)
