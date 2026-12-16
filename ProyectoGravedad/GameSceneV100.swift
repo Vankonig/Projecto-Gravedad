@@ -32,7 +32,7 @@ enum V100 {
         ("liberado-iguana","Iguana de Mona","1.0.0"),("liberado-guaraguao","Guaraguao","1.0.0"),
         ("intro-0.7.2","Intro mina","0.7.2"),("diario-caona","Caona","0.9.7"),("diario-kuku","Kukú","0.9.7"),
         ("diario-quebrantador","El Quebrantador","0.9.7"),("diario-sombras","Sombras","0.9.7"),
-        ("sombra-negra","Sombra negra","0.9.6"),("sombra-duo-hard","Dúo Hard","0.9.6"),("sombra-fusion-caos","Fusión Caos","0.9.6")]
+        ]  // 1.0.7: los 3 portraits de sombras salen de Galería; quedan en el Diario
     // 1.0.7: 24 logros (9 nuevos challenging, ninguno de
     // multijugador). Nombres cortos: caben DENTRO del botón.
     static let achievementsES = ["Libera al Juey","Libera 5 animales","Libera los 10 animales","Termina en Normal","Termina en Hard","Termina en Caos","Gana Boss Rush","Reloj: 1,000 puntos","Los 100: llega a 50","Los 100: llega a 100","Cadena x5","Boss sin perder corazón","20 sombras finales","Derrota las 3 fases","Galería completa","Reloj: 2,500 puntos","Reloj: 5,000 puntos","Cadena x7","Cadena x10","Boss Rush en Hard","Boss Rush en Caos","Los 100 Caos: 50","10 animales en Caos","Caos: 133 nodos"]

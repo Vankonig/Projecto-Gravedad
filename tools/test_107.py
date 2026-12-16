@@ -58,4 +58,7 @@ check("sin logros multi",not any(x in " ".join(names_es+names_en) for x in ["Som
 check("logros nuevos tracking",all(x in v100 for x in ["v107BossRushHard","v107BossRushCaos","v107Los100Caos","recordCadena","reloj >= 5000","cadena >= 10"]))
 check("logros pantalla centrada",all(x in v100 for x in ["y: 196","y: 166","126 - CGFloat(i - page*8) * 42","x: -66, y: -214","x: 66, y: -214"]))
 check("logros geometria dentro cuadro",196+13<=243 and 126+19<=243 and 214+22<=243)
+gal=v100.split("static let gallery",1)[1].split("static let achievementsES",1)[0]
+check("galeria sin 3 portraits sombras",all(x not in gal for x in ['"sombra-negra"','"sombra-duo-hard"','"sombra-fusion-caos"']))
+check("sombras quedan en diario",'["sombra-negra","sombra-duo-hard","sombra-fusion-caos"]' in diario)
 print("FALLOS:",fails or "ninguno");sys.exit(1 if fails else 0)

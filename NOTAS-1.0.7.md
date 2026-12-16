@@ -5,4 +5,5 @@
 - Panel Ready: amuletos y botón ¡LISTO! dentro del recuadro, visibles y fáciles de escoger en ambos lados (chips 76x44 dentro del marco, alpha 0.88 sin escoger, seleccionado alumbra y crece; Ready 200x54; panel contenido en su mitad en todo iPhone, violeta girado legible).
 - Diario: fuera el borde dorado de los 3 portraits de sombras (Normal/Hard/Caos).
 - Logros: 24 en total (9 nuevos challenging, ninguno de multijugador): Reloj 2,500/5,000, Cadena x7/x10, Boss Rush Hard/Caos, Los 100 Caos 50, 10 animales en Caos, Caos 133 nodos. Pantalla de logros centrada dentro del cuadro (título, cuenta X/24, 8 por página, Siguiente/Atrás en fila) y nombres cortos que caben dentro del botón, incluido Contra el Reloj.
+- Galería: fuera los 3 portraits redondos de sombras (negra/dúo/fusión); quedan en el Diario.
 - Repo público gratis. CI compila, no ejecuta; prueba iPhone pendiente.
