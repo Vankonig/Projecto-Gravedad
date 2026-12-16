@@ -11,3 +11,4 @@
 - Música de fondo (Ceiba) en todos los menús.
 - Fuera El Tiempo Quieto/freeze completo: solo Cuatro Cielos (toque o mantener con barra llena).
 - Barra más fácil: 72 (antes 90) y carga 3/gema; gasta la barra completa, reutilizable al rellenarla sin abusar.
+- Previa: título Dúo/Fusión de Sombras, sin descripción del enemigo, todo centrado sin tapar Escoge 1 amuleto.

@@ -1371,7 +1371,11 @@ extension GameScene {
         // x=0; «Sombras» a secas, al tamaño de boss. Sin
         // encabezado de tramo («Aventura» / nombre del sitio)
         // y sin info de velocidad (HP/ataca cada/línea cada).
-        let name = makeLabel(spec.enemyName(in: language),
+        // 1.0.8: título según forma: Dúo/Fusión de Sombras.
+        let tituloPrevia = isSpawn && hardDuoActive ? tx(.shadowDuoName)
+            : (isSpawn && chaosFusionActive ? tx(.shadowFusionName)
+               : spec.enemyName(in: language))
+        let name = makeLabel(tituloPrevia,
                              size: CGFloat(LevelIntroLayout088.nameFontSize),
                              color: gold,
                              wrapWidth: MenuStyle.contentWidth, display: true)
@@ -1388,49 +1392,7 @@ extension GameScene {
                 level: seg + 1,
                 portraitD: CGFloat(LevelIntroLayout088.portraitD),
                 powerBadge: true)
-        // 0.9.5: en Sombras Hard/Caos la línea bajo el sello
-        // explica el dúo/la fusión y sus ataques (ES/EN, centrada).
-        let textoMisterio: String
-        if isSpawn, hardDuoActive {
-            textoMisterio = tx(.hardDuoInfo)
-        } else if isSpawn, chaosFusionActive, let fight = shadowFight {
-            textoMisterio = tx(.chaosFusionInfo,
-                               [chaosAttackName(fight.chaosAttacks.black),
-                                chaosAttackName(fight.chaosAttacks.violet)])
-        } else {
-            textoMisterio = spec.mysteryLine(in: language)
-        }
-        let misterio = makeLabel(textoMisterio, size: 15.5,
-                                 heavy: false, wrapWidth: MenuStyle.contentWidth)
-        let start = makeButton(
-            name: "btnStartLevel", text: tx(.startLevel),
-            width: CGFloat(LevelIntroLayout088.startWidth),
-            height: CGFloat(LevelIntroLayout088.startHeight),
-            fontSize: 20, active: true)
-        // Back/Atrás 150x48 con textura (0.8.3, tx(.back); el
-        // nombre interno btnMap y su handler no cambian).
-        let map = makeButton(
-            name: "btnMap", text: tx(.back),
-            width: CGFloat(LevelIntroLayout088.mapWidth),
-            height: CGFloat(LevelIntroLayout088.mapHeight), fontSize: 17)
-        name.position = CGPoint(
-            x: CGFloat(LevelIntroLayout088.nameCenterX),
-            y: CGFloat(LevelIntroLayout088.nameY))
-        node.addChild(name)
-        portrait.position = CGPoint(
-            x: CGFloat(LevelIntroLayout088.portraitCenterX),
-            y: CGFloat(LevelIntroLayout088.portraitY))
-        node.addChild(portrait)
-        // 0.9.6: sin marco Hard cuadrado ni marca Caos violeta
-        // sobre el portrait, en Sombras ni en jefes. La
-        // dificultad la dice el sello centrado bajo la imagen.
-        let sello = makeLabel(caos ? LevelSpec.difficultyName(.chaos, in: language)
-                              : (hard ? LevelSpec.difficultyName(.hard, in: language) : ""),
-                              size: 19, color: caos ? gold : HUDPalette.cristal, display: true)
-        sello.position = CGPoint(x: 0, y: CGFloat(LevelIntroLayout088.sealY))
-        node.addChild(sello)
-        misterio.position = CGPoint(x: 0, y: CGFloat(LevelIntroLayout088.mysteryY))
-        node.addChild(misterio)
+        // 1.0.8: sin descripción del enemigo; nada tapa Escoge amuleto.
         // Parte 2: fila de amuletos en la previa (piedra centrada,
         // bloqueado oscuro sin candado); Empezar/Atrás bajan para
         // hacerle sitio dentro del marco interior (±231).
