@@ -10,3 +10,4 @@
 - Balance todas las batallas: ataques enemigos más lentos en todas las dificultades, Hard HP x1.6, Caos x2.2, sombras con menos HP y ataques/líneas más lentos, Quebrantador ganable (600/700/800 HP, ataque cada 11/10.5/10 s). Challenge sin ser imposible ni frustrante.
 - El Quebrantador es débil a la Piedra del Sol (daño doble, texto ¡Débil!).
 - Repo público gratis. CI compila, no ejecuta; prueba iPhone pendiente.
+- Redisparo CI 2026-12-16: runner no adquirido en runs anteriores.
