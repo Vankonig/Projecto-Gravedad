@@ -74,6 +74,7 @@ extension GameScene {
             // la ayudita de Kukú se completa cuando vuela solo (0.9.5)
         }
         SoundEngine.shared.play("match\(min(chain, 5))")
+        SoundEngine.shared.play("gem-pop", volume: 0.85)  // 1.0.8
         haptic(chain >= 2 ? .heavy : .medium)
 
         let centro = centroDe(step.matched)

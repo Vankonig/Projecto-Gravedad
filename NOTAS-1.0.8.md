@@ -6,3 +6,4 @@
 - Sombra VS: revancha rápida, cuenta 3-2-1 centrada y empate si ambas sombras caen.
 - Balance y menús centralizados y en orden.
 - CI compila, no ejecuta; prueba iPhone pendiente.
+- Sonido nuevo gem-pop: las gemas explotan/matchean con pop cristalino en todos los modos.

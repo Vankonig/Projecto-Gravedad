@@ -1627,6 +1627,7 @@ final class GameScene: SKScene {
         maxChain = max(maxChain, chain)
         let rocksHit = board.rocksAdjacent(to: matches)
         SoundEngine.shared.play("match\(min(chain, 5))")
+        SoundEngine.shared.play("gem-pop", volume: 0.85)  // 1.0.8 explosión de gemas
         haptic(chain >= 2 ? .heavy : .medium)
 
         var cx: CGFloat = 0

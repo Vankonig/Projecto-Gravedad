@@ -528,7 +528,8 @@ extension GameScene {
             floatingText(cemis > 0 ? t100("¡CEMÍ!", "CEMÍ!") : t100("¡SOL!", "SUN!"),
                 at: CGPoint(x: size.width / 2, y: mpCenterY(p)), size: 26, color: gold)
         }
-        SoundEngine.shared.play(chain > 1 ? "chain" : "match", volume: 0.8)
+        SoundEngine.shared.play("match\(min(chain, 5))", volume: 0.8)
+        SoundEngine.shared.play("gem-pop", volume: 0.85)  // 1.0.8
         haptic(.light)
         mpDamage(from: p, amount: dmg, greens: greens, chain: chain, suns: suns)
         for i in hits {
