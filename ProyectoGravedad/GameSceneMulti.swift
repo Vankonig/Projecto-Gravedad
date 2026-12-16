@@ -464,7 +464,7 @@ extension GameScene {
         mpBusy[p] = true
         let a = r * 6 + c, b = r2 * 6 + c2
         mpGrid[p].swapAt(a, b); mpNodes[p].swapAt(a, b)
-        SoundEngine.shared.play("swap", volume: 0.7)
+        SoundEngine.shared.playSwap()
         mpAnimate(p, [a, b], 0.14) { [weak self] in
             guard let self, mpActive else { return }
             if self.mpMatches(p).isEmpty {

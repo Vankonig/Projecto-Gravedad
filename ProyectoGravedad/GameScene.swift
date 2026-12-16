@@ -463,6 +463,13 @@ final class GameScene: SKScene {
         language = LanguageStore.current()
         let defaults = UserDefaults.standard
         defaults.register(defaults: ["sonido": true, "musica": true, "vibracion": true, "sensibilidadAlta": false])
+        // 1.1.0 final: William pidió sonido de gemas sí o sí. Si un
+        // ajuste viejo dejó Efectos apagado, se enciende una sola vez;
+        // después manda su elección en Ajustes/pausa.
+        if !defaults.bool(forKey: "sonido110Forzado") {
+            defaults.set(true, forKey: "sonido")
+            defaults.set(true, forKey: "sonido110Forzado")
+        }
         SoundEngine.shared.enabled = defaults.bool(forKey: "sonido")
         SoundEngine.shared.musicEnabled = defaults.bool(forKey: "musica")
         vibracion = defaults.bool(forKey: "vibracion")
@@ -2409,7 +2416,7 @@ final class GameScene: SKScene {
         if let b = board.gem(at: to) { arcos[b.id] = -cell * 0.16 }
         tutorialEvent("swap")
         board.swap(from, to)
-        SoundEngine.shared.play("swap")
+        SoundEngine.shared.playSwap()
         haptic(.light)
         syncGemNodes(duration: 0.16, stagger: false, landing: false,
                      arcOffsets: arcos) { [weak self] in

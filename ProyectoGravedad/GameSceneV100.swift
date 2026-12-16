@@ -68,8 +68,12 @@ extension GameScene {
         // 1.0.3: TODOS los títulos (Retos/Los 100/Boss Rush/Logros/
         // Multijugador/Galería/Créditos) bajan dentro del recuadro,
         // centrados y sin tocar el marco ni el primer botón.
-        let ttl = makeLabel(title, size: title.count > 12 ? 21 : 26, color: gold, wrapWidth: 224, display: true)
-        ttl.position = CGPoint(x: 0, y: title.count > 12 ? 168 : 182); node.addChild(ttl)
+        // 1.1.0: MULTIJUGADOR tiene 12 letras; con >12 caía en 26 pt y
+        // partía la R. Título largo = 20 pt, una sola línea, centrado.
+        let longTitle = title.count >= 12
+        let ttl = makeLabel(title, size: longTitle ? 20 : 26, color: gold,
+                            display: true, singleLine: true)
+        ttl.position = CGPoint(x: 0, y: longTitle ? 174 : 182); node.addChild(ttl)
         let many = items.count > 6
         let step: CGFloat = many ? 40 : 58
         let y0 = CGFloat(items.count - 1) * step / 2 - 45

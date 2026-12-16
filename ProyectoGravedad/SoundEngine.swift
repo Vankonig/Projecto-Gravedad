@@ -16,8 +16,17 @@ final class SoundEngine {
     private var music: AVAudioPlayer?
     private var musicName = ""
     private var dataCache: [String: Data] = [:]   // 0.3.0: el wav se lee del disco una vez
-    private var gemPlayers: [AVAudioPlayer] = []  // 1.0.10 pool retenido
+    private var gemPlayers: [AVAudioPlayer] = []  // fallback archivo
     private var gemIndex = 0
+    // 1.1.0: match/swap ya no dependen de encontrar/cargar un wav ni de
+    // que AVAudioPlayer arranque. Se sintetizan en memoria (12 corazón:
+    // 440+660 Hz; 1 desliza: ruido suavizado) y suenan por AVAudioEngine.
+    private let audioEngine = AVAudioEngine()
+    private var engineNodes: [AVAudioPlayerNode] = []
+    private var engineIndex = 0
+    private var engineReady = false
+    private var matchBuffers: [Int: AVAudioPCMBuffer] = [:]
+    private var swapBuffer: AVAudioPCMBuffer?
 
     private init() {
         activateSession()
@@ -28,7 +37,7 @@ final class SoundEngine {
     /// Se reactiva antes de cada efecto por si iOS desactivó la sesión.
     private func activateSession() {
         let session = AVAudioSession.sharedInstance()
-        try? session.setCategory(.playback, mode: .default, options: [.mixWithOthers])
+        try? session.setCategory(.playback, mode: .default, options: [])
         try? session.setActive(true)
     }
 
@@ -51,12 +60,84 @@ final class SoundEngine {
         active.append(player)
     }
 
-    /// 1.0.10: sonido 12 "corazón" con pool retenido y precargado.
-    /// Antes cada match creaba un player nuevo sobre sesión .ambient
-    /// (muda con silencio) y William no lo oía. Ahora sesión .playback,
-    /// 6 players listos que rotan, volumen completo, tono sube con cadena.
+    private func ensureEngine() -> Bool {
+        activateSession()
+        if engineNodes.isEmpty {
+            let format = AVAudioFormat(standardFormatWithSampleRate: 44_100, channels: 1)!
+            for _ in 0..<6 {
+                let node = AVAudioPlayerNode()
+                audioEngine.attach(node)
+                audioEngine.connect(node, to: audioEngine.mainMixerNode, format: format)
+                engineNodes.append(node)
+            }
+            audioEngine.mainMixerNode.outputVolume = 1.0
+            audioEngine.prepare()
+        }
+        if !audioEngine.isRunning {
+            do { try audioEngine.start() } catch { engineReady = false; return false }
+        }
+        engineReady = true
+        return true
+    }
+
+    private func makeBuffer(seconds: Double, sample: (Double) -> Float) -> AVAudioPCMBuffer? {
+        let rate = 44_100.0
+        let frames = AVAudioFrameCount(seconds * rate)
+        guard let format = AVAudioFormat(standardFormatWithSampleRate: rate, channels: 1),
+              let buffer = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: frames),
+              let channel = buffer.floatChannelData?[0] else { return nil }
+        buffer.frameLength = frames
+        for i in 0..<Int(frames) { channel[i] = sample(Double(i) / rate) }
+        return buffer
+    }
+
+    private func playEngine(_ buffer: AVAudioPCMBuffer) -> Bool {
+        guard ensureEngine(), !engineNodes.isEmpty else { return false }
+        let node = engineNodes[engineIndex % engineNodes.count]
+        engineIndex += 1
+        node.stop()
+        node.volume = 1.0
+        node.scheduleBuffer(buffer, at: nil, options: [], completionHandler: nil)
+        node.play()
+        return true
+    }
+
+    /// 1.1.0 sonido 12 "corazón", sintetizado y audible por motor.
     func playGemPop(chain: Int = 1) {
         guard enabled else { return }
+        let level = min(6, max(1, chain))
+        if matchBuffers[level] == nil {
+            let pitch = 1.0 + Double(level - 1) * 0.07
+            matchBuffers[level] = makeBuffer(seconds: 0.5) { t in
+                let env = exp(-7.0 * t)
+                let v = 0.72 * sin(2 * Double.pi * 440 * pitch * t)
+                    + 0.30 * sin(2 * Double.pi * 660 * pitch * t)
+                return Float(max(-0.96, min(0.96, v * env)))
+            }
+        }
+        if let buffer = matchBuffers[level], playEngine(buffer) { return }
+        playGemPopFile(chain: chain)
+    }
+
+    /// 1.1.0 sonido 1 "desliza" al mover gema de lado, por motor.
+    func playSwap() {
+        guard enabled else { return }
+        if swapBuffer == nil {
+            var seed: UInt64 = 0xB04_1CE5
+            var smooth = 0.0
+            swapBuffer = makeBuffer(seconds: 0.35) { t in
+                seed = seed &* 6364136223846793005 &+ 1442695040888963407
+                let raw = Double(Int64(bitPattern: seed >> 11)) / Double(Int64.max)
+                smooth += 0.18 * (raw - smooth)  // ruido suave, no hiss
+                let env = sin(Double.pi * min(1, t / 0.35)) * exp(-2.5 * t)
+                return Float(max(-0.92, min(0.92, smooth * 2.4 * env)))
+            }
+        }
+        if let buffer = swapBuffer, playEngine(buffer) { return }
+        play("swap", volume: 1.0)
+    }
+
+    private func playGemPopFile(chain: Int = 1) {
         activateSession()
         if gemPlayers.isEmpty {
             guard let url = Bundle.main.url(forResource: "gem-pop", withExtension: "wav"),

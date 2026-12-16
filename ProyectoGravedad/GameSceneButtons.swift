@@ -14,7 +14,7 @@ extension GameScene {
     /// llevan copia que se quede con el texto viejo.
     func makeLabel(_ text: String, size fontSize: CGFloat,
                            color: UIColor? = nil, heavy: Bool = true,
-                           wrapWidth: CGFloat = 0, display: Bool = false) -> SKLabelNode {
+                           wrapWidth: CGFloat = 0, display: Bool = false, singleLine: Bool = false) -> SKLabelNode {
         // Menú A: títulos en serif monumental grabada; el resto, Avenir.
         let font = display ? MenuStyle.fontDisplay
             : (heavy ? MenuStyle.fontHeavy : MenuStyle.fontMedium)
@@ -25,7 +25,10 @@ extension GameScene {
             l.fontColor = c
             l.verticalAlignmentMode = .center
             l.horizontalAlignmentMode = .center
-            if wrapWidth > 0 {
+            if singleLine {
+                l.numberOfLines = 1
+                l.preferredMaxLayoutWidth = 0
+            } else if wrapWidth > 0 {
                 l.numberOfLines = 0
                 l.preferredMaxLayoutWidth = wrapWidth
             }
