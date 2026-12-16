@@ -42,6 +42,28 @@ final class SoundEngine {
         active.append(player)
     }
 
+    /// 1.0.9 (William): sonido 12 "corazón" ES el sonido de
+    /// gemas rompiendo. Antes sonaba junto al match viejo al
+    /// mismo volumen y quedaba tapado/no se distinguía. Ahora va
+    /// solo, a volumen completo y sube un poco con la cadena.
+    func playGemPop(chain: Int = 1) {
+        guard enabled else { return }
+        active.removeAll { !$0.isPlaying }
+        if dataCache["gem-pop"] == nil {
+            guard let url = Bundle.main.url(forResource: "gem-pop", withExtension: "wav"),
+                  let data = try? Data(contentsOf: url) else { return }
+            dataCache["gem-pop"] = data
+        }
+        guard let data = dataCache["gem-pop"],
+              let player = try? AVAudioPlayer(data: data) else { return }
+        player.volume = 1.0
+        player.enableRate = true
+        player.rate = min(1.35, 1.0 + Float(max(1, chain) - 1) * 0.07)
+        player.prepareToPlay()
+        player.play()
+        active.append(player)
+    }
+
     /// Ambiente de monte en bucle, bajito. OPCIONAL de verdad: si
     /// ambience.wav no está en el bundle, silencio y ya — ningún error,
     /// ningún reintento por frame.

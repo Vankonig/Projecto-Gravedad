@@ -300,6 +300,7 @@ extension GameScene {
     }
 
     func placeCombatHUD(animated: Bool) {
+        v100HideTimer()  // 1.0.9: el tiempo de Reloj nunca encima de combate
         let vertical = gravity.isVertical
         let playerW = vertical ? size.width : size.height
         let playerH = vertical ? size.height : size.width

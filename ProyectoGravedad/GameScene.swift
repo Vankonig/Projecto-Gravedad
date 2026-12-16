@@ -1158,6 +1158,7 @@ final class GameScene: SKScene {
     /// MINA LIBRE: el prototipo tal cual William lo jugó.
     /// Modo Libre es SOLO la Mina Libre (William, 0.5.0: sin Modo Caos).
     func startGame() {
+        if v100Mode != "reloj" { v100ClearModeState() }  // 1.0.9 Free Mode limpio
         partidaID += 1
         clearHint()
         clearOverlay()
@@ -1626,8 +1627,7 @@ final class GameScene: SKScene {
         }
         maxChain = max(maxChain, chain)
         let rocksHit = board.rocksAdjacent(to: matches)
-        SoundEngine.shared.play("match\(min(chain, 5))")
-        SoundEngine.shared.play("gem-pop", volume: 0.85)  // 1.0.8 explosión de gemas
+        SoundEngine.shared.playGemPop(chain: chain)  // 1.0.9 sonido 12 al frente
         haptic(chain >= 2 ? .heavy : .medium)
 
         var cx: CGFloat = 0

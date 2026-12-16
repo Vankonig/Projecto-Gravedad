@@ -72,6 +72,7 @@ extension GameScene {
     }
 
     func startMulti(_ mode: String) {
+        v100HideTimer(); v100TimeLeft = 0; v100Queue = []; v100Carry = nil  // 1.0.9
         playStone()
         clearOverlay()   // 1.0.2: el menú NO se queda en el medio
         mpMode = mode; v100Mode = mode; mpActive = true; mpOver = false
@@ -528,8 +529,7 @@ extension GameScene {
             floatingText(cemis > 0 ? t100("¡CEMÍ!", "CEMÍ!") : t100("¡SOL!", "SUN!"),
                 at: CGPoint(x: size.width / 2, y: mpCenterY(p)), size: 26, color: gold)
         }
-        SoundEngine.shared.play("match\(min(chain, 5))", volume: 0.8)
-        SoundEngine.shared.play("gem-pop", volume: 0.85)  // 1.0.8
+        SoundEngine.shared.playGemPop(chain: chain)  // 1.0.9 sonido 12 al frente
         haptic(.light)
         mpDamage(from: p, amount: dmg, greens: greens, chain: chain, suns: suns)
         for i in hits {

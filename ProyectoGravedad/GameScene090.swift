@@ -207,6 +207,7 @@ extension GameScene {
             return
         }
         refreshKuku()
+        SoundEngine.shared.playGemPop(chain: 1)  // 1.0.9 gemas de la fila rompen
         SoundEngine.shared.play("coqui", volume: 0.9)
         haptic(.medium)
         let y = cellCenter(Pos(x: 0, y: vuelo.row)).y

@@ -650,6 +650,7 @@ extension GameScene {
     }
 
     func showMenu() {
+        v100ClearModeState()  // 1.0.9: reloj/tiempo no viajan
         // 0.9.6: volver al menú principal cierra Desarrollador;
         // en Ajustes se pide el código otra vez. Los
         // interruptores dev guardados siguen mandando.
@@ -1147,6 +1148,7 @@ extension GameScene {
     // últimas zonas, cristales que se apagan al liberar la zona,
     // flechas piedra entre zonas y Continuar donde quedaste.
     func showMap() {
+        v100ClearModeState()  // 1.0.9: Adventure sin relojes
         state = .map
         mode = .mina
         combat = nil

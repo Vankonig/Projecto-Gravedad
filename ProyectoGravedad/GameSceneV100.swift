@@ -48,6 +48,19 @@ enum V100 {
 
 extension GameScene {
     func t100(_ es: String, _ en: String) -> String { language == .es ? es : en }
+    /// 1.0.9 (William): salir de Contra el Reloj limpia TODO su
+    /// estado. Sin esto v100Mode seguía en "reloj" en Free Mode/
+    /// Adventure (relojes spawneando) y el label del tiempo se
+    /// quedaba visible encima de Los 100/Boss Rush.
+    func v100HideTimer() {
+        v100TimerLabel?.removeAllActions()
+        v100TimerLabel?.removeFromParent()
+        v100TimerLabel = nil
+    }
+    func v100ClearModeState() {
+        v100Mode = ""; v100Queue = []; v100Carry = nil
+        v100TimeLeft = 0; v100HideTimer()
+    }
     func v100Screen(title: String, items: [(String,String,Bool)]) {
         state = .menu; hudNode.isHidden = true; setCaonaHUDVisible(false)
         clearGems(); setBoardVisible(false); setBackground("fondo-mapa-ceiba")
@@ -55,13 +68,13 @@ extension GameScene {
         // 1.0.3: TODOS los títulos (Retos/Los 100/Boss Rush/Logros/
         // Multijugador/Galería/Créditos) bajan dentro del recuadro,
         // centrados y sin tocar el marco ni el primer botón.
-        let ttl = makeLabel(title, size: title.count > 12 ? 21 : 26, color: gold, wrapWidth: 260, display: true)
+        let ttl = makeLabel(title, size: title.count > 12 ? 21 : 26, color: gold, wrapWidth: 224, display: true)
         ttl.position = CGPoint(x: 0, y: title.count > 12 ? 168 : 182); node.addChild(ttl)
         let many = items.count > 6
         let step: CGFloat = many ? 40 : 58
         let y0 = CGFloat(items.count - 1) * step / 2 - 45
         for (i, it) in items.enumerated() {
-            let b = makeButton(name: it.0, text: it.1, width: 248,
+            let b = makeButton(name: it.0, text: it.1, width: 224,
                                height: many ? 36 : 46,
                                fontSize: many ? 15 : 17, active: it.2)
             b.position = CGPoint(x: 0, y: y0 - CGFloat(i) * step)
@@ -95,6 +108,7 @@ extension GameScene {
             ? UIColor(red: 1, green: 0.35, blue: 0.3, alpha: 1) : gold
     }
     func showChallenges() {
+        v100ClearModeState()  // 1.0.9: ningún modo anterior viaja
         if !UserDefaults.standard.bool(forKey: "v101MiniRetosSeen") {
             UserDefaults.standard.set(true, forKey: "v101MiniRetosSeen")
             v101TutPage = 6; showTutorial101(returnTo: "menu"); return
@@ -108,6 +122,7 @@ extension GameScene {
             ("btnMenu", tx(.back), true)])
     }
     func showGuerraMenu() {
+        v100ClearModeState()  // 1.0.9: ningún modo anterior viaja
         if !UserDefaults.standard.bool(forKey: "v101MiniMultiSeen") {
             UserDefaults.standard.set(true, forKey: "v101MiniMultiSeen")
             v101TutPage = 6; showTutorial101(returnTo: "menu"); return
@@ -118,6 +133,7 @@ extension GameScene {
             ("btnMenu", tx(.back), true)])
     }
     func showGallery() {
+        v100ClearModeState()  // 1.0.9: ningún modo anterior viaja
         let unlocked = V100.finishedAny(visibleProgress) || devUnlockAll
         if !unlocked {
             v100Screen(title: t100("GALERÍA","GALLERY"), items: [
@@ -145,6 +161,7 @@ extension GameScene {
         log.position = CGPoint(x: 0, y: -220); node.addChild(log)
     }
     func showAchievements() {
+        v100ClearModeState()  // 1.0.9: ningún modo anterior viaja
         // 1.0.7: todo centrado DENTRO del cuadro: título, cuenta
         // X/24, 8 logros por página (3 páginas) y Siguiente/Atrás
         // en fila, simétrico dentro del marco del panel.
@@ -162,18 +179,18 @@ extension GameScene {
         for i in (page*8)..<min(names.count, page*8+8) {
             let b = makeButton(name: "btnVLogroItem",
                 text: (done[i] ? "✓ " : "· ") + names[i],
-                width: 248, height: 38, fontSize: 15,
+                width: 224, height: 38, fontSize: 14,
                 active: done[i], smallText: true)
             b.position = CGPoint(x: 0, y: 126 - CGFloat(i - page*8) * 42)
             if !done[i] { b.alpha = 0.55 }
             node.addChild(b)
         }
         let next = makeButton(name: "btnVLogrosPage", text: t100("Siguiente","Next"),
-                              width: 120, height: 44, fontSize: 16, active: true)
-        next.position = CGPoint(x: -66, y: -214); node.addChild(next)
+                              width: 108, height: 44, fontSize: 15, active: true)
+        next.position = CGPoint(x: -58, y: -214); node.addChild(next)
         let back = makeButton(name: "btnMenu", text: tx(.back),
-                              width: 120, height: 44, fontSize: 16)
-        back.position = CGPoint(x: 66, y: -214); node.addChild(back)
+                              width: 108, height: 44, fontSize: 15)
+        back.position = CGPoint(x: 58, y: -214); node.addChild(back)
     }
     func v100AchievementStates() -> [Bool] {
         let p = visibleProgress; let d = UserDefaults.standard
@@ -195,6 +212,7 @@ extension GameScene {
             p.nodesChaosLiberated.count >= 133]
     }
     func showDiffPicker(mode: String) {
+        v100HideTimer(); v100TimeLeft = 0  // 1.0.9
         v100Mode = mode
         let brN = V100.finished(.normal, visibleProgress), brH = V100.finished(.hard, visibleProgress), brC = V100.finished(.chaos, visibleProgress)
         let gate = mode == "bossrush"
@@ -419,7 +437,7 @@ extension GameScene {
             v100TimeLeft -= dt
             v100RefreshTimer()
             if v100TimeLeft <= 0 {
-                v100Mode = ""; v100TimerLabel?.isHidden = true
+                v100ClearModeState()  // 1.0.9
                 let d = UserDefaults.standard
                 let record = max(d.integer(forKey:"v100RelojRecord"), score)
                 d.set(record, forKey:"v100RelojRecord")
