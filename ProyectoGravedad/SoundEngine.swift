@@ -16,16 +16,25 @@ final class SoundEngine {
     private var music: AVAudioPlayer?
     private var musicName = ""
     private var dataCache: [String: Data] = [:]   // 0.3.0: el wav se lee del disco una vez
+    private var gemPlayers: [AVAudioPlayer] = []  // 1.0.10 pool retenido
+    private var gemIndex = 0
 
     private init() {
-        // .ambient: respeta el interruptor de silencio y no pelea con
-        // la música que William tenga puesta.
-        try? AVAudioSession.sharedInstance().setCategory(.ambient, mode: .default)
-        try? AVAudioSession.sharedInstance().setActive(true)
+        activateSession()
+    }
+
+    /// 1.0.10: .ambient quedaba mudo con el interruptor de silencio.
+    /// Un juego usa .playback; mixWithOthers no pelea con su música.
+    /// Se reactiva antes de cada efecto por si iOS desactivó la sesión.
+    private func activateSession() {
+        let session = AVAudioSession.sharedInstance()
+        try? session.setCategory(.playback, mode: .default, options: [.mixWithOthers])
+        try? session.setActive(true)
     }
 
     func play(_ name: String, volume: Float = 0.9) {
         guard enabled else { return }
+        activateSession()
         active.removeAll { !$0.isPlaying }
         // Crear el player desde archivo en cada match era lectura de
         // disco en el peor momento; desde Data en memoria, no.
@@ -42,26 +51,33 @@ final class SoundEngine {
         active.append(player)
     }
 
-    /// 1.0.9 (William): sonido 12 "corazón" ES el sonido de
-    /// gemas rompiendo. Antes sonaba junto al match viejo al
-    /// mismo volumen y quedaba tapado/no se distinguía. Ahora va
-    /// solo, a volumen completo y sube un poco con la cadena.
+    /// 1.0.10: sonido 12 "corazón" con pool retenido y precargado.
+    /// Antes cada match creaba un player nuevo sobre sesión .ambient
+    /// (muda con silencio) y William no lo oía. Ahora sesión .playback,
+    /// 6 players listos que rotan, volumen completo, tono sube con cadena.
     func playGemPop(chain: Int = 1) {
         guard enabled else { return }
-        active.removeAll { !$0.isPlaying }
-        if dataCache["gem-pop"] == nil {
+        activateSession()
+        if gemPlayers.isEmpty {
             guard let url = Bundle.main.url(forResource: "gem-pop", withExtension: "wav"),
                   let data = try? Data(contentsOf: url) else { return }
-            dataCache["gem-pop"] = data
+            for _ in 0..<6 {
+                guard let player = try? AVAudioPlayer(data: data) else { continue }
+                player.volume = 1.0
+                player.enableRate = true
+                player.prepareToPlay()
+                gemPlayers.append(player)
+            }
         }
-        guard let data = dataCache["gem-pop"],
-              let player = try? AVAudioPlayer(data: data) else { return }
+        guard !gemPlayers.isEmpty else { return }
+        let player = gemPlayers[gemIndex % gemPlayers.count]
+        gemIndex += 1
+        player.stop()
+        player.currentTime = 0
         player.volume = 1.0
-        player.enableRate = true
         player.rate = min(1.35, 1.0 + Float(max(1, chain) - 1) * 0.07)
         player.prepareToPlay()
         player.play()
-        active.append(player)
     }
 
     /// Ambiente de monte en bucle, bajito. OPCIONAL de verdad: si
