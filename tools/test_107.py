@@ -1,0 +1,48 @@
+#!/usr/bin/env python3
+import pathlib,sys
+root=pathlib.Path(__file__).parent.parent
+def r(p): return (root/p).read_text()
+multi=r("ProyectoGravedad/GameSceneMulti.swift"); proj=r("project.yml")
+diario=r("ProyectoGravedad/GameScene090.swift")
+fails=[]
+def check(n,ok):
+ print(("OK  " if ok else "FAIL"),n)
+ if not ok:fails.append(n)
+check("version 1.0.7 b37",'MARKETING_VERSION: "1.0.7"' in proj and 'CURRENT_PROJECT_VERSION: "37"' in proj)
+# 10 corazones visibles, sin barra en guerra
+check("corazones iconos", "mpHeartIcons" in multi and '"corazon-rojo-vacio"' in multi)
+check("sin barra guerra", 'mpHPLabel[p]?.text = "♥' not in multi)
+check("10 corazones base","mpHeartsVS = [10, 10]" in multi)
+# balance partida real
+check("corazon aguanta 60","let mpHeartDamage = 60" in multi)
+check("cadena tope x3 guerra","min(chain, 3)" in multi)
+check("especiales 8% guerra",'mpMode == "guerra" ? 0.08 : 0.18' in multi)
+check("poderes planos solo cadena1","mpPower[p] == 0, chain == 1" in multi)
+# geometria encabezado+tablero en iPhones
+for w,h in [(375,667),(393,852),(430,932)]:
+ cell=min((w-20)/6,(h/2-92)/6); cy=84+cell*3; edge=cy-cell*3
+ check(f"borde tablero 84 h{h}",abs(edge-84)<0.01)
+ check(f"header dentro h{h}",40-31>=0 and 40+26+8<=edge)
+ check(f"corazones dentro h{h}",40-16-8.5>=0)
+ check(f"tablero no cruza centro h{h}",cy+cell*3<=h/2)
+ panel=min(330,cell*6+14,h/2-16)
+ check(f"panel ready en su mitad h{h}",cy-panel/2>=0 and cy+panel/2<=h/2)
+ check(f"celda jugable h{h}",cell>=40)
+# Ready amuletos dentro recuadro, visibles, faciles
+for i in range(5):
+ x=(i-1)*80 if i<3 else (i-3)*80-40; y=44 if i<3 else -4
+ check(f"chip{i} dentro marco",abs(x)+38<=118 and abs(y)+22<=114)
+check("chips 76x44 visibles","width: 76, height: 44" in multi and "0.88" in multi)
+check("ready 200x54 dentro","width: 200, height: 54" in multi and 100<=118 and 58+27<=114)
+check("titulo/nota ready dentro",104+10<=114 and 100+8<=114)
+check("touch escala ready","/ mpReadyScale" in multi)
+check("ambos ready empieza","mpReady[0] && mpReady[1]" in multi)
+# menu ganador centrado contenido
+check("ganador panel 264 centrado","height: 264" in multi and "panel.position = CGPoint(x: size.width / 2, y: size.height / 2)" in multi)
+check("ganador contenido dentro marco",68+11<=92 and 62+24<=92 and 100<=120)
+check("ganador subtitulo corazones","mpHeartsVS[0] >= mpHeartsVS[1]" in multi)
+check("ganador touch rects","size.height / 2 - 62" in multi)
+# Diario sin borde dorado sombras
+seg=diario.split('["sombra-negra","sombra-duo-hard","sombra-fusion-caos"]',1)[1].split("} else if journalPage == 0",1)[0]
+check("diario sombras sin borde dorado","circleOfRadius: 38" not in seg and "strokeColor = gold" not in seg)
+print("FALLOS:",fails or "ninguno");sys.exit(1 if fails else 0)

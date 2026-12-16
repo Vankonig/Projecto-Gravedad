@@ -936,12 +936,8 @@ extension GameScene {
                     arte.size = CGSize(width: 72, height: 72)
                     arte.position = CGPoint(x: x, y: 84)
                     node.addChild(arte)
-                    let marco = SKShapeNode(circleOfRadius: 38)
-                    marco.fillColor = .clear
-                    marco.strokeColor = gold
-                    marco.lineWidth = 2.5
-                    marco.position = arte.position
-                    node.addChild(marco)
+                    // 1.0.7: sin borde dorado en los 3 portraits
+                    // de sombras (William).
                     let lab = makeLabel(["Normal","Hard","Caos"][i], size: 12, color: gold)
                     lab.position = CGPoint(x: x, y: 38)
                     node.addChild(lab)
