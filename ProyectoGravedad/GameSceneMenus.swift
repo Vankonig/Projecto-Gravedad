@@ -1393,6 +1393,24 @@ extension GameScene {
                 portraitD: CGFloat(LevelIntroLayout088.portraitD),
                 powerBadge: true)
         // 1.0.8: sin descripción del enemigo; nada tapa Escoge amuleto.
+        let start = makeButton(
+            name: "btnStartLevel", text: tx(.startLevel),
+            width: CGFloat(LevelIntroLayout088.startWidth),
+            height: CGFloat(LevelIntroLayout088.startHeight),
+            fontSize: 20, active: true)
+        let map = makeButton(
+            name: "btnMap", text: tx(.back),
+            width: CGFloat(LevelIntroLayout088.mapWidth),
+            height: CGFloat(LevelIntroLayout088.mapHeight), fontSize: 17)
+        name.position = CGPoint(x: 0, y: CGFloat(LevelIntroLayout088.nameY))
+        node.addChild(name)
+        portrait.position = CGPoint(x: 0, y: CGFloat(LevelIntroLayout088.portraitY))
+        node.addChild(portrait)
+        let sello = makeLabel(caos ? LevelSpec.difficultyName(.chaos, in: language)
+                              : (hard ? LevelSpec.difficultyName(.hard, in: language) : ""),
+                              size: 19, color: caos ? gold : HUDPalette.cristal, display: true)
+        sello.position = CGPoint(x: 0, y: CGFloat(LevelIntroLayout088.sealY))
+        node.addChild(sello)
         // Parte 2: fila de amuletos en la previa (piedra centrada,
         // bloqueado oscuro sin candado); Empezar/Atrás bajan para
         // hacerle sitio dentro del marco interior (±231).

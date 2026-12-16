@@ -186,7 +186,7 @@ extension GameScene {
             seq.append(SKAction.wait(forDuration: 0.15))
         }
         seq.append(SKAction.run { [weak self] in
-            label.text = t100("¡A JUGAR!", "PLAY!")
+            label.text = self?.t100("¡A JUGAR!", "PLAY!")
             label.fontSize = 30
             mpCounting = false; mpStarted = true
             SoundEngine.shared.play("victory", volume: 0.7)
