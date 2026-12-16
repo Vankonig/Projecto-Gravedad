@@ -234,6 +234,7 @@ extension GameScene {
         clearGems(); setBoardVisible(false)
         SoundEngine.shared.startMusic("musica-ceiba")
         let node = makeOverlay(dim: 0)
+        node.position = CGPoint(x: size.width / 2, y: size.height / 2)
         node.zRotation = 0
         let foto = safeSprite(art)
         if let tex = foto.texture, tex.size().width > 0 {
