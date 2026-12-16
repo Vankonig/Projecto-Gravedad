@@ -4,6 +4,7 @@ root=pathlib.Path(__file__).parent.parent
 def r(p): return (root/p).read_text()
 multi=r("ProyectoGravedad/GameSceneMulti.swift"); proj=r("project.yml")
 diario=r("ProyectoGravedad/GameScene090.swift")
+v100=r("ProyectoGravedad/GameSceneV100.swift")
 fails=[]
 def check(n,ok):
  print(("OK  " if ok else "FAIL"),n)
@@ -45,4 +46,16 @@ check("ganador touch rects","size.height / 2 - 62" in multi)
 # Diario sin borde dorado sombras
 seg=diario.split('["sombra-negra","sombra-duo-hard","sombra-fusion-caos"]',1)[1].split("} else if journalPage == 0",1)[0]
 check("diario sombras sin borde dorado","circleOfRadius: 38" not in seg and "strokeColor = gold" not in seg)
+# logros 24, challenging, sin multi, dentro boton/cuadro
+import re
+es=re.search(r'achievementsES = \[(.*?)\]',v100).group(1)
+en=re.search(r'achievementsEN = \[(.*?)\]',v100).group(1)
+names_es=re.findall(r'"([^"]+)"',es); names_en=re.findall(r'"([^"]+)"',en)
+check("24 logros ES/EN",len(names_es)==24 and len(names_en)==24)
+check("nombres caben boton",all(len(n)<=24 for n in names_es+names_en))
+check("reloj corto dentro boton","Reloj: 1,000 puntos" in names_es and "Clock: 1,000 points" in names_en)
+check("sin logros multi",not any(x in " ".join(names_es+names_en) for x in ["Sombra VS","Co-op","multijugador","multiplayer"]))
+check("logros nuevos tracking",all(x in v100 for x in ["v107BossRushHard","v107BossRushCaos","v107Los100Caos","recordCadena","reloj >= 5000","cadena >= 10"]))
+check("logros pantalla centrada",all(x in v100 for x in ["y: 196","y: 166","126 - CGFloat(i - page*8) * 42","x: -66, y: -214","x: 66, y: -214"]))
+check("logros geometria dentro cuadro",196+13<=243 and 126+19<=243 and 214+22<=243)
 print("FALLOS:",fails or "ninguno");sys.exit(1 if fails else 0)

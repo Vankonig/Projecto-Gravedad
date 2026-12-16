@@ -33,8 +33,10 @@ enum V100 {
         ("intro-0.7.2","Intro mina","0.7.2"),("diario-caona","Caona","0.9.7"),("diario-kuku","Kukú","0.9.7"),
         ("diario-quebrantador","El Quebrantador","0.9.7"),("diario-sombras","Sombras","0.9.7"),
         ("sombra-negra","Sombra negra","0.9.6"),("sombra-duo-hard","Dúo Hard","0.9.6"),("sombra-fusion-caos","Fusión Caos","0.9.6")]
-    static let achievementsES = ["Libera al Juey","Libera 5 animales","Libera los 10 animales","Termina en Normal","Termina en Hard","Termina en Caos","Gana Boss Rush","Contra el Reloj: 1,000 puntos","Los 100: llega a 50","Los 100: llega a 100","Cadena x5","Boss sin perder corazón","20 sombras finales","Derrota las 3 fases","Galería completa"]
-    static let achievementsEN = ["Free the Juey","Free 5 animals","Free all 10 animals","Finish on Normal","Finish on Hard","Finish on Chaos","Win Boss Rush","Against the Clock: 1,000 points","The 100: reach 50","The 100: reach 100","Chain x5","Boss without losing a heart","20 final shadows","Defeat the 3 phases","Full Gallery"]
+    // 1.0.7: 24 logros (9 nuevos challenging, ninguno de
+    // multijugador). Nombres cortos: caben DENTRO del botón.
+    static let achievementsES = ["Libera al Juey","Libera 5 animales","Libera los 10 animales","Termina en Normal","Termina en Hard","Termina en Caos","Gana Boss Rush","Reloj: 1,000 puntos","Los 100: llega a 50","Los 100: llega a 100","Cadena x5","Boss sin perder corazón","20 sombras finales","Derrota las 3 fases","Galería completa","Reloj: 2,500 puntos","Reloj: 5,000 puntos","Cadena x7","Cadena x10","Boss Rush en Hard","Boss Rush en Caos","Los 100 Caos: 50","10 animales en Caos","Caos: 133 nodos"]
+    static let achievementsEN = ["Free the Juey","Free 5 animals","Free all 10 animals","Finish on Normal","Finish on Hard","Finish on Chaos","Win Boss Rush","Clock: 1,000 points","The 100: reach 50","The 100: reach 100","Chain x5","Boss, no heart lost","20 final shadows","Defeat the 3 phases","Full Gallery","Clock: 2,500 points","Clock: 5,000 points","Chain x7","Chain x10","Boss Rush on Hard","Boss Rush on Chaos","The 100 Chaos: 50","10 animals on Chaos","Chaos: 133 nodes"]
     static func weakGem(level: Int) -> Int { level >= 11 ? -1 : (max(1,level)-1) % 5 }
     static func finished(_ d: Difficulty, _ p: GameProgress) -> Bool {
         switch d { case .normal: return p.nodesLiberated.contains(133)
@@ -143,28 +145,54 @@ extension GameScene {
         log.position = CGPoint(x: 0, y: -220); node.addChild(log)
     }
     func showAchievements() {
+        // 1.0.7: todo centrado DENTRO del cuadro: título, cuenta
+        // X/24, 8 logros por página (3 páginas) y Siguiente/Atrás
+        // en fila, simétrico dentro del marco del panel.
         let done = v100AchievementStates()
-        var items: [(String,String,Bool)] = []
         let names = language == .es ? V100.achievementsES : V100.achievementsEN
-        // Dos páginas de 8/7 con flechas: página guardada en galleryPage
-        let page = v100GalleryPage % 2
-        for i in (page*8)..<min(15, page*8+8) {
-            items.append(("btnVLocked", (done[i] ? "✓ " : "· ") + names[i], done[i]))
+        let page = ((v100GalleryPage % 3) + 3) % 3
+        state = .menu; hudNode.isHidden = true; setCaonaHUDVisible(false)
+        clearGems(); setBoardVisible(false); setBackground("fondo-mapa-ceiba")
+        let node = makeContainedMenu(panelHeight: 510, dim: 0.0)
+        let ttl = makeLabel(t100("LOGROS","ACHIEVEMENTS"), size: 26, color: gold, display: true)
+        ttl.position = CGPoint(x: 0, y: 196); node.addChild(ttl)
+        let cuenta = makeLabel("\(done.filter { $0 }.count) / \(names.count) · \(page + 1)/3",
+                               size: 15, color: ink)
+        cuenta.position = CGPoint(x: 0, y: 166); node.addChild(cuenta)
+        for i in (page*8)..<min(names.count, page*8+8) {
+            let b = makeButton(name: "btnVLogroItem",
+                text: (done[i] ? "✓ " : "· ") + names[i],
+                width: 248, height: 38, fontSize: 15,
+                active: done[i], smallText: true)
+            b.position = CGPoint(x: 0, y: 126 - CGFloat(i - page*8) * 42)
+            if !done[i] { b.alpha = 0.55 }
+            node.addChild(b)
         }
-        items.append(("btnVLogrosPage", t100("Siguiente","Next"), true))
-        items.append(("btnMenu", tx(.back), true))
-        v100Screen(title: t100("LOGROS","ACHIEVEMENTS"), items: items)
+        let next = makeButton(name: "btnVLogrosPage", text: t100("Siguiente","Next"),
+                              width: 120, height: 44, fontSize: 16, active: true)
+        next.position = CGPoint(x: -66, y: -214); node.addChild(next)
+        let back = makeButton(name: "btnMenu", text: tx(.back),
+                              width: 120, height: 44, fontSize: 16)
+        back.position = CGPoint(x: 66, y: -214); node.addChild(back)
     }
     func v100AchievementStates() -> [Bool] {
         let p = visibleProgress; let d = UserDefaults.standard
+        let reloj = d.integer(forKey:"v100RelojRecord")
+        let cadena = max(d.integer(forKey:"recordCadena"),
+                         d.bool(forKey:"v100Chain5") ? 5 : 0)
         return [p.isLiberated(1), (1...10).filter{p.isLiberated($0)}.count >= 5,
             (1...10).allSatisfy{p.isLiberated($0)}, V100.finished(.normal,p),
             V100.finished(.hard,p), V100.finished(.chaos,p),
-            d.bool(forKey:"v100BossRush"), d.integer(forKey:"v100RelojRecord") >= 1000,
+            d.bool(forKey:"v100BossRush"), reloj >= 1000,
             d.integer(forKey:"v100Los100") >= 50, d.integer(forKey:"v100Los100") >= 100,
-            d.bool(forKey:"v100Chain5"), d.bool(forKey:"v100NoHeart"),
+            cadena >= 5, d.bool(forKey:"v100NoHeart"),
             (111...130).allSatisfy{p.nodesLiberated.contains($0)},
-            V100.finishedAny(p), V100.finishedAny(p)]
+            V100.finishedAny(p), V100.finishedAny(p),
+            reloj >= 2500, reloj >= 5000, cadena >= 7, cadena >= 10,
+            d.bool(forKey:"v107BossRushHard"), d.bool(forKey:"v107BossRushCaos"),
+            d.integer(forKey:"v107Los100Caos") >= 50,
+            [11,22,33,44,55,66,77,88,99,110].allSatisfy{p.nodesChaosLiberated.contains($0)},
+            p.nodesChaosLiberated.count >= 133]
     }
     func showDiffPicker(mode: String) {
         v100Mode = mode
@@ -292,6 +320,7 @@ extension GameScene {
             return true
         case "btnVFinGo": playStone(); showFin(); return true
         case "btnVSplashNext": playStone(); showMap(); return true
+        case "btnVLogroItem": playStone(); return true
         case "btnVLocked": SoundEngine.shared.play("locked-stone", volume: 0.5); return true
         default: return false
         }
@@ -299,12 +328,20 @@ extension GameScene {
     /// Victoria de combate 1.0.0: colas de modos, splash liberado, FIN.
     func v100CombatVictory(spec: LevelSpec) -> Bool {
         let node = currentNode()
+        // Logro: boss derrotado con los corazones llenos.
+        if AdventureLoop.isBossNode(node), let c = combat,
+           c.playerHP >= c.playerMaxHP {
+            UserDefaults.standard.set(true, forKey:"v100NoHeart")
+        }
         if v100Mode == "los100" || v100Mode == "bossrush" || v100Mode == "coop" {
             if !v100Queue.isEmpty { v100Queue.removeFirst() }
             let doneCount = v100Mode == "los100" ? 100 - v100Queue.count : 0
             let d = UserDefaults.standard
             if v100Mode == "los100" {
                 d.set(max(d.integer(forKey:"v100Los100"), doneCount), forKey:"v100Los100")
+                if v100Diff == .chaos {
+                    d.set(max(d.integer(forKey:"v107Los100Caos"), doneCount), forKey:"v107Los100Caos")
+                }
                 if var c = combat { c.playerHP = min(c.playerMaxHP + 1, c.playerHP + 1); combat = c }
             }
             if (v100Mode == "los100" || v100Mode == "bossrush"),
@@ -319,7 +356,11 @@ extension GameScene {
             run(SKAction.sequence([SKAction.wait(forDuration: 0.8), SKAction.run { [weak self] in
                 guard let self = self else { return }
                 if v100Queue.isEmpty {
-                    if v100Mode == "bossrush" { d.set(true, forKey:"v100BossRush") }
+                    if v100Mode == "bossrush" {
+                        d.set(true, forKey:"v100BossRush")
+                        if v100Diff == .hard { d.set(true, forKey:"v107BossRushHard") }
+                        if v100Diff == .chaos { d.set(true, forKey:"v107BossRushCaos") }
+                    }
                     v100Mode = ""; v100Carry = nil; self.showMenu()
                 } else { self.startV100Queue() }
             }]))
